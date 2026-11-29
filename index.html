@@ -9583,14 +9583,14 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
         <div class="wnSub">STORMFALL · SEASON 9</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v9.5.2</b>
+        <b id="wnVersion">v9.5.3</b>
         <span id="wnLevel">SMALL UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v9.5.1</div>
+        <div class="wnHist" id="wnHist">FROM v9.5.2</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>SEASON X HAS A DATE</b> — the closed screen now counts down to Monday 30 November, 8:30 AM PST, instead of saying the season is over and leaving it there: the clock runs to Season X and the card names the date under it.</div></li>
+      <li><span class="wnTag">01</span><div><b>SEASON X HAS BEEN DELAYED</b> — the closed screen now says so above the clock, and the countdown runs to the new date: Tuesday 1 December, 8:30 AM PST. Nothing else about the season changed.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -22304,8 +22304,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { major: 9, minor: 5, patch: 2 };
-const VERSION_PREV = '9.5.1';
+const VERSION = { major: 9, minor: 5, patch: 3 };
+const VERSION_PREV = '9.5.2';
 
 function versionString() {
   return VERSION.major + '.' + VERSION.minor + '.' + VERSION.patch;
@@ -22324,14 +22324,16 @@ function setVersionUI() {
 }
 
 /* ---------------- launch gate ----------------
-   Season 9 opens at 08:30 PST on Monday 23 November 2026, closes at 10:50
-   PST on Wednesday 25 November, and Season X arrives at 08:30 PST on Monday
-   30 November — all fixed instants, so every clock agrees.
+   Season 9 opened at 08:30 PST on Monday 23 November 2026 and closes at 10:50
+   PST on Wednesday 25 November. Season X was due at 08:30 PST on Monday 30
+   November and has slipped to 08:30 PST on Tuesday 1 December — all fixed
+   instants, so every clock agrees.
    Before the open the gate is the only thing on screen and lifts by itself;
-   when the close lands it comes back for good and counts Season X down. */
+   when the close lands it comes back for good, announces the delay and counts
+   the new date down. */
 const LAUNCH_AT = new Date('2026-11-23T08:30:00-08:00').getTime();
 const CLOSE_AT = new Date('2026-11-25T10:50:00-08:00').getTime();
-const NEXT_SEASON_AT = new Date('2026-11-30T08:30:00-08:00').getTime();
+const NEXT_SEASON_AT = new Date('2026-12-01T08:30:00-08:00').getTime();
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
 function closeMsLeft() { return CLOSE_AT - Date.now(); }
@@ -22339,11 +22341,11 @@ function nextSeasonMsLeft() { return NEXT_SEASON_AT - Date.now(); }
 function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the close
 function seasonIsClosed() { return launchMsLeft() > 0 || seasonEnded(); }
 
-/* What the closed card says under the clock: the date Season X lands, and
-   what it says once that instant has passed without a build behind it. */
+/* What the closed card says under the clock: the new date Season X lands on,
+   and what it says once that instant has passed without a build behind it. */
 function seasonClosedNote() {
   return nextSeasonMsLeft() > 0
-    ? 'SEASON X ARRIVES<br>MONDAY 30 NOVEMBER · 8:30 AM PST'
+    ? 'NEW DATE<br>TUESDAY 1 DECEMBER · 8:30 AM PST'
     : 'SEASON X LANDS ON THIS SCREEN FIRST';
 }
 
@@ -22413,7 +22415,11 @@ function showSeasonClosed() {
   const kicker = document.getElementById('scKicker');
   if (kicker) kicker.textContent = ended ? 'SEASON 9 · CLOSED' : 'SEASON 9';
   const title = document.getElementById('scTitle');
-  if (title) title.textContent = ended ? 'THE SEASON IS OVER.' : "IT'S TIME FOR A NEW ERA OF STORMFALL.";
+  if (title) {
+    // closed, the card leads with the slip in the date rather than the season alone
+    if (ended) title.innerHTML = 'SEASON X<br>HAS BEEN DELAYED';
+    else title.textContent = "IT'S TIME FOR A NEW ERA OF STORMFALL.";
+  }
   const note = document.getElementById('scNote');
   if (note) {
     const text = ended ? seasonClosedNote() : 'DOORS OPEN MONDAY 23 NOVEMBER<br>8:30 AM PST';
