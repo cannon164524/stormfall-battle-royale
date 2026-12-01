@@ -9745,16 +9745,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.22PT</b>
+        <b id="wnVersion">v10.23PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.21PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.22PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ROLL RUNS IN GUN GAME</b> — the arms race has the storm closing on it now, and every <b>30 seconds</b> the match rolls a die: a flat card at the centre of the screen shows the face and the name it takes out of the match.</div></li>
-      <li><span class="wnTag">02</span><div><b>YOUR NAME IS IN THE DIE</b> — you are one of the names it can land on, at the same odds as every fighter left. Reach the top of the gun order sooner and there are fewer rolls you are still sitting in.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE CLOCK IS A LINE IN THE STORM PLATE</b> — <b>ROLL IN 0:24 · 14 IN</b> sits under the storm time: how long until the die, and how many names are in it.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FLOODED ARSENAL IS THE LOOT</b> — twelve guns dragged up out of the water are the whole ground pool now: Silt SMG, Jetsam Pistol, Gutter Revolver, Maelstrom SMG, Sump and Spillway shotguns, Flotsam and Wreck rifles, Seawall LMG, Sluice and Beacon long guns, and the Ranger Shotgun. You spawn on the <b>Jetsam</b>.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE RANGER SHOTGUN DOES NOT FALL OFF</b> — tight buck, 10 pellets, and <b>full damage at any range</b>: past 100 m it hits as hard as it does at your feet, so lining the whole pattern up is a full-damage gun on the horizon. The rest of the shotguns keep their drop-off.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE FORGED SET IS NEW TOO</b> — Floodgate Shotgun, Sluice Rifle and Siltstorm SMG are the mythics, Maelstrom SMG, Beacon Marksman and Seawall LMG the exotics. Season 9's tide-pistol and coral set are out of every pool.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -13820,6 +13820,30 @@ const WEAPONS = {
   floodlance: { name: 'Flood Lance', ammo: 'medium', dmg: 105, rpm: 62, mag: 5, reload: 2.6, spread: 0.016, ads: 0.0001, pellets: 1, hs: 2.0, range: 320, auto: false, sfx: 'hunting', pierce: true, bulletSpeed: 340 },
   squall: { name: 'Squall Marksman', ammo: 'medium', dmg: 46, rpm: 150, mag: 12, reload: 3.0, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.0, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
   deepwater: { name: 'Deepwater Rifle', ammo: 'heavy', dmg: 135, rpm: 48, mag: 3, reload: 2.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 440, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 26, scope: 'sniper', bulletSpeed: 560 },
+  /* Season 10 — the coast went under, and the flooded arsenal is its own set:
+     silt and wreck guns dragged up out of the water. The ranger's shotgun is
+     the season's odd one out: a buck that stays tight all the way out and holds
+     its full damage at any range, so it is a full-damage gun on the horizon and
+     only the pattern decides whether it gets there. */
+  silt: { name: 'Silt SMG', ammo: 'light', dmg: 18, rpm: 760, mag: 32, reload: 1.9, spread: 0.052, ads: 0.026, pellets: 1, hs: 1.5, range: 132, auto: true, sfx: 'smg' },
+  maelstrom: { name: 'Maelstrom SMG', ammo: 'light', dmg: 16, rpm: 880, mag: 36, reload: 2.1, spread: 0.048, ads: 0.024, pellets: 1, hs: 1.4, range: 112, auto: true, sfx: 'smg' },
+  jetsam: { name: 'Jetsam Pistol', ammo: 'light', dmg: 33, rpm: 320, mag: 15, reload: 1.5, spread: 0.015, ads: 0.006, pellets: 1, hs: 2.0, range: 178, auto: false, sfx: 'pistol' },
+  gutter: { name: 'Gutter Revolver', ammo: 'light', dmg: 57, rpm: 125, mag: 6, reload: 2.4, spread: 0.016, ads: 0.0001, pellets: 1, hs: 1.9, range: 215, auto: true, sfx: 'pistol', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot' },
+  sump: { name: 'Sump Shotgun', ammo: 'shells', dmg: 14, rpm: 85, mag: 5, reload: 3.0, spread: 0.056, ads: 0.040, pellets: 10, hs: 1.7, range: 72, auto: false, sfx: 'shotgun' },
+  ranger: { name: 'Ranger Shotgun', ammo: 'shells', dmg: 9, rpm: 78, mag: 6, reload: 3.2, spread: 0.026, ads: 0.012, pellets: 10, hs: 1.7, range: 250, auto: false, sfx: 'shotgun', noFalloff: true },
+  flotsam: { name: 'Flotsam Rifle', ammo: 'medium', dmg: 32, rpm: 370, mag: 30, reload: 2.4, spread: 0.042, ads: 0.014, pellets: 1, hs: 1.6, range: 252, auto: true, sfx: 'ar' },
+  wreck: { name: 'Wreck Assault Rifle', ammo: 'medium', dmg: 35, rpm: 340, mag: 28, reload: 2.6, spread: 0.044, ads: 0.015, pellets: 1, hs: 1.65, range: 262, auto: true, sfx: 'ar' },
+  seawall: { name: 'Seawall LMG', ammo: 'medium', dmg: 30, rpm: 470, mag: 60, reload: 3.2, spread: 0.026, ads: 0.014, pellets: 1, hs: 1.65, range: 224, auto: true, sfx: 'lmg' },
+  spillway: { name: 'Spillway Shotgun', ammo: 'shells', dmg: 13, rpm: 165, mag: 10, reload: 2.7, spread: 0.046, ads: 0.030, pellets: 11, hs: 1.7, range: 88, auto: true, sfx: 'tacshot' },
+  sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 96, rpm: 45, mag: 4, reload: 3.0, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.3, range: 365, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 470 },
+  beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 45, rpm: 160, mag: 12, reload: 2.9, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.0, range: 352, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
+  /* Season 10 · forged by the flood, rolled by its own set. */
+  mythic_ranger: { name: 'Floodgate Shotgun', ammo: 'shells', dmg: 12, rpm: 88, mag: 8, reload: 2.8, spread: 0.022, ads: 0.010, pellets: 12, hs: 1.8, range: 280, auto: false, sfx: 'shotgun', noFalloff: true },
+  mythic_sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 140, rpm: 48, mag: 4, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.7, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 520 },
+  mythic_silt: { name: 'Siltstorm SMG', ammo: 'light', dmg: 24, rpm: 840, mag: 40, reload: 1.6, spread: 0.046, ads: 0.022, pellets: 1, hs: 1.6, range: 150, auto: true, sfx: 'smg' },
+  exotic_maelstrom: { name: 'Maelstrom SMG', ammo: 'light', dmg: 21, rpm: 900, mag: 44, reload: 1.8, spread: 0.044, ads: 0.020, pellets: 1, hs: 1.6, range: 132, auto: true, sfx: 'smg', onHit: 'siphon', siphon: 7 },
+  exotic_beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 46, rpm: 165, mag: 14, reload: 2.7, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.1, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', onHit: 'freeze', freezeTime: 2.6, bulletSpeed: 520 },
+  exotic_seawall: { name: 'Seawall LMG', ammo: 'medium', dmg: 34, rpm: 500, mag: 80, reload: 3.4, spread: 0.024, ads: 0.012, pellets: 1, hs: 1.7, range: 240, auto: true, sfx: 'lmg', onHit: 'chain', chainR: 9, chainMul: 0.45 },
   // Mythic — pressure-forged versions of the coast's own guns.
   mythic_tidepistol: { name: 'Tide Pistol', ammo: 'light', dmg: 46, rpm: 320, mag: 16, reload: 1.2, spread: 0.013, ads: 0.005, pellets: 1, hs: 2.2, range: 190, auto: false, sfx: 'pistol' },
   mythic_saltburst: { name: 'Saltburst Pump', ammo: 'shells', dmg: 16, rpm: 86, mag: 8, reload: 2.2, spread: 0.058, ads: 0.044, pellets: 12, hs: 1.8, range: 70, auto: false, sfx: 'shotgun' },
@@ -13854,8 +13878,12 @@ const WEAPONS = {
 };
 
 /* No emitters survived the vault: every gun uses cartridges again. */
-const MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
-const EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
+/* Season 9's forged set: still defined, but out of every pool since the flood. */
+const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
+const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
+/* Season 10 rolls its own flooded set instead. */
+const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
+const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
 
 /* Which blocky gun body each water weapon wears. */
 const SPECIAL_BASE = {
@@ -13892,6 +13920,25 @@ const SPECIAL_BASE = {
   exotic_coralgun: 'combat',
   exotic_geyser: 'nova',
   exotic_squall: 'hunting',
+  /* Season 10 flooded guns ride the bodies they came up in */
+  silt: 'smg',
+  maelstrom: 'smg',
+  jetsam: 'pistol',
+  gutter: 'revolver',
+  sump: 'shotgun',
+  ranger: 'shotgun',
+  flotsam: 'ar',
+  wreck: 'ar',
+  seawall: 'lmg',
+  spillway: 'tacshot',
+  sluice: 'sniper',
+  beacon: 'hunting',
+  mythic_ranger: 'shotgun',
+  mythic_sluice: 'sniper',
+  mythic_silt: 'smg',
+  exotic_maelstrom: 'smg',
+  exotic_beacon: 'hunting',
+  exotic_seawall: 'lmg',
 };
 
 /* Anything still sitting in the vaulted table is gone for good. */
@@ -13920,7 +13967,28 @@ const WATER_WEAPON_POOL = [
   'deepwater', 'deepwater',
 ];
 
-const LOOT_WEAPON_POOL = WATER_WEAPON_POOL;
+/* Season 10 loot table: it went under, so the flooded guns are the whole of
+   it. Silt and the maelstrom up close, the pumps and the ranger's shotgun next,
+   then the rifles, and the long guns dragged up for the horizon. */
+const FLOOD_WEAPON_POOL = [
+  // sidearms and close range
+  'jetsam', 'jetsam',
+  'silt', 'silt', 'silt',
+  'maelstrom', 'maelstrom',
+  'gutter',
+  'sump', 'sump', 'sump',
+  'spillway', 'spillway',
+  'ranger', 'ranger',
+  // mid range
+  'flotsam', 'flotsam',
+  'wreck', 'wreck',
+  'seawall', 'seawall',
+  // long range
+  'beacon',
+  'sluice', 'sluice',
+];
+
+const LOOT_WEAPON_POOL = FLOOD_WEAPON_POOL;
 
 /* Reload and Blitz both run the mixed pool: the whole arsenal blended
    together, plus anything released through weapons.json. */
@@ -13928,8 +13996,8 @@ const CLASSIC_WEAPON_POOL = WATER_WEAPON_POOL.slice();
 
 const BLITZ_WEAPON_POOL = LOOT_WEAPON_POOL.concat(CLASSIC_WEAPON_POOL);
 
-const CLASSIC_MYTHIC_WEAPONS = MYTHIC_WEAPONS.slice();
-const CLASSIC_EXOTIC_WEAPONS = EXOTIC_WEAPONS.slice();
+const CLASSIC_MYTHIC_WEAPONS = WATER_MYTHIC_WEAPONS.slice();
+const CLASSIC_EXOTIC_WEAPONS = WATER_EXOTIC_WEAPONS.slice();
 
 /* OG mode: the original thirteen guns from day one. Hitscan, scoped rifles
    weighted up in the loot, and nothing above Legendary rarity. */
@@ -14091,6 +14159,25 @@ GUN_ICONS.mythic_hunting = GUN_ICONS.sniper;
 GUN_ICONS.exotic_holo = GUN_ICONS.tactical;
 GUN_ICONS.exotic_tacshot = GUN_ICONS.shotgun;
 GUN_ICONS.exotic_hunting = GUN_ICONS.sniper;
+/* Season 10 flooded guns reuse the day-one bodies they came up in */
+GUN_ICONS.silt = GUN_ICONS.smg;
+GUN_ICONS.maelstrom = GUN_ICONS.smg;
+GUN_ICONS.jetsam = GUN_ICONS.pistol;
+GUN_ICONS.gutter = GUN_ICONS.pistol;
+GUN_ICONS.sump = GUN_ICONS.shotgun;
+GUN_ICONS.ranger = GUN_ICONS.shotgun;
+GUN_ICONS.spillway = GUN_ICONS.shotgun;
+GUN_ICONS.flotsam = GUN_ICONS.ar;
+GUN_ICONS.wreck = GUN_ICONS.ar;
+GUN_ICONS.seawall = GUN_ICONS.ar;
+GUN_ICONS.sluice = GUN_ICONS.sniper;
+GUN_ICONS.beacon = GUN_ICONS.sniper;
+GUN_ICONS.mythic_ranger = GUN_ICONS.shotgun;
+GUN_ICONS.mythic_sluice = GUN_ICONS.sniper;
+GUN_ICONS.mythic_silt = GUN_ICONS.smg;
+GUN_ICONS.exotic_maelstrom = GUN_ICONS.smg;
+GUN_ICONS.exotic_beacon = GUN_ICONS.sniper;
+GUN_ICONS.exotic_seawall = GUN_ICONS.ar;
 GUN_ICONS.exotic_pistol = GUN_ICONS.pistol;
 GUN_ICONS.exotic_burst = GUN_ICONS.ar;
 GUN_ICONS.exotic_sniper = GUN_ICONS.sniper;
@@ -16862,7 +16949,7 @@ function weaponSpecial(w, hit, dir, dmg) {
 /* The shotguns, by the body they wear (SPECIAL_BASE maps a gun to one of these).
    They share a bloom model, a recoil kick and a damage falloff, so none of them
    can quietly fall behind the others. */
-const SHOTGUN_FAMILY = ['saltburst', 'coralgun', 'saltwind', 'driftwood', 'doublebarrel', 'whirlpool', 'shotgun'];
+const SHOTGUN_FAMILY = ['saltburst', 'coralgun', 'saltwind', 'driftwood', 'doublebarrel', 'whirlpool', 'shotgun', 'sump', 'ranger', 'spillway'];
 
 /* Season 6 runs on cells, not cartridges. Every shot pushes the emitter closer
    to a lockout, and the sink only starts after you actually stop firing: a
@@ -17005,7 +17092,7 @@ function playerFire() {
         });
         if (h.kind === 'bot' && h.bot) hitmarker(false, true);
       } else {
-        applyShotDamage(h, dmg, w.hs, 'You', h.dist, SHOTGUN_FAMILY.indexOf(wt) >= 0);
+        applyShotDamage(h, dmg, w.hs, 'You', h.dist, SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff);
         weaponSpecial(w, h, dir, dmg);
         // Feeling Unstoppable: any hit shoves the target flying.
         if (anomalyUnstoppable() && h.kind === 'bot' && h.bot) {
@@ -22874,8 +22961,8 @@ function plannedBotCount() {
 function defaultStartWeapon() {
   if (isOG()) return 'pistol';   // OG drops you in with the day-one sidearm
   if (mod('snipers')) return 'deepwater';
-  if (mod('shotguns')) return 'saltburst';
-  return 'tidepistol';
+  if (mod('shotguns')) return 'sump';
+  return 'jetsam';
 }
 
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
@@ -23634,8 +23721,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 22 };
-const VERSION_PREV = '10.21PT';
+const VERSION = { season: 10, release: 23 };
+const VERSION_PREV = '10.22PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
