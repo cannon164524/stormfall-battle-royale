@@ -8703,6 +8703,52 @@ body.death-ui #eventBanner { display:none !important; }
   font-family:var(--body); font-size:8px; font-weight:800; letter-spacing:.12em;
   color:var(--coral);
 }
+
+/* Season 10 · Gun Game's roll: the clock is one flat line in the storm plate,
+   and the die is a card at the centre the whole match reads when it settles.
+   No radius beyond the hairline frame, no glow — the pips are the only colour. */
+#stormInfo #rollNext {
+  margin-top:6px; padding-top:5px;
+  border-top:1px solid rgba(255,255,255,.12);
+  font-family:var(--body); font-size:7px; font-weight:800;
+  letter-spacing:.1em; color:rgba(234,248,255,.55);
+  text-transform:uppercase; white-space:nowrap; text-align:center;
+}
+#stormInfo #rollNext b { color:#eaf8ff; font-weight:800; letter-spacing:.02em; }
+#stormInfo #rollNext.hide { display:none !important; }
+
+#rollCard {
+  position:fixed; left:50%; top:40%; z-index:52;
+  width:236px; padding:13px 14px 12px;
+  transform:translate(-50%,-50%) scale(.96);
+  display:flex; flex-direction:column; align-items:center;
+  background:#0b1220; border:1px solid rgba(255,255,255,.16); border-radius:3px;
+  opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .16s ease, transform .16s ease;
+  font-family:var(--body); text-transform:uppercase;
+}
+#rollCard.on { opacity:1; visibility:visible; transform:translate(-50%,-50%) scale(1); }
+#rollCard #rollKicker {
+  display:block; font-size:7.5px; font-weight:800; letter-spacing:.26em;
+  color:rgba(234,248,255,.45); text-align:center;
+}
+#rollCard #rollDie {
+  width:62px; height:62px; margin:11px 0 10px;
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr);
+  gap:4px; padding:9px;
+  border:1px solid rgba(255,255,255,.2); border-radius:3px;
+}
+#rollCard #rollDie i { border-radius:50%; background:rgba(255,255,255,.07); }
+#rollCard #rollDie i.on { background:#5ce1ff; }
+#rollCard #rollName {
+  display:block; font-family:var(--display); font-size:16px; font-weight:800;
+  letter-spacing:.04em; color:#eaf8ff; text-align:center; line-height:1.15;
+}
+#rollCard #rollSub {
+  display:block; margin-top:4px; font-size:7px; font-weight:700;
+  letter-spacing:.16em; color:rgba(234,248,255,.45); text-align:center;
+}
+body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !important; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -8743,6 +8789,7 @@ body.death-ui #eventBanner { display:none !important; }
     <div id="stormLabel">STORM CLOSING IN</div>    <div id="stormBar"><div id="stormBarFill"></div></div>
     <div id="stormTime">0:30</div>
     <div id="stormTag" class="hide"></div>
+    <div id="rollNext" class="hide">ROLL IN <b>0:30</b></div>
   </div>
 
   <div id="killFlash"></div>
@@ -8761,6 +8808,13 @@ body.death-ui #eventBanner { display:none !important; }
     <span class="evIcon" id="evIcon"></span>
     <b id="evTitle">RIFT ANOMALY</b>
     <span id="evSub"></span>
+  </div>
+
+  <div id="rollCard">
+    <span id="rollKicker">THE ROLL</span>
+    <div id="rollDie"></div>
+    <b id="rollName">ROLLING</b>
+    <span id="rollSub">ONE LEAVES THE MATCH</span>
   </div>
 
   <div id="deathVeil"></div>
@@ -9691,14 +9745,16 @@ body.death-ui #eventBanner { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.21PT</b>
+        <b id="wnVersion">v10.22PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.20PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.21PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A BALANCE OVER THREE THOUSAND LANDS AT THREE THOUSAND</b> — the cap was only applied to the profile saved on this device, so an account with 17200 V-Bucks kept it when the account was adopted. Every profile, the account's included, is now clamped on load: over the ceiling reads <b>3000</b> and shows the <b>CAP</b> chip.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ROLL RUNS IN GUN GAME</b> — the arms race has the storm closing on it now, and every <b>30 seconds</b> the match rolls a die: a flat card at the centre of the screen shows the face and the name it takes out of the match.</div></li>
+      <li><span class="wnTag">02</span><div><b>YOUR NAME IS IN THE DIE</b> — you are one of the names it can land on, at the same odds as every fighter left. Reach the top of the gun order sooner and there are fewer rolls you are still sitting in.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE CLOCK IS A LINE IN THE STORM PLATE</b> — <b>ROLL IN 0:24 · 14 IN</b> sits under the storm time: how long until the die, and how many names are in it.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -9865,8 +9921,8 @@ const MODE_DEFS = {
   },
   gungame: {
     name: 'GUN GAME', short: 'GUN GAME', kicker: 'ARMS RACE',
-    desc: 'No loot. Start on the Flintlock and climb the whole Season 7 ladder, one elimination per rung.',
-    rules: ['<b>13</b> WEAPONS', 'NO LOOT', 'NO STORM', 'UPGRADE ON ELIM'],
+    desc: 'No loot. Start on the Tide Pistol and climb the whole ladder, one elimination per rung. Every 30 seconds the die takes a name out of the match.',
+    rules: ['<b>13</b> WEAPONS', 'NO LOOT', 'STORM', 'THE ROLL'],
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · 13 WEAPONS',
   },
@@ -9943,7 +9999,9 @@ function isBlitz() { return state.mode === 'blitz'; }
 const AIM_TEST_SPEED = 320;   // m/s every round travels at in Aim Mechanic Testing
 function isAimTest() { return state.mode === 'aimtest'; }
 function respawnMode() { return state.mode === 'reload' || state.mode === 'rankedreload' || state.mode === 'reloadduos' || state.mode === 'rumble' || state.mode === 'gungame'; }
-function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'gungame' || state.mode === 'tiderace' || state.mode === 'relic'; }
+/* Gun Game runs the storm too: the ring keeps closing on the arms race and the
+   die rolls every minute on top of it. */
+function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic'; }
 function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide'; }
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
@@ -19432,7 +19490,7 @@ function updateStorm(dt) {
   // The last fight is a duel in the ring, not a death in the weather: when one
   // opponent is left and they are out in the storm, they are pulled into the
   // circle so the final kill is a shot and not the storm.
-  if (!storm.pulled && player.alive) {
+  if (!storm.pulled && player.alive && !isGunGame()) {
     let foes = 0, lastFoe = null;
     for (let i = 0; i < bots.length; i++) {
       const b = bots[i];
@@ -19484,13 +19542,175 @@ function updateStorm(dt) {
   storm.tick += dt;
   if (storm.tick >= 1 && storm.dps > 0) {
     storm.tick -= 1;
-    if (player.alive && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
+    if (player.alive && !player.out && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
       hurtPlayer(storm.dps, 'Storm', true);
       flashHurt(false);
     }
     for (const b of bots) {
       if (b.alive && !b.dropping && outsideStorm(b.pos.x, b.pos.z)) damageBot(b, storm.dps, 'Storm', false, null);
     }
+  }
+}
+
+/* =========================================================================
+   GUN GAME · THE ROLL
+   Half a minute into the arms race the match rolls a die and takes one fighter
+   out of it, and the whole match reads the face and the name. Time is the only
+   defence: every roll is another chance to be the one, so the sooner you reach
+   the top of the gun order the fewer rolls you are still sitting in. You are a
+   name in the die like anyone else, so the roll can take you out mid-race.
+   ========================================================================= */
+const ROLL_EVERY = 30;      // seconds between rolls
+const ROLL_SPIN = 2.4;      // seconds the die rattles before it settles
+const ROLL_HOLD = 3;        // seconds the result stays on the card
+const DIE_PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+const DIE_ICON = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><rect x="9" y="9" width="30" height="30" rx="3"/><circle cx="17" cy="17" r="2.4" fill="currentColor"/><circle cx="24" cy="24" r="2.4" fill="currentColor"/><circle cx="31" cy="31" r="2.4" fill="currentColor"/></svg>';
+const roll = { next: ROLL_EVERY, phase: 'idle', t: 0, face: 1, step: -1, shown: -1 };
+
+/* The die face is nine cells; a face lights the pips it carries. */
+function renderRollDie(face) {
+  const die = document.getElementById('rollDie');
+  if (!die) return;
+  const pips = DIE_PIPS[clamp(face, 1, 6) - 1] || DIE_PIPS[0];
+  let html = '';
+  for (let i = 0; i < 9; i++) html += '<i' + (pips.indexOf(i) >= 0 ? ' class="on"' : '') + '></i>';
+  die.innerHTML = html;
+}
+
+/* Everything the die can take: you and every fighter still in the match. */
+function rollFighters() {
+  const list = [];
+  if (player.alive && !player.out) list.push({ name: 'YOU', me: true });
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (b.boss || b.out || !b.alive) continue;
+    list.push({ name: b.name, bot: b });
+  }
+  return list;
+}
+
+function resetRoll() {
+  roll.next = ROLL_EVERY;
+  roll.phase = 'idle';
+  roll.t = 0;
+  roll.face = 1;
+  roll.step = -1;
+  roll.shown = -1;
+  renderRollDie(1);
+  const card = document.getElementById('rollCard');
+  if (card) card.classList.remove('on');
+  const nextEl = document.getElementById('rollNext');
+  if (nextEl) nextEl.classList.add('hide');
+}
+
+function beginRoll() {
+  const fighters = rollFighters();
+  // one name inside the die is a race that is already decided
+  if (fighters.length < 2) { roll.next = ROLL_EVERY; return; }
+  roll.phase = 'spin';
+  roll.t = 0;
+  roll.step = -1;
+  roll.shown = -1;
+  const card = document.getElementById('rollCard');
+  if (card) card.classList.add('on');
+  const kick = document.getElementById('rollKicker');
+  if (kick) kick.textContent = 'THE ROLL · ' + fighters.length + ' NAMES IN';
+  const name = document.getElementById('rollName');
+  if (name) name.textContent = 'ROLLING';
+  const sub = document.getElementById('rollSub');
+  // your name is in the die with everyone else's, and it says so
+  if (sub) sub.textContent = 'ONE OF ' + fighters.length + ' LEAVES · YOURS IS IN THE DIE';
+  sfx('unlock');
+}
+
+function resolveRoll() {
+  const fighters = rollFighters();
+  roll.face = randInt(1, 6);
+  roll.t = 0;
+  roll.shown = -1;
+  renderRollDie(roll.face);
+  if (!fighters.length) { roll.phase = 'idle'; roll.next = ROLL_EVERY; return; }
+  roll.phase = 'show';
+  const chosen = fighters[randInt(0, fighters.length - 1)];
+  const card = document.getElementById('rollCard');
+  if (card) card.classList.add('on');
+  const name = document.getElementById('rollName');
+  if (name) name.textContent = chosen.me ? 'YOU ARE OUT' : chosen.name + ' IS OUT';
+  const sub = document.getElementById('rollSub');
+  if (sub) sub.textContent = 'ROLLED A ' + roll.face + ' · OUT OF THE MATCH';
+  addFeed('THE ROLL', chosen.me ? 'you' : chosen.name);
+  showEventBanner('THE ROLL · ' + roll.face, chosen.me
+    ? 'YOU ARE TAKEN OUT OF THE MATCH'
+    : chosen.name + ' IS TAKEN OUT OF THE MATCH', DIE_ICON);
+  sfx('storm');
+
+  if (chosen.me) {
+    // taken out by the die, not by a gun: the card first, then the end
+    player.out = true;
+    setTimeout(() => { if (!state.ended) endMatch(false, 'The Roll'); }, 1400);
+    return;
+  }
+  const b = chosen.bot;
+  b.alive = false;
+  b.out = true;
+  b.respawnAt = 0;
+  b.knocked = false;
+  b.channel = null;
+  impactFX(new THREE.Vector3(b.pos.x, b.pos.y + 1.1, b.pos.z));
+  shockwaveFX(b.pos.clone(), 3.2);
+  sfxPanned('bodyfall', b.pos);
+  if (b.rig) b.rig.group.visible = false;
+  const left = rollFighters();
+  // the die has emptied the field: the arms race is yours
+  if (left.length <= 1 && left[0] && left[0].me) {
+    toast('EVERY OTHER NAME IS OUT', 'sub');
+    setTimeout(() => { if (!state.ended) endMatch(true); }, 900);
+  }
+}
+
+function updateGunRoll(dt) {
+  const nextEl = document.getElementById('rollNext');
+  const card = document.getElementById('rollCard');
+  // the roll stops with the match, and with you: picked by the die, the card
+  // that took you out is the last one drawn
+  if (!isGunGame() || state.ended || player.out) {
+    if (nextEl) nextEl.classList.add('hide');
+    if (card) card.classList.remove('on');
+    roll.phase = 'idle';
+    roll.next = ROLL_EVERY;
+    roll.shown = -1;
+    return;
+  }
+  // the clock only runs once the drop is over and the race has started
+  if (state.phase !== 'play') {
+    if (nextEl) nextEl.classList.add('hide');
+    return;
+  }
+  if (roll.phase === 'idle') {
+    if (nextEl) nextEl.classList.remove('hide');
+    roll.next = Math.max(0, roll.next - dt);
+    const secs = Math.ceil(roll.next);
+    if (secs !== roll.shown) {
+      roll.shown = secs;
+      if (nextEl) nextEl.innerHTML = 'ROLL IN <b>' + fmtTime(secs) + '</b> · <b>' + rollFighters().length + '</b> IN';
+    }
+    if (roll.next <= 0) beginRoll();
+    return;
+  }
+  roll.t += dt;
+  if (roll.phase === 'spin') {
+    // the die rattles: a new face every tenth of a second and no tell in it
+    const step = Math.floor(roll.t / 0.1);
+    if (step !== roll.step) { roll.step = step; renderRollDie(randInt(1, 6)); }
+    if (roll.t >= ROLL_SPIN) resolveRoll();
+    return;
+  }
+  if (roll.t >= ROLL_HOLD) {
+    if (card) card.classList.remove('on');
+    roll.phase = 'idle';
+    roll.next = ROLL_EVERY;
+    roll.shown = -1;
+    renderRollDie(1);
   }
 }
 
@@ -22855,6 +23075,7 @@ function startMatch() {
   // Relic Run plants the one relic the match is played for
   if (state.mode === 'relic') spawnRelic();
   resetStorm();
+  resetRoll();
   resetPlayerForMatch();
   player.pocketType = profile.pocket || 'shock';
   player.pocketCd = 0;
@@ -22932,7 +23153,7 @@ function startMatch() {
     : isDuos() ? 'YOUR MATE CAN REVIVE AND REBOOT YOU'
     : isSandbox() ? 'INFINITE MATS · NO STORM'
     : isAimTest() ? 'NO BLOOM · EVERY ROUND HAS TO BE LED'
-    : isGunGame() ? 'NEW WEAPON ON EVERY ELIMINATION'
+    : isGunGame() ? 'THE DIE ROLLS EVERY 30S · YOUR NAME IS IN IT'
     : isBlitz() ? 'THE STORM IS ALREADY CLOSING'
     : isRankedReload() ? 'RELOAD RP · YOUR BR RANK IS SAFE'
     : isRanked() ? 'EARN RP FOR ELIMS AND PLACEMENT'
@@ -23341,6 +23562,7 @@ function backToMenu() {
   clearWorld();
   populateWorld();
   resetStorm();
+  resetRoll();
   player.rig = null;
   player.grappleTo = null;
   player.grappleUntil = 0;
@@ -23412,8 +23634,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 21 };
-const VERSION_PREV = '10.20PT';
+const VERSION = { season: 10, release: 22 };
+const VERSION_PREV = '10.21PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -25750,6 +25972,7 @@ function animate(now) {
   updateNet(dt);
   // the storm waits for the field: it does not tick while the lobby fills or the bus flies
   if (state.phase !== 'staging' && state.phase !== 'bus') updateStorm(dt);
+  updateGunRoll(dt);
   updateTide(dt);
   updateSeaMotion(dt);
   updateBreath(dt);
@@ -27074,6 +27297,7 @@ function boot() {
   paintTerrain('pirate');   // the menu backdrop is this season's island
   populateWorld();
   resetStorm();
+  resetRoll();
   refreshHotbar();
   if (pocketIconEl) pocketIconEl.innerHTML = GUN_ICONS.shockwave;
   refreshWallet();
