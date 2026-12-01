@@ -9745,15 +9745,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.24PT</b>
+        <b id="wnVersion">v10.25PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.23PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.24PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FLOODED SET REACHES EVERY HAND</b> — the vending machines stock Season 10 now (three flooded guns a machine, 250 gold each), and a boss carries one of the flooded mythics or the Seawall LMG. Season 9's arsenal is left to the classic theme.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE LOBBY NAMES ITS OWN SEASON</b> — the line under the crest is drawn from the build's season instead of a fixed 9, so no screen in the build can call this Season 9.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PASS RENEWS FOR SEASON 10</b> — ten tiers of this season's five outfits and <b>1,000 V-Bucks</b> back, under the same 3,000 ceiling. A profile saved in the old season comes back with no pass, tier 0, nothing claimed and both ladders at Bronze I, and the boot says so once.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE DROWNED QUARTER</b> — a new named place on the waterline with three chests. Every match opens with it dry, and as the tide climbs over the floor the lids stay shut (<b>UNDER THE TIDE · WAIT FOR IT TO DROP</b>) until the sea drops again, or a levee holds the water off.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING CALLS ITSELF SEASON 7 ANY MORE</b> — the pass page, its purchase card and the profile's season key all read the build's season, so the pass can no longer be saved, renewed or sold under an old number.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -12334,6 +12335,92 @@ function poiNamesForTheme(theme) {
   return POI_NAMES[theme] || POI_NAMES.pirate;
 }
 
+/* Season 10 · THE DROWNED QUARTER
+   The one place on the coast built at the waterline. At the start of a match
+   the tide is out and its three chests open; as the sea climbs over the floor
+   they refuse until it drops again. It is named on the minimap like the towns,
+   so a drop has a place to read from the air. */
+const DROWNED_QUARTER_NAMES = {
+  pirate: 'THE DROWNED QUARTER',
+  classic: 'LOW TOWN',
+  future: 'THE FLOODPLAIN',
+  mix: 'THE DROWNED QUARTER',
+};
+const drownedQuarter = { x: 0, z: 0, y: 0, built: false };
+
+/* Is the sea over this chest's floor? Everything measures from the live
+   surface, so the quarter opens at low tide and closes as the tide climbs. */
+function quarterFlooded(c) {
+  return !!(c && c.tidal && waterSurfaceAt(c.x, c.z) > c.y + 0.45);
+}
+
+function buildDrownedQuarter(theme, rng) {
+  // a beach: low enough for the tide to take it, high enough to stand on
+  let best = null;
+  for (let t = 0; t < 320; t++) {
+    const ang = rng() * TAU;
+    const dist = 60 + rng() * 190;
+    const x = Math.cos(ang) * dist, z = Math.sin(ang) * dist;
+    const y = terrainHeight(x, z);
+    if (y < 0.6 || y > 2.8) continue;
+    if (!siteFreeAt(x, z, 15)) continue;
+    // the flattest patch wins: one quarter, not a cliff
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      const h = terrainHeight(x + Math.cos(a) * 9, z + Math.sin(a) * 9);
+      if (h < low) low = h;
+      if (h > high) high = h;
+    }
+    const flat = high - low;
+    if (!best || flat < best.flat) best = { x, z, y: y, flat: flat };
+  }
+  if (!best) return;
+  drownedQuarter.x = best.x;
+  drownedQuarter.z = best.z;
+  drownedQuarter.y = best.y;
+  drownedQuarter.built = true;
+
+  // three huts, standing in the sea at high tide
+  for (let j = 0; j < 3; j++) {
+    const a = (j / 3) * TAU + rng() * 0.5;
+    const dist = 6 + rng() * 4;
+    const ox = best.x + Math.cos(a) * dist;
+    const oz = best.z + Math.sin(a) * dist;
+    if (terrainHeight(ox, oz) < 0.5) continue;
+    const dims = rollHouseDims(rng);
+    const rad2 = houseRadius(dims);
+    if (!siteFreeAt(ox, oz, rad2)) continue;
+    const rot = Math.floor(rng() * 4) * (Math.PI / 2);
+    const swap = Math.abs(Math.sin(rot)) > 0.5;
+    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
+    if (theme === 'classic') makeClassicHouse(ox, oz, rot, rng, dims);
+    else if (theme === 'future') makeHouse(ox, oz, rot, rng, dims);
+    else makePirateHut(ox, oz, rot, rng, dims);
+    claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
+  }
+  // three chests on the floor of the quarter, all of them under the tide line
+  for (let j = 0; j < 3; j++) {
+    const a = (j / 3) * TAU + rng() * 0.8;
+    const dist = 2.4 + rng() * 3.2;
+    const ox = best.x + Math.cos(a) * dist;
+    const oz = best.z + Math.sin(a) * dist;
+    addChest(ox, oz, terrainHeight(ox, oz));
+    const c = chests[chests.length - 1];
+    if (c) c.tidal = true;
+  }
+  // a mast over the quarter, so it reads from the air and marks the tide
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.6, 0.3), mat(0x6b4a2a, true));
+  mast.position.set(best.x, best.y + 3.8, best.z);
+  mast.castShadow = true;
+  propsGroup.add(mast);
+  const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), GLOW.amber);
+  lamp.position.set(best.x, best.y + 7.8, best.z);
+  propsGroup.add(lamp);
+  claimSite(best.x, best.z, 3.4);
+  worldPOIs.push({ x: best.x, z: best.z, name: DROWNED_QUARTER_NAMES[theme] || 'THE DROWNED QUARTER', r: 34 });
+}
+
 function siteFreeAt(x, z, r) {
   for (let i = 0; i < worldSites.length; i++) {
     const s = worldSites[i];
@@ -12356,6 +12443,7 @@ function populateWorld() {
   const rng = mulberry32(theme === 'classic' ? 20220914 : theme === 'mix' ? 20231105 : theme === 'pirate' ? 20270107 : 20240607);
   worldSites.length = 0;
   worldPOIs.length = 0;
+  drownedQuarter.built = false;
 
   // ---- the drowned archipelago: five named places, one per island, each laid
   // out differently so a drop reads the moment the skyline comes up.
@@ -12432,6 +12520,9 @@ function populateWorld() {
     else makePirateHut(x, z, rot, rng, dims);
     claimSite(x, z, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
+
+  // ---- the drowned quarter: the one place the tide takes, every match
+  buildDrownedQuarter(theme, rng);
 
   // trees (kept out of buildings)
   for (let i = 0; i < 200; i++) {
@@ -16554,6 +16645,12 @@ function chestDropIsRare(d) {
 
 function openChest(c, extra) {
   if (!c || c.opened) return;
+  if (quarterFlooded(c)) {
+    // the drowned quarter: the sea is over its floor, so the lid stays shut
+    toast('THE DROWNED QUARTER IS UNDER THE TIDE · WAIT FOR IT TO DROP', 'sub');
+    sfx('reload');
+    return;
+  }
   c.opened = true;
 
   // The chest table, fixed: one weapon, then a heal 50% or a boon 50% (never
@@ -22140,7 +22237,9 @@ function updateHUD() {
             : '';
           promptText = pct ? '<b>OPENING DEEP CHEST…</b> ' + pct : '<b>HOLD E</b> DEEP CHEST';
         } else {
-          promptText = '<b>E</b> OPEN CHEST';
+          promptText = quarterFlooded(chest)
+            ? 'UNDER THE TIDE · WAIT FOR IT TO DROP'
+            : '<b>E</b> OPEN CHEST';
         }
       } else if (shore) {
         interactTarget = { type: 'levee', obj: shore };
@@ -23155,6 +23254,8 @@ function startMatch() {
   paintTerrain(mapTheme());
   populateWorld();
   setTideForMatch();
+  // the drowned quarter sits at the waterline: every match starts with it dry
+  if (drownedQuarter.built && tide.live) toast('THE DROWNED QUARTER IS OPEN · THE TIDE WILL TAKE IT', 'sub');
   setSeaMotionForMatch();
   scatterLoot(Math.random);
   if (!isGunGame()) seedLongGunLoot();
@@ -23720,8 +23821,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 24 };
-const VERSION_PREV = '10.23PT';
+const VERSION = { season: 10, release: 25 };
+const VERSION_PREV = '10.24PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -23972,6 +24073,13 @@ const SKINS = [
   { id: 's10_38', name: 'Blue Peter', shirt: 0x3a6ed8, pants: 0x121e2e, skin: 0xf0c9a0, accent: 0xfff0b0, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_39', name: 'Shackle', shirt: 0x2b2f3a, pants: 0x0f1116, skin: 0xd8a878, accent: 0xff5a6e, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_40', name: 'Long Watch', shirt: 0x4a5a68, pants: 0x161a20, skin: 0xb07a4a, accent: 0x7fe3ff, rarity: 4, price: 1500, newDrop: true },
+  /* the Season 10 pass: five outfits with no price, so the only way to hold
+     one is to earn its tier — they never reach the item shop */
+  { id: 's10b1', name: 'Castaway', shirt: 0x8a7a5a, pants: 0x2a2418, skin: 0xe8b98a, accent: 0xd8ff7a, rarity: 4 },
+  { id: 's10b2', name: 'Tar Hand', shirt: 0x4a3a2a, pants: 0x1a1410, skin: 0xb07a4a, accent: 0xffb06a, rarity: 4 },
+  { id: 's10b3', name: 'Neap Tide', shirt: 0x5fd0ff, pants: 0x123040, skin: 0xf0c9a0, accent: 0xffffff, rarity: 4 },
+  { id: 's10b4', name: 'Fresh Wreck', shirt: 0x2f6a58, pants: 0x0f2620, skin: 0xd8a878, accent: 0xc6ff4a, rarity: 5 },
+  { id: 's10b5', name: 'Grey Gull', shirt: 0xb8c4cc, pants: 0x2a3038, skin: 0xf0c9a0, accent: 0x7fe3ff, rarity: 5 },
 ];
 
 /* ---- the item shop line ----
@@ -24034,22 +24142,28 @@ function shopLine(now) {
   return pool.slice(0, SHOP_SLOTS);
 }
 
+/* The Season 10 pass: ten tiers, five of them V-Bucks and five of them the
+   season's own outfits. It pays back the 1000 it costs across the V-Bucks
+   tiers, under the same 3000 ceiling as the wallet. */
 const BP_TIERS = [
   { xp: 250, type: 'vb', amount: 100, name: '100 V-BUCKS' },
-  { xp: 500, type: 'skin', id: 's7a', name: 'Salt Wake' },
+  { xp: 500, type: 'skin', id: 's10b1', name: 'Castaway' },
   { xp: 800, type: 'vb', amount: 150, name: '150 V-BUCKS' },
-  { xp: 1100, type: 'skin', id: 's7b', name: 'Tar Hand' },
+  { xp: 1100, type: 'skin', id: 's10b2', name: 'Tar Hand' },
   { xp: 1450, type: 'vb', amount: 200, name: '200 V-BUCKS' },
-  { xp: 1800, type: 'skin', id: 's7c', name: 'Red Sail' },
+  { xp: 1800, type: 'skin', id: 's10b3', name: 'Neap Tide' },
   { xp: 2200, type: 'vb', amount: 250, name: '250 V-BUCKS' },
-  { xp: 2600, type: 'skin', id: 's7d', name: 'Kraken Mark' },
+  { xp: 2600, type: 'skin', id: 's10b4', name: 'Fresh Wreck' },
   { xp: 3000, type: 'vb', amount: 300, name: '300 V-BUCKS' },
-  { xp: 3500, type: 'skin', id: 's7e', name: "Dead Man's Toll" },
+  { xp: 3500, type: 'skin', id: 's10b5', name: 'Grey Gull' },
 ];
 const BP_COST = 1000;
 const PROFILE_KEY = 'stormfall.profile.v1';
 
-const SEASON = 7;
+/* The pass and the ranks are per-season: this is the season the profile is
+   saved against, so a new one renews the pass (unbought, tier 0) and wipes the
+   two ladders. It reads VERSION, so a season cannot ship under an old key. */
+const SEASON = VERSION.season;
 
 const TOURNEY_GAMES = 3;
 
@@ -24089,6 +24203,9 @@ function tourneyPrizeFor(def, mode) {
 const VB_RESET_ID = 'wipe-6.5.3';
 /* The wallet holds three thousand and no more: the chip reads CAP at the top. */
 const VB_CAP = 3000;
+/* Set when a saved profile is loaded from another season: the pass and the
+   ranks were just renewed, and the boot says so once. */
+let passRenewedThisLoad = false;
 
 function defaultProfile() {
   return {
@@ -24151,6 +24268,9 @@ function loadProfileFrom(p) {
         } else {
           base.rankRp = 0;
           base.reloadRp = 0;
+          // a new season: the old pass, its tiers and both ladders do not
+          // carry over — the profile is renewed, and the boot says so
+          if (p.season !== undefined) passRenewedThisLoad = true;
         }
       }
     }
@@ -25448,7 +25568,7 @@ function buyBattlePass() {
   renderLocker();
   sfx('bpBuy');
   playReveal({
-    kicker: 'SEASON 7',
+    kicker: 'SEASON ' + VERSION.season,
     title: 'BATTLE PASS',
     name: 'UNLOCKED',
     sub: 'ALL REWARDS ARE NOW YOURS TO EARN',
@@ -27429,6 +27549,12 @@ function boot() {
       showWhatsNew();
     }
     accountBoot();
+    // a load that finds the old season's profile renewed the pass and the
+    // ranks: say it once, and only on that load
+    if (passRenewedThisLoad) {
+      passRenewedThisLoad = false;
+      toast('SEASON ' + VERSION.season + ' BEGINS · YOUR PASS AND RANKS ARE RENEWED', 'sub');
+    }
     lastT = performance.now();
     requestAnimationFrame(animate);
   }
