@@ -9745,16 +9745,15 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.23PT</b>
+        <b id="wnVersion">v10.24PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.22PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.23PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FLOODED ARSENAL IS THE LOOT</b> — twelve guns dragged up out of the water are the whole ground pool now: Silt SMG, Jetsam Pistol, Gutter Revolver, Maelstrom SMG, Sump and Spillway shotguns, Flotsam and Wreck rifles, Seawall LMG, Sluice and Beacon long guns, and the Ranger Shotgun. You spawn on the <b>Jetsam</b>.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE RANGER SHOTGUN DOES NOT FALL OFF</b> — tight buck, 10 pellets, and <b>full damage at any range</b>: past 100 m it hits as hard as it does at your feet, so lining the whole pattern up is a full-damage gun on the horizon. The rest of the shotguns keep their drop-off.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE FORGED SET IS NEW TOO</b> — Floodgate Shotgun, Sluice Rifle and Siltstorm SMG are the mythics, Maelstrom SMG, Beacon Marksman and Seawall LMG the exotics. Season 9's tide-pistol and coral set are out of every pool.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FLOODED SET REACHES EVERY HAND</b> — the vending machines stock Season 10 now (three flooded guns a machine, 250 gold each), and a boss carries one of the flooded mythics or the Seawall LMG. Season 9's arsenal is left to the classic theme.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE LOBBY NAMES ITS OWN SEASON</b> — the line under the crest is drawn from the build's season instead of a fixed 9, so no screen in the build can call this Season 9.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -12102,7 +12101,7 @@ function makeBeacon(x, z, rng) {
    stocked with one weapon at a fixed price, all marked on the minimap. ---- */
 const VEND_PRICE = 250;
 const vendingMachines = [];
-const VEND_TYPES = ['tidepistol', 'riptide', 'coralgun', 'saltburst', 'driftwood', 'saltwind', 'undertow', 'brine', 'tideshot', 'whirlpool', 'floodlance'];
+const VEND_TYPES = ['jetsam', 'silt', 'maelstrom', 'gutter', 'sump', 'ranger', 'spillway', 'flotsam', 'wreck', 'seawall', 'sluice'];
 const VEND_TYPES_CLASSIC = ['tidepistol', 'riptide', 'coralgun', 'saltburst', 'driftwood', 'saltwind', 'undertow', 'brine', 'tideshot', 'whirlpool', 'floodlance'];
 
 function vendTypesForMode() {
@@ -18760,7 +18759,7 @@ function spawnBosses() {
     b.overshield = 50;
     b.team = 1;
     b.mate = false;
-    b.weapon = makeWeapon(pick(['mythic_deepwater', 'mythic_brine', 'exotic_geyser', 'mythic_tidepistol']), R_MYTHIC);
+    b.weapon = makeWeapon(pick(['mythic_sluice', 'mythic_silt', 'exotic_seawall', 'mythic_ranger']), R_MYTHIC);
     b.mag = WEAPONS[b.weapon.type].mag;
     b.maxHp = b.hp;
 
@@ -23682,7 +23681,7 @@ function setMode(m) {
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
-  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>9</b>';
+  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + VERSION.season + '</b>';
   const def = modeDef();
   document.querySelectorAll('.modeBtn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === state.mode);
@@ -23721,8 +23720,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 23 };
-const VERSION_PREV = '10.22PT';
+const VERSION = { season: 10, release: 24 };
+const VERSION_PREV = '10.23PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
