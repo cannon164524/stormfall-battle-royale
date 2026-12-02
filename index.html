@@ -9016,7 +9016,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.32PT</div>
+      <div class="verTag" id="verTag">v10.34PT</div>
     </div>
   </div>
 
@@ -9334,7 +9334,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
           <button class="mpAction" id="mpRoomsRefresh">REFRESH</button>
         </div>
         <div class="mpBlock">
-          <div class="mpBlockTitle">6-DIGIT CODE <span>PEERJS</span></div>
+          <div class="mpBlockTitle">6-DIGIT CODE <span>ONLINE</span></div>
           <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. The six-digit code still works on its own: read it out and your friend types it in.</p>
           <button class="mpAction" id="mpHostCode">CREATE ROOM</button>
           <div class="mpCodeBox hide" id="mpCodeBox">
@@ -9780,16 +9780,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.32PT</b>
+        <b id="wnVersion">v10.34PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.31PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.33PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
       <li><span class="wnTag">01</span><div><b>OPEN ROOMS</b> — the multiplayer tab now lists the rooms signed-in friends have open: host, mode, code and how many bots. Tap <b>JOIN</b> and the code is filled in for you; typing six digits still works exactly as before.</div></li>
       <li><span class="wnTag">02</span><div><b>A ROOM IS A HEARTBEAT</b> — the host's row is written when the room opens, refreshed every 25 seconds, marked full when a friend connects and deleted on leave. A room that stops beating hides itself after two minutes, so a closed tab leaves nothing behind.</div></li>
-      <li><span class="wnTag">03</span><div><b>WHAT THIS IS NOT YET</b> — the match still travels over PeerJS, one friend per room, and the directory is a table plus two functions rather than an edge server. Three or four players need the match itself relayed, which belongs with the match server. Run the updated <b>supabase-setup.sql</b> first.</div></li>
+      <li><span class="wnTag">03</span><div><b>CODE ROOMS RUN ON SUPABASE</b> — the six-digit code now meets on a Supabase Realtime channel instead of the PeerJS broker, so it no longer depends on that service. Codes work without an account; the room list still needs one. Realtime only relays messages, so the host still runs the match.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -9850,7 +9850,6 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
   }, 9000);
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -23856,8 +23855,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 32 };
-const VERSION_PREV = '10.31PT';
+const VERSION = { season: 10, release: 34 };
+const VERSION_PREV = '10.33PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26439,7 +26438,7 @@ function netSend(obj) {
   if (!net.conn) return;
   try {
     const s = JSON.stringify(obj);
-    if (net.mode === 'peer') net.conn.send(s);
+    if (net.mode === 'peer' || net.mode === 'relay') net.conn.send(s);
     else if (net.conn.readyState === 'open') net.conn.send(s);
   } catch (e) { /* ignore */ }
 }
@@ -26457,6 +26456,13 @@ function netWireChannel(channel, mode) {
     channel.on('open', () => netOnOpen());
     channel.on('close', () => netDisconnected());
     channel.on('error', () => netDisconnected());
+  } else if (mode === 'relay') {
+    // the relay calls these itself: onopen once a friend is in, onmessage for
+    // each message, onclose when the room is gone
+    channel.onopen = () => netOnOpen();
+    channel.onmessage = (d) => netOnData(d);
+    channel.onclose = () => netDisconnected();
+    channel.onpeerleft = () => { if (net.isHost) hostPeerLeft(); else netDisconnected(); };
   } else {
     channel.onopen = () => netOnOpen();
     channel.onmessage = (e) => netOnData(e.data);
@@ -26672,54 +26678,240 @@ function updateNet(dt) {
 }
 
 /* ---------------- connection UI ---------------- */
-let peerLibPromise = null;
+/* ---------------- online rooms: a Supabase Realtime relay ----------------
+   Two players meet on a Realtime broadcast channel named for the six-digit
+   code. The channel only forwards messages: the host still runs the match and
+   the guest still sends its position, exactly as over the old PeerJS link.
+   Broadcast channels are public, so the code is the only lock: one other
+   player is accepted per room and anyone else on the same code is ignored.
+   The socket speaks the Phoenix protocol Realtime uses, so there is no SDK. */
+const RELAY_PING_MS = 1000;
+const RELAY_BEAT_MS = 25000;
+const RELAY_SILENCE_MS = 8000;
+const RELAY_JOIN_MS = 8000;
 
-function ensurePeerLib() {
-  if (window.Peer) return Promise.resolve(window.Peer);
-  if (peerLibPromise) return peerLibPromise;
-  peerLibPromise = new Promise((resolve) => {
-    const done = () => resolve(window.Peer || null);
-    const tryImport = (url) => import(url).then((mod) => {
-      const P = mod && (mod.Peer || mod.default || (mod.default && mod.default.Peer));
-      if (P && !window.Peer) window.Peer = P;
-      return window.Peer || null;
-    }).catch(() => null);
+function createRelay(code, isHost) {
+  const relay = {
+    code: code,
+    isHost: isHost,
+    myId: Math.random().toString(36).slice(2, 10),
+    peerId: '',
+    topic: 'realtime:sf-room-' + code,
+    ws: null,
+    ref: 0,
+    joined: false,
+    opened: false,
+    closed: false,
+    lastSeen: 0,
+    joinTimer: 0,
+    pingTimer: 0,
+    beatTimer: 0,
+    watchTimer: 0,
+    onjoin: null,
+    onfail: null,
+    onopen: null,
+    onmessage: null,
+    onclose: null,
+    onpeerleft: null,
+  };
 
-    (async () => {
-      let P = await tryImport('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/+esm');
-      if (!P) P = await tryImport('https://unpkg.com/peerjs@1.5.4/+esm');
-      if (!P) P = await tryImport('https://esm.sh/peerjs@1.5.4');
-      if (!P) {
-        await new Promise((res) => {
-          const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
-          s.onload = () => res();
-          s.onerror = () => res();
-          document.head.appendChild(s);
-        });
+  const nextRef = () => String(++relay.ref);
+
+  const teardown = () => {
+    relay.closed = true;
+    clearTimeout(relay.joinTimer);
+    clearInterval(relay.pingTimer);
+    clearInterval(relay.beatTimer);
+    clearInterval(relay.watchTimer);
+    if (relay.ws) {
+      const ws = relay.ws;
+      relay.ws = null;
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onclose = null;
+      ws.onerror = null;
+      try { ws.close(); } catch (e) { /* ignore */ }
+    }
+  };
+
+  const sendFrame = (event, payload) => {
+    if (!relay.ws || relay.ws.readyState !== 1) return;
+    try {
+      relay.ws.send(JSON.stringify({ topic: relay.topic, event: event, payload: payload, ref: nextRef() }));
+    } catch (e) { /* ignore */ }
+  };
+
+  /* Every message is tagged with who sent it, so a stranger on the code is dropped. */
+  relay.send = (text) => {
+    if (!relay.joined || relay.closed) return;
+    sendFrame('broadcast', { type: 'broadcast', event: 'sf', payload: { from: relay.myId, msg: text } });
+  };
+
+  /* Hello goes out once a second until the other player answers. */
+  const startPing = () => {
+    clearInterval(relay.pingTimer);
+    relay.pingTimer = setInterval(() => {
+      if (relay.peerId || relay.closed) { clearInterval(relay.pingTimer); return; }
+      relay.send(JSON.stringify({ t: 'hello', skin: profile.equipped }));
+    }, RELAY_PING_MS);
+  };
+
+  const fail = () => {
+    if (relay.closed) return;
+    teardown();
+    if (relay.onfail) relay.onfail();
+  };
+
+  const drop = () => {
+    if (relay.closed) return;
+    if (!relay.joined) { fail(); return; }
+    teardown();
+    if (relay.onclose) relay.onclose();
+  };
+
+  /* The other player has gone, by a bye or by silence. A host keeps the room
+     open for the next friend; a guest has nothing left to join. */
+  const peerGone = () => {
+    if (relay.closed || !relay.peerId) return;
+    relay.peerId = '';
+    relay.opened = false;
+    if (relay.isHost) {
+      startPing();
+      if (relay.onpeerleft) relay.onpeerleft();
+    } else {
+      teardown();
+      if (relay.onclose) relay.onclose();
+    }
+  };
+
+  const beat = () => {
+    if (!relay.ws || relay.ws.readyState !== 1) return;
+    try {
+      relay.ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: nextRef() }));
+    } catch (e) { /* ignore */ }
+  };
+
+  const watch = () => {
+    if (relay.peerId && Date.now() - relay.lastSeen > RELAY_SILENCE_MS) peerGone();
+  };
+
+  const onFrame = (raw) => {
+    let frame = null;
+    try { frame = JSON.parse(raw); } catch (e) { return; }
+    if (!frame || frame.topic !== relay.topic) return;   // heartbeats answer on 'phoenix'
+
+    if (frame.event === 'phx_reply') {
+      if (relay.joined) return;
+      clearTimeout(relay.joinTimer);
+      if (!frame.payload || frame.payload.status !== 'ok') { fail(); return; }
+      relay.joined = true;
+      relay.lastSeen = Date.now();
+      relay.beatTimer = setInterval(beat, RELAY_BEAT_MS);
+      relay.watchTimer = setInterval(watch, 1000);
+      startPing();
+      relay.send(JSON.stringify({ t: 'hello', skin: profile.equipped }));
+      if (!relay.isHost) {
+        // a guest waits for the host's hello: a full or closed room never answers
+        relay.joinTimer = setTimeout(() => {
+          if (relay.peerId || relay.closed) return;
+          teardown();
+          if (relay.onfail) relay.onfail();
+        }, RELAY_JOIN_MS);
       }
-      done();
-    })();
-  });
-  return peerLibPromise;
+      if (relay.onjoin) relay.onjoin();
+      return;
+    }
+    if (frame.event === 'phx_error' || frame.event === 'phx_close') { drop(); return; }
+    if (frame.event !== 'broadcast' || !frame.payload || frame.payload.event !== 'sf') return;
+
+    const data = frame.payload.payload || {};
+    if (!data.from || data.from === relay.myId || typeof data.msg !== 'string') return;
+    let msg = null;
+    try { msg = JSON.parse(data.msg); } catch (e) { return; }
+    if (!msg) return;
+
+    if (!relay.peerId) {
+      // the first hello locks the room to that player
+      if (msg.t !== 'hello') return;
+      relay.peerId = data.from;
+      relay.opened = true;
+      relay.lastSeen = Date.now();
+      clearInterval(relay.pingTimer);
+      clearTimeout(relay.joinTimer);
+      if (relay.onopen) relay.onopen();
+      if (relay.onmessage) relay.onmessage(data.msg);
+      return;
+    }
+    if (data.from !== relay.peerId) return;
+    relay.lastSeen = Date.now();
+    if (msg.t === 'bye') { peerGone(); return; }
+    if (relay.onmessage) relay.onmessage(data.msg);
+  };
+
+  relay.connect = async () => {
+    let token = SUPABASE_KEY;
+    if (account.signedIn) {
+      try { token = await accountToken(); } catch (e) { token = SUPABASE_KEY; }
+    }
+    let ws = null;
+    try {
+      ws = new WebSocket('wss://' + SUPABASE_URL.replace(/^https:\/\//, '') +
+        '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_KEY) + '&vsn=1.0.0');
+    } catch (e) { fail(); return; }
+    relay.ws = ws;
+    relay.joinTimer = setTimeout(() => { if (!relay.joined) fail(); }, RELAY_JOIN_MS);
+    ws.onopen = () => {
+      sendFrame('phx_join', {
+        config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false },
+        access_token: token,
+      });
+    };
+    ws.onmessage = (e) => onFrame(e.data);
+    ws.onclose = () => drop();
+    ws.onerror = () => { /* a close follows */ };
+  };
+
+  relay.close = () => {
+    if (relay.closed) return;
+    if (relay.peerId) relay.send(JSON.stringify({ t: 'bye' }));
+    teardown();
+  };
+
+  return relay;
+}
+
+/* Puts the room back to idle when a relay could not be reached. */
+function relayFailed(text) {
+  const box = document.getElementById('mpCodeBox');
+  if (box) box.classList.add('hide');
+  net.conn = null;
+  net.mode = null;
+  net.isHost = false;
+  net.code = '';
+  mpStatus(text);
+}
+
+/* The host's room stays open for one friend at a time: when that friend leaves
+   the room is back to waiting, and it is still in the directory. */
+function hostPeerLeft() {
+  net.connected = false;
+  net.guest = null;
+  applyNetQuality(false);
+  if (net.remoteRig) net.remoteRig.group.visible = false;
+  mpStatus('HOST · WAITING FOR FRIEND');
+  toast('FRIEND LEFT · ROOM IS STILL OPEN', 'sub');
+  mpRoomTouch(1);
 }
 
 async function mpCreateRoom() {
-  mpStatus('LOADING PEERJS…');
-  const Peer = await ensurePeerLib();
-  if (!Peer) {
-    mpStatus('PEERJS COULD NOT LOAD — USE DIRECT P2P');
-    toast('USE DIRECT P2P INSTEAD', 'sub');
-    return;
-  }
+  if (net.conn || net.connected) { mpStatus('ALREADY CONNECTED · DISCONNECT FIRST'); return; }
   const code = String(Math.floor(100000 + Math.random() * 900000));
   net.isHost = true;
-  mpStatus('CREATING ROOM…');
-  try {
-    net.peer = new Peer('stormfall-' + code, { debug: 0 });
-  } catch (e) { mpStatus('PEERJS ERROR'); return; }
-  net.peer.on('open', () => {
-    net.code = code;
+  net.code = code;
+  mpStatus('OPENING ROOM…');
+  const relay = createRelay(code, true);
+  netWireChannel(relay, 'relay');
+  relay.onjoin = () => {
     const box = document.getElementById('mpCodeBox');
     const val = document.getElementById('mpCodeVal');
     if (val) val.textContent = code;
@@ -26727,36 +26919,24 @@ async function mpCreateRoom() {
     mpStatus('HOST · WAITING FOR FRIEND');
     // put the room in the directory once the code is live
     mpRoomPublish();
-  });
-  net.peer.on('connection', (conn) => {
-    netWireChannel(conn, 'peer');
-  });
-  net.peer.on('error', (err) => {
-    mpStatus('ERROR: ' + (err && err.type ? err.type.toUpperCase() : 'CONNECTION'));
-  });
+  };
+  relay.onpeerleft = () => { if (net.isHost) hostPeerLeft(); else netDisconnected(); };
+  relay.onfail = () => relayFailed('ROOM DID NOT OPEN · TRY AGAIN');
+  relay.connect();
 }
 
 async function mpJoinRoom() {
   const input = document.getElementById('mpCodeInput');
   const code = (input ? input.value : '').replace(/\D/g, '').slice(0, 6);
   if (code.length !== 6) { mpStatus('ENTER A 6-DIGIT CODE'); return; }
-  mpStatus('LOADING PEERJS…');
-  const Peer = await ensurePeerLib();
-  if (!Peer) {
-    mpStatus('PEERJS COULD NOT LOAD — USE DIRECT P2P');
-    toast('USE DIRECT P2P INSTEAD', 'sub');
-    return;
-  }
+  if (net.conn || net.connected) { mpStatus('ALREADY CONNECTED · DISCONNECT FIRST'); return; }
   net.isHost = false;
   mpStatus('CONNECTING…');
-  net.peer = new Peer(null, { debug: 0 });
-  net.peer.on('open', () => {
-    const conn = net.peer.connect('stormfall-' + code, { reliable: true });
-    netWireChannel(conn, 'peer');
-  });
-  net.peer.on('error', (err) => {
-    mpStatus('ERROR: ' + (err && err.type ? err.type.toUpperCase() : 'CONNECTION'));
-  });
+  const relay = createRelay(code, false);
+  netWireChannel(relay, 'relay');
+  relay.onjoin = () => mpStatus('JOINED · WAITING FOR THE HOST');
+  relay.onfail = () => relayFailed('ROOM NOT FOUND, FULL OR CLOSED');
+  relay.connect();
 }
 
 /* ---------------- direct (manual) WebRTC ---------------- */
@@ -26828,7 +27008,7 @@ function mpDirectAccept() {
 function mpDisconnect() {
   // take the room out of the directory before the code is forgotten
   mpRoomClose();
-  try { if (net.conn) net.conn.close(); } catch (e) { /* ignore */ }
+  try { if (net.conn && net.conn.close) net.conn.close(); } catch (e) { /* ignore */ }
   try { if (net.pc) net.pc.close(); } catch (e) { /* ignore */ }
   try { if (net.peer) net.peer.destroy(); } catch (e) { /* ignore */ }
   net.conn = null;
