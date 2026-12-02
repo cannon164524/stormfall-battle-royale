@@ -9495,6 +9495,8 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <button class="mpAction" id="adminRefill">REFILL HEALTH + AMMO</button>
         <button class="mpAction" id="adminLoadout">GIVE LOADOUT</button>
         <button class="mpAction" id="adminKillAll">ELIMINATE ALL BOTS</button>
+        <button class="mpAction" id="adminRankUp">RANK · +500 RP</button>
+        <button class="mpAction" id="adminRankClear">RANK · CLEAR BOTH</button>
       </div>
       <div class="seatLabel">TIME LOCKED</div>
       <div class="adminActions">
@@ -9753,16 +9755,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.27PT</b>
+        <b id="wnVersion">v10.28PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.26PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.27PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A TESTER ACCOUNT OPENS THE PANEL BY ITSELF</b> — a username on the list in the build is signed in and finds the developer panel unlocked, no password, and the season gate left open for it. Signing out gives both back. It is a list in the client, so it is a testing tool and not security.</div></li>
-      <li><span class="wnTag">02</span><div><b>TIME-LOCKED TOOLS</b> — the panel carries a TIME LOCKED row: jump the item shop to its next 12:55, make today's line free to redeem, clear the free line, take +500 pass XP, and set the tide high or low without waiting for it.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — every cheat is still session-only and the tester list changes nothing for anyone not on it: the shop, the pass and the tide behave for them exactly as they did.</div></li>
+      <li><span class="wnTag">01</span><div><b>A SEASON NO LONGER TAKES YOUR RANK</b> — the pass still renews with the season, but the two ladders keep their RP. A soft reset now happens only when <b>RANK_SEASON</b> is bumped on purpose, so the boot line says the pass renewed, not the ranks.</div></li>
+      <li><span class="wnTag">02</span><div><b>RANKS BY HAND</b> — the panel's quick actions carry <b>RANK · +500 RP</b> and <b>RANK · CLEAR BOTH</b>, so a ladder can be put back where it was or taken to zero without playing for it.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE TESTER NAME IS CANNON164</b> — the account that opens the panel by itself is <b>cannon164</b>; the time-locked tools and the open season gate go with it.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23829,8 +23831,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 27 };
-const VERSION_PREV = '10.26PT';
+const VERSION = { season: 10, release: 28 };
+const VERSION_PREV = '10.27PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -23862,7 +23864,7 @@ function setVersionUI() {
    username in lower case. This file is the whole client, so the list is a
    testing convenience and never real security: it opens the panel, the
    time-locked tools and the season gate for those names, and only those. */
-const ADMIN_ACCOUNTS = ['cannon164524'];
+const ADMIN_ACCOUNTS = ['cannon164'];
 let adminAccountActive = false;
 
 function isAdminAccount(name) {
@@ -24188,6 +24190,10 @@ const PROFILE_KEY = 'stormfall.profile.v1';
    two ladders. It reads VERSION, so a season cannot ship under an old key. */
 const SEASON = VERSION.season;
 
+/* The two ladders only soft-reset when this is bumped on purpose, so a season
+   change renews the pass without taking anybody's rank with it. */
+const RANK_SEASON = 'season-10';
+
 const TOURNEY_GAMES = 3;
 
 /* Easier modes pay less: the prize is the tournament's base times this. */
@@ -24244,6 +24250,7 @@ function defaultProfile() {
     tourneyModes: {},
     mods: {},
     season: SEASON,
+    rankSeason: RANK_SEASON,
     banUntil: 0,
     keys: {},
     settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false },
@@ -24292,11 +24299,15 @@ function loadProfileFrom(p) {
           base.bpXp = Math.max(0, p.bpXp || 0);
           base.claimed = Array.isArray(p.claimed) ? p.claimed : [];
         } else {
+          // the pass renews with the season; the ranks do not
+          if (p.season !== undefined) passRenewedThisLoad = true;
+        }
+        // The two ladders soft-reset only when RANK_SEASON is bumped on
+        // purpose. A save with no key yet, or with the current one, keeps
+        // its RP: a season change on its own never took a rank.
+        if (p.rankSeason && p.rankSeason !== RANK_SEASON) {
           base.rankRp = 0;
           base.reloadRp = 0;
-          // a new season: the old pass, its tiers and both ladders do not
-          // carry over — the profile is renewed, and the boot says so
-          if (p.season !== undefined) passRenewedThisLoad = true;
         }
       }
     }
@@ -27105,6 +27116,27 @@ function adminKillAll() {
   sfx('switch');
 }
 
+/* A tester sets either ladder by hand: a soft reset is not a one-way door. */
+function adminRankUp() {
+  profile.rankRp = Math.max(0, Math.floor((profile.rankRp || 0) + 500));
+  profile.reloadRp = Math.max(0, Math.floor((profile.reloadRp || 0) + 500));
+  saveProfile();
+  renderCompetitive();
+  refreshWallet();
+  sfx('switch');
+  toast('RANK · ' + profile.rankRp + ' RP · ' + profile.reloadRp + ' RR', 'sub');
+}
+
+function adminRankClear() {
+  profile.rankRp = 0;
+  profile.reloadRp = 0;
+  saveProfile();
+  renderCompetitive();
+  refreshWallet();
+  sfx('reload');
+  toast('RANK · BOTH LADDERS AT ZERO', 'sub');
+}
+
 /* A listed account holds the panel the moment it is signed in: no password,
    and the season gate opens for it. Signing out gives both back. */
 function adminAccountGrant(name) {
@@ -27200,6 +27232,10 @@ const adminLoadoutEl = document.getElementById('adminLoadout');
 if (adminLoadoutEl) adminLoadoutEl.addEventListener('click', adminLoadout);
 const adminKillAllEl = document.getElementById('adminKillAll');
 if (adminKillAllEl) adminKillAllEl.addEventListener('click', adminKillAll);
+const adminRankUpEl = document.getElementById('adminRankUp');
+if (adminRankUpEl) adminRankUpEl.addEventListener('click', adminRankUp);
+const adminRankClearEl = document.getElementById('adminRankClear');
+if (adminRankClearEl) adminRankClearEl.addEventListener('click', adminRankClear);
 const adminShopNextEl = document.getElementById('adminShopNext');
 if (adminShopNextEl) adminShopNextEl.addEventListener('click', adminShopNext);
 const adminShopFreeEl = document.getElementById('adminShopFree');
@@ -27756,7 +27792,7 @@ function boot() {
     // ranks: say it once, and only on that load
     if (passRenewedThisLoad) {
       passRenewedThisLoad = false;
-      toast('SEASON ' + VERSION.season + ' BEGINS · YOUR PASS AND RANKS ARE RENEWED', 'sub');
+      toast('SEASON ' + VERSION.season + ' BEGINS · THE PASS HAS RENEWED', 'sub');
     }
     lastT = performance.now();
     requestAnimationFrame(animate);
