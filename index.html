@@ -9745,16 +9745,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.25PT</b>
+        <b id="wnVersion">v10.26PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.24PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.25PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PASS RENEWS FOR SEASON 10</b> — ten tiers of this season's five outfits and <b>1,000 V-Bucks</b> back, under the same 3,000 ceiling. A profile saved in the old season comes back with no pass, tier 0, nothing claimed and both ladders at Bronze I, and the boot says so once.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE DROWNED QUARTER</b> — a new named place on the waterline with three chests. Every match opens with it dry, and as the tide climbs over the floor the lids stay shut (<b>UNDER THE TIDE · WAIT FOR IT TO DROP</b>) until the sea drops again, or a levee holds the water off.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING CALLS ITSELF SEASON 7 ANY MORE</b> — the pass page, its purchase card and the profile's season key all read the build's season, so the pass can no longer be saved, renewed or sold under an old number.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE DEEP PEARL IS ONE CHEST IN A HUNDRED</b> — <b>1%</b>, down from one in fifty. Its card reads <b>DEEP PEARL</b>, and it still only pays out on a win with it on you.</div></li>
+      <li><span class="wnTag">02</span><div><b>A WIN MAKES TODAY'S FIVE FREE TO REDEEM</b> — the pearl no longer buys out the whole shop or the pass: it hands you the line on sale that day, each card reading <b>REDEEM · FREE</b>, and every outfit is still a click of its own. Each one you take is yours for good.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE FREE LINE DIES AT 12:55</b> — the right to a free outfit lives only until the shop resets, and whatever you did not take then costs its full price again. The pearl is kept, the outfits you redeemed are kept, the rights are not.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15019,9 +15019,9 @@ function makeGrappler() {
   return { kind: 'grappler', type: 'grappler', count: GRAPPLER_USES, name: 'Grappler' };
 }
 
-/* A chest in fifty holds the deep pearl. Picking it up puts it in your boon
+/* A chest in a hundred holds the deep pearl. Picking it up puts it in your boon
    slots — it only pays out if you go on to win that match with it. */
-const DEEP_PEARL_CHANCE = 0.02;
+const DEEP_PEARL_CHANCE = 0.01;
 function makeToken() {
   return { kind: 'token', name: 'Deep Pearl' };
 }
@@ -15157,7 +15157,7 @@ const BOONS = {
   plate: { name: 'Guardian Plate', color: '#c8a2ff', icon: 'plate', desc: '-15% DAMAGE TAKEN' },
   scav: { name: 'Scavenger', color: '#d8a86a', icon: 'scav', desc: '+50% WOOD FROM CHESTS' },
   synth: { name: 'Ammo Synth', color: '#8fd6ff', icon: 'synth', desc: 'RESERVE AMMO REFILLS' },
-  token: { name: 'Deep Pearl', color: '#ffd451', icon: 'token', desc: 'WIN THE MATCH TO CLAIM THE WHOLE SHOP' },
+  token: { name: 'Deep Pearl', color: '#ffd451', icon: 'token', desc: 'WIN THE MATCH TO MAKE TODAY\'S SHOP FREE' },
   // ---- medallions: boss loot, one ability each, worn in a boon slot ----
   med_tide: { name: 'Tideheart Medallion', color: '#5ce1ff', icon: 'medal_tide', medal: true, desc: 'HEALS 2 HP A SECOND WHILE YOU SWIM' },
   med_storm: { name: 'Storm Eye Medallion', color: '#b48cff', icon: 'medal_storm', medal: true, desc: 'HALVES STORM DAMAGE' },
@@ -15303,7 +15303,7 @@ function itemMeta(item) {
   if (item.kind === 'heal' || item.kind === 'grenade' || item.kind === 'grappler') return 'x' + item.count;
   if (item.kind === 'boon') return 'BOON · ' + BOONS[item.type].desc;
   if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
-  if (item.kind === 'token') return 'WIN THE MATCH TO CLAIM IT';
+  if (item.kind === 'token') return 'WIN TO MAKE TODAY\'S SHOP FREE';
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
   return '';
 }
@@ -16588,7 +16588,7 @@ function pickupLoot(l) {
       toast('TOKEN ALREADY HELD · WIN TO CLAIM IT', 'sub');
     } else {
       addBoon('token');
-      toast('DEEP PEARL · WIN THE MATCH TO CLAIM IT', '');
+      toast('DEEP PEARL · WIN TO MAKE TODAY\'S SHOP FREE', '');
     }
     sfx('unlock');
     return;
@@ -16669,7 +16669,7 @@ function openChest(c, extra) {
   }
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
-  // One chest in fifty hides the season's deep pearl.
+  // One chest in a hundred hides the season's deep pearl.
   if (!isOG() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
   if (extra) for (let i = 0; i < extra.length; i++) drops.push(extra[i]);
 
@@ -16717,7 +16717,7 @@ function finishChestOpen(c, drops, gun) {
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {
-        showRareFind(drops[i], 'DEEP PEARL', 'PICK IT UP AND WIN TO CLAIM THE SHOP');
+        showRareFind(drops[i], 'DEEP PEARL', 'PICK IT UP AND WIN TO MAKE TODAY\'S SHOP FREE');
         break;
       }
     }
@@ -23821,8 +23821,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 25 };
-const VERSION_PREV = '10.24PT';
+const VERSION = { season: 10, release: 26 };
+const VERSION_PREV = '10.25PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -24211,6 +24211,7 @@ function defaultProfile() {
   return {
     vbucks: 0, vbReset: VB_RESET_ID, owned: ['default'], equipped: 'default',
     battlePass: false, bpXp: 0, claimed: [], deepPearl: false,
+    freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
     rankRp: 0,
@@ -24261,6 +24262,8 @@ function loadProfileFrom(p) {
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
         base.spritePicked = !!p.spritePicked;
         base.deepPearl = !!(p.deepPearl || p.pirateToken);
+        // the pearl's free line is kept only while its 12:55 still holds
+        base.freeShop = normalizeFreeShop(p.freeShop);
         if (p.season === SEASON) {
           base.battlePass = !!p.battlePass;
           base.bpXp = Math.max(0, p.bpXp || 0);
@@ -25436,11 +25439,17 @@ function updateShopTimer() {
   const c = shopCycle(now);
   if (shopCycleShown === null) { shopCycleShown = c; return; }
   if (shopCycleShown === c) return;
-  // 12:55 has passed: the next five are on sale
+  // 12:55 has passed: the next five are on sale, and the pearl's free line
+  // died with the old one — what was not taken then costs its price again
   shopCycleShown = c;
+  const hadFree = !!profile.freeShop;
+  if (hadFree) {
+    profile.freeShop = null;
+    saveProfile();
+  }
   renderShop();
   sfx('reload');
-  toast('ITEM SHOP · A NEW LINE IS IN', 'sub');
+  toast(hadFree ? 'ITEM SHOP · A NEW LINE IS IN · THE FREE ONE HAS ENDED' : 'ITEM SHOP · A NEW LINE IS IN', 'sub');
 }
 
 /* The shop clock runs on the lobby as well as in a match, so the line turns
@@ -25455,6 +25464,7 @@ function renderShop() {
   for (let i = 0; i < pool.length; i++) {
     const sk = pool[i];
     const owned = ownsSkin(sk.id);
+    const free = skinIsFree(sk.id);
     const d = document.createElement('div');
     d.className = 'card' + (owned ? ' equipped' : '');
     d.innerHTML =
@@ -25463,7 +25473,8 @@ function renderShop() {
       '<div class="cName">' + sk.name + '</div>' +
       '<div class="cType">' + (sk.newDrop ? '<span class="cNew">NEW</span>' : '') + RARITY[sk.rarity].name + ' OUTFIT</div>' +
       '<div class="cFoot"><button class="cardBtn ' + (owned ? '' : 'buy') + '"' +
-      (owned ? ' disabled' : '') + '>' + (owned ? 'OWNED' : 'BUY · ' + sk.price) + '</button></div>';
+      (owned ? ' disabled' : '') + '>' +
+      (owned ? 'OWNED' : free ? 'REDEEM · FREE' : 'BUY · ' + sk.price) + '</button></div>';
     if (!owned) d.querySelector('button').addEventListener('click', () => buySkin(sk.id));
     grid.appendChild(d);
   }
@@ -25529,6 +25540,29 @@ function renderPass() {
 function buySkin(id) {
   const sk = skinById(id);
   if (!sk.price || ownsSkin(id)) return;
+  // The pearl's gift: no V-Bucks, but each one is redeemed in a click of its
+  // own, and the right to it dies at the next 12:55. Once taken it is yours.
+  if (skinIsFree(id)) {
+    profile.owned.push(id);
+    const f = freeShopRight();
+    if (f) {
+      f.ids = f.ids.filter((t) => t !== id);
+      if (!f.ids.length) profile.freeShop = null;
+    }
+    saveProfile();
+    refreshWallet();
+    renderShop();
+    renderLocker();
+    sfx('purchase');
+    playReveal({
+      kicker: 'DEEP PEARL · TODAY',
+      title: 'REDEEMED',
+      name: sk.name,
+      sub: RARITY[sk.rarity].name + ' OUTFIT · FREE, AND YOURS FOR GOOD',
+      art: miniHTML(sk),
+    });
+    return;
+  }
   if (!account.signedIn) { toast('SIGN IN TO BUY', 'sub'); sfx('reload'); openAccountGate('in'); return; }
   if (profile.vbucks < sk.price) { toast('NOT ENOUGH V-BUCKS', 'sub'); sfx('reload'); return; }
   profile.vbucks -= sk.price;
@@ -25612,38 +25646,79 @@ function claimBpTiers() {
 }
 
 /* ---------------- deep pearl ----------------
-   The chest find. Picked up it sits in your boon slots; only a win with it
-   still on you buys out the entire item shop — every outfit that has ever
-   carried a price — and unlocks this season's battle pass, permanently. Losing
-   costs you the pearl, so it has to be earned. Kept in the profile with the
-   pearl flag so a second one is a no-op. */
+   The chest find: one chest in a hundred. Picked up it sits in your boon slots
+   and only pays out on a win, so it has to be earned. A win makes the five on
+   sale that day free to redeem — each one still has to be taken from the shop
+   in a click of its own, and each one taken is yours for good. The offer dies
+   with the line at 12:55: what was not taken by then costs its price again.
+   Kept in the profile with the pearl flag, so the find is remembered. */
+function freeShopRight() {
+  const f = profile.freeShop;
+  if (!f || !Array.isArray(f.ids) || !f.ids.length) return null;
+  if (Date.now() >= (f.until || 0)) return null;
+  return f;
+}
+
+/* Is this outfit on today's line, and free to take before the next 12:55? */
+function skinIsFree(id) {
+  const f = freeShopRight();
+  return !!(f && f.ids.indexOf(id) >= 0 && !ownsSkin(id));
+}
+
+/* What a pearl would make free right now: today's line, and only today's. */
+function freeShopNow() {
+  const ids = [];
+  const line = shopLine(Date.now());
+  for (let i = 0; i < line.length; i++) {
+    const sk = line[i];
+    if (!sk.price || ownsSkin(sk.id)) continue;
+    if (ids.indexOf(sk.id) < 0) ids.push(sk.id);
+  }
+  return ids;
+}
+
 function redeemDeepPearl() {
   if (!account.signedIn) { toast('SIGN IN TO REDEEM THE PEARL', 'sub'); return; }
-  let gained = 0;
-  for (let i = 0; i < SKINS.length; i++) {
-    const sk = SKINS[i];
-    if (!sk.price || ownsSkin(sk.id)) continue;
-    profile.owned.push(sk.id);
-    gained++;
+  const ids = freeShopNow();
+  if (!ids.length) {
+    // nothing on today's line is left to take: the pearl keeps until tomorrow
+    toast('TODAY\'S LINE IS ALREADY YOURS', 'sub');
+    return;
   }
   profile.deepPearl = true;
-  profile.battlePass = true;
+  profile.freeShop = { until: shopRefreshAt(Date.now()), ids: ids };
   saveProfile();
   refreshWallet();
   renderShop();
   renderLocker();
-  renderPass();
-  claimBpTiers();
   sfx('bpBuy');
   shake(0.3);
   playReveal({
     kicker: 'DEEP PEARL · WON',
-    title: 'THE WHOLE SHOP',
-    name: 'UNLOCKED',
-    sub: gained + ' OUTFITS AND THE BATTLE PASS, FREE',
+    title: 'TODAY IS FREE',
+    name: ids.length + (ids.length === 1 ? ' OUTFIT' : ' OUTFITS'),
+    sub: 'REDEEM THEM BEFORE 12:55 · WHAT YOU TAKE IS YOURS',
     art: GUN_ICONS.token,
   });
-  toast('DEEP PEARL REDEEMED · ' + gained + ' OUTFITS', 'sub');
+  toast('DEEP PEARL · TODAY\'S SHOP IS FREE TO REDEEM', 'sub');
+}
+
+/* A saved gift: only ids that exist, and only while the line still holds. */
+function normalizeFreeShop(f) {
+  if (!f || typeof f !== 'object') return null;
+  const until = Math.max(0, Math.floor(f.until || 0));
+  if (until <= Date.now()) return null;
+  const ids = [];
+  const list = Array.isArray(f.ids) ? f.ids : [];
+  for (let i = 0; i < list.length; i++) {
+    const id = list[i];
+    if (typeof id !== 'string') continue;
+    const sk = skinById(id);
+    if (!sk || sk.id !== id) continue;
+    if (ids.indexOf(id) < 0) ids.push(id);
+  }
+  if (!ids.length) return null;
+  return { until: until, ids: ids };
 }
 
 function selectPocket(type) {
