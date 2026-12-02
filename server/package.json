@@ -1,0 +1,16 @@
+{
+  "name": "stormfall-party-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Always-on party relay for Stormfall: holds a room by six-digit code and passes match messages between the host and one friend.",
+  "main": "party-server.js",
+  "scripts": {
+    "start": "node party-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

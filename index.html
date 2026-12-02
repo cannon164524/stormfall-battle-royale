@@ -9056,7 +9056,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.41PT</div>
+      <div class="verTag" id="verTag">v10.42PT</div>
     </div>
   </div>
 
@@ -9392,7 +9392,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         </div>
         <div class="mpBlock">
           <div class="mpBlockTitle">6-DIGIT CODE <span>ONLINE</span></div>
-          <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. Every match message goes through a Supabase Realtime channel named for the six-digit code — there is no browser-to-browser link.</p>
+          <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. Every match message goes through a realtime channel named for the six-digit code: your own relay if one is set below, otherwise Supabase.</p>
           <button class="mpAction" id="mpHostCode">CREATE ROOM</button>
           <div class="mpCodeBox hide" id="mpCodeBox">
             <div class="mpCodeVal" id="mpCodeVal">000000</div>
@@ -9401,6 +9401,18 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
           <div class="mpJoinRow">
             <input id="mpCodeInput" class="mpInput" maxlength="6" inputmode="numeric" placeholder="6-DIGIT CODE">
             <button class="mpAction" id="mpJoinCode">JOIN</button>
+          </div>
+        </div>
+        <div class="mpBlock" id="mpServerBlock">
+          <div class="mpBlockTitle">PARTY SERVER <span id="mpServerState">SUPABASE</span></div>
+          <p class="mpNote">Optional. Run the relay on your own machine instead of Supabase. Paste its address — a tunnel link or a bare host gets <b>/party</b> added — save on every device that plays, then TEST it. Leave this empty to go back to Supabase.</p>
+          <div class="mpJoinRow">
+            <input id="mpServerInput" class="mpInput" type="text" placeholder="wss://example.trycloudflare.com/party" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="mpJoinRow">
+            <button class="mpAction" id="mpServerSave">SAVE</button>
+            <button class="mpAction" id="mpServerTest">TEST</button>
+            <button class="mpAction" id="mpServerUse">USE SUPABASE</button>
           </div>
         </div>
       </div>
@@ -9810,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.41PT</b>
+        <b id="wnVersion">v10.42PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.40PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.41PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>NO BROWSER-TO-BROWSER LINK LEFT</b> — the direct P2P tab and its WebRTC invite exchange are gone. A code room is the only way to play together, and every message rides the Supabase Realtime channel named for that code: input, bot snapshots, shots, ready, start and end.</div></li>
-      <li><span class="wnTag">02</span><div><b>WHAT STILL RUNS IN A BROWSER</b> — the match itself. Supabase relays messages and stores accounts, but it does not run a game loop, so the host's screen still simulates the bots and the storm and sends their positions out. Putting that on a server is a separate host, not a Supabase setting.</div></li>
-      <li><span class="wnTag">03</span><div><b>ONE PATH, LESS TO BREAK</b> — with the peer link removed there is a single connection state to reason about: joined the channel or not. Reconnect, idle and room-close handling all run through it, and no match message can quietly fall back to a peer connection.</div></li>
+      <li><span class="wnTag">01</span><div><b>YOUR PC CAN RELAY A ROOM</b> — a small Node.js server ships in <b>server/</b>. It holds rooms and forwards every movement, bot snapshot and match message. In MULTIPLAYER, under PARTY SERVER, paste its <b>wss://…/party</b> address and press SAVE on both devices. Supabase remains the default.</div></li>
+      <li><span class="wnTag">02</span><div><b>QUICK TUNNEL, NO ROUTER SETUP</b> — install Node, run <b>npm install</b> then <b>npm start</b> in server, and run <b>cloudflared tunnel --url http://localhost:8787</b> in another terminal. Put its secure address in the field. No port forwarding. Full Windows commands are in <b>server/README.md</b>.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOT A BOT SERVER YET</b> — your PC relays the match, but the host's browser still runs bots and the storm. With your relay selected, both players join by code without an account; the Supabase Open Rooms list stays out of the way. A failed room says whether the address, room or seat is the problem.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24156,8 +24168,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 41 };
-const VERSION_PREV = '10.40PT';
+const VERSION = { season: 10, release: 42 };
+const VERSION_PREV = '10.41PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -27116,13 +27128,12 @@ function updateNet(dt) {
 }
 
 /* ---------------- connection UI ---------------- */
-/* ---------------- online rooms: a Supabase Realtime relay ----------------
-   Two players meet on a Realtime broadcast channel named for the six-digit
-   code. The channel only forwards messages: the host still runs the match and
-   the guest still sends its position, exactly as over the old PeerJS link.
-   Broadcast channels are public, so the code is the only lock: one other
-   player is accepted per room and anyone else on the same code is ignored.
-   The socket speaks the Phoenix protocol Realtime uses, so there is no SDK. */
+/* ---------------- online rooms: a WebSocket relay ----------------
+   Two players meet in a room named for the six-digit code. Supabase Realtime
+   is the default transport; a personal relay on your PC can be selected in
+   MULTIPLAYER. Either forwards messages only: the host still runs the match
+   and the guest still sends its position. The host's browser decides hits;
+   Supabase and the personal relay do not simulate bots. */
 const RELAY_PING_MS = 1000;
 const RELAY_BEAT_MS = 25000;
 // a room is idle for a minute before it counts as gone: a quiet lobby is not a
@@ -27133,10 +27144,110 @@ const RELAY_JOIN_MS = 8000;
 // other side only has to hear one of these to know the room is still live
 const RELAY_KEEP_MS = 15000;
 
+/* Your own always-on relay, optional. Empty means Supabase Realtime. It lives
+   on the device, never in a shared profile, so every player that wants to use
+   it pastes the same address on their own phone. */
+const PARTY_SERVER_KEY = 'stormfall.party.server.v1';
+function partyServerUrl() {
+  try {
+    const url = String(localStorage.getItem(PARTY_SERVER_KEY) || '').trim();
+    return /^wss?:\/\/[^\s]+$/i.test(url) ? url : '';
+  } catch (e) { return ''; }
+}
+function usePartyServer() { return !!partyServerUrl(); }
+
+/* A pasted address can be a tunnel's https link, a bare host, or a full
+   wss://host/party: all three land on the same WebSocket path. */
+function normalisePartyServer(raw) {
+  let v = String(raw || '').trim();
+  if (!v) return '';
+  if (/^https:\/\//i.test(v)) v = 'wss://' + v.slice(8);
+  else if (/^http:\/\//i.test(v)) v = 'ws://' + v.slice(7);
+  else if (!/^wss?:\/\//i.test(v)) v = 'wss://' + v;
+  const m = /^(wss?:\/\/[^\/\s]+)(\/\S*)?$/i.exec(v);
+  if (!m) return '';
+  const path = (m[2] || '').replace(/\/+$/, '') || '/party';
+  return m[1] + path;
+}
+
+/* One ping of the relay: join a throwaway room, wait for the server's wait
+   frame, then leave. Nothing is published and no seat is kept. */
+function testPartyServer() {
+  const url = partyServerUrl();
+  if (!url) { mpStatus('SAVE A SERVER ADDRESS FIRST'); sfx('reload'); return; }
+  const state = document.getElementById('mpServerState');
+  if (state) state.textContent = 'TESTING…';
+  mpStatus('TESTING YOUR SERVER…');
+  let done = false;
+  let ws = null;
+  let timer = 0;
+  const finish = (text, ok) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    try { if (ws) ws.close(); } catch (e) { /* ignore */ }
+    if (state) state.textContent = ok ? 'YOUR SERVER · OK' : 'NO ANSWER';
+    mpStatus(text);
+    sfx(ok ? 'switch' : 'reload');
+  };
+  try { ws = new WebSocket(url); } catch (e) { finish('THAT ADDRESS CANNOT OPEN', false); return; }
+  timer = setTimeout(() => finish('NO ANSWER · IS THE SERVER RUNNING?', false), 5000);
+  ws.onopen = () => {
+    try { ws.send(JSON.stringify({ t: 'join', code: '000000', host: true, name: 'TEST' })); } catch (e) { /* ignore */ }
+  };
+  ws.onmessage = (e) => {
+    let f = null;
+    try { f = JSON.parse(e.data); } catch (err) { return; }
+    if (f && f.t === 'wait') finish('YOUR SERVER ANSWERED · OK', true);
+  };
+  ws.onerror = () => finish('NO ANSWER · IS THE SERVER RUNNING?', false);
+  ws.onclose = () => { if (!done) finish('THE SERVER CLOSED THE TEST', false); };
+}
+
+function refreshPartyServerUI() {
+  const url = partyServerUrl();
+  const input = document.getElementById('mpServerInput');
+  if (input && document.activeElement !== input) input.value = url;
+  const state = document.getElementById('mpServerState');
+  if (state) state.textContent = url ? 'YOUR SERVER' : 'SUPABASE';
+  refreshMpDirectoryUI();
+}
+
+function refreshMpDirectoryUI() {
+  const custom = usePartyServer();
+  const list = document.getElementById('mpRooms');
+  const refresh = document.getElementById('mpRoomsRefresh');
+  if (list) list.classList.toggle('hide', custom);
+  if (refresh) refresh.classList.toggle('hide', custom);
+  if (custom) mpRoomsState('CODES ONLY · YOUR SERVER');
+}
+
+function setPartyServer(url) {
+  const raw = String(url || '').trim();
+  const value = raw ? normalisePartyServer(raw) : '';
+  if (raw && !value) {
+    mpStatus('THAT IS NOT A SERVER ADDRESS');
+    sfx('reload');
+    return false;
+  }
+  if (net.conn || net.connected) mpDisconnect();
+  try {
+    if (value) localStorage.setItem(PARTY_SERVER_KEY, value);
+    else localStorage.removeItem(PARTY_SERVER_KEY);
+  } catch (e) { /* ignore */ }
+  refreshPartyServerUI();
+  mpRoomClose();
+  mpStatus(value ? 'YOUR SERVER · READY' : 'SUPABASE · READY');
+  toast(value ? 'PARTY SERVER SAVED' : 'SUPABASE RELAY SELECTED', 'sub');
+  sfx('switch');
+  return true;
+}
+
 function createRelay(code, isHost) {
   const relay = {
     code: code,
     isHost: isHost,
+    local: usePartyServer(),
     myId: Math.random().toString(36).slice(2, 10),
     peerId: '',
     topic: 'realtime:sf-room-' + code,
@@ -27151,6 +27262,7 @@ function createRelay(code, isHost) {
     beatTimer: 0,
     watchTimer: 0,
     keepTimer: 0,
+    lastServerSeen: 0,
     onjoin: null,
     onfail: null,
     onopen: null,
@@ -27186,10 +27298,21 @@ function createRelay(code, isHost) {
     } catch (e) { /* ignore */ }
   };
 
+  /* The party server and Supabase accept different envelopes. Everything above
+     this point is transport-neutral: the game always uses send/onmessage. */
+  relay.write = (obj) => {
+    if (!relay.ws || relay.ws.readyState !== 1) return;
+    try { relay.ws.send(JSON.stringify(obj)); } catch (e) { /* ignore */ }
+  };
+
   /* Every message is tagged with who sent it, so a stranger on the code is dropped. */
   relay.send = (text) => {
     if (!relay.joined || relay.closed) return;
-    sendFrame('broadcast', { type: 'broadcast', event: 'sf', payload: { from: relay.myId, msg: text } });
+    if (relay.local) {
+      relay.write({ t: 'msg', data: text });
+    } else {
+      sendFrame('broadcast', { type: 'broadcast', event: 'sf', payload: { from: relay.myId, msg: text } });
+    }
   };
 
   /* Hello goes out once a second until the other player answers. */
@@ -27250,11 +27373,90 @@ function createRelay(code, isHost) {
 
   const watch = () => {
     if (relay.peerId && Date.now() - relay.lastSeen > RELAY_SILENCE_MS) peerGone();
+    // The server itself must beat too; with a live socket but a hard-crashed
+    // process a browser close cannot arrive. This is not the friend's idle.
+    if (relay.local && relay.joined && !relay.closed &&
+        Date.now() - relay.lastServerSeen > RELAY_SILENCE_MS + 10000) {
+      drop();
+    }
+  };
+
+  /* An accept is the other player's id under both transports. The local server
+     doesn't use ids, so a fixed string is enough there. */
+  const acceptPeer = (from) => {
+    relay.peerId = from;
+    relay.opened = true;
+    relay.lastSeen = Date.now();
+    clearInterval(relay.pingTimer);
+    clearTimeout(relay.joinTimer);
+    startKeep();
+    if (relay.onopen) relay.onopen();
+  };
+
+  /* The local relay has seats, which removes the Supabase full-room problem:
+     a second guest is rejected by the server instead of silently ignored. */
+  const localFrame = (frame) => {
+    if (!frame || typeof frame.t !== 'string') return;
+
+    if (frame.t === 'wait') {
+      if (relay.joined || relay.closed) return;
+      relay.joined = true;
+      relay.lastServerSeen = Date.now();
+      clearTimeout(relay.joinTimer);
+      relay.watchTimer = setInterval(watch, 1000);
+      startPing();
+      if (relay.onjoin) relay.onjoin();
+      return;
+    }
+    if (frame.t === 'full' || frame.t === 'noroom' || frame.t === 'bad') {
+      net.serverError = frame.t;
+      if (relay.onfail) {
+        teardown();
+        relay.onfail();
+      }
+      return;
+    }
+    if (frame.t === 'beat') {
+      relay.lastServerSeen = Date.now();
+      return;
+    }
+    if (!relay.joined) return;
+    relay.lastServerSeen = Date.now();
+
+    if (frame.t === 'peer') {
+      if (frame.state === 'in') {
+        if (relay.peerId) return;
+        // the server's hello is below, but the peer is here now: a host with no
+        // hello yet still sends its own hello in reply to the friend's first.
+        relay.send(JSON.stringify({ t: 'hello', skin: profile.equipped }));
+      } else if (frame.state === 'out') {
+        // a host that closed before the first hello never was our peer: there
+        // is no peerId to clear, but the room has still ended
+        if (!relay.peerId && !relay.isHost) drop();
+        else peerGone();
+      }
+      return;
+    }
+    if (frame.t !== 'msg' || typeof frame.data !== 'string') return;
+    let msg = null;
+    try { msg = JSON.parse(frame.data); } catch (e) { return; }
+    if (!msg) return;
+
+    if (!relay.peerId) {
+      if (msg.t !== 'hello') return;
+      acceptPeer('local-peer');
+      if (relay.onmessage) relay.onmessage(frame.data);
+      return;
+    }
+    relay.lastSeen = Date.now();
+    if (msg.t === 'bye') { peerGone(); return; }
+    if (relay.onmessage) relay.onmessage(frame.data);
   };
 
   const onFrame = (raw) => {
     let frame = null;
     try { frame = JSON.parse(raw); } catch (e) { return; }
+    if (relay.local) { localFrame(frame); return; }
     if (!frame || frame.topic !== relay.topic) return;   // heartbeats answer on 'phoenix'
 
     if (frame.event === 'phx_reply') {
@@ -27307,22 +27509,30 @@ function createRelay(code, isHost) {
   };
 
   relay.connect = async () => {
+    const url = partyServerUrl();
     let token = SUPABASE_KEY;
-    if (account.signedIn) {
+    if (!relay.local && account.signedIn) {
       try { token = await accountToken(); } catch (e) { token = SUPABASE_KEY; }
     }
     let ws = null;
     try {
-      ws = new WebSocket('wss://' + SUPABASE_URL.replace(/^https:\/\//, '') +
-        '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_KEY) + '&vsn=1.0.0');
+      const addr = relay.local ? url
+        : 'wss://' + SUPABASE_URL.replace(/^https:\/\//, '') +
+          '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPABASE_KEY) + '&vsn=1.0.0';
+      ws = new WebSocket(addr);
     } catch (e) { fail(); return; }
     relay.ws = ws;
+    relay.lastServerSeen = Date.now();
     relay.joinTimer = setTimeout(() => { if (!relay.joined) fail(); }, RELAY_JOIN_MS);
     ws.onopen = () => {
-      sendFrame('phx_join', {
-        config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false },
-        access_token: token,
-      });
+      if (relay.local) {
+        relay.write({ t: 'join', code: code, host: isHost, name: account.name || (isHost ? 'HOST' : 'FRIEND') });
+      } else {
+        sendFrame('phx_join', {
+          config: { broadcast: { self: false, ack: false }, presence: { key: '' }, private: false },
+          access_token: token,
+        });
+      }
     };
     ws.onmessage = (e) => onFrame(e.data);
     ws.onclose = () => drop();
@@ -27340,6 +27550,14 @@ function createRelay(code, isHost) {
 
 /* Puts the room back to idle when a relay could not be reached. */
 function relayFailed(text) {
+  if (usePartyServer()) {
+    // the relay's own message names the failure more precisely
+    const s = net.serverError;
+    if (s === 'full') text = 'ROOM IS FULL · YOUR SERVER';
+    else if (s === 'noroom') text = 'NO ROOM ON YOUR SERVER · IS THE ADDRESS THE SAME?';
+    else if (s === 'bad') text = 'THE SERVER REJECTED THE ROOM';
+    net.serverError = '';
+  }
   const box = document.getElementById('mpCodeBox');
   if (box) box.classList.add('hide');
   net.conn = null;
@@ -27413,9 +27631,13 @@ async function mpJoinRoom() {
 }
 
 /* ---------------- all match traffic goes through the relay ----------------
-   There is no browser-to-browser connection any more: the six-digit code joins
-   a Supabase Realtime channel and every message — input, snapshots, shots,
-   ready, start, end — travels over it. */
+   There is no browser-to-browser connection: the six-digit room joins a
+   realtime channel. By default that channel is Supabase; setting YOUR SERVER
+   in the multiplayer panel sends the exact same messages through your own
+   always-on WebSocket relay instead. */
+/* The person who created the room still runs the bots and the storm on their
+   own device. The relay carries their positions; it does not simulate them. */
+
 
 function mpDisconnect() {
   // take the room out of the directory before the code is forgotten
@@ -27433,6 +27655,7 @@ function mpDisconnect() {
   applyNetQuality(false);
   if (net.remoteRig) net.remoteRig.group.visible = false;
   mpStatus('DISCONNECTED');
+  refreshMpDirectoryUI();
   mpRoomsRefresh();
   partyReset();
   const btn = document.getElementById('playBtn');
@@ -27478,9 +27701,11 @@ async function mpRoomCall(path, method, body, wantJson) {
   try { return await res.json(); } catch (e) { return null; }
 }
 
-/* Lists the caller's room, or replaces it if one is already open. */
+/* Lists the caller's room, or replaces it if one is already open. The room
+   directory lives at Supabase regardless of the match's transport, so do not
+   publish an unjoinable code when the personal relay is selected. */
 async function mpRoomPublish() {
-  if (!account.signedIn || !net.code) return;
+  if (!account.signedIn || !net.code || usePartyServer()) return;
   try {
     await mpRoomCall('/rest/v1/rpc/sf_room_publish', 'POST', {
       p_code: net.code,
@@ -27502,7 +27727,7 @@ function mpRoomStartHeartbeat() {
 
 /* Heartbeat and seat count in one write. The server stamps seen_at itself. */
 async function mpRoomTouch(taken) {
-  if (!account.signedIn || !net.code) return;
+  if (!account.signedIn || !net.code || usePartyServer()) return;
   try {
     await mpRoomCall('/rest/v1/sf_rooms?code=eq.' + encodeURIComponent(net.code), 'PATCH', {
       taken: taken >= 2 ? 2 : 1,
@@ -27513,11 +27738,20 @@ async function mpRoomTouch(taken) {
 async function mpRoomClose() {
   clearInterval(mpRoomTimer);
   mpRoomTimer = 0;
-  if (!account.signedIn || !net.code) return;
+  if (!account.signedIn || !net.code || usePartyServer()) return;
   try { await mpRoomCall('/rest/v1/sf_rooms?code=eq.' + encodeURIComponent(net.code), 'DELETE'); } catch (e) { /* ignore */ }
 }
 
 async function mpRoomsRefresh() {
+  refreshMpDirectoryUI();
+  // Your relay has no shared directory: every device can join by code, even
+  // with no account. An Open Rooms tap would send a Supabase room to a server
+  // that has never heard of it, so the list is hidden while it is selected.
+  if (usePartyServer()) {
+    mpRoomsState('CODES ONLY · YOUR SERVER');
+    mpRoomsRender([]);
+    return;
+  }
   if (!account.signedIn) {
     mpRoomsState('SIGN IN REQUIRED');
     mpRoomsRender([]);
@@ -27625,6 +27859,16 @@ const mpJoinEl = document.getElementById('mpJoinCode');
 if (mpJoinEl) mpJoinEl.addEventListener('click', mpJoinRoom);
 const mpLeaveEl = document.getElementById('mpLeave');
 if (mpLeaveEl) mpLeaveEl.addEventListener('click', mpDisconnect);
+const mpServerSaveEl = document.getElementById('mpServerSave');
+if (mpServerSaveEl) mpServerSaveEl.addEventListener('click', () => {
+  const input = document.getElementById('mpServerInput');
+  setPartyServer(input ? input.value : '');
+});
+const mpServerUseEl = document.getElementById('mpServerUse');
+if (mpServerUseEl) mpServerUseEl.addEventListener('click', () => setPartyServer(''));
+const mpServerTestEl = document.getElementById('mpServerTest');
+if (mpServerTestEl) mpServerTestEl.addEventListener('click', testPartyServer);
+refreshPartyServerUI();
 
 /* =========================================================================
    ASSET PRELOAD
@@ -29027,3 +29271,6 @@ loadMotd();
 </script>
 </body>
 </html>
+
+<!-- A custom relay can be chosen without an account; the Supabase directory
+     calls are never required for that transport. -->
