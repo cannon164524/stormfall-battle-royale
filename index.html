@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.43PT</b>
+        <b id="wnVersion">v10.44PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.42PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.43PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>ONE MATCH, NOT TWO LOOKALIKES</b> — the host's setup now travels with the start: the same <b>seed</b>, the same modifiers and the same lobby size. Loot, hulls, bosses, currents and the bots' names are laid out in the same places on both screens, and a bot index means the same fighter at both ends.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE FRIEND SEES ONE OF THEMSELVES</b> — the guest was rebuilding the party flags while it built its match, which switched its hidden mate slot back on as a second copy of the player. The flags now survive the build, and that slot is skipped by the snapshot and hidden every frame.</div></li>
-      <li><span class="wnTag">03</span><div><b>DUOS SHOWS ONE TEAMMATE</b> — with that slot out of the way, the team panel and the nameplates list the friend once instead of a body left standing where they stand.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND HAS A TEAMMATE AGAIN</b> — in Duos, Reload Duos and Rumble the friend's team panel now lists the host: a name, health and shield bars, and <b>KNOCKED</b> when the host is down. The host is drawn as a rig rather than a bot on that screen, so the panel had nobody to list.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE HOST'S HEALTH IS SENT</b> — the snapshot carries the host's health and shield ten times a second, so that row fills like a teammate's instead of reading empty.</div></li>
+      <li><span class="wnTag">03</span><div><b>YOU ALSO SEE THEM IN THE WORLD</b> — the host's body now gets a teammate nameplate on the friend's screen (above them when in view, pinned to the edge when not), so the body is labelled instead of just being another figure.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18083,6 +18083,28 @@ function partyHasNoMates() {
   return !!(state.partyDuo && !state.partyTeam);
 }
 
+/* In a team party the host IS the friend's teammate, and the host is drawn as a
+   rig rather than a bot: this stands in for them in the team panel and the
+   nameplates, with the health the snapshot carries. */
+function partyHostMate() {
+  if (!state.netGuest || !state.partyDuo || !state.partyTeam || !net.connected) return null;
+  return {
+    name: net.friendName || 'HOST',
+    pos: net.hostPos,
+    hp: net.hostHp || 0,
+    shield: net.hostShield || 0,
+    overshield: 0,
+    alive: !!net.hostAlive,
+    out: !net.hostAlive,
+    knocked: !!net.hostKnocked,
+    bleed: 0,
+    reviveT: 0,
+    boss: false,
+    remote: true,
+    hostMate: true,
+  };
+}
+
 function teamMatesOf(e) {
   const out = [];
   for (let i = 0; i < bots.length; i++) {
@@ -21916,6 +21938,9 @@ function renderTeamPanel() {
   if (!on) return;
   const mates = [];
   for (let i = 0; i < bots.length; i++) if (isTeammate(bots[i])) mates.push(bots[i]);
+  // the host is the friend's teammate, and is not a bot on their screen
+  const hostMate = partyHostMate();
+  if (hostMate) mates.unshift(hostMate);
   const key = mates.map((m) => m.name).join('|');
   if (key !== teamPanelKey) {
     teamPanelKey = key;
@@ -21941,9 +21966,9 @@ function renderTeamPanel() {
     if (m.knocked) {
       st.textContent = reviverFor(m)
         ? 'REVIVING ' + Math.round(clamp(m.reviveT / REVIVE_TIME, 0, 1) * 100) + '%'
-        : 'KNOCKED ' + Math.max(0, Math.ceil(m.bleed)) + 's';
+        : (m.hostMate ? 'KNOCKED' : 'KNOCKED ' + Math.max(0, Math.ceil(m.bleed)) + 's');
     } else if (down) {
-      st.textContent = isDuos() ? 'OUT · REBOOT' : 'ELIMINATED';
+      st.textContent = m.hostMate ? 'OUT' : (isDuos() ? 'OUT · REBOOT' : 'ELIMINATED');
     } else {
       st.textContent = Math.ceil(m.hp) + ' HP';
     }
@@ -21963,6 +21988,9 @@ function updateNameplates() {
     state.phase !== 'menu' && state.phase !== 'staging' && !state.ended;
   platesEl.classList.toggle('hide', !on);
   const mates = on ? bots.filter(isTeammate) : [];
+  // the host is the friend's teammate, and is not a bot on their screen
+  const hostMate = on ? partyHostMate() : null;
+  if (hostMate) mates.unshift(hostMate);
   const key = mates.map((m) => m.name).join('|');
   if (key !== plateKey) {
     plateKey = key;
@@ -24202,8 +24230,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 43 };
-const VERSION_PREV = '10.42PT';
+const VERSION = { season: 10, release: 44 };
+const VERSION_PREV = '10.43PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26798,6 +26826,8 @@ const net = {
   friendName: '',
   hostAlive: false,
   hostKnocked: false,
+  hostHp: 0,
+  hostShield: 0,
   hostPos: new THREE.Vector3(),
 };
 
@@ -27018,6 +27048,8 @@ function netApplySnapshot(msg) {
   // the party is over
   net.hostAlive = !!msg.hostAlive;
   net.hostKnocked = !!msg.hostKnocked;
+  net.hostHp = Math.max(0, msg.hostHp || 0);
+  net.hostShield = Math.max(0, msg.hostShield || 0);
 }
 
 /* The friend's body on the host's screen: placed from what their own screen
@@ -27103,6 +27135,8 @@ function updateNet(dt) {
         host: [+player.pos.x.toFixed(1), +player.pos.y.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)],
         hostAlive: player.alive ? 1 : 0,
         hostKnocked: player.knocked ? 1 : 0,
+        hostHp: Math.max(0, Math.round(player.hp)),
+        hostShield: Math.max(0, Math.round(player.shield + player.overshield)),
       });
     }
     if (net.guest && state.partyDuo) {
