@@ -8768,6 +8768,29 @@ body.death-ui #eventBanner { display:none !important; }
   letter-spacing:.16em; color:rgba(234,248,255,.45); text-align:center;
 }
 body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !important; }
+
+/* the party bar: who is here, who is ready, and what the host picked */
+.partyBar {
+  display:flex; align-items:center; flex-wrap:wrap; gap:10px;
+  padding:10px 12px; margin:10px 0 0;
+  border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.03);
+}
+.partySlot { display:flex; flex-direction:column; gap:2px; min-width:92px; }
+.partyWho { font-family:var(--label); font-size:9px; letter-spacing:.16em; color:rgba(255,255,255,.5); }
+.partyReady { font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.14em; color:#ff8fa3; }
+.partyReady.on { color:#5ce1ff; }
+.partyModeBox { flex:1; min-width:110px; display:flex; flex-direction:column; gap:2px; }
+.partyModeBox span { font-family:var(--label); font-size:9px; letter-spacing:.16em; color:rgba(255,255,255,.4); }
+.partyModeBox b { font-family:var(--display); font-size:13px; font-weight:800; letter-spacing:.04em; color:#fff; }
+.partyBtn {
+  font-family:var(--label); font-weight:700; font-size:10px; letter-spacing:.14em;
+  padding:9px 14px; border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.05); color:#fff;
+}
+.partyBtn.on { border-color:var(--accent); background:rgba(92,225,255,.14); color:#dff7ff; }
+.modeBtn.locked { opacity:.35; filter:grayscale(.6); pointer-events:none; }
+#playBtn:disabled { opacity:.5; cursor:default; }
+#menu.modesOpen .partyBar { display:none; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -9016,7 +9039,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.34PT</div>
+      <div class="verTag" id="verTag">v10.35PT</div>
     </div>
   </div>
 
@@ -9255,6 +9278,22 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
     <b>SUSPENDED</b>
     <span id="suspSecs">30s</span>
     <em>REPORTED FOR CHEATING · PLAY LOCKED</em>
+  </div>
+
+  <div class="partyBar hide" id="partyBar">
+    <div class="partySlot">
+      <span class="partyWho" id="partyAWho">YOU · HOST</span>
+      <span class="partyReady" id="partyAReady">NOT READY</span>
+    </div>
+    <div class="partySlot">
+      <span class="partyWho" id="partyBWho">FRIEND</span>
+      <span class="partyReady" id="partyBReady">NOT READY</span>
+    </div>
+    <div class="partyModeBox">
+      <span id="partyModeLabel">MODE · HOST PICKS</span>
+      <b id="partyMode">BATTLE ROYALE</b>
+    </div>
+    <button class="partyBtn" id="partyReadyBtn" type="button">READY UP</button>
   </div>
 
   <div class="playRow" id="playRowEl">
@@ -9780,16 +9819,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.34PT</b>
+        <b id="wnVersion">v10.35PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.33PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.34PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>OPEN ROOMS</b> — the multiplayer tab now lists the rooms signed-in friends have open: host, mode, code and how many bots. Tap <b>JOIN</b> and the code is filled in for you; typing six digits still works exactly as before.</div></li>
-      <li><span class="wnTag">02</span><div><b>A ROOM IS A HEARTBEAT</b> — the host's row is written when the room opens, refreshed every 25 seconds, marked full when a friend connects and deleted on leave. A room that stops beating hides itself after two minutes, so a closed tab leaves nothing behind.</div></li>
-      <li><span class="wnTag">03</span><div><b>CODE ROOMS RUN ON SUPABASE</b> — the six-digit code now meets on a Supabase Realtime channel instead of the PeerJS broker, so it no longer depends on that service. Codes work without an account; the room list still needs one. Realtime only relays messages, so the host still runs the match.</div></li>
+      <li><span class="wnTag">01</span><div><b>A PARTY BAR IN THE LOBBY</b> — when a friend is connected, a bar under the modes shows both players, their ready state and the mode. <b>READY UP</b> on both sides lights the host's <b>START MATCH</b>; until then it reads WAITING FOR READY and cannot be pressed. A guest's button says HOST STARTS.</div></li>
+      <li><span class="wnTag">02</span><div><b>CO-OP MODES ONLY</b> — while partied, the host can pick Battle Royale, Duos, Reload, Reload Duos, Blitz, Rumble, OG, Tide Race and Riptide. Ranked, Gun Game, Sandbox, Aim Test and Relic Run are locked: they need state the relay does not carry, so they would desync. A guest cannot change the mode at all; the host's pick follows them into the match.</div></li>
+      <li><span class="wnTag">03</span><div><b>READY IS PER MATCH</b> — a match start clears both readies, so a rematch needs both players to press again. Leaving or losing the connection drops the bar and unlocks every mode for solo play.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23752,6 +23791,14 @@ document.getElementById('dcMenu').addEventListener('click', () => { audioInit();
 
 function backToMenu() {
   resetDeathCine();
+  // a finished match leaves nobody ready: both players press again
+  party.hostReady = false;
+  party.guestReady = false;
+  if (partyInParty()) {
+    if (net.isHost) partySendState();
+    else netSend({ t: 'ready', ready: false });   // the host must see the guest drop ready
+  }
+  renderParty();
   document.getElementById('end').classList.add('hide');
   document.getElementById('respawn').classList.add('hide');
   document.getElementById('menu').classList.remove('hide');
@@ -23811,7 +23858,130 @@ document.getElementById('botMinus').addEventListener('click', () => { setBotCoun
 document.getElementById('botPlus').addEventListener('click', () => { setBotCount(state.botsWanted + 1); sfx('reload'); });
 
 /* ---------------- game mode selection ---------------- */
+/* ---------------- a party in the lobby ----------------
+   A party is this player and one friend, connected over the room relay. The
+   host picks the mode, both players ready up, and the host can start only when
+   both are ready. Modes that need state the relay does not carry are locked
+   while a party is together: ranked ladders, gun game's per-player tiers, the
+   aim lab, sandbox builds and the shared relic all desync or break. */
+const PARTY_MODES = ['br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+
+const party = {
+  hostReady: false,
+  guestReady: false,
+  applying: false,
+};
+
+function partyInParty() { return !!(typeof net !== 'undefined' && net && net.connected); }
+function partyModeOk(m) { return PARTY_MODES.indexOf(m) >= 0; }
+
+function partyModeName(m) {
+  const def = MODE_DEFS[m];
+  return def ? def.name.toUpperCase() : String(m || 'BR').toUpperCase();
+}
+
+/* The bar, both pips, the mode cards and the deploy button all read from here. */
+function renderParty() {
+  const on = partyInParty();
+  const iAmHost = !!(on && net.isHost);
+  const bar = document.getElementById('partyBar');
+  if (bar) bar.classList.toggle('hide', !on);
+
+  const aWho = document.getElementById('partyAWho');
+  const bWho = document.getElementById('partyBWho');
+  const aReady = document.getElementById('partyAReady');
+  const bReady = document.getElementById('partyBReady');
+  const modeEl = document.getElementById('partyMode');
+  const modeLabel = document.getElementById('partyModeLabel');
+  const readyBtn = document.getElementById('partyReadyBtn');
+  const btn = document.getElementById('playBtn');
+
+  if (aWho) aWho.textContent = iAmHost ? 'YOU · HOST' : 'HOST';
+  if (bWho) bWho.textContent = iAmHost ? 'FRIEND' : 'YOU';
+  if (aReady) {
+    aReady.textContent = party.hostReady ? 'READY' : 'NOT READY';
+    aReady.classList.toggle('on', party.hostReady);
+  }
+  if (bReady) {
+    bReady.textContent = party.guestReady ? 'READY' : 'NOT READY';
+    bReady.classList.toggle('on', party.guestReady);
+  }
+  if (modeEl) modeEl.textContent = partyModeName(state.mode);
+  if (modeLabel) modeLabel.textContent = iAmHost ? 'MODE · YOU PICK' : 'MODE · HOST PICKS';
+
+  if (readyBtn) {
+    const mine = iAmHost ? party.hostReady : party.guestReady;
+    readyBtn.textContent = mine ? 'CANCEL READY' : 'READY UP';
+    readyBtn.classList.toggle('on', mine);
+  }
+
+  // the mode cards: the host gets the co-op ones, the guest gets none
+  document.querySelectorAll('.modeBtn').forEach((b) => {
+    const pickable = on && iAmHost && partyModeOk(b.dataset.mode);
+    b.classList.toggle('locked', on && !pickable);
+    b.disabled = on && !pickable;
+  });
+
+  if (btn) {
+    if (!on) {
+      btn.disabled = false;
+      btn.textContent = 'DEPLOY';
+    } else if (iAmHost) {
+      const both = party.hostReady && party.guestReady;
+      btn.disabled = !both;
+      btn.textContent = both ? 'START MATCH' : 'WAITING FOR READY';
+    } else {
+      btn.disabled = true;
+      btn.textContent = 'HOST STARTS';
+    }
+  }
+
+  const q = document.getElementById('queueMode');
+  if (q && on) q.textContent = 'PARTY · ' + partyModeName(state.mode) + ' — ' + plannedBotCount() + ' OPPONENTS';
+}
+
+function partyToggleReady() {
+  if (!partyInParty()) return;
+  if (net.isHost) {
+    party.hostReady = !party.hostReady;
+    partySendState();
+  } else {
+    party.guestReady = !party.guestReady;
+    netSend({ t: 'ready', ready: party.guestReady });
+  }
+  renderParty();
+  sfx('switch');
+}
+
+/* The host tells the guest the mode and whether it is ready. */
+function partySendState() {
+  if (!partyInParty() || !net.isHost) return;
+  netSend({ t: 'party', mode: state.mode, hostReady: party.hostReady });
+}
+
+function partyReset() {
+  party.hostReady = false;
+  party.guestReady = false;
+  party.applying = false;
+  renderParty();
+}
+
 function setMode(m) {
+  // In a party the host picks from the co-op modes, and the guest is only
+  // following the host. Anything else would put the two players in a match
+  // the relay cannot keep together.
+  if (partyInParty() && !party.applying) {
+    if (!net.isHost) {
+      toast('THE HOST PICKS THE MODE', 'sub');
+      sfx('reload');
+      return;
+    }
+    if (!partyModeOk(m)) {
+      toast('NOT IN A PARTY · THAT MODE BREAKS CO-OP', 'sub');
+      sfx('reload');
+      return;
+    }
+  }
   state.mode = MODE_KEYS.indexOf(m) >= 0 ? m : 'br';
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
@@ -23843,6 +24013,8 @@ function setMode(m) {
   // the bus lines are only worth picking in a mode that opens on the bus
   setBusRoute(busRoute ? busRoute.id : '');
   refreshRank();
+  // tell the friend what the host just picked
+  if (partyInParty() && net.isHost) partySendState();
 }
 
 /* ---------------- versioning ----------------
@@ -23855,8 +24027,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 34 };
-const VERSION_PREV = '10.33PT';
+const VERSION = { season: 10, release: 35 };
+const VERSION_PREV = '10.34PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26135,6 +26307,19 @@ document.getElementById('playBtn').addEventListener('click', () => {
     sfx('reload');
     return;
   }
+  // in a party only the host starts, and only once both players are ready
+  if (partyInParty()) {
+    if (!net.isHost) {
+      toast('THE HOST STARTS THE MATCH', 'sub');
+      sfx('reload');
+      return;
+    }
+    if (!party.hostReady || !party.guestReady) {
+      toast('BOTH PLAYERS MUST BE READY', 'sub');
+      sfx('reload');
+      return;
+    }
+  }
   showMatchfinder(() => {
     if (!assets.ready) {
       pendingStart = true;
@@ -26144,6 +26329,9 @@ document.getElementById('playBtn').addEventListener('click', () => {
     startMatch();
   });
 });
+const partyReadyEl = document.getElementById('partyReadyBtn');
+if (partyReadyEl) partyReadyEl.addEventListener('click', partyToggleReady);
+
 document.getElementById('againBtn').addEventListener('click', () => backToMenu());
 document.getElementById('quitBtn').addEventListener('click', () => {
   if (state.phase === 'play' || state.phase === 'drop' || state.phase === 'staging' || state.phase === 'bus') backToMenu();
@@ -26484,8 +26672,16 @@ function netOnOpen() {
   netSend({ t: 'hello', skin: profile.equipped });
   toast(net.isHost ? 'FRIEND CONNECTED' : 'CONNECTED TO HOST', 'sub');
   sfx('unlock');
-  const btn = document.getElementById('playBtn');
-  if (btn) btn.disabled = !net.isHost;
+  // a fresh party starts unready, and the host cannot sit on a broken mode
+  party.hostReady = false;
+  party.guestReady = false;
+  if (net.isHost) {
+    if (!partyModeOk(state.mode)) setMode('br');
+    partySendState();
+  } else {
+    netSend({ t: 'ready', ready: false });
+  }
+  renderParty();
 }
 
 function netDisconnected() {
@@ -26499,6 +26695,7 @@ function netDisconnected() {
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
   if (net.remoteRig) net.remoteRig.group.visible = false;
+  partyReset();
 }
 
 function netOnData(raw) {
@@ -26511,6 +26708,23 @@ function netOnData(raw) {
     case 'hello':
       net.remoteSkin = msg.skin || 'default';
       mpStatus(net.isHost ? 'HOST · FRIEND READY' : 'JOINED');
+      break;
+    case 'ready':
+      // the friend's own ready switch
+      party.guestReady = !!msg.ready;
+      renderParty();
+      break;
+    case 'party':
+      // the host's mode and its ready switch
+      if (!net.isHost) {
+        party.hostReady = !!msg.hostReady;
+        if (typeof msg.mode === 'string' && partyModeOk(msg.mode) && msg.mode !== state.mode) {
+          party.applying = true;
+          setMode(msg.mode);
+          party.applying = false;
+        }
+        renderParty();
+      }
       break;
     case 'start': startGuestMatch(msg); break;
     case 'in': net.guest = msg; break;
@@ -26889,6 +27103,7 @@ function relayFailed(text) {
   net.isHost = false;
   net.code = '';
   mpStatus(text);
+  partyReset();
 }
 
 /* The host's room stays open for one friend at a time: when that friend leaves
@@ -26901,6 +27116,7 @@ function hostPeerLeft() {
   mpStatus('HOST · WAITING FOR FRIEND');
   toast('FRIEND LEFT · ROOM IS STILL OPEN', 'sub');
   mpRoomTouch(1);
+  partyReset();
 }
 
 async function mpCreateRoom() {
@@ -27022,6 +27238,7 @@ function mpDisconnect() {
   if (net.remoteRig) net.remoteRig.group.visible = false;
   mpStatus('DISCONNECTED');
   mpRoomsRefresh();
+  partyReset();
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
 }
