@@ -9496,6 +9496,14 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <button class="mpAction" id="adminLoadout">GIVE LOADOUT</button>
         <button class="mpAction" id="adminKillAll">ELIMINATE ALL BOTS</button>
       </div>
+      <div class="seatLabel">TIME LOCKED</div>
+      <div class="adminActions">
+        <button class="mpAction" id="adminShopNext">SHOP · NEXT 12:55</button>
+        <button class="mpAction" id="adminShopFree">SHOP · FREE TODAY'S LINE</button>
+        <button class="mpAction" id="adminShopClear">CLEAR THE FREE LINE</button>
+        <button class="mpAction" id="adminPassXp">PASS · +500 XP</button>
+        <button class="mpAction" id="adminTide">TIDE · HIGH / LOW</button>
+      </div>
     </div>
     <div class="mpFoot">
       <button class="mpBack" data-back>BACK</button>
@@ -9745,16 +9753,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.26PT</b>
+        <b id="wnVersion">v10.27PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.25PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.26PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE DEEP PEARL IS ONE CHEST IN A HUNDRED</b> — <b>1%</b>, down from one in fifty. Its card reads <b>DEEP PEARL</b>, and it still only pays out on a win with it on you.</div></li>
-      <li><span class="wnTag">02</span><div><b>A WIN MAKES TODAY'S FIVE FREE TO REDEEM</b> — the pearl no longer buys out the whole shop or the pass: it hands you the line on sale that day, each card reading <b>REDEEM · FREE</b>, and every outfit is still a click of its own. Each one you take is yours for good.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE FREE LINE DIES AT 12:55</b> — the right to a free outfit lives only until the shop resets, and whatever you did not take then costs its full price again. The pearl is kept, the outfits you redeemed are kept, the rights are not.</div></li>
+      <li><span class="wnTag">01</span><div><b>A TESTER ACCOUNT OPENS THE PANEL BY ITSELF</b> — a username on the list in the build is signed in and finds the developer panel unlocked, no password, and the season gate left open for it. Signing out gives both back. It is a list in the client, so it is a testing tool and not security.</div></li>
+      <li><span class="wnTag">02</span><div><b>TIME-LOCKED TOOLS</b> — the panel carries a TIME LOCKED row: jump the item shop to its next 12:55, make today's line free to redeem, clear the free line, take +500 pass XP, and set the tide high or low without waiting for it.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — every cheat is still session-only and the tester list changes nothing for anyone not on it: the shop, the pass and the tide behave for them exactly as they did.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23821,8 +23829,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 26 };
-const VERSION_PREV = '10.25PT';
+const VERSION = { season: 10, release: 27 };
+const VERSION_PREV = '10.26PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -23849,6 +23857,19 @@ function setVersionUI() {
   document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
 }
 
+/* ---------------- tester accounts ----------------
+   Accounts that hold the developer panel without the password, listed by
+   username in lower case. This file is the whole client, so the list is a
+   testing convenience and never real security: it opens the panel, the
+   time-locked tools and the season gate for those names, and only those. */
+const ADMIN_ACCOUNTS = ['cannon164524'];
+let adminAccountActive = false;
+
+function isAdminAccount(name) {
+  const n = String(name || '').trim().toLowerCase();
+  return !!n && ADMIN_ACCOUNTS.indexOf(n) >= 0;
+}
+
 /* ---------------- launch gate ----------------
    Season 9 opens at 08:30 PST on Monday 23 November 2026 and closes at 10:50
    PST on Wednesday 25 November, both fixed instants so every clock agrees.
@@ -23860,7 +23881,9 @@ const CLOSE_AT = new Date('2026-11-25T10:50:00-08:00').getTime();
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
 function closeMsLeft() { return CLOSE_AT - Date.now(); }
 function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the close
-function seasonIsClosed() { return !IS_PLAYTEST && (launchMsLeft() > 0 || seasonEnded()); }
+/* A tester account is never shut out of the season: the gate is for everyone
+   else, so the panels behind it can be tested while it is up. */
+function seasonIsClosed() { return !adminAccountActive && !IS_PLAYTEST && (launchMsLeft() > 0 || seasonEnded()); }
 
 function fmtCountdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -26921,6 +26944,7 @@ const ADMIN_PASS = 'password123';
    and every flag drops back to off when the page reloads. */
 const admin = {
   unlocked: false,
+  account: false,   // opened by the tester list rather than the password
   god: false,
   aimbot: false,
   oneShot: false,
@@ -26968,7 +26992,11 @@ function renderAdmin() {
     c.classList.toggle('on', adminOn(c.dataset.adm));
   });
   const meta = document.getElementById('adminMeta');
-  if (meta) meta.textContent = admin.unlocked ? 'UNLOCKED · SESSION ONLY' : 'LOCKED';
+  if (meta) {
+    meta.textContent = admin.unlocked
+      ? (admin.account ? 'TESTER ACCOUNT · UNLOCKED' : 'UNLOCKED · SESSION ONLY')
+      : 'LOCKED';
+  }
   const entry = document.getElementById('adminEntry');
   if (entry) {
     entry.classList.toggle('on', admin.unlocked);
@@ -26989,7 +27017,9 @@ function gateError(msg) {
 }
 
 function openAdminGate() {
-  if (admin.unlocked) { switchTab('admin'); return; }
+  // a listed account goes straight in, and so does an unlocked session
+  if (admin.account) admin.unlocked = true;
+  if (admin.unlocked) { renderAdmin(); switchTab('admin'); return; }
   const gate = document.getElementById('adminGate');
   if (!gate) return;
   gate.classList.remove('hide');
@@ -27075,6 +27105,87 @@ function adminKillAll() {
   sfx('switch');
 }
 
+/* A listed account holds the panel the moment it is signed in: no password,
+   and the season gate opens for it. Signing out gives both back. */
+function adminAccountGrant(name) {
+  if (!isAdminAccount(name)) return false;
+  const already = admin.unlocked && admin.account;
+  adminAccountActive = true;
+  admin.unlocked = true;
+  admin.account = true;
+  closeAdminGate();
+  const closed = document.getElementById('seasonClosed');
+  if (closed) closed.classList.add('hide');
+  renderAdmin();
+  if (!already) toast('TESTER ACCOUNT · ADMIN PANEL OPEN', 'sub');
+  return true;
+}
+
+function adminAccountDrop() {
+  adminAccountActive = false;
+  if (!admin.account) return;
+  admin.account = false;
+  admin.unlocked = false;
+  admin.god = false;
+  admin.aimbot = false;
+  admin.oneShot = false;
+  admin.infAmmo = false;
+  admin.infMats = false;
+  admin.speed = false;
+  renderAdmin();
+}
+
+/* ---- the time-locked tools: the shop line, the pass and the tide ---- */
+
+function adminShopNext() {
+  const now = Date.now();
+  // the line is (day - epoch), so one day off the anchor is the next 12:55
+  let e = (profile.shopEpoch || shopCycle(now)) - 1;
+  if (e === 0) e = -1;   // 0 is the "never anchored" value
+  profile.shopEpoch = e;
+  saveProfile();
+  shopCycleShown = shopCycle(now);
+  renderShop();
+  sfx('switch');
+  toast('ITEM SHOP · LINE ADVANCED', 'sub');
+}
+
+function adminShopFree() {
+  const ids = freeShopNow();
+  if (!ids.length) { toast('TODAY\'S LINE IS ALREADY YOURS', 'sub'); return; }
+  profile.freeShop = { until: shopRefreshAt(Date.now()), ids: ids };
+  saveProfile();
+  renderShop();
+  sfx('switch');
+  toast('ITEM SHOP · ' + ids.length + ' FREE TO REDEEM', 'sub');
+}
+
+function adminShopClear() {
+  profile.freeShop = null;
+  saveProfile();
+  renderShop();
+  sfx('reload');
+  toast('ITEM SHOP · FREE LINE CLEARED', 'sub');
+}
+
+function adminPassXp() {
+  profile.battlePass = true;
+  awardBpXp(500);
+  renderPass();
+  sfx('switch');
+  toast('BATTLE PASS · +500 XP', 'sub');
+}
+
+function adminTideToggle() {
+  if (!tide.live) { toast('THE TIDE IS OFF IN THIS MODE', 'sub'); return; }
+  if (tide.offset >= tide.max - 0.01) tide.offset = 0;
+  else tide.offset = tide.max;
+  // the sea plane only follows the tide while it is climbing, so set it here
+  if (waterMesh) waterMesh.position.y = WATER_Y + tide.offset;
+  sfx('switch');
+  toast(tide.offset > 0 ? 'TIDE · HIGH' : 'TIDE · LOW', 'sub');
+}
+
 const adminEntryEl = document.getElementById('adminEntry');
 if (adminEntryEl) adminEntryEl.addEventListener('click', () => { audioInit(); openAdminGate(); });
 const adminCancelEl = document.getElementById('adminCancel');
@@ -27089,6 +27200,16 @@ const adminLoadoutEl = document.getElementById('adminLoadout');
 if (adminLoadoutEl) adminLoadoutEl.addEventListener('click', adminLoadout);
 const adminKillAllEl = document.getElementById('adminKillAll');
 if (adminKillAllEl) adminKillAllEl.addEventListener('click', adminKillAll);
+const adminShopNextEl = document.getElementById('adminShopNext');
+if (adminShopNextEl) adminShopNextEl.addEventListener('click', adminShopNext);
+const adminShopFreeEl = document.getElementById('adminShopFree');
+if (adminShopFreeEl) adminShopFreeEl.addEventListener('click', adminShopFree);
+const adminShopClearEl = document.getElementById('adminShopClear');
+if (adminShopClearEl) adminShopClearEl.addEventListener('click', adminShopClear);
+const adminPassXpEl = document.getElementById('adminPassXp');
+if (adminPassXpEl) adminPassXpEl.addEventListener('click', adminPassXp);
+const adminTideEl = document.getElementById('adminTide');
+if (adminTideEl) adminTideEl.addEventListener('click', adminTideToggle);
 
 const gateEl = document.getElementById('adminGate');
 if (gateEl) {
@@ -27440,6 +27561,9 @@ async function accountSubmit() {
   const pass = passEl.value || '';
   const bad = accountValidate(name, pass, account.mode);
   if (bad) { errEl.textContent = bad; sfx('reload'); return; }
+  // A listed tester name opens the panel here as well, so it still works when
+  // the account service is down: the panel is local, the name is enough.
+  adminAccountGrant(name);
 
   account.busy = true;
   errEl.textContent = account.mode === 'in' ? 'SIGNING IN…' : 'CREATING…';
@@ -27467,6 +27591,8 @@ function finishSignIn(username, pass, fromServer, remote) {
   account.name = username;
   account.pass = pass;
   account.signedIn = true;
+  // a listed tester account opens the panel here, without the password
+  adminAccountGrant(username);
   accountRemember(username, pass);
   // Signing in pulls the account's profile; only push back if it was empty.
   if (fromServer) {
@@ -27496,6 +27622,7 @@ function accountSignOut() {
   account.name = '';
   account.pass = '';
   account.signedIn = false;
+  adminAccountDrop();
   accountForget();
   accountStatus('');
   applyGuestLimits();
@@ -27518,6 +27645,7 @@ async function accountBoot() {
     account.name = out.username;
     account.pass = saved.pass;
     account.signedIn = true;
+    adminAccountGrant(out.username);
     adoptProfile(out.profile);
     accountStatus('SIGNED IN');
   } catch (e) {
