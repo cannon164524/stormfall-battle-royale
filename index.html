@@ -9819,16 +9819,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.35PT</b>
+        <b id="wnVersion">v10.36PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.34PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.35PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A PARTY BAR IN THE LOBBY</b> — when a friend is connected, a bar under the modes shows both players, their ready state and the mode. <b>READY UP</b> on both sides lights the host's <b>START MATCH</b>; until then it reads WAITING FOR READY and cannot be pressed. A guest's button says HOST STARTS.</div></li>
-      <li><span class="wnTag">02</span><div><b>CO-OP MODES ONLY</b> — while partied, the host can pick Battle Royale, Duos, Reload, Reload Duos, Blitz, Rumble, OG, Tide Race and Riptide. Ranked, Gun Game, Sandbox, Aim Test and Relic Run are locked: they need state the relay does not carry, so they would desync. A guest cannot change the mode at all; the host's pick follows them into the match.</div></li>
-      <li><span class="wnTag">03</span><div><b>READY IS PER MATCH</b> — a match start clears both readies, so a rematch needs both players to press again. Leaving or losing the connection drops the bar and unlocks every mode for solo play.</div></li>
+      <li><span class="wnTag">01</span><div><b>A PARTY PLAYS AS ONE TEAM</b> — when the host starts with a friend connected, the friend is a real fighter on your team, not a bot mate: the first mate slot is their body, their own screen moves it and owns its health and its knock. Only <b>DUOS</b> and <b>RELOAD DUOS</b> stay open in a party.</div></li>
+      <li><span class="wnTag">02</span><div><b>YOU SEE EACH OTHER</b> — the host's screen draws the friend, the friend's screen draws the host, and neither of you can shoot the other. Every bot can shoot either of you, and walking up to a knocked teammate picks them up.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE TEAM ENDS TOGETHER</b> — the match is won when the last enemy team falls and lost when both of you are out; a teammate who is out watches the other play on rather than the match ending.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -9918,6 +9918,7 @@ const state = {
   paused: false,
   ended: false,
   mode: 'br',
+  partyDuo: false,     // a party friend is a real fighter on your team
   tourneyId: null,
   timeScale: 1,
   killCam: null,
@@ -16897,7 +16898,8 @@ function hitTest(o, d, maxDist, shooter, shooterTeam) {
     }
   }
 
-  if (shooter && player.alive && !player.dropping && !player.inBus) {
+  if (shooter && player.alive && !player.dropping && !player.inBus &&
+      !(state.teamMode && shooterTeam !== undefined && shooterTeam !== null && player.team === shooterTeam)) {
     const tp = rayCapsule(o, d, player.pos.x, player.pos.y + 0.22, player.pos.y + 1.35, player.pos.z, 0.4);
     const thp = raySphere(o, d, player.pos.x, player.pos.y + 1.8, player.pos.z, 0.28);
     if (thp >= 0 && (tp < 0 || thp <= tp + 0.18)) {
@@ -17556,6 +17558,9 @@ function playerDie(killer) {
   if (!player.alive) return;
   player.alive = false;
   player.knocked = false;
+  // The host keeps the match: tell it the mate slot is out, and the match
+  // carries on for whoever is still standing on the team.
+  if (state.netGuest && net.connected) netSend({ t: 'mdead', by: String(killer || 'Storm') });
   // dying at the wheel leaves the car parked and the body on the ground
   if (player.driving) {
     player.driving.driver = null;
@@ -18032,16 +18037,22 @@ function mateOf() {
   return null;
 }
 function mateAlive() {
+  // in a party the mate is the host, the other side of the relay
+  if (state.netGuest) return !!(net.connected && net.hostAlive);
   const m = mateOf();
   return !!(m && m.alive && !m.out && !m.knocked);
 }
 function mateGone() {
+  if (state.netGuest) return !(net.connected && net.hostAlive);
   const m = mateOf();
   return !m || !m.alive || m.out;
 }
 function mateNeedsReboot() {
   if (!isKnockMode()) return false;
+  // a party friend is out for good: their own screen owns their revival
+  if (state.netGuest) return false;
   const m = mateOf();
+  if (m && m.remote) return false;
   return !!(m && m.out);
 }
 
@@ -18123,12 +18134,19 @@ function reviverFor(e) {
   for (let i = 0; i < bots.length; i++) {
     const o = bots[i];
     if (o === e || !o.alive || o.knocked || o.dropping || o.out) continue;
+    if (o.remoteHide || o.noRevive) continue;
     if (state.teamMode && o.team !== e.team) continue;
     if (o.pos.distanceTo(e.pos) < REVIVE_RANGE) return o;
   }
   if (e !== player && player.alive && !player.knocked && !player.out &&
       (!state.teamMode || player.team === e.team) &&
       player.pos.distanceTo(e.pos) < REVIVE_RANGE) return player;
+  // In a party the host is the other body on your team: walking up to each
+  // other picks the knocked one up, exactly as the bot mate does.
+  if (e === player && state.netGuest) {
+    if (net.hostAlive && !net.hostKnocked &&
+        net.hostPos.distanceTo(player.pos) < REVIVE_RANGE) return { remote: true };
+  }
   return null;
 }
 
@@ -18309,6 +18327,8 @@ function updateKnock(dt) {
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.alive || !b.knocked) continue;
+    // a party friend's knock belongs to their own screen, not to this one
+    if (b.remote) continue;
     b.bleed -= dt;
     if (reviverFor(b)) {
       b.reviveT += dt;
@@ -18328,7 +18348,7 @@ function updateKnock(dt) {
   }
 
   // a bot mate reboots an eliminated player at a van
-  if (isDuos() && !player.alive && player.out) {
+  if (isDuos() && !state.netGuest && !player.alive && player.out) {
     const m = mateOf();
     if (m && m.alive && !m.knocked) {
       const van = nearestVan(m.pos, 4.5);
@@ -18362,6 +18382,19 @@ const SKULL_SVG = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" st
 
 function damageBot(b, amount, attackerName, head, point, attacker) {
   if (!b.alive) return;
+  // A party friend's own screen owns their health: the hit goes over the relay
+  // and their hp, shield and knock state come back in their next input. The
+  // mate slot here is a body to hit, never a second copy of their state.
+  if (b.remote) {
+    if (!state.partyDuo || !net.isHost) return;
+    netSend({ t: 'mhurt', dmg: Math.max(1, Math.round(amount)), by: String(attackerName || 'Storm'), head: !!head });
+    if (attackerName === 'You' && point) {
+      damageNumber(point, amount, { head: !!head, shield: b.shield > 0, ref: b });
+      hitmarker(false, b.shield > 0);
+      sfx(b.shield > 0 ? 'shieldHit' : 'hit');
+    }
+    return;
+  }
   let d = amount;
   let shieldHit = 0;
   let overHit = 0;
@@ -19174,6 +19207,16 @@ function botBuild(b) {
 
 function updateBot(b, dt) {
   if (!b.alive || b.out) return;
+  // a party friend has no AI: their own screen moves them, so only the body
+  // on this screen follows what it is told
+  if (b.remote) {
+    if (b.rig) {
+      b.rig.group.position.copy(b.pos);
+      b.rig.group.rotation.y = b.yaw;
+      b.rig.group.rotation.x = b.knocked ? 1.25 : 0;
+    }
+    return;
+  }
   const bDef = WEAPONS[b.weapon ? b.weapon.type : ''] || { rpm: 100 };
   if (state.time - (b.lastShotAt || -99) > heatDelayFor(bDef)) {
     b.heat = Math.max(0, (b.heat || 0) - dt * 0.30);
@@ -23342,6 +23385,28 @@ function startMatch() {
   createPlayerRig();
   spawnBots(botCount);
   assignTeams();
+  // A party friend is a real fighter on your team. The first mate slot becomes
+  // their body: the bot AI and the bot mate are both out of the way, and the
+  // slot is driven by the input their own screen sends.
+  state.partyDuo = !!(net.connected && net.isHost && partyInParty() && isDuos());
+  if (state.partyDuo) {
+    const m = bots[0];
+    if (m) {
+      m.remote = true;
+      m.mate = true;
+      m.team = 0;
+      m.name = net.friendName || 'FRIEND';
+      m.alive = true;
+      m.out = false;
+      m.dropping = false;
+      m.knocked = false;
+      m.hp = 100;
+      m.shield = 100;
+      m.overshield = 0;
+      m.maxHp = 100;
+      if (m.rig) m.rig.group.visible = false;
+    }
+  }
   positionFighters();
   spawnVehicles();
   spawnBosses();
@@ -23357,7 +23422,7 @@ function startMatch() {
 
   if (net.connected) {
     netEnsureRemoteRig();
-    if (net.isHost) netSend({ t: 'start', bots: botCount, mode: state.mode });
+    if (net.isHost) netSend({ t: 'start', bots: botCount, mode: state.mode, party: state.partyDuo ? 1 : 0 });
   }
 
   storm.active = !noStorm();
@@ -23864,7 +23929,10 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    both are ready. Modes that need state the relay does not carry are locked
    while a party is together: ranked ladders, gun game's per-player tiers, the
    aim lab, sandbox builds and the shared relic all desync or break. */
-const PARTY_MODES = ['br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+/* A party plays as ONE team, so only the team modes stay open: Battle Royale,
+   Reload, Blitz, OG, Rumble, Tide Race and Riptide would put the two of you in
+   the same match as enemies, which the relay cannot carry. */
+const PARTY_MODES = ['duos', 'reloadduos'];
 
 const party = {
   hostReady: false,
@@ -24027,8 +24095,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 35 };
-const VERSION_PREV = '10.34PT';
+const VERSION = { season: 10, release: 36 };
+const VERSION_PREV = '10.35PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26620,6 +26688,10 @@ const net = {
   lastSnap: 0,
   lastInput: 0,
   stormTick: 0,
+  friendName: '',
+  hostAlive: false,
+  hostKnocked: false,
+  hostPos: new THREE.Vector3(),
 };
 
 function netSend(obj) {
@@ -26669,7 +26741,7 @@ function netOnOpen() {
   mpStatus(net.isHost ? 'HOST · FRIEND CONNECTED' : 'JOINED · CONNECTED');
   // the directory shows the room as full while a friend is in it
   if (net.isHost) mpRoomTouch(2);
-  netSend({ t: 'hello', skin: profile.equipped });
+  netSend({ t: 'hello', skin: profile.equipped, name: account.signedIn ? account.name : '' });
   toast(net.isHost ? 'FRIEND CONNECTED' : 'CONNECTED TO HOST', 'sub');
   sfx('unlock');
   // a fresh party starts unready, and the host cannot sit on a broken mode
@@ -26707,6 +26779,7 @@ function netOnData(raw) {
   switch (msg.t) {
     case 'hello':
       net.remoteSkin = msg.skin || 'default';
+      net.friendName = String(msg.name || '').slice(0, 16);
       mpStatus(net.isHost ? 'HOST · FRIEND READY' : 'JOINED');
       break;
     case 'ready':
@@ -26728,6 +26801,16 @@ function netOnData(raw) {
       break;
     case 'start': startGuestMatch(msg); break;
     case 'in': net.guest = msg; break;
+    case 'mhurt':
+      // the host's bots hit you: their numbers, your own armour and boons
+      hurtPlayer(Math.max(1, Math.round(msg.dmg || 1)), String(msg.by || 'Friend'), false, null);
+      break;
+    case 'mdead': {
+      // the friend is out: the mate slot on this screen goes with them
+      const m = bots[0];
+      if (state.partyDuo && net.isHost && m && m.remote && m.alive) killBot(m, String(msg.by || 'Storm'));
+      break;
+    }
     case 'snap': netApplySnapshot(msg); break;
     case 'shot': hostResolveShot(msg); break;
     case 'shotres': guestShotResult(msg); break;
@@ -26761,7 +26844,9 @@ function netUpdateRemoteRig(pos, yaw) {
 function hostResolveShot(msg) {
   const o = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
   const d = new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]).normalize();
-  const hit = hitTest(o, d, msg.range || 220, null);
+  // the friend shoots as the other player on the team: the host's own body is
+  // never a target for them
+  const hit = hitTest(o, d, msg.range || 220, { remote: true }, 0);
   const res = { t: 'shotres', hit: false };
   if (hit.kind === 'bot' && hit.bot) {
     const dmg = msg.dmg || 20;
@@ -26770,6 +26855,8 @@ function hostResolveShot(msg) {
     res.head = !!hit.head;
     res.pt = [hit.point.x, hit.point.y, hit.point.z];
     damageBot(hit.bot, dmg, 'Friend', hit.head, hit.point);
+    // the last round took them: the friend's screen counts the kill and says so
+    if (!hit.bot.alive) { res.kill = 1; res.name = hit.bot.name; }
   }
   netSend(res);
 }
@@ -26778,6 +26865,14 @@ function guestShotResult(m) {
   if (!m.hit) return;
   if (m.pt) {
     damageNumber(new THREE.Vector3(m.pt[0], m.pt[1], m.pt[2]), m.dmg, { head: m.head, shield: true, dx: -0.2 });
+  }
+  if (m.kill) {
+    // the host confirms the elimination: it counts here, and the feed says it
+    player.kills++;
+    addFeed('You', String(m.name || 'THEM').toUpperCase(), true);
+    hitmarker(true);
+    sfx('elim');
+    return;
   }
   hitmarker(false, true);
   sfx('shieldHit');
@@ -26799,7 +26894,40 @@ function netApplySnapshot(msg) {
     storm.radius = msg.storm[2];
   }
   if (msg.host) {
-    netUpdateRemoteRig(new THREE.Vector3(msg.host[0], msg.host[1], msg.host[2]), msg.host[3]);
+    net.hostPos.set(msg.host[0], msg.host[1], msg.host[2]);
+    netUpdateRemoteRig(net.hostPos, msg.host[3]);
+  }
+  // the host's own state, so the friend knows who can pick them up and when
+  // the party is over
+  net.hostAlive = !!msg.hostAlive;
+  net.hostKnocked = !!msg.hostKnocked;
+}
+
+/* The friend's body on the host's screen: placed from what their own screen
+   sends, with the health they report back. Their screen owns their health, so a
+   hit is forwarded to them and copied back, never decided here. */
+function netDriveMate(msg) {
+  if (!state.partyDuo || !net.isHost) return;
+  const m = bots[0];
+  if (!m || !m.remote) return;
+  m.pos.x = msg.x;
+  m.pos.y = msg.y;
+  m.pos.z = msg.z;
+  m.yaw = msg.yaw || 0;
+  m.alive = !!msg.alive;
+  m.out = !!msg.out;
+  m.knocked = !!msg.knocked;
+  m.hp = Math.max(0, Math.round(msg.hp || 0));
+  m.shield = Math.max(0, Math.round(msg.shield || 0));
+  m.overshield = 0;
+  m.dropping = false;
+  m.name = net.friendName || 'FRIEND';
+  if (m.rig) {
+    m.rig.group.visible = m.alive && !m.out;
+    m.rig.group.position.copy(m.pos);
+    m.rig.group.rotation.y = m.yaw;
+    m.rig.group.rotation.x = m.knocked ? 1.25 : 0;
+    if (m.alive && !m.knocked) animateRig(m.rig, 2, state.time);
   }
 }
 
@@ -26807,6 +26935,10 @@ function updateGuestBots(dt) {
   const k = 1 - Math.exp(-16 * dt);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
+    if (!b) continue;
+    // the first mate slot is a picture of you on the host's screen: that slot
+    // is hidden here, not a copy of yourself standing where you stand
+    if (b.remoteHide) continue;
     const t = b.netTarget;
     if (!t) continue;
     b.pos.x += (t.x - b.pos.x) * k;
@@ -26849,25 +26981,41 @@ function updateNet(dt) {
         bots: arr,
         storm: [+storm.center.x.toFixed(1), +storm.center.z.toFixed(1), +storm.radius.toFixed(1)],
         host: [+player.pos.x.toFixed(1), +player.pos.y.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)],
+        hostAlive: player.alive ? 1 : 0,
+        hostKnocked: player.knocked ? 1 : 0,
       });
     }
-    if (net.guest) {
+    if (net.guest && state.partyDuo) {
+      // the friend is a real body on the team: their own input drives the
+      // mate slot, so no floating copy of them is drawn as well
+      netDriveMate(net.guest);
+    } else if (net.guest) {
       netUpdateRemoteRig(new THREE.Vector3(net.guest.x, net.guest.y, net.guest.z), net.guest.yaw || 0);
     }
   } else {
     net.lastInput += dt;
     if (net.lastInput >= 0.1) {
       const li = net.lastIn;
+      const hp = Math.max(0, Math.round(player.hp));
+      const shield = Math.max(0, Math.round(player.shield));
       const changed = !li
         || Math.abs(li.x - player.pos.x) > 0.04
         || Math.abs(li.y - player.pos.y) > 0.04
         || Math.abs(li.z - player.pos.z) > 0.04
         || Math.abs(li.yaw - player.yaw) > 0.02
+        || Math.abs((li.hp || 0) - hp) > 0.5
+        || Math.abs((li.shield || 0) - shield) > 0.5
+        || li.knocked !== !!player.knocked
+        || li.out !== !!player.out
         || li.alive !== player.alive
         || net.lastInput >= 0.3;
       if (changed) {
         net.lastInput = 0;
-        net.lastIn = { x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw, alive: player.alive };
+        net.lastIn = {
+          x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw,
+          alive: player.alive, hp: hp, shield: shield,
+          knocked: !!player.knocked, out: !!player.out,
+        };
         netSend({
           t: 'in',
           x: +player.pos.x.toFixed(1),
@@ -26875,6 +27023,10 @@ function updateNet(dt) {
           z: +player.pos.z.toFixed(1),
           yaw: +player.yaw.toFixed(2),
           alive: player.alive,
+          hp: hp,
+          shield: shield,
+          knocked: !!player.knocked,
+          out: !!player.out,
         });
       }
     }
@@ -26884,7 +27036,9 @@ function updateNet(dt) {
     net.stormTick += dt;
     if (net.stormTick >= 1) {
       net.stormTick -= 1;
-      if (player.alive && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
+      // a party friend's storm comes from the host, which bills the mate slot:
+      // billing it here as well would take it twice
+      if (!state.partyDuo && player.alive && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
         hurtPlayer(2, 'Storm', true);
       }
     }
@@ -27391,6 +27545,22 @@ function startGuestMatch(msg) {
   startMatch();
   state.remoteJoin = false;
   state.netGuest = true;
+  state.partyDuo = !!msg.party;
+  // the host has just started the match: it is alive until a snapshot says not
+  if (state.partyDuo) net.hostAlive = true;
+  if (state.partyDuo) {
+    // The first mate slot is a picture of you on the host's screen: on this
+    // screen the host is the other body, so that slot stays hidden instead of
+    // standing as a copy of yourself where you stand.
+    const m = bots[0];
+    if (m) {
+      m.remoteHide = true;
+      m.remote = true;
+      m.alive = false;
+      m.out = true;
+      if (m.rig) m.rig.group.visible = false;
+    }
+  }
   for (let i = 0; i < bots.length; i++) {
     bots[i].remote = true;
     bots[i].dropping = false;
