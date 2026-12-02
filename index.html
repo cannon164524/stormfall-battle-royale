@@ -6450,6 +6450,8 @@ body:not(.og-ui) .tagline { display:none; }
 
 .wnCard { max-height:84vh; overflow-y:auto; }
 #wnClose { position:sticky; bottom:0; }
+/* the sticky button sits over the card's end: leave room to scroll past it */
+.wnList { padding-bottom:58px; }
 
 /* =========================================================================
    9.21PT — INTERFACE REBUILD: DEEP WATER
@@ -8997,7 +8999,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.30PT</div>
+      <div class="verTag" id="verTag">v10.31PT</div>
     </div>
   </div>
 
@@ -9755,16 +9757,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.30PT</b>
+        <b id="wnVersion">v10.31PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.29PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.30PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>ACCOUNTS ARE REAL ACCOUNTS</b> — sign-in now goes through <b>Supabase Auth</b>, and the password is never stored on the device; only a refresh token is. Signing in on a second device brings your V-Bucks, outfits, pass and ranks with it.</div></li>
-      <li><span class="wnTag">02</span><div><b>ONE ROW PER PLAYER, LOCKED</b> — a profile is keyed to the signed-in account and row level security stops any other account reading or writing it. Server-side, the wallet is held to the 3,000 cap. Setup: run <b>supabase-setup.sql</b>, then turn <b>Confirm email</b> off.</div></li>
-      <li><span class="wnTag">03</span><div><b>OFFLINE IS SAFE</b> — a lost connection keeps what is on screen and never pushes it back, so a network blip cannot overwrite an account with a guest's default profile.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SERVER WRITES YOUR PROFILE</b> — the game no longer has write access to the account table. Every save goes through <b>sf_save_profile</b>, which decides what is stored; a hand-edited balance arrives as the stored one plus at most one match's worth.</div></li>
+      <li><span class="wnTag">02</span><div><b>WHAT IT HOLDS</b> — V-Bucks 0–3,000, cash 0–500,000, both ladders 0–200,000; an outfit list that only grows and only holds real ids; and an equipped outfit that has to be owned. The client takes the server's numbers back after every save, so nothing drifts.</div></li>
+      <li><span class="wnTag">03</span><div><b>STILL HONEST ABOUT</b> — the match is still played on your device, so the server guards the balances, not the win. Real reward checks arrive with the match server. Run the updated <b>supabase-setup.sql</b> before signing in.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23831,8 +23833,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 30 };
-const VERSION_PREV = '10.29PT';
+const VERSION = { season: 10, release: 31 };
+const VERSION_PREV = '10.30PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -27525,8 +27527,9 @@ window.addEventListener('keydown', (e) => {
    a username signs in as <name>@stormfall.invalid, an address that cannot
    receive mail, so no one is ever emailed. Supabase holds the password hash
    and issues the session; the page holds only the project URL and the PUBLIC
-   publishable key, and every read or write of a profile is authorised by the
-   player's own access token through row level security.
+   publishable key. The player may read their own row, but the table takes no
+   writes from anyone: every save goes through sf_save_profile(), which owns the
+   wallet, the ladders and the owned list and hands the accepted numbers back.
    No password is kept on this device: only the refresh token.
    Setup: run supabase-setup.sql once in the SQL editor, and turn OFF
    "Confirm email" in Authentication → Providers → Email, or a new account is
@@ -27544,7 +27547,7 @@ const ACCOUNT_PASS_MIN = 6;
    every load, whoever is signed in. */
 try { localStorage.removeItem(LEGACY_ACCOUNT_KEY); } catch (e) { /* ignore */ }
 
-const account = { name: '', uid: '', access: '', refresh: '', expiresAt: 0, signedIn: false, busy: false, mode: 'in', saveTimer: 0 };
+const account = { name: '', uid: '', access: '', refresh: '', expiresAt: 0, signedIn: false, busy: false, mode: 'in', saveTimer: 0, pushSeq: 0 };
 
 /* The address a username signs in with. Lower case, so Cannon and cannon are
    one account; the domain cannot receive mail, so nothing is ever sent. */
@@ -27645,19 +27648,50 @@ async function accountPull() {
   return rows[0].profile || null;
 }
 
-/* Writes this device's profile to the account. The row's id is the signed-in
-   user, so an account can only ever write its own row. */
+/* Writes this device's profile through the server's validator, which owns the
+   wallet, both ladders and the owned list. Returns the profile it stored: the
+   client adopts the balances back, so a save cannot invent money. */
 async function accountPush() {
   const token = await accountToken();
-  const res = await fetch(SUPABASE_URL + '/rest/v1/sf_profiles?on_conflict=id', {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/sf_save_profile', {
     method: 'POST',
-    headers: accountRestHeaders(token, {
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal',
-    }),
-    body: JSON.stringify([{ id: account.uid, username: account.name, profile: accountProfilePayload() }]),
+    headers: accountRestHeaders(token, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ p_profile: accountProfilePayload() }),
   });
   if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+  return res.json();
+}
+
+/* Takes back the fields the server owns. Deliberately writes localStorage
+   rather than calling saveProfile(), which would queue another save and loop. */
+function accountMergeServer(stored) {
+  if (!stored || typeof stored !== 'object') return false;
+  let changed = false;
+  const vb = Math.floor(Number(stored.vbucks));
+  if (isFinite(vb) && vb !== profile.vbucks) { profile.vbucks = clamp(vb, 0, VB_CAP); changed = true; }
+  const cash = Math.floor(Number(stored.cash));
+  if (isFinite(cash) && cash >= 0 && cash !== profile.cash) { profile.cash = cash; changed = true; }
+  const rp = Math.floor(Number(stored.rankRp));
+  if (isFinite(rp) && rp >= 0 && rp !== profile.rankRp) { profile.rankRp = rp; changed = true; }
+  const rr = Math.floor(Number(stored.reloadRp));
+  if (isFinite(rr) && rr >= 0 && rr !== profile.reloadRp) { profile.reloadRp = rr; changed = true; }
+  if (Array.isArray(stored.owned)) {
+    for (let i = 0; i < stored.owned.length; i++) {
+      const id = stored.owned[i];
+      if (typeof id !== 'string' || !id) continue;
+      if (profile.owned.indexOf(id) < 0) { profile.owned.push(id); changed = true; }
+    }
+  }
+  if (profile.owned.indexOf('default') < 0) { profile.owned.push('default'); changed = true; }
+  if (!ownsSkin(profile.equipped)) { profile.equipped = 'default'; changed = true; }
+  if (!changed) return false;
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { /* ignore */ }
+  refreshWallet();
+  refreshRank();
+  renderLocker();
+  renderShop();
+  renderPass();
+  return true;
 }
 
 /* The profile the server keeps: the local profile, minus anything that is
@@ -27677,8 +27711,12 @@ function scheduleAccountSave() {
 
 async function pushAccountSave() {
   if (!account.signedIn) return;
+  // only the newest save may write its answer back over local play: an older
+  // reply landing late would hand back a balance the player has already spent
+  const seq = ++account.pushSeq;
   try {
-    await accountPush();
+    const stored = await accountPush();
+    if (seq === account.pushSeq) accountMergeServer(stored);
     accountStatus('SAVED TO ACCOUNT');
   } catch (e) {
     // a token that expired mid-session is dropped so the retry refreshes it
