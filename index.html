@@ -9819,16 +9819,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.36PT</b>
+        <b id="wnVersion">v10.37PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.35PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.36PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A PARTY PLAYS AS ONE TEAM</b> — when the host starts with a friend connected, the friend is a real fighter on your team, not a bot mate: the first mate slot is their body, their own screen moves it and owns its health and its knock. Only <b>DUOS</b> and <b>RELOAD DUOS</b> stay open in a party.</div></li>
-      <li><span class="wnTag">02</span><div><b>YOU SEE EACH OTHER</b> — the host's screen draws the friend, the friend's screen draws the host, and neither of you can shoot the other. Every bot can shoot either of you, and walking up to a knocked teammate picks them up.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE TEAM ENDS TOGETHER</b> — the match is won when the last enemy team falls and lost when both of you are out; a teammate who is out watches the other play on rather than the match ending.</div></li>
+      <li><span class="wnTag">01</span><div><b>A PARTY IS ONE TEAM IN ANY MODE</b> — Battle Royale, Duos, Reload, Reload Duos, Blitz, Rumble, OG, Tide Race and Riptide are all open again: both of you on team 0, every bot on another team, so the bots are the enemy.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE TEAM RULES FOLLOW THE MODE</b> — the party wins when no other team is left and loses when both of you are out, in every mode but Rumble's score. A friend who drops out of the match goes out of it on your screen.</div></li>
+      <li><span class="wnTag">03</span><div><b>STILL LOCKED: RANKED, GUN GAME, SANDBOX, AIM TEST, RELIC RUN</b> — each keeps per-player state the relay does not carry (RP, the gun ladder, an empty world, a lab, one shared relic), so a party cannot hold its rules together.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -17641,7 +17641,7 @@ function playerDie(killer) {
     refreshHotbar();
     return;
   }
-  if (isDuos() && mateAlive()) {
+  if ((isDuos() || state.partyDuo) && mateAlive()) {
     player.out = true;
     player.respawnAt = 0;
     document.getElementById('respawn').classList.add('hide');
@@ -17759,6 +17759,14 @@ function killBot(b, killerName) {
 function checkMatchEnd() {
   if (state.ended) return;
   if (isRumble() || isSandbox() || isGunGame()) return;
+  if (state.partyDuo && !isReload() && !isReloadDuos()) {
+    // a party is one team: the match is won when no other team is left, and
+    // lost only when both of you are out
+    const partyFoes = bots.filter((b) => b.team !== player.team && !b.boss);
+    if (partyFoes.length && partyFoes.every((b) => b.out)) { endMatch(true); return; }
+    if (!player.alive && player.out && mateGone()) endMatch(false, player.lastHitBy || 'The Storm');
+    return;
+  }
   if (isReload()) {
     const anyLeft = bots.some((x) => !x.out && !x.boss);
     if (!anyLeft && (player.alive || player.respawnAt > 0)) endMatch(true);
@@ -18064,6 +18072,8 @@ function teamMatesOf(e) {
     if (o.team === e.team) out.push(o);
   }
   if (e !== player && player.alive && !player.knocked && !player.out && player.team === e.team) out.push(player);
+  // a party friend is the other body on the team, on the far side of the relay
+  if (e === player && state.netGuest && net.hostAlive) out.push({ remote: true });
   return out;
 }
 
@@ -19017,7 +19027,7 @@ function assignTeams() {
   if (isRumble()) {
     const mates = Math.min(RUMBLE_TEAMMATES, bots.length);
     for (let i = 0; i < mates; i++) bots[i].team = 0;
-  } else if (isDuos()) {
+  } else if (isDuos() || state.partyDuo) {
     if (bots[0]) { bots[0].team = 0; bots[0].mate = true; }
     for (let i = 1; i < bots.length; i++) bots[i].team = 1 + Math.floor((i - 1) / 2);
   }
@@ -23342,9 +23352,15 @@ function startMatch() {
   net.remoteRig = null;
   state.netGuest = false;
 
+  // A party is one team in whatever mode it picked: both players on team 0 and
+  // the bots on the other teams, so the bots are the enemy. The guest sets its
+  // own flag from the start message and keeps it through this build.
+  if (net.isHost || !net.connected) {
+    state.partyDuo = !!(net.connected && net.isHost && partyInParty());
+  }
   const def = modeDef();
   state.mods = Object.assign({}, profile.mods || {});
-  state.teamMode = !!def.toggle;
+  state.teamMode = !!def.toggle || state.partyDuo;
   const tDef = state.tourneyId ? tourneyDef(state.tourneyId) : null;
   state.botTier = isRanked() ? rankBotTier()
     : tDef ? clamp(0.32 + tDef.tier * 0.08, 0.3, 0.95)
@@ -23388,7 +23404,6 @@ function startMatch() {
   // A party friend is a real fighter on your team. The first mate slot becomes
   // their body: the bot AI and the bot mate are both out of the way, and the
   // slot is driven by the input their own screen sends.
-  state.partyDuo = !!(net.connected && net.isHost && partyInParty() && isDuos());
   if (state.partyDuo) {
     const m = bots[0];
     if (m) {
@@ -23485,6 +23500,9 @@ function startMatch() {
     : 'LOOT UP · SURVIVE THE STORM';
   toast(startToast, '');
   setTimeout(() => toast(hint, 'sub'), 1200);
+  if (state.partyDuo) {
+    setTimeout(() => toast('YOUR FRIEND IS ON YOUR TEAM · THE BOTS ARE THE ENEMY', 'sub'), 2400);
+  }
   if (tDef && profile.tourney) {
     setTimeout(() => toast('TOURNAMENT · GAME ' +
       Math.min(TOURNEY_GAMES, profile.tourney.games + 1) + '/' + TOURNEY_GAMES, 'sub'), 2400);
@@ -23647,7 +23665,7 @@ function endMatch(win, killerName) {
   let sub;
   if (win) {
     sub = isRumble() ? 'YOUR TEAM TOOK THE RUMBLE'
-      : isDuos() ? 'LAST TEAM STANDING'
+      : (isDuos() || state.partyDuo) ? 'LAST TEAM STANDING'
       : 'YOU ARE THE LAST ONE STANDING';
   } else if (isRumble()) {
     sub = 'RED TOOK THE RUMBLE';
@@ -23929,10 +23947,10 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    both are ready. Modes that need state the relay does not carry are locked
    while a party is together: ranked ladders, gun game's per-player tiers, the
    aim lab, sandbox builds and the shared relic all desync or break. */
-/* A party plays as ONE team, so only the team modes stay open: Battle Royale,
-   Reload, Blitz, OG, Rumble, Tide Race and Riptide would put the two of you in
-   the same match as enemies, which the relay cannot carry. */
-const PARTY_MODES = ['duos', 'reloadduos'];
+/* A party is one team in whatever mode it picks: both players on team 0 and
+   every bot on another team, so the bots are the enemy. Only the modes whose
+   own state cannot be carried across the relay stay locked. */
+const PARTY_MODES = ['br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
 
 const party = {
   hostReady: false,
@@ -24095,8 +24113,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 36 };
-const VERSION_PREV = '10.35PT';
+const VERSION = { season: 10, release: 37 };
+const VERSION_PREV = '10.36PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26767,6 +26785,11 @@ function netDisconnected() {
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
   if (net.remoteRig) net.remoteRig.group.visible = false;
+  // a friend who drops out of a party match goes out of it on your screen
+  if (state.partyDuo && (state.phase === 'play' || state.phase === 'drop')) {
+    const m = bots[0];
+    if (m && m.remote && m.alive) killBot(m, 'DISCONNECTED');
+  }
   partyReset();
 }
 
@@ -27541,11 +27564,13 @@ setInterval(() => { if (state.menuTab === 'mp') mpRoomsRefresh(); }, 6000);
 function startGuestMatch(msg) {
   if (state.netGuest) return;
   state.mode = MODE_KEYS.indexOf(msg.mode) >= 0 ? msg.mode : 'br';
+  // before the match is built: a party is one team here too, so the bots are
+  // the enemy and the first mate slot is your own body
+  state.partyDuo = !!msg.party;
   state.remoteJoin = true;
   startMatch();
   state.remoteJoin = false;
   state.netGuest = true;
-  state.partyDuo = !!msg.party;
   // the host has just started the match: it is alive until a snapshot says not
   if (state.partyDuo) net.hostAlive = true;
   if (state.partyDuo) {
