@@ -3019,6 +3019,23 @@ body { font-family:var(--body); letter-spacing:-.005em; }
 .mpBlock { background:rgba(255,255,255,.025); border:1px solid var(--line); padding:15px; }
 .mpBlockTitle { font-family:var(--body); font-weight:600; font-size:11px; letter-spacing:.12em; }
 .mpBlockTitle span { color:var(--accent); letter-spacing:.1em; }
+/* the room directory: one flat row per open room */
+.roomList { display:flex; flex-direction:column; gap:6px; margin:4px 0 10px; }
+.roomRow {
+  display:flex; align-items:center; gap:10px; padding:8px 10px;
+  border:1px solid var(--line); background:rgba(255,255,255,.02);
+}
+.roomName {
+  flex:1; min-width:0; font-family:var(--body); font-weight:600; font-size:11px; letter-spacing:.06em;
+  color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.roomMeta { font-family:var(--body); font-size:9px; letter-spacing:.1em; color:var(--ink-dim); white-space:nowrap; }
+.roomJoin {
+  font-family:var(--body); font-weight:600; font-size:9px; letter-spacing:.1em; padding:5px 9px;
+  border:1px solid rgba(61,139,255,.45); background:var(--accent-soft); color:#dbe9ff;
+}
+.roomRow.full .roomJoin { opacity:.4; pointer-events:none; }
+.roomEmpty { font-family:var(--body); font-size:10px; letter-spacing:.08em; color:var(--ink-dim); padding:6px 0; }
 .mpNote, .repNote, .invHint, .gateNote, .banNote { font-family:var(--body); letter-spacing:.01em; color:rgba(255,255,255,.44); }
 .mpTab { font-family:var(--body); font-weight:600; font-size:10px; letter-spacing:.08em; border-radius:9px; }
 .mpTab.active { border-color:rgba(61,139,255,.55); background:var(--accent-soft); color:#fff; }
@@ -8999,7 +9016,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.31PT</div>
+      <div class="verTag" id="verTag">v10.32PT</div>
     </div>
   </div>
 
@@ -9311,8 +9328,14 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
     <div class="mpScroll">
       <div class="mpBlocks">
         <div class="mpBlock">
+          <div class="mpBlockTitle">OPEN ROOMS <span id="mpRoomsState">SIGN IN REQUIRED</span></div>
+          <p class="mpNote">Rooms your signed-in friends have open right now. Tap JOIN and the code is filled in for you.</p>
+          <div class="roomList" id="mpRooms"></div>
+          <button class="mpAction" id="mpRoomsRefresh">REFRESH</button>
+        </div>
+        <div class="mpBlock">
           <div class="mpBlockTitle">6-DIGIT CODE <span>PEERJS</span></div>
-          <p class="mpNote">The host creates a room and reads the 6-digit code out. Your friend types it in — that is it.</p>
+          <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. The six-digit code still works on its own: read it out and your friend types it in.</p>
           <button class="mpAction" id="mpHostCode">CREATE ROOM</button>
           <div class="mpCodeBox hide" id="mpCodeBox">
             <div class="mpCodeVal" id="mpCodeVal">000000</div>
@@ -9757,16 +9780,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.31PT</b>
+        <b id="wnVersion">v10.32PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.30PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.31PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE SERVER WRITES YOUR PROFILE</b> — the game no longer has write access to the account table. Every save goes through <b>sf_save_profile</b>, which decides what is stored; a hand-edited balance arrives as the stored one plus at most one match's worth.</div></li>
-      <li><span class="wnTag">02</span><div><b>WHAT IT HOLDS</b> — V-Bucks 0–3,000, cash 0–500,000, both ladders 0–200,000; an outfit list that only grows and only holds real ids; and an equipped outfit that has to be owned. The client takes the server's numbers back after every save, so nothing drifts.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HONEST ABOUT</b> — the match is still played on your device, so the server guards the balances, not the win. Real reward checks arrive with the match server. Run the updated <b>supabase-setup.sql</b> before signing in.</div></li>
+      <li><span class="wnTag">01</span><div><b>OPEN ROOMS</b> — the multiplayer tab now lists the rooms signed-in friends have open: host, mode, code and how many bots. Tap <b>JOIN</b> and the code is filled in for you; typing six digits still works exactly as before.</div></li>
+      <li><span class="wnTag">02</span><div><b>A ROOM IS A HEARTBEAT</b> — the host's row is written when the room opens, refreshed every 25 seconds, marked full when a friend connects and deleted on leave. A room that stops beating hides itself after two minutes, so a closed tab leaves nothing behind.</div></li>
+      <li><span class="wnTag">03</span><div><b>WHAT THIS IS NOT YET</b> — the match still travels over PeerJS, one friend per room, and the directory is a table plus two functions rather than an edge server. Three or four players need the match itself relayed, which belongs with the match server. Run the updated <b>supabase-setup.sql</b> first.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23833,8 +23856,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 31 };
-const VERSION_PREV = '10.30PT';
+const VERSION = { season: 10, release: 32 };
+const VERSION_PREV = '10.31PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -25852,6 +25875,7 @@ function switchTab(tab) {
   if (tab === 'pass') renderPass();
   if (tab === 'comp') renderCompetitive();
   if (tab === 'settings') { renderOpts(); renderKeybinds(); renderControlHints(); }
+  if (tab === 'mp') mpRoomsRefresh();
   if (tab === 'admin') renderAdmin();
   refreshWallet();
   if (tab !== 'play') sfx('switch');
@@ -26449,6 +26473,8 @@ function netOnOpen() {
   net.connected = true;
   applyNetQuality(true);
   mpStatus(net.isHost ? 'HOST · FRIEND CONNECTED' : 'JOINED · CONNECTED');
+  // the directory shows the room as full while a friend is in it
+  if (net.isHost) mpRoomTouch(2);
   netSend({ t: 'hello', skin: profile.equipped });
   toast(net.isHost ? 'FRIEND CONNECTED' : 'CONNECTED TO HOST', 'sub');
   sfx('unlock');
@@ -26462,6 +26488,8 @@ function netDisconnected() {
   net.guest = null;
   applyNetQuality(false);
   mpStatus('DISCONNECTED');
+  // the seat is free again, so the room goes back to one player
+  if (net.isHost) mpRoomTouch(1);
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
   if (net.remoteRig) net.remoteRig.group.visible = false;
@@ -26697,6 +26725,8 @@ async function mpCreateRoom() {
     if (val) val.textContent = code;
     if (box) box.classList.remove('hide');
     mpStatus('HOST · WAITING FOR FRIEND');
+    // put the room in the directory once the code is live
+    mpRoomPublish();
   });
   net.peer.on('connection', (conn) => {
     netWireChannel(conn, 'peer');
@@ -26796,6 +26826,8 @@ function mpDirectAccept() {
 }
 
 function mpDisconnect() {
+  // take the room out of the directory before the code is forgotten
+  mpRoomClose();
   try { if (net.conn) net.conn.close(); } catch (e) { /* ignore */ }
   try { if (net.pc) net.pc.close(); } catch (e) { /* ignore */ }
   try { if (net.peer) net.peer.destroy(); } catch (e) { /* ignore */ }
@@ -26805,12 +26837,155 @@ function mpDisconnect() {
   net.connected = false;
   net.isHost = false;
   net.guest = null;
+  net.code = '';
   applyNetQuality(false);
   if (net.remoteRig) net.remoteRig.group.visible = false;
   mpStatus('DISCONNECTED');
+  mpRoomsRefresh();
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
 }
+
+/* ---------------- the room directory (Supabase) ----------------
+   PeerJS still carries the match; this only tells signed-in players which rooms
+   are open, so a friend joins with a tap instead of reading six digits out. A
+   room is a heartbeat: a row is written when the room opens, refreshed while it
+   lives, marked full on connect, and deleted on leave. Rows that stop beating
+   are hidden by the server after two minutes, so a closed tab cleans itself up.
+   Without an account the room still works by code — it is just not listed. */
+const MP_ROOM_HEARTBEAT = 25000;
+let mpRoomTimer = 0;
+let mpRoomsBusy = false;
+
+function mpRoomsState(t) {
+  const el = document.getElementById('mpRoomsState');
+  if (el) el.textContent = t;
+}
+
+function mpRoomLabel(mode) {
+  const def = MODE_DEFS[mode];
+  return def ? def.short : String(mode || 'BR').toUpperCase();
+}
+
+/* One call to the room table, authorised by the player's own session. */
+async function mpRoomCall(path, method, body, wantJson) {
+  const token = await accountToken();
+  const headers = accountRestHeaders(token);
+  if (body) {
+    headers['Content-Type'] = 'application/json';
+    headers.Prefer = 'return=minimal';
+  }
+  const res = await fetch(SUPABASE_URL + path, {
+    method: method || 'GET',
+    headers: headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+  if (!wantJson) return null;
+  try { return await res.json(); } catch (e) { return null; }
+}
+
+/* Lists the caller's room, or replaces it if one is already open. */
+async function mpRoomPublish() {
+  if (!account.signedIn || !net.code) return;
+  try {
+    await mpRoomCall('/rest/v1/rpc/sf_room_publish', 'POST', {
+      p_code: net.code,
+      p_mode: state.mode,
+      p_bots: state.botsWanted || 20,
+    });
+    mpRoomsState('LISTED');
+    mpRoomStartHeartbeat();
+    mpRoomsRefresh();
+  } catch (e) {
+    mpRoomsState('NOT LISTED · THE CODE STILL WORKS');
+  }
+}
+
+function mpRoomStartHeartbeat() {
+  clearInterval(mpRoomTimer);
+  mpRoomTimer = setInterval(() => { mpRoomTouch(net.connected ? 2 : 1); }, MP_ROOM_HEARTBEAT);
+}
+
+/* Heartbeat and seat count in one write. The server stamps seen_at itself. */
+async function mpRoomTouch(taken) {
+  if (!account.signedIn || !net.code) return;
+  try {
+    await mpRoomCall('/rest/v1/sf_rooms?code=eq.' + encodeURIComponent(net.code), 'PATCH', {
+      taken: taken >= 2 ? 2 : 1,
+    });
+  } catch (e) { /* a room that stops beating hides itself */ }
+}
+
+async function mpRoomClose() {
+  clearInterval(mpRoomTimer);
+  mpRoomTimer = 0;
+  if (!account.signedIn || !net.code) return;
+  try { await mpRoomCall('/rest/v1/sf_rooms?code=eq.' + encodeURIComponent(net.code), 'DELETE'); } catch (e) { /* ignore */ }
+}
+
+async function mpRoomsRefresh() {
+  if (!account.signedIn) {
+    mpRoomsState('SIGN IN REQUIRED');
+    mpRoomsRender([]);
+    return;
+  }
+  if (mpRoomsBusy) return;
+  mpRoomsBusy = true;
+  try {
+    const rows = await mpRoomCall('/rest/v1/rpc/sf_room_list', 'POST', {}, true);
+    const list = Array.isArray(rows) ? rows : [];
+    mpRoomsRender(list);
+    mpRoomsState(list.length ? list.length + ' OPEN' : 'NO ROOMS YET');
+  } catch (e) {
+    mpRoomsState('ROOM LIST UNAVAILABLE');
+  } finally {
+    mpRoomsBusy = false;
+  }
+}
+
+function mpRoomsRender(rows) {
+  const box = document.getElementById('mpRooms');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!rows.length) {
+    const d = document.createElement('div');
+    d.className = 'roomEmpty';
+    d.textContent = account.signedIn ? 'NO OPEN ROOMS · CREATE ONE OR TYPE A CODE' : 'SIGN IN TO SEE OPEN ROOMS';
+    box.appendChild(d);
+    return;
+  }
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    const full = Number(r.taken) >= Number(r.seats);
+    const row = document.createElement('div');
+    row.className = 'roomRow' + (full ? ' full' : '');
+    const name = document.createElement('div');
+    name.className = 'roomName';
+    name.textContent = r.host_name + ' · ' + mpRoomLabel(r.mode);
+    const meta = document.createElement('div');
+    meta.className = 'roomMeta';
+    meta.textContent = r.code + ' · ' + r.taken + '/' + r.seats + ' · ' + r.bots + ' BOTS';
+    const join = document.createElement('button');
+    join.type = 'button';
+    join.className = 'roomJoin';
+    join.textContent = full ? 'FULL' : 'JOIN';
+    join.addEventListener('click', () => {
+      const input = document.getElementById('mpCodeInput');
+      if (input) input.value = String(r.code);
+      mpJoinRoom();
+    });
+    row.appendChild(name);
+    row.appendChild(meta);
+    row.appendChild(join);
+    box.appendChild(row);
+  }
+}
+
+const mpRoomsRefreshEl = document.getElementById('mpRoomsRefresh');
+if (mpRoomsRefreshEl) mpRoomsRefreshEl.addEventListener('click', () => { sfx('switch'); mpRoomsRefresh(); });
+// the list keeps up while the panel is open, and only then
+setInterval(() => { if (state.menuTab === 'mp') mpRoomsRefresh(); }, 6000);
 
 function startGuestMatch(msg) {
   if (state.netGuest) return;
