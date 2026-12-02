@@ -8997,7 +8997,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.21PT</div>
+      <div class="verTag" id="verTag">v10.30PT</div>
     </div>
   </div>
 
@@ -9519,7 +9519,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
   <div class="accBox">
     <div class="accKicker">STORMFALL ACCOUNT</div>
     <div class="accTitle" id="accTitle">SIGN IN</div>
-    <p class="accNote">Keep your V-Bucks, skins, battle pass and ranks on every device. Usernames are 3 to 16 letters, numbers or underscores. Passwords are at least 6 characters.</p>
+    <p class="accNote">Keep your V-Bucks, skins, battle pass and ranks on every device. Usernames are 3 to 16 letters, numbers or underscores; passwords are at least 6 characters. No email is needed — the account is held by Supabase, and the password never touches this device.</p>
     <div class="accTabs">
       <button type="button" class="accTab active" id="accTabIn" data-acc="in">SIGN IN</button>
       <button type="button" class="accTab" id="accTabUp" data-acc="up">CREATE ACCOUNT</button>
@@ -9755,16 +9755,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.28PT</b>
+        <b id="wnVersion">v10.30PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.27PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.29PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A SEASON NO LONGER TAKES YOUR RANK</b> — the pass still renews with the season, but the two ladders keep their RP. A soft reset now happens only when <b>RANK_SEASON</b> is bumped on purpose, so the boot line says the pass renewed, not the ranks.</div></li>
-      <li><span class="wnTag">02</span><div><b>RANKS BY HAND</b> — the panel's quick actions carry <b>RANK · +500 RP</b> and <b>RANK · CLEAR BOTH</b>, so a ladder can be put back where it was or taken to zero without playing for it.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE TESTER NAME IS CANNON164</b> — the account that opens the panel by itself is <b>cannon164</b>; the time-locked tools and the open season gate go with it.</div></li>
+      <li><span class="wnTag">01</span><div><b>ACCOUNTS ARE REAL ACCOUNTS</b> — sign-in now goes through <b>Supabase Auth</b>, and the password is never stored on the device; only a refresh token is. Signing in on a second device brings your V-Bucks, outfits, pass and ranks with it.</div></li>
+      <li><span class="wnTag">02</span><div><b>ONE ROW PER PLAYER, LOCKED</b> — a profile is keyed to the signed-in account and row level security stops any other account reading or writing it. Server-side, the wallet is held to the 3,000 cap. Setup: run <b>supabase-setup.sql</b>, then turn <b>Confirm email</b> off.</div></li>
+      <li><span class="wnTag">03</span><div><b>OFFLINE IS SAFE</b> — a lost connection keeps what is on screen and never pushes it back, so a network blip cannot overwrite an account with a guest's default profile.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23831,8 +23831,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 28 };
-const VERSION_PREV = '10.27PT';
+const VERSION = { season: 10, release: 30 };
+const VERSION_PREV = '10.29PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -24057,7 +24057,7 @@ const SKINS = [
   { id: 'shop_ice', name: 'Ice Monarch', shirt: 0xcfefff, pants: 0x2a4a5a, skin: 0xf0c9a0, accent: 0x1a3040, rarity: 4, price: 1500 },
   { id: 'shop_cyber', name: 'Cyber Wraith', shirt: 0x9b5cff, pants: 0x18122a, skin: 0xb07a4a, accent: 0x2a1a4a, rarity: 4, price: 1500 },
   { id: 'shop_ronin', name: 'Ash Ronin', shirt: 0x6f7787, pants: 0x22262e, skin: 0xd8a878, accent: 0x3a3f4a, rarity: 2, price: 800 },
-  // Season 10 · DROWNED COAST — forty new outfits, sold five at a time
+  // Season 10 · DROWNED COAST — seventy-five new outfits, sold five at a time
   { id: 's10_01', name: 'Wreck Diver', shirt: 0x2b4a5e, pants: 0x101c24, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_02', name: 'Tide Warden', shirt: 0x2f8f9a, pants: 0x123236, skin: 0xf0c9a0, accent: 0x5ce1ff, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_03', name: 'Salt Ranger', shirt: 0x9fd8f0, pants: 0x1d3a4a, skin: 0xe8b98a, accent: 0x2a5a6a, rarity: 2, price: 800, newDrop: true },
@@ -24098,6 +24098,43 @@ const SKINS = [
   { id: 's10_38', name: 'Blue Peter', shirt: 0x3a6ed8, pants: 0x121e2e, skin: 0xf0c9a0, accent: 0xfff0b0, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_39', name: 'Shackle', shirt: 0x2b2f3a, pants: 0x0f1116, skin: 0xd8a878, accent: 0xff5a6e, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_40', name: 'Long Watch', shirt: 0x4a5a68, pants: 0x161a20, skin: 0xb07a4a, accent: 0x7fe3ff, rarity: 4, price: 1500, newDrop: true },
+  /* second wave: another thirty-five, so the daily line keeps dealing new
+     outfits for fifteen days before anything has to come back around */
+  { id: 's10_41', name: 'Slack Water', shirt: 0x6f8a96, pants: 0x1a262c, skin: 0xe8b98a, accent: 0x9fe8ff, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_42', name: 'Flood Tide', shirt: 0x2a5e8a, pants: 0x0f1c2a, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_43', name: 'Mainmast', shirt: 0x7a6a4e, pants: 0x24201a, skin: 0xb07a4a, accent: 0xffc844, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_44', name: 'Deck Hand', shirt: 0x4a6a7a, pants: 0x18242a, skin: 0xf0c9a0, accent: 0xff8fa3, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_45', name: 'Grey Reef', shirt: 0x5a6f78, pants: 0x1c2428, skin: 0x9fd8c0, accent: 0xc6ff4a, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_46', name: 'Barrel House', shirt: 0x8a5e3a, pants: 0x2b1c10, skin: 0xd8a878, accent: 0xfff0b0, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_47', name: 'Salt Bell', shirt: 0xd8b04a, pants: 0x3a2c10, skin: 0xe8b98a, accent: 0xffffff, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_48', name: 'Mud Lark', shirt: 0x6a5e42, pants: 0x22201a, skin: 0xb07a4a, accent: 0x8dff5a, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_49', name: 'Gulf Wraith', shirt: 0x1f2a3e, pants: 0x0b1018, skin: 0xd8cbb0, accent: 0x9fe8ff, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_50', name: 'Jetty Runner', shirt: 0x2f7a6a, pants: 0x0f2622, skin: 0xd8a878, accent: 0xffd451, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_51', name: 'Scuttle', shirt: 0x3a3a3a, pants: 0x141414, skin: 0xb07a4a, accent: 0xff5a6e, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_52', name: 'Channel Buoy', shirt: 0xff8f3d, pants: 0x3a1e08, skin: 0xf0c9a0, accent: 0xd8f4ff, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_53', name: 'Rope Walk', shirt: 0x9a8a6a, pants: 0x2b261a, skin: 0xe8b98a, accent: 0xffc844, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_54', name: 'Drowned Priest', shirt: 0x1a1e2e, pants: 0x0a0c14, skin: 0xd8cbb0, accent: 0xffd451, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_55', name: 'Shanty Man', shirt: 0x5a4a7a, pants: 0x1c1628, skin: 0xd8a878, accent: 0xc6ff4a, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_56', name: 'Squall Coat', shirt: 0x3a5a8a, pants: 0x121c2c, skin: 0xf0c9a0, accent: 0x5ce1ff, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_57', name: 'Black Shoal', shirt: 0x101418, pants: 0x07090b, skin: 0x9fd8c0, accent: 0x6dffd8, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_58', name: 'Keel Haul', shirt: 0x4a3a2e, pants: 0x1a1208, skin: 0xb07a4a, accent: 0xff9f6a, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_59', name: 'Brine Hound', shirt: 0x7a8a9a, pants: 0x242a30, skin: 0xd8a878, accent: 0x9fe8ff, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_60', name: 'Coral Debt', shirt: 0xff6f8a, pants: 0x3a1420, skin: 0xf0c9a0, accent: 0xffd451, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_61', name: 'Low Tide Lurk', shirt: 0x2f4a3a, pants: 0x0f1a14, skin: 0x9fd8a0, accent: 0x8dff5a, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_62', name: 'Stern Light', shirt: 0x3a3a5e, pants: 0x141420, skin: 0xe8b98a, accent: 0xffd23f, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_63', name: 'Salt Wife', shirt: 0xb8c4cc, pants: 0x2a3038, skin: 0xf0c9a0, accent: 0x7fe3ff, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_64', name: 'Weather Gauge', shirt: 0x6a7a6a, pants: 0x202820, skin: 0xd8a878, accent: 0xfff0b0, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_65', name: 'Chum', shirt: 0x8a3a3a, pants: 0x2b1010, skin: 0xb07a4a, accent: 0xff5a6e, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_66', name: 'Still Water', shirt: 0x4a6a8a, pants: 0x16202c, skin: 0xf0c9a0, accent: 0xd8f4ff, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_67', name: 'Trawler', shirt: 0x2f5e4a, pants: 0x0f2018, skin: 0xd8a878, accent: 0xffc844, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_68', name: 'Fog Signal', shirt: 0x9a9a8a, pants: 0x2a2a24, skin: 0xe8b98a, accent: 0xff8a3d, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_69', name: 'Reef Break', shirt: 0x1fa0a8, pants: 0x0d2a2c, skin: 0x9fd8c0, accent: 0xc6ff4a, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_70', name: 'Bitter Salt', shirt: 0x5e5e4a, pants: 0x1e1e16, skin: 0xb07a4a, accent: 0xffd451, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_71', name: 'Ferryman', shirt: 0x22262e, pants: 0x0c0e12, skin: 0xd8cbb0, accent: 0xffd23f, rarity: 4, price: 1500, newDrop: true },
+  { id: 's10_72', name: 'Hull Breach', shirt: 0x3a4a5e, pants: 0x141a22, skin: 0xd8a878, accent: 0xff5a6e, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_73', name: 'Gale Watch', shirt: 0x5b7cff, pants: 0x141a2e, skin: 0xf0c9a0, accent: 0xd8f4ff, rarity: 3, price: 1200, newDrop: true },
+  { id: 's10_74', name: 'Sinker', shirt: 0x2a3a3a, pants: 0x0e1414, skin: 0x9fd8c0, accent: 0x6dffd8, rarity: 2, price: 800, newDrop: true },
+  { id: 's10_75', name: 'Final Depth', shirt: 0x121820, pants: 0x080a0e, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 4, price: 1500, newDrop: true },
   /* the Season 10 pass: five outfits with no price, so the only way to hold
      one is to earn its tier — they never reach the item shop */
   { id: 's10b1', name: 'Castaway', shirt: 0x8a7a5a, pants: 0x2a2418, skin: 0xe8b98a, accent: 0xd8ff7a, rarity: 4 },
@@ -24108,24 +24145,45 @@ const SKINS = [
 ];
 
 /* ---- the item shop line ----
-   Only five outfits are on sale at a time. The forty new ones come up in order,
-   five a day; once they are out the older ones return in a mix that is
-   reshuffled every day. The line changes at 12:55 PM local, not at midnight. */
+   Only five outfits are on sale at a time. The seventy-five new ones come up in
+   order, five a day for fifteen days; once they are out the older ones return in
+   a mix that is reshuffled every day. The line changes at 12:55 PM Pacific, not at
+   the device's local midnight. */
 const SHOP_SLOTS = 5;
 const SHOP_REFRESH_HOUR = 12;
 const SHOP_REFRESH_MIN = 55;
 
 function shopRefreshAt(now) {
-  const d = new Date(now);
-  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(),
-    SHOP_REFRESH_HOUR, SHOP_REFRESH_MIN, 0, 0);
-  if (t.getTime() <= now) t.setDate(t.getDate() + 1);
-  return t.getTime();
+  /* 12:55 PM Pacific at the real instant, not the device's clock. During daylight
+     time that is 12:55 PDT (UTC−7), which is what a calendar showing 12:55 PM PST
+     means in summer as well. Writing -08:00 instead would deal the new line at
+     1:55 PM on summer clocks. */
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
+    minute: '2-digit', second: '2-digit', hour12: false
+  }).formatToParts(now);
+  const p = {};
+  for (let i = 0; i < parts.length; i++) p[parts[i].type] = Number(parts[i].value);
+  // Midnight can format as hour 24 with a -12 offset: the next day at 00:00.
+  const hour = p.hour === 24 ? 0 : p.hour;
+  const minute = p.minute + hour * 60;
+  const target = SHOP_REFRESH_HOUR * 60 + SHOP_REFRESH_MIN;
+  let dayMs = Date.UTC(p.year, p.month - 1, p.day);
+  if (hour === 24) dayMs += 86400000;
+  const delta = minute < target ? target - minute : target + 1440 - minute;
+  return now + delta * 60000 - p.second * 1000 - (now % 1000);
 }
 
 /* The day of the last 12:55 that passed: one line per day, never a reroll. */
+/* A stable day from a UTC instant, so the line holds across the daylight-saving
+   change instead of skipping a row when a Pacific day is 23 or 25 hours long. */
+function shopDayIndex(now) {
+  return Math.round(now / 86400000);
+}
+
 function shopCycle(now) {
-  return Math.floor((shopRefreshAt(now) - 86400000) / 86400000);
+  return shopDayIndex(shopRefreshAt(now - 86400000));
 }
 
 function shopLine(now) {
@@ -27463,50 +27521,143 @@ window.addEventListener('keydown', (e) => {
 
 /* =========================================================================
    ACCOUNTS — sign in on any device
-   Progress lives in a Supabase table, reached only through three database
-   functions (sf_register, sf_login, sf_save). The page holds the project URL
-   and the PUBLIC anon key, which is safe to ship: the table itself is locked
-   and passwords are hashed on the server with bcrypt. Setup SQL: see the
-   project's supabase-setup.sql.
+   Accounts are Supabase Auth accounts, not rows with a password of our own:
+   a username signs in as <name>@stormfall.invalid, an address that cannot
+   receive mail, so no one is ever emailed. Supabase holds the password hash
+   and issues the session; the page holds only the project URL and the PUBLIC
+   publishable key, and every read or write of a profile is authorised by the
+   player's own access token through row level security.
+   No password is kept on this device: only the refresh token.
+   Setup: run supabase-setup.sql once in the SQL editor, and turn OFF
+   "Confirm email" in Authentication → Providers → Email, or a new account is
+   made without a session and cannot sign in.
    ========================================================================= */
 const SUPABASE_URL = 'https://jvihxqhfczbiaoasdjrb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_K9EujgFCkHfmbidCQ1EaBw_R7c40FQF';
-const ACCOUNT_KEY = 'stormfall.account.v1';
+const ACCOUNT_EMAIL_DOMAIN = 'stormfall.invalid';
+const SESSION_KEY = 'stormfall.session.v2';
+const LEGACY_ACCOUNT_KEY = 'stormfall.account.v1';
 const ACCOUNT_USER_RE = /^[A-Za-z0-9_]{3,16}$/;
 const ACCOUNT_PASS_MIN = 6;
 
-const account = { name: '', pass: '', signedIn: false, busy: false, mode: 'in', saveTimer: 0 };
+/* The old build kept the password itself in localStorage. Take it out on
+   every load, whoever is signed in. */
+try { localStorage.removeItem(LEGACY_ACCOUNT_KEY); } catch (e) { /* ignore */ }
+
+const account = { name: '', uid: '', access: '', refresh: '', expiresAt: 0, signedIn: false, busy: false, mode: 'in', saveTimer: 0 };
+
+/* The address a username signs in with. Lower case, so Cannon and cannon are
+   one account; the domain cannot receive mail, so nothing is ever sent. */
+function accountEmail(name) {
+  return String(name || '').trim().toLowerCase() + '@' + ACCOUNT_EMAIL_DOMAIN;
+}
 
 function accountSaved() {
   try {
-    const raw = localStorage.getItem(ACCOUNT_KEY);
+    const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const a = JSON.parse(raw);
-    return a && typeof a.name === 'string' && typeof a.pass === 'string' ? a : null;
+    if (!a || typeof a.name !== 'string' || !a.name) return null;
+    if (typeof a.refresh !== 'string' || !a.refresh) return null;
+    return a;
   } catch (e) { return null; }
 }
 
-function accountRemember(name, pass) {
-  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ name, pass })); } catch (e) { /* ignore */ }
+function accountStoreSession() {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({
+      name: account.name,
+      uid: account.uid,
+      access: account.access,
+      refresh: account.refresh,
+      expiresAt: account.expiresAt,
+    }));
+  } catch (e) { /* ignore */ }
 }
 
 function accountForget() {
-  try { localStorage.removeItem(ACCOUNT_KEY); } catch (e) { /* ignore */ }
+  try {
+    localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(LEGACY_ACCOUNT_KEY);
+  } catch (e) { /* ignore */ }
 }
 
-/* Calls one of the database functions. Resolves to the function's JSON. */
-async function accountRpc(fn, body) {
-  const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_KEY,
-      Authorization: 'Bearer ' + SUPABASE_KEY,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
+/* One call to Supabase Auth. Throws an Error carrying the HTTP status, so a
+   caller can tell a wrong password from being offline. */
+async function accountAuth(path, opts) {
+  const o = opts || {};
+  const headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+  if (o.token) headers.Authorization = 'Bearer ' + o.token;
+  const res = await fetch(SUPABASE_URL + '/auth/v1' + path, {
+    method: o.method || 'POST',
+    headers: headers,
+    body: o.body ? JSON.stringify(o.body) : undefined,
   });
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  if (!res.ok) {
+    const msg = (data && (data.msg || data.error_description || data.message || data.error)) || ('HTTP ' + res.status);
+    const err = new Error(msg);
+    err.status = res.status;
+    err.code = data && (data.error_code || data.code);
+    throw err;
+  }
+  return data || {};
+}
+
+/* Takes the session out of a signup or sign-in reply. False when there is no
+   session, which is what an account still waiting on email confirmation gets. */
+function accountTakeSession(out, name) {
+  if (!out || !out.access_token || !out.user || !out.user.id) return false;
+  account.access = out.access_token;
+  account.refresh = out.refresh_token || account.refresh;
+  account.expiresAt = Date.now() + (Number(out.expires_in) || 3600) * 1000;
+  account.uid = out.user.id;
+  account.name = name;
+  account.signedIn = true;
+  accountStoreSession();
+  return true;
+}
+
+/* A usable access token, refreshed when it is close to expiring. */
+async function accountToken() {
+  if (account.access && Date.now() < account.expiresAt - 60000) return account.access;
+  if (!account.refresh) throw new Error('NO SESSION');
+  const out = await accountAuth('/token?grant_type=refresh_token', { body: { refresh_token: account.refresh } });
+  if (!accountTakeSession(out, account.name)) throw new Error('NO SESSION');
+  return account.access;
+}
+
+function accountRestHeaders(token, extra) {
+  const h = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token };
+  return extra ? Object.assign(h, extra) : h;
+}
+
+/* The profile the account holds, or null when it has none yet. */
+async function accountPull() {
+  const token = await accountToken();
+  const res = await fetch(SUPABASE_URL + '/rest/v1/sf_profiles?id=eq.' + encodeURIComponent(account.uid) + '&select=username,profile', {
+    headers: accountRestHeaders(token),
+  });
+  if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+  const rows = await res.json();
+  if (!Array.isArray(rows) || !rows.length) return null;
+  return rows[0].profile || null;
+}
+
+/* Writes this device's profile to the account. The row's id is the signed-in
+   user, so an account can only ever write its own row. */
+async function accountPush() {
+  const token = await accountToken();
+  const res = await fetch(SUPABASE_URL + '/rest/v1/sf_profiles?on_conflict=id', {
+    method: 'POST',
+    headers: accountRestHeaders(token, {
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal',
+    }),
+    body: JSON.stringify([{ id: account.uid, username: account.name, profile: accountProfilePayload() }]),
+  });
+  if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
 }
 
 /* The profile the server keeps: the local profile, minus anything that is
@@ -27527,9 +27678,11 @@ function scheduleAccountSave() {
 async function pushAccountSave() {
   if (!account.signedIn) return;
   try {
-    await accountRpc('sf_save', { p_username: account.name, p_secret: account.pass, p_profile: accountProfilePayload() });
+    await accountPush();
     accountStatus('SAVED TO ACCOUNT');
   } catch (e) {
+    // a token that expired mid-session is dropped so the retry refreshes it
+    if (e && e.status === 401) account.access = '';
     accountStatus('COULD NOT SAVE · WILL RETRY');
     clearTimeout(account.saveTimer);
     account.saveTimer = setTimeout(pushAccountSave, 15000);
@@ -27597,39 +27750,51 @@ async function accountSubmit() {
   const pass = passEl.value || '';
   const bad = accountValidate(name, pass, account.mode);
   if (bad) { errEl.textContent = bad; sfx('reload'); return; }
-  // A listed tester name opens the panel here as well, so it still works when
-  // the account service is down: the panel is local, the name is enough.
+  // A listed tester name opens the panel here as well, so the dev tools are
+  // reachable even while the account service cannot be used.
   adminAccountGrant(name);
 
   account.busy = true;
   errEl.textContent = account.mode === 'in' ? 'SIGNING IN…' : 'CREATING…';
   try {
     if (account.mode === 'up') {
-      const out = await accountRpc('sf_register', { p_username: name, p_secret: pass, p_profile: accountProfilePayload() });
-      if (!out.ok) {
-        errEl.textContent = out.error === 'TAKEN' ? 'THAT USERNAME IS TAKEN' : 'COULD NOT CREATE · CHECK THE USERNAME';
+      const out = await accountAuth('/signup', {
+        body: { email: accountEmail(name), password: pass, data: { username: name } },
+      });
+      if (!accountTakeSession(out, name)) {
+        errEl.textContent = 'ACCOUNT MADE · CONFIRM EMAIL IS ON — TURN IT OFF IN SUPABASE';
         return;
       }
-      finishSignIn(out.username, pass, false);
+      // a new account takes this device's profile up with it
+      finishSignIn(name, false, null);
     } else {
-      const out = await accountRpc('sf_login', { p_username: name, p_secret: pass });
-      if (!out.ok) { errEl.textContent = 'WRONG USERNAME OR PASSWORD'; sfx('reload'); return; }
-      finishSignIn(out.username, pass, true, out.profile);
+      const out = await accountAuth('/token?grant_type=password', {
+        body: { email: accountEmail(name), password: pass },
+      });
+      if (!accountTakeSession(out, name)) { errEl.textContent = 'COULD NOT SIGN IN · TRY AGAIN'; sfx('reload'); return; }
+      let remote = null;
+      try { remote = await accountPull(); } catch (e) { remote = null; }
+      finishSignIn(name, true, remote);
     }
   } catch (e) {
-    errEl.textContent = 'NO CONNECTION · TRY AGAIN';
+    const msg = String((e && e.message) || '');
+    if (/already registered|already been registered|user exists/i.test(msg)) errEl.textContent = 'THAT USERNAME IS TAKEN';
+    else if (/invalid login credentials|invalid_grant|invalid password/i.test(msg)) errEl.textContent = 'WRONG USERNAME OR PASSWORD';
+    else if (/email not confirmed/i.test(msg)) errEl.textContent = 'EMAIL CONFIRMATION IS ON — TURN IT OFF IN SUPABASE';
+    else if (e && e.status) errEl.textContent = 'ACCOUNT ERROR · ' + msg.toUpperCase().slice(0, 56);
+    else errEl.textContent = 'NO CONNECTION · TRY AGAIN';
+    sfx('reload');
   } finally {
     account.busy = false;
   }
 }
 
-function finishSignIn(username, pass, fromServer, remote) {
+function finishSignIn(username, fromServer, remote) {
   account.name = username;
-  account.pass = pass;
   account.signedIn = true;
-  // a listed tester account opens the panel here, without the password
+  // a listed tester account opens the panel here, once the account is real
   adminAccountGrant(username);
-  accountRemember(username, pass);
+  accountStoreSession();
   // Signing in pulls the account's profile; only push back if it was empty.
   if (fromServer) {
     const used = adoptProfile(remote);
@@ -27655,8 +27820,13 @@ function applyGuestLimits() {
 
 function accountSignOut() {
   clearTimeout(account.saveTimer);
+  const token = account.access;
+  if (token) accountAuth('/logout', { token: token }).catch(() => { /* offline logout is still a logout */ });
   account.name = '';
-  account.pass = '';
+  account.uid = '';
+  account.access = '';
+  account.refresh = '';
+  account.expiresAt = 0;
   account.signedIn = false;
   adminAccountDrop();
   accountForget();
@@ -27670,24 +27840,49 @@ function accountSignOut() {
   toast('SIGNED OUT · ITEMS NEED AN ACCOUNT', 'sub');
 }
 
-/* On boot: if a saved login exists, sign back in quietly and pull the account
-   profile. Otherwise show the gate. */
+/* On boot: if a saved session exists, refresh it quietly and pull the account
+   profile. Otherwise show the gate. An expired or revoked refresh token is the
+   only thing that sends a player back to the gate. */
 async function accountBoot() {
   const saved = accountSaved();
   if (!saved) { openAccountGate('in'); return; }
+  account.name = saved.name;
+  account.uid = saved.uid || '';
+  account.access = saved.access || '';
+  account.refresh = saved.refresh;
+  account.expiresAt = Number(saved.expiresAt) || 0;
+  // The tester account keeps its panel even while the account service is
+  // unreachable: the panel is local and this device already holds its session.
+  adminAccountGrant(saved.name);
   try {
-    const out = await accountRpc('sf_login', { p_username: saved.name, p_secret: saved.pass });
-    if (!out.ok) { accountForget(); applyGuestLimits(); saveProfile(); openAccountGate('in'); return; }
-    account.name = out.username;
-    account.pass = saved.pass;
+    await accountToken();
+    if (!account.uid) {
+      const me = await accountAuth('/user', { method: 'GET', token: account.access });
+      if (me && me.id) { account.uid = me.id; accountStoreSession(); }
+    }
+    if (!account.uid) throw new Error('NO SESSION');
     account.signedIn = true;
-    adminAccountGrant(out.username);
-    adoptProfile(out.profile);
+    adminAccountGrant(account.name);
+    const remote = await accountPull();
+    if (remote) adoptProfile(remote);
+    else scheduleAccountSave();
     accountStatus('SIGNED IN');
   } catch (e) {
-    applyGuestLimits();
-    saveProfile();
-    accountStatus('OFFLINE · SIGN IN TO UNLOCK YOUR ITEMS');
+    const status = e && e.status;
+    if (status === 400 || status === 401 || (e && e.message === 'NO SESSION')) {
+      accountForget();
+      account.signedIn = false;
+      applyGuestLimits();
+      saveProfile();
+      refreshWallet();
+      renderLocker();
+      openAccountGate('in');
+      return;
+    }
+    // Offline, not signed out: keep what is on screen and never push it, so a
+    // network blip cannot overwrite the account with a guest's default profile.
+    account.signedIn = false;
+    accountStatus('OFFLINE · SIGN IN TO SYNC YOUR ITEMS');
   }
 }
 
