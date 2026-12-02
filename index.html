@@ -9056,7 +9056,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.35PT</div>
+      <div class="verTag" id="verTag">v10.41PT</div>
     </div>
   </div>
 
@@ -9392,7 +9392,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         </div>
         <div class="mpBlock">
           <div class="mpBlockTitle">6-DIGIT CODE <span>ONLINE</span></div>
-          <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. The six-digit code still works on its own: read it out and your friend types it in.</p>
+          <p class="mpNote">The host creates a room and it appears under OPEN ROOMS for signed-in friends, who join with a tap. Every match message goes through a Supabase Realtime channel named for the six-digit code — there is no browser-to-browser link.</p>
           <button class="mpAction" id="mpHostCode">CREATE ROOM</button>
           <div class="mpCodeBox hide" id="mpCodeBox">
             <div class="mpCodeVal" id="mpCodeVal">000000</div>
@@ -9401,33 +9401,6 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
           <div class="mpJoinRow">
             <input id="mpCodeInput" class="mpInput" maxlength="6" inputmode="numeric" placeholder="6-DIGIT CODE">
             <button class="mpAction" id="mpJoinCode">JOIN</button>
-          </div>
-        </div>
-        <div class="mpBlock">
-          <div class="mpBlockTitle">DIRECT P2P <span>NO SERVERS</span></div>
-          <p class="mpNote">No internet needed — just the same Wi-Fi. Pick your side:</p>
-          <div class="mpTabs">
-            <button class="mpTab active" data-mp="host">HOST</button>
-            <button class="mpTab" data-mp="join">JOIN</button>
-          </div>
-
-          <div class="mpPane" id="mpHostPane">
-            <div class="mpStep">1 · CREATE AN INVITE</div>
-            <button class="mpAction" id="mpDirectHost">CREATE INVITE</button>
-            <textarea id="mpOffer" class="mpArea" readonly placeholder="Your invite appears here"></textarea>
-            <button class="mpAction" id="mpCopyOffer">COPY INVITE</button>
-            <div class="mpStep">2 · PASTE THEIR ANSWER</div>
-            <textarea id="mpAnswerBox" class="mpArea" placeholder="Paste the answer your friend sends back"></textarea>
-            <button class="mpAction" id="mpAcceptAnswer">CONNECT</button>
-          </div>
-
-          <div class="mpPane hide" id="mpJoinPane">
-            <div class="mpStep">1 · PASTE THE INVITE</div>
-            <textarea id="mpOfferIn" class="mpArea" placeholder="Paste the invite the host sent you"></textarea>
-            <button class="mpAction" id="mpAnswer">CREATE ANSWER</button>
-            <div class="mpStep">2 · SEND THIS BACK</div>
-            <textarea id="mpAnswerOut" class="mpArea" readonly placeholder="Your answer appears here"></textarea>
-            <button class="mpAction" id="mpCopyAnswer">COPY ANSWER</button>
           </div>
         </div>
       </div>
@@ -9837,16 +9810,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.40PT</b>
+        <b id="wnVersion">v10.41PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.39PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.40PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A QUIET ROOM IS NOT A FRIEND LEAVING</b> — the idle is a minute now, and once both players are in, each sends a keepalive every 15 seconds. A lobby with nobody talking was counting its eight silent seconds and kicking the friend out a few seconds after they joined.</div></li>
-      <li><span class="wnTag">02</span><div><b>A FRIEND WHO REALLY GOES IS CLEANLY GONE</b> — a drop mid-match takes their body out instead of leaving it standing, a socket that dies deletes the host's room row instead of leaving a dead room listed, and the party flags clear so the next match is not half a party.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE SECOND MATCH JOINS, AND THE TEAM LIST IS REAL</b> — the guest's match flags are cleared on the way back to the menu, where a second start message was being ignored. The team panel and nameplates now show only a genuine teammate: never the friend's own hidden copy, and nobody at all in a free-for-all party.</div></li>
+      <li><span class="wnTag">01</span><div><b>NO BROWSER-TO-BROWSER LINK LEFT</b> — the direct P2P tab and its WebRTC invite exchange are gone. A code room is the only way to play together, and every message rides the Supabase Realtime channel named for that code: input, bot snapshots, shots, ready, start and end.</div></li>
+      <li><span class="wnTag">02</span><div><b>WHAT STILL RUNS IN A BROWSER</b> — the match itself. Supabase relays messages and stores accounts, but it does not run a game loop, so the host's screen still simulates the bots and the storm and sends their positions out. Putting that on a server is a separate host, not a Supabase setting.</div></li>
+      <li><span class="wnTag">03</span><div><b>ONE PATH, LESS TO BREAK</b> — with the peer link removed there is a single connection state to reason about: joined the channel or not. Reconnect, idle and room-close handling all run through it, and no match message can quietly fall back to a peer connection.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24183,8 +24156,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 40 };
-const VERSION_PREV = '10.39PT';
+const VERSION = { season: 10, release: 41 };
+const VERSION_PREV = '10.40PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26786,8 +26759,7 @@ function netSend(obj) {
   if (!net.conn) return;
   try {
     const s = JSON.stringify(obj);
-    if (net.mode === 'peer' || net.mode === 'relay') net.conn.send(s);
-    else if (net.conn.readyState === 'open') net.conn.send(s);
+    net.conn.send(s);
   } catch (e) { /* ignore */ }
 }
 
@@ -26799,23 +26771,12 @@ function mpStatus(t) {
 function netWireChannel(channel, mode) {
   net.mode = mode;
   net.conn = channel;
-  if (mode === 'peer') {
-    channel.on('data', (d) => netOnData(d));
-    channel.on('open', () => netOnOpen());
-    channel.on('close', () => netDisconnected());
-    channel.on('error', () => netDisconnected());
-  } else if (mode === 'relay') {
-    // the relay calls these itself: onopen once a friend is in, onmessage for
-    // each message, onclose when the room is gone
-    channel.onopen = () => netOnOpen();
-    channel.onmessage = (d) => netOnData(d);
-    channel.onclose = () => netDisconnected();
-    channel.onpeerleft = () => { if (net.isHost) hostPeerLeft(); else netDisconnected(); };
-  } else {
-    channel.onopen = () => netOnOpen();
-    channel.onmessage = (e) => netOnData(e.data);
-    channel.onclose = () => netDisconnected();
-  }
+  // the relay calls these itself: onopen once a friend is in, onmessage for
+  // each message, onclose when the room is gone
+  channel.onopen = () => netOnOpen();
+  channel.onmessage = (d) => netOnData(d);
+  channel.onclose = () => netDisconnected();
+  channel.onpeerleft = () => { if (net.isHost) hostPeerLeft(); else netDisconnected(); };
 }
 
 function applyNetQuality() {
@@ -27451,81 +27412,16 @@ async function mpJoinRoom() {
   relay.connect();
 }
 
-/* ---------------- direct (manual) WebRTC ---------------- */
-function b64encode(s) {
-  try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return s; }
-}
-function b64decode(s) {
-  try { return decodeURIComponent(escape(atob(s.trim()))); } catch (e) { return s; }
-}
-
-function waitIce(pc) {
-  return new Promise((resolve) => {
-    if (pc.iceGatheringState === 'complete') { resolve(); return; }
-    let done = false;
-    const finish = () => { if (done) return; done = true; resolve(); };
-    pc.addEventListener('icegatheringstatechange', () => {
-      if (pc.iceGatheringState === 'complete') finish();
-    });
-    setTimeout(finish, 3000);
-  });
-}
-
-function mpDirectCreateInvite() {
-  net.isHost = true;
-  net.mode = 'direct';
-  net.pc = new RTCPeerConnection({ iceServers: [] });
-  const dc = net.pc.createDataChannel('sf', { ordered: true });
-  netWireChannel(dc, 'direct');
-  net.pc.createOffer()
-    .then((offer) => net.pc.setLocalDescription(offer))
-    .then(() => waitIce(net.pc))
-    .then(() => {
-      const area = document.getElementById('mpOffer');
-      if (area) area.value = b64encode(net.pc.localDescription.sdp);
-      mpStatus('HOST · COPY THE INVITE AND SEND IT');
-    })
-    .catch(() => mpStatus('OFFER FAILED'));
-}
-
-function mpDirectAnswer() {
-  const area = document.getElementById('mpOfferIn');
-  const text = area ? area.value.trim() : '';
-  if (!text) { mpStatus('PASTE THE INVITE FIRST'); return; }
-  net.isHost = false;
-  net.mode = 'direct';
-  net.pc = new RTCPeerConnection({ iceServers: [] });
-  net.pc.ondatachannel = (e) => netWireChannel(e.channel, 'direct');
-  net.pc.setRemoteDescription({ type: 'offer', sdp: b64decode(text) })
-    .then(() => net.pc.createAnswer())
-    .then((ans) => net.pc.setLocalDescription(ans))
-    .then(() => waitIce(net.pc))
-    .then(() => {
-      const out = document.getElementById('mpAnswerOut');
-      if (out) out.value = b64encode(net.pc.localDescription.sdp);
-      mpStatus('JOIN · COPY THE ANSWER BACK');
-    })
-    .catch(() => mpStatus('ANSWER FAILED'));
-}
-
-function mpDirectAccept() {
-  const area = document.getElementById('mpAnswerBox');
-  const text = area ? area.value.trim() : '';
-  if (!text || !net.pc) { mpStatus('PASTE THE ANSWER FIRST'); return; }
-  net.pc.setRemoteDescription({ type: 'answer', sdp: b64decode(text) })
-    .then(() => mpStatus('HOST · CONNECTING…'))
-    .catch(() => mpStatus('CONNECT FAILED'));
-}
+/* ---------------- all match traffic goes through the relay ----------------
+   There is no browser-to-browser connection any more: the six-digit code joins
+   a Supabase Realtime channel and every message — input, snapshots, shots,
+   ready, start, end — travels over it. */
 
 function mpDisconnect() {
   // take the room out of the directory before the code is forgotten
   mpRoomClose();
   try { if (net.conn && net.conn.close) net.conn.close(); } catch (e) { /* ignore */ }
-  try { if (net.pc) net.pc.close(); } catch (e) { /* ignore */ }
-  try { if (net.peer) net.peer.destroy(); } catch (e) { /* ignore */ }
   net.conn = null;
-  net.pc = null;
-  net.peer = null;
   net.connected = false;
   net.isHost = false;
   net.guest = null;
@@ -27727,58 +27623,8 @@ const mpHostEl = document.getElementById('mpHostCode');
 if (mpHostEl) mpHostEl.addEventListener('click', mpCreateRoom);
 const mpJoinEl = document.getElementById('mpJoinCode');
 if (mpJoinEl) mpJoinEl.addEventListener('click', mpJoinRoom);
-const mpDirectEl = document.getElementById('mpDirectHost');
-if (mpDirectEl) mpDirectEl.addEventListener('click', mpDirectCreateInvite);
-const mpAnswerEl = document.getElementById('mpAnswer');
-if (mpAnswerEl) mpAnswerEl.addEventListener('click', mpDirectAnswer);
-const mpAcceptEl = document.getElementById('mpAcceptAnswer');
-if (mpAcceptEl) mpAcceptEl.addEventListener('click', mpDirectAccept);
 const mpLeaveEl = document.getElementById('mpLeave');
 if (mpLeaveEl) mpLeaveEl.addEventListener('click', mpDisconnect);
-
-/* host / join panes for direct P2P */
-function mpSetTab(role) {
-  document.querySelectorAll('.mpTab').forEach((b) => {
-    b.classList.toggle('active', b.dataset.mp === role);
-  });
-  const host = document.getElementById('mpHostPane');
-  const join = document.getElementById('mpJoinPane');
-  if (host) host.classList.toggle('hide', role !== 'host');
-  if (join) join.classList.toggle('hide', role !== 'join');
-  if (!net.connected) mpStatus(role === 'join' ? 'JOIN · PASTE THE INVITE' : 'HOST · CREATE AN INVITE');
-}
-document.querySelectorAll('.mpTab').forEach((b) => {
-  b.addEventListener('click', () => mpSetTab(b.dataset.mp));
-});
-
-function mpCopyText(text, label) {
-  if (!text) { mpStatus('NOTHING TO COPY YET'); return; }
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => {
-        mpStatus(label + ' COPIED');
-        toast(label + ' COPIED', 'sub');
-      }).catch(() => mpStatus('COPY FAILED — SELECT MANUALLY'));
-      return;
-    }
-  } catch (e) { /* ignore */ }
-  mpStatus('COPY FAILED — SELECT MANUALLY');
-}
-const mpCopyOfferEl = document.getElementById('mpCopyOffer');
-if (mpCopyOfferEl) {
-  mpCopyOfferEl.addEventListener('click', () => {
-    const a = document.getElementById('mpOffer');
-    mpCopyText(a ? a.value : '', 'INVITE');
-  });
-}
-const mpCopyAnswerEl = document.getElementById('mpCopyAnswer');
-if (mpCopyAnswerEl) {
-  mpCopyAnswerEl.addEventListener('click', () => {
-    const a = document.getElementById('mpAnswerOut');
-    mpCopyText(a ? a.value : '', 'ANSWER');
-  });
-}
-mpSetTab('host');
 
 /* =========================================================================
    ASSET PRELOAD
