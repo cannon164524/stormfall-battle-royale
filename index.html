@@ -8791,6 +8791,23 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 .modeBtn.locked { opacity:.35; filter:grayscale(.6); pointer-events:none; }
 #playBtn:disabled { opacity:.5; cursor:default; }
 #menu.modesOpen .partyBar { display:none; }
+
+/* Season 10 · a party's pick says what it makes: one team, or two rivals */
+#partyRule {
+  display:block; margin-top:3px;
+  font-family:var(--body); font-size:6.5px; font-weight:700;
+  letter-spacing:.16em; color:rgba(234,248,255,.42); text-transform:uppercase;
+}
+#partyRule.team { color:var(--lime); }
+.modeBtn { position:relative; }
+.modeBtn .partyTag {
+  position:absolute; top:7px; right:7px;
+  font-family:var(--body); font-size:6px; font-weight:800; letter-spacing:.12em;
+  color:rgba(234,248,255,.55); border:1px solid rgba(255,255,255,.18);
+  padding:2px 4px; border-radius:2px; text-transform:uppercase;
+}
+.modeBtn .partyTag.team { color:var(--lime); border-color:rgba(198,255,74,.35); }
+.modeBtn .partyTag.rivals { color:var(--coral); border-color:rgba(255,77,94,.35); }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -9292,6 +9309,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
     <div class="partyModeBox">
       <span id="partyModeLabel">MODE · HOST PICKS</span>
       <b id="partyMode">BATTLE ROYALE</b>
+      <span id="partyRule">ONE TEAM · BOTS ARE THE ENEMY</span>
     </div>
     <button class="partyBtn" id="partyReadyBtn" type="button">READY UP</button>
   </div>
@@ -9819,16 +9837,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.38PT</b>
+        <b id="wnVersion">v10.39PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.36PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.38PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A PARTY IS TWO PLAYERS IN ONE MATCH</b> — in Duos, Reload Duos and Rumble they are <b>one team</b>; in Battle Royale, Reload, Blitz, OG, Tide Race and Riptide they are <b>each their own team</b>, so they fight each other as well as every bot. Ranked, Gun Game, Sandbox, Aim Test and Relic Run stay locked.</div></li>
-      <li><span class="wnTag">02</span><div><b>EACH SCREEN KEEPS ITS OWN RESULT</b> — in a free-for-all party dying is your own card, and the host's death leaves the friend playing on and able to win it. In a team mode the two win or lose together, as a mate does.</div></li>
-      <li><span class="wnTag">03</span><div><b>ONE BODY EACH, ONE MATCH</b> — the mate slot is the friend's body at both ends, moved by its own screen and hurt over the relay, so a teammate cannot be shot but an opponent can, and the bots shoot either of you.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PARTY BAR SAYS WHAT THE PICK MAKES</b> — under the mode name it reads <b>ONE TEAM · BOTS ARE THE ENEMY</b> for Duos, Reload Duos and Rumble, and <b>RIVALS · BOTS AND EACH OTHER</b> for Battle Royale, Reload, Blitz, OG, Tide Race and Riptide.</div></li>
+      <li><span class="wnTag">02</span><div><b>EVERY MODE CARD IS LABELLED</b> — while partied, each card the host can pick carries a tag: <b>ON YOUR TEAM</b> in green or <b>VS BOTS + FRIEND</b> in coral, so the two groups are told apart before DEPLOY. The guest sees the tag on the picked card.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the match itself is the same as v10.38PT: a teammate cannot be shot, a rival can, each screen keeps its own result in a free-for-all, and the two win or lose together in a team mode.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24008,11 +24026,36 @@ function renderParty() {
     readyBtn.classList.toggle('on', mine);
   }
 
-  // the mode cards: the host gets the co-op ones, the guest gets none
+  // The mode cards are split by what the party becomes: the modes that put the
+  // two of you on one team, and the ones that make you rivals in the match.
+  const teamNow = !!(MODE_DEFS[state.mode] && MODE_DEFS[state.mode].toggle);
+  const rule = document.getElementById('partyRule');
+  if (rule) {
+    rule.textContent = teamNow ? 'ONE TEAM · BOTS ARE THE ENEMY' : 'RIVALS · BOTS AND EACH OTHER';
+    rule.classList.toggle('team', teamNow);
+  }
   document.querySelectorAll('.modeBtn').forEach((b) => {
     const pickable = on && iAmHost && partyModeOk(b.dataset.mode);
     b.classList.toggle('locked', on && !pickable);
     b.disabled = on && !pickable;
+    const def = MODE_DEFS[b.dataset.mode];
+    const teamMode = !!(def && def.toggle);
+    const active = b.dataset.mode === state.mode;
+    const show = on && (iAmHost ? pickable : active);
+    let tag = b.querySelector('.partyTag');
+    if (!show) {
+      if (tag) tag.remove();
+      return;
+    }
+    if (!tag) {
+      tag = document.createElement('span');
+      tag.className = 'partyTag';
+      b.appendChild(tag);
+    }
+    const want = teamMode ? 'ON YOUR TEAM' : 'VS BOTS + FRIEND';
+    if (tag.textContent !== want) tag.textContent = want;
+    tag.classList.toggle('team', teamMode);
+    tag.classList.toggle('rivals', !teamMode);
   });
 
   if (btn) {
@@ -24120,8 +24163,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 38 };
-const VERSION_PREV = '10.36PT';
+const VERSION = { season: 10, release: 39 };
+const VERSION_PREV = '10.38PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
