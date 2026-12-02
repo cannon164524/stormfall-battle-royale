@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.42PT</b>
+        <b id="wnVersion">v10.43PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.41PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.42PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>YOUR PC CAN RELAY A ROOM</b> — a small Node.js server ships in <b>server/</b>. It holds rooms and forwards every movement, bot snapshot and match message. In MULTIPLAYER, under PARTY SERVER, paste its <b>wss://…/party</b> address and press SAVE on both devices. Supabase remains the default.</div></li>
-      <li><span class="wnTag">02</span><div><b>QUICK TUNNEL, NO ROUTER SETUP</b> — install Node, run <b>npm install</b> then <b>npm start</b> in server, and run <b>cloudflared tunnel --url http://localhost:8787</b> in another terminal. Put its secure address in the field. No port forwarding. Full Windows commands are in <b>server/README.md</b>.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOT A BOT SERVER YET</b> — your PC relays the match, but the host's browser still runs bots and the storm. With your relay selected, both players join by code without an account; the Supabase Open Rooms list stays out of the way. A failed room says whether the address, room or seat is the problem.</div></li>
+      <li><span class="wnTag">01</span><div><b>ONE MATCH, NOT TWO LOOKALIKES</b> — the host's setup now travels with the start: the same <b>seed</b>, the same modifiers and the same lobby size. Loot, hulls, bosses, currents and the bots' names are laid out in the same places on both screens, and a bot index means the same fighter at both ends.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE FRIEND SEES ONE OF THEMSELVES</b> — the guest was rebuilding the party flags while it built its match, which switched its hidden mate slot back on as a second copy of the player. The flags now survive the build, and that slot is skipped by the snapshot and hidden every frame.</div></li>
+      <li><span class="wnTag">03</span><div><b>DUOS SHOWS ONE TEAMMATE</b> — with that slot out of the way, the team panel and the nameplates list the friend once instead of a body left standing where they stand.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -9923,6 +9923,8 @@ const state = {
   mode: 'br',
   partyDuo: false,     // a party friend is a real fighter in the match
   partyTeam: false,    // ... and, in a team mode, one of your team
+  matchSeed: 0,        // one world seed, so both screens build the same match
+  netSetup: null,      // the host's setup, carried in the start message
   tourneyId: null,
   timeScale: 1,
   killCam: null,
@@ -10392,10 +10394,11 @@ let undertows = [];
 const levees = [];
 
 /* A patch of open water, found by sampling, so nothing lands on an island. */
-function deepSpotNear(x, z, spread, minDepth) {
+function deepSpotNear(x, z, spread, minDepth, rng) {
+  rng = rng || Math.random;
   for (let t = 0; t < 40; t++) {
-    const a = Math.random() * TAU;
-    const d = Math.random() * spread;
+    const a = rng() * TAU;
+    const d = rng() * spread;
     const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
     if (Math.hypot(px, pz) > 300) continue;
     if (waterDepthAt(px, pz) < minDepth) continue;
@@ -10406,7 +10409,8 @@ function deepSpotNear(x, z, spread, minDepth) {
 
 /* What the water does this match. The fast, the stormless and the labs have
    still water, and a levee never outlives the match it was raised in. */
-function setSeaMotionForMatch() {
+function setSeaMotionForMatch(rng) {
+  rng = rng || Math.random;
   currents = [];
   undertows = [];
   for (let i = 0; i < levees.length; i++) {
@@ -10417,13 +10421,13 @@ function setSeaMotionForMatch() {
   if (isBlitz() || isSandbox() || isGunGame() || isRumble() || isOG() || isAimTest()) return;
   for (let i = 0; i < CURRENTS.length; i++) {
     const c = CURRENTS[i];
-    const spot = deepSpotNear(c.x, c.z, 90, 3);
+    const spot = deepSpotNear(c.x, c.z, 90, 3, rng);
     if (!spot) continue;
     currents.push({ x: spot.x, z: spot.z, r: c.r, dx: Math.cos(c.ang), dz: Math.sin(c.ang), speed: c.speed });
   }
   for (let i = 0; i < UNDERTOWS.length; i++) {
     const u = UNDERTOWS[i];
-    const spot = deepSpotNear(u.x, u.z, 90, 4);
+    const spot = deepSpotNear(u.x, u.z, 90, 4, rng);
     if (!spot) continue;
     undertows.push({ x: spot.x, z: spot.z, r: u.r });
   }
@@ -10431,9 +10435,9 @@ function setSeaMotionForMatch() {
   if (state.mode === 'riptide') {
     for (let i = 0; i < currents.length; i++) currents[i].speed *= 2;
     for (let i = 0; i < 3; i++) {
-      const spot = deepSpotNear(rand(-250, 250), rand(-250, 250), 70, 3);
+      const spot = deepSpotNear(rng() * 500 - 250, rng() * 500 - 250, 70, 3, rng);
       if (!spot) continue;
-      const a = Math.random() * TAU;
+      const a = rng() * TAU;
       currents.push({ x: spot.x, z: spot.z, r: 30, dx: Math.cos(a), dz: Math.sin(a), speed: 3.4 });
     }
   }
@@ -13044,18 +13048,19 @@ function vehicleSpotFree(x, z) {
   return true;
 }
 
-function spawnVehicles() {
+function spawnVehicles(rng) {
+  rng = rng || Math.random;
   vehicles.length = 0;
   // the day-one build has no boats, and a gun ladder has no room for them
   if (isOG() || isGunGame()) return;
   for (let i = 0; i < 400 && vehicles.length < VEHICLE_SEATS; i++) {
-    const ang = Math.random() * TAU;
-    const rad = 35 + Math.random() * 210;
+    const ang = rng() * TAU;
+    const rad = 35 + rng() * 210;
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
     if (Math.hypot(x, z) > 305) continue;
     if (!vehicleSpotFree(x, z)) continue;
-    addVehicle(x, WATER_Y - 0.12, z, Math.random() * TAU, pick(HULL_ROLL));
+    addVehicle(x, WATER_Y - 0.12, z, rng() * TAU, pick(HULL_ROLL));
   }
 }
 
@@ -18944,7 +18949,16 @@ function spawnBot(i) {
 
 function spawnBots(n) {
   bots.length = 0;
-  botNamePool = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+  // the same names in the same order on both screens, so an index means the
+  // same fighter to the host and to the friend
+  const rng = mulberry32((state.matchSeed >>> 0) ^ 0x9e3779b9);
+  botNamePool = BOT_NAMES.slice();
+  for (let i = botNamePool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = botNamePool[i];
+    botNamePool[i] = botNamePool[j];
+    botNamePool[j] = t;
+  }
   for (let i = 0; i < n; i++) spawnBot(i);
 }
 
@@ -18961,18 +18975,20 @@ const BOSS_NAMES = ['THE DROWNED KING', 'SALT MOTHER', 'WRECK WARDEN', 'TIDE COL
 const BOSS_DMG_MUL = 0.25;
 const BOSS_AIM_ERR_MUL = 3;
 
-function spawnBosses() {
+function spawnBosses(rng) {
+  rng = rng || Math.random;
   if (isOG() || isGunGame() || isAimTest() || isSandbox()) return;
   const spots = worldPOIs.slice();
   const want = clamp(Math.round(bots.length / 12), 1, 3);
+  const bossGuns = ['mythic_sluice', 'mythic_silt', 'exotic_seawall', 'mythic_ranger'];
   for (let i = 0; i < want && spots.length; i++) {
-    const poi = spots.splice(Math.floor(Math.random() * spots.length), 1)[0];
+    const poi = spots.splice(Math.floor(rng() * spots.length), 1)[0];
     const before = bots.length;
     spawnBot(before);
     const b = bots[before];
     if (!b) continue;
-    const x = poi.x + rand(-8, 8);
-    const z = poi.z + rand(-8, 8);
+    const x = poi.x + (rng() * 16 - 8);
+    const z = poi.z + (rng() * 16 - 8);
     b.pos.set(x, Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.12, z);
     b.vel.set(0, 0, 0);
     b.dropping = false;
@@ -18984,7 +19000,7 @@ function spawnBosses() {
     b.overshield = 50;
     b.team = 1;
     b.mate = false;
-    b.weapon = makeWeapon(pick(['mythic_sluice', 'mythic_silt', 'exotic_seawall', 'mythic_ranger']), R_MYTHIC);
+    b.weapon = makeWeapon(bossGuns[Math.floor(rng() * bossGuns.length)], R_MYTHIC);
     b.mag = WEAPONS[b.weapon.type].mag;
     b.maxHp = b.hp;
 
@@ -23374,8 +23390,20 @@ function startMatch() {
   state.netGuest = false;
 
   const def = modeDef();
-  state.mods = Object.assign({}, profile.mods || {});
   state.teamMode = !!def.toggle;
+  // The host's setup is the match's setup: one seed, the same modifiers and the
+  // same lobby size, so both screens build the same loot, hulls, bosses and
+  // currents instead of two versions of the same island.
+  const setup = state.netSetup;
+  state.matchSeed = setup && setup.seed ? (setup.seed >>> 0) : ((Math.random() * 0x7fffffff) | 0);
+  state.mods = setup && setup.mods ? Object.assign({}, setup.mods) : Object.assign({}, profile.mods || {});
+  if (setup && setup.bots) state.botsWanted = clamp(Math.round(setup.bots), 10, 40);
+  // A party is a party on the guest too: the start message set these flags, and
+  // rebuilding them here would switch the friend's own body back on.
+  if (net.isHost || !net.connected) {
+    state.partyDuo = !!(net.connected && net.isHost && partyInParty());
+    state.partyTeam = !!(state.partyDuo && state.teamMode);
+  }
   const tDef = state.tourneyId ? tourneyDef(state.tourneyId) : null;
   state.botTier = isRanked() ? rankBotTier()
     : tDef ? clamp(0.32 + tDef.tier * 0.08, 0.3, 0.95)
@@ -23391,6 +23419,9 @@ function startMatch() {
   blitzWheelPct = -1;
 
   const botCount = plannedBotCount();
+  // every seeded piece of the world draws from this one stream, in the same
+  // order on both screens, so positions line up
+  const worldRng = mulberry32(state.matchSeed >>> 0);
 
   bullets.length = 0;
   tracerPool.length = 0;
@@ -23403,8 +23434,8 @@ function startMatch() {
   setTideForMatch();
   // the drowned quarter sits at the waterline: every match starts with it dry
   if (drownedQuarter.built && tide.live) toast('THE DROWNED QUARTER IS OPEN · THE TIDE WILL TAKE IT', 'sub');
-  setSeaMotionForMatch();
-  scatterLoot(Math.random);
+  setSeaMotionForMatch(worldRng);
+  scatterLoot(worldRng);
   if (!isGunGame()) seedLongGunLoot();
   // Relic Run plants the one relic the match is played for
   if (state.mode === 'relic') spawnRelic();
@@ -23417,8 +23448,6 @@ function startMatch() {
   // A party friend is a real fighter in the match. In a team mode they are on
   // your team, and in every other mode they are their own team — the same mate
   // slot is their body either way, driven by their own screen's input.
-  state.partyDuo = !!(net.connected && net.isHost && partyInParty());
-  state.partyTeam = !!(state.partyDuo && state.teamMode);
   spawnBots(botCount);
   assignTeams();
   if (state.partyDuo) {
@@ -23440,8 +23469,8 @@ function startMatch() {
     }
   }
   positionFighters();
-  spawnVehicles();
-  spawnBosses();
+  spawnVehicles(worldRng);
+  spawnBosses(worldRng);
   // Riptide puts the nearest hull under you: no bus, no drop
   if (state.mode === 'riptide') riptideStart();
   // A drop seeds its long gun when the player lands; a ground start seeds it here.
@@ -23454,7 +23483,12 @@ function startMatch() {
 
   if (net.connected) {
     netEnsureRemoteRig();
-    if (net.isHost) netSend({ t: 'start', bots: botCount, mode: state.mode, party: state.partyDuo ? 1 : 0 });
+    if (net.isHost) {
+      netSend({
+        t: 'start', bots: botCount, mode: state.mode, party: state.partyDuo ? 1 : 0,
+        seed: state.matchSeed, mods: state.mods,
+      });
+    }
   }
 
   storm.active = !noStorm();
@@ -24168,8 +24202,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 42 };
-const VERSION_PREV = '10.41PT';
+const VERSION = { season: 10, release: 43 };
+const VERSION_PREV = '10.42PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26967,6 +27001,7 @@ function netApplySnapshot(msg) {
   for (let i = 0; i < list.length; i++) {
     const b = bots[i];
     if (!b) continue;
+    if (b.remoteHide) continue;   // the hidden mate slot is your own body
     const e = list[i];
     b.netTarget = { x: e[0], y: e[1], z: e[2], yaw: e[3], alive: !!e[4], hp: e[5] };
   }
@@ -27020,7 +27055,10 @@ function updateGuestBots(dt) {
     if (!b) continue;
     // the first mate slot is a picture of you on the host's screen: that slot
     // is hidden here, not a copy of yourself standing where you stand
-    if (b.remoteHide) continue;
+    if (b.remoteHide) {
+      if (b.rig) b.rig.group.visible = false;
+      continue;
+    }
     const t = b.netTarget;
     if (!t) continue;
     b.pos.x += (t.x - b.pos.x) * k;
@@ -27826,9 +27864,17 @@ function startGuestMatch(msg) {
   party.applying = true;
   setMode(mode);
   party.applying = false;
+  // the host's own setup: the same seed, the same modifiers, the same lobby
+  // size, so the world is the same match and not a lookalike
+  state.netSetup = {
+    seed: (msg.seed >>> 0) || 0,
+    mods: (msg.mods && typeof msg.mods === 'object') ? msg.mods : null,
+    bots: msg.bots || 0,
+  };
   state.remoteJoin = true;
   startMatch();
   state.remoteJoin = false;
+  state.netSetup = null;
   state.netGuest = true;
   // the host has just started the match: it is alive until a snapshot says not
   if (state.partyDuo) net.hostAlive = true;
