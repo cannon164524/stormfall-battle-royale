@@ -9837,16 +9837,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.39PT</b>
+        <b id="wnVersion">v10.40PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.38PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.39PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PARTY BAR SAYS WHAT THE PICK MAKES</b> — under the mode name it reads <b>ONE TEAM · BOTS ARE THE ENEMY</b> for Duos, Reload Duos and Rumble, and <b>RIVALS · BOTS AND EACH OTHER</b> for Battle Royale, Reload, Blitz, OG, Tide Race and Riptide.</div></li>
-      <li><span class="wnTag">02</span><div><b>EVERY MODE CARD IS LABELLED</b> — while partied, each card the host can pick carries a tag: <b>ON YOUR TEAM</b> in green or <b>VS BOTS + FRIEND</b> in coral, so the two groups are told apart before DEPLOY. The guest sees the tag on the picked card.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the match itself is the same as v10.38PT: a teammate cannot be shot, a rival can, each screen keeps its own result in a free-for-all, and the two win or lose together in a team mode.</div></li>
+      <li><span class="wnTag">01</span><div><b>A QUIET ROOM IS NOT A FRIEND LEAVING</b> — the idle is a minute now, and once both players are in, each sends a keepalive every 15 seconds. A lobby with nobody talking was counting its eight silent seconds and kicking the friend out a few seconds after they joined.</div></li>
+      <li><span class="wnTag">02</span><div><b>A FRIEND WHO REALLY GOES IS CLEANLY GONE</b> — a drop mid-match takes their body out instead of leaving it standing, a socket that dies deletes the host's room row instead of leaving a dead room listed, and the party flags clear so the next match is not half a party.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE SECOND MATCH JOINS, AND THE TEAM LIST IS REAL</b> — the guest's match flags are cleared on the way back to the menu, where a second start message was being ignored. The team panel and nameplates now show only a genuine teammate: never the friend's own hidden copy, and nobody at all in a free-for-all party.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18081,6 +18081,18 @@ function mateNeedsReboot() {
   return !!(m && m.out);
 }
 
+/* A teammate is a body on your team, and never the hidden copy of the other
+   player: on the friend's screen the first mate slot is their own body, and a
+   free-for-all party has no teammates at all. */
+function isTeammate(b) {
+  if (!b || b === player || b.boss) return false;
+  if (b.remoteHide || b.noRevive) return false;
+  return b.team === player.team;
+}
+function partyHasNoMates() {
+  return !!(state.partyDuo && !state.partyTeam);
+}
+
 function teamMatesOf(e) {
   const out = [];
   for (let i = 0; i < bots.length; i++) {
@@ -21897,11 +21909,12 @@ function updateAmmoDial() {
 /* Teammates: health, shield, knock state and revive progress. */
 function renderTeamPanel() {
   if (!teamPanelEl) return;
-  const on = state.teamMode && state.phase !== 'menu';
+  // a free-for-all party has nobody on your team, so there is no panel to show
+  const on = state.teamMode && !partyHasNoMates() && state.phase !== 'menu';
   teamPanelEl.classList.toggle('hide', !on);
   if (!on) return;
   const mates = [];
-  for (let i = 0; i < bots.length; i++) if (bots[i].team === player.team) mates.push(bots[i]);
+  for (let i = 0; i < bots.length; i++) if (isTeammate(bots[i])) mates.push(bots[i]);
   const key = mates.map((m) => m.name).join('|');
   if (key !== teamPanelKey) {
     teamPanelKey = key;
@@ -21944,9 +21957,11 @@ let plateKey = '';
 
 function updateNameplates() {
   if (!platesEl) return;
-  const on = state.teamMode && state.phase !== 'menu' && state.phase !== 'staging' && !state.ended;
+  // a free-for-all party has nobody on your team, so there are no plates
+  const on = state.teamMode && !partyHasNoMates() &&
+    state.phase !== 'menu' && state.phase !== 'staging' && !state.ended;
   platesEl.classList.toggle('hide', !on);
-  const mates = on ? bots.filter((b) => b.team === player.team) : [];
+  const mates = on ? bots.filter(isTeammate) : [];
   const key = mates.map((m) => m.name).join('|');
   if (key !== plateKey) {
     plateKey = key;
@@ -23414,13 +23429,13 @@ function startMatch() {
   player.pocketType = profile.pocket || 'shock';
   player.pocketCd = 0;
   createPlayerRig();
-  spawnBots(botCount);
-  assignTeams();
   // A party friend is a real fighter in the match. In a team mode they are on
   // your team, and in every other mode they are their own team — the same mate
   // slot is their body either way, driven by their own screen's input.
   state.partyDuo = !!(net.connected && net.isHost && partyInParty());
   state.partyTeam = !!(state.partyDuo && state.teamMode);
+  spawnBots(botCount);
+  assignTeams();
   if (state.partyDuo) {
     const m = bots[0];
     if (m) {
@@ -23898,6 +23913,11 @@ document.getElementById('dcMenu').addEventListener('click', () => { audioInit();
 
 function backToMenu() {
   resetDeathCine();
+  // The guest flag belongs to the finished match: cleared here, the next start
+  // message from the host is accepted instead of ignored as a duplicate.
+  state.netGuest = false;
+  state.partyDuo = false;
+  state.partyTeam = false;
   // a finished match leaves nobody ready: both players press again
   party.hostReady = false;
   party.guestReady = false;
@@ -24163,8 +24183,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 39 };
-const VERSION_PREV = '10.38PT';
+const VERSION = { season: 10, release: 40 };
+const VERSION_PREV = '10.39PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26825,13 +26845,23 @@ function netOnOpen() {
 }
 
 function netDisconnected() {
+  // a host whose socket is gone must not leave a dead room in the directory
+  if (net.isHost) mpRoomClose();
+  // a friend who drops mid-match goes out of it rather than standing still
+  if (state.partyDuo && (state.phase === 'play' || state.phase === 'drop')) {
+    const m = bots[0];
+    if (m && m.remote && m.alive) killBot(m, 'DISCONNECTED');
+  }
   net.connected = false;
   net.conn = null;
   net.guest = null;
+  // no friend, no party: a match started now is a solo one
+  state.partyDuo = false;
+  state.partyTeam = false;
+  net.hostAlive = false;
+  net.hostKnocked = false;
   applyNetQuality(false);
   mpStatus('DISCONNECTED');
-  // the seat is free again, so the room goes back to one player
-  if (net.isHost) mpRoomTouch(1);
   const btn = document.getElementById('playBtn');
   if (btn) btn.disabled = false;
   if (net.remoteRig) net.remoteRig.group.visible = false;
@@ -27134,8 +27164,13 @@ function updateNet(dt) {
    The socket speaks the Phoenix protocol Realtime uses, so there is no SDK. */
 const RELAY_PING_MS = 1000;
 const RELAY_BEAT_MS = 25000;
-const RELAY_SILENCE_MS = 8000;
+// a room is idle for a minute before it counts as gone: a quiet lobby is not a
+// friend leaving, and a slow beat or a backgrounded tab cannot kick them out
+const RELAY_SILENCE_MS = 60000;
 const RELAY_JOIN_MS = 8000;
+// neither screen says anything in a quiet lobby, so both send a keepalive: the
+// other side only has to hear one of these to know the room is still live
+const RELAY_KEEP_MS = 15000;
 
 function createRelay(code, isHost) {
   const relay = {
@@ -27154,6 +27189,7 @@ function createRelay(code, isHost) {
     pingTimer: 0,
     beatTimer: 0,
     watchTimer: 0,
+    keepTimer: 0,
     onjoin: null,
     onfail: null,
     onopen: null,
@@ -27170,6 +27206,7 @@ function createRelay(code, isHost) {
     clearInterval(relay.pingTimer);
     clearInterval(relay.beatTimer);
     clearInterval(relay.watchTimer);
+    clearInterval(relay.keepTimer);
     if (relay.ws) {
       const ws = relay.ws;
       relay.ws = null;
@@ -27203,6 +27240,16 @@ function createRelay(code, isHost) {
     }, RELAY_PING_MS);
   };
 
+  /* Once both sides are in, a quiet lobby still beats both ways, so silence
+     only ever means a friend who has really gone. */
+  const startKeep = () => {
+    clearInterval(relay.keepTimer);
+    relay.keepTimer = setInterval(() => {
+      if (relay.closed || !relay.peerId) return;
+      relay.send(JSON.stringify({ t: 'keep' }));
+    }, RELAY_KEEP_MS);
+  };
+
   const fail = () => {
     if (relay.closed) return;
     teardown();
@@ -27222,6 +27269,8 @@ function createRelay(code, isHost) {
     if (relay.closed || !relay.peerId) return;
     relay.peerId = '';
     relay.opened = false;
+    relay.lastSeen = 0;
+    clearInterval(relay.keepTimer);
     if (relay.isHost) {
       startPing();
       if (relay.onpeerleft) relay.onpeerleft();
@@ -27285,6 +27334,7 @@ function createRelay(code, isHost) {
       relay.lastSeen = Date.now();
       clearInterval(relay.pingTimer);
       clearTimeout(relay.joinTimer);
+      startKeep();
       if (relay.onopen) relay.onopen();
       if (relay.onmessage) relay.onmessage(data.msg);
       return;
@@ -27335,6 +27385,10 @@ function relayFailed(text) {
   net.mode = null;
   net.isHost = false;
   net.code = '';
+  state.partyDuo = false;
+  state.partyTeam = false;
+  net.hostAlive = false;
+  net.hostKnocked = false;
   mpStatus(text);
   partyReset();
 }
@@ -27342,8 +27396,17 @@ function relayFailed(text) {
 /* The host's room stays open for one friend at a time: when that friend leaves
    the room is back to waiting, and it is still in the directory. */
 function hostPeerLeft() {
+  // a friend who drops mid-match goes out of it rather than standing still
+  if (state.partyDuo && (state.phase === 'play' || state.phase === 'drop')) {
+    const m = bots[0];
+    if (m && m.remote && m.alive) killBot(m, 'DISCONNECTED');
+  }
   net.connected = false;
   net.guest = null;
+  state.partyDuo = false;
+  state.partyTeam = false;
+  net.hostAlive = false;
+  net.hostKnocked = false;
   applyNetQuality(false);
   if (net.remoteRig) net.remoteRig.group.visible = false;
   mpStatus('HOST · WAITING FOR FRIEND');
@@ -27467,6 +27530,10 @@ function mpDisconnect() {
   net.isHost = false;
   net.guest = null;
   net.code = '';
+  state.partyDuo = false;
+  state.partyTeam = false;
+  net.hostAlive = false;
+  net.hostKnocked = false;
   applyNetQuality(false);
   if (net.remoteRig) net.remoteRig.group.visible = false;
   mpStatus('DISCONNECTED');
@@ -27619,13 +27686,20 @@ setInterval(() => { if (state.menuTab === 'mp') mpRoomsRefresh(); }, 6000);
 
 function startGuestMatch(msg) {
   if (state.netGuest) return;
-  state.mode = MODE_KEYS.indexOf(msg.mode) >= 0 ? msg.mode : 'br';
+  const mode = MODE_KEYS.indexOf(msg.mode) >= 0 ? msg.mode : 'br';
+  // before the match is built: the party is one team or two rivals here too,
+  // so the host's mode decides the shape of the world, not a stale flag
+  state.partyDuo = !!msg.party;
+  state.partyTeam = !!(state.partyDuo && MODE_DEFS[mode] && MODE_DEFS[mode].toggle);
+  // the host's mode arrives as a message, so it goes through setMode: the
+  // reskin, the mode cards, the queue line and the bus lines all follow it
+  party.applying = true;
+  setMode(mode);
+  party.applying = false;
   state.remoteJoin = true;
   startMatch();
   state.remoteJoin = false;
   state.netGuest = true;
-  state.partyDuo = !!msg.party;
-  state.partyTeam = !!(state.partyDuo && state.teamMode);
   // the host has just started the match: it is alive until a snapshot says not
   if (state.partyDuo) net.hostAlive = true;
   if (state.partyDuo) {
@@ -27646,9 +27720,6 @@ function startGuestMatch(msg) {
     bots[i].dropping = false;
   }
   storm.active = false;
-  if (net.host) {
-    netUpdateRemoteRig(new THREE.Vector3(net.host[0], net.host[1], net.host[2]), net.host[3]);
-  }
   toast('IN A FRIEND\'S MATCH', 'sub');
 }
 
