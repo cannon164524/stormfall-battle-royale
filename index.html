@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.44PT</b>
+        <b id="wnVersion">v10.45PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.43PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.44PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FRIEND HAS A TEAMMATE AGAIN</b> — in Duos, Reload Duos and Rumble the friend's team panel now lists the host: a name, health and shield bars, and <b>KNOCKED</b> when the host is down. The host is drawn as a rig rather than a bot on that screen, so the panel had nobody to list.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE HOST'S HEALTH IS SENT</b> — the snapshot carries the host's health and shield ten times a second, so that row fills like a teammate's instead of reading empty.</div></li>
-      <li><span class="wnTag">03</span><div><b>YOU ALSO SEE THEM IN THE WORLD</b> — the host's body now gets a teammate nameplate on the friend's screen (above them when in view, pinned to the edge when not), so the body is labelled instead of just being another figure.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND'S SHOT LANDS WHERE THEY SAW IT</b> — snapshots are twenty a second now, each body carries its velocity and a short trail, and the friend's screen leads the body forward instead of running a tenth of a second behind. A shot is resolved against the positions the guest last saw, so it hits the body rather than empty air — and the body no longer seems to jump to its real spot after the hit.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE FRIEND SEES AND HEARS THE BOTS' SHOTS</b> — the snapshot carries each of the host's bot shots, muzzle and landing point, so the guest draws the tracer and plays the sound. A hit taken from a bot now shows <b>which way it came from</b> in the hit indicator.</div></li>
+      <li><span class="wnTag">03</span><div><b>RELOAD OPENS THE GLIDER</b> — a Reload respawn drops you back in from the sky, so the glider is already out and the respawn is no longer a fall to your death.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -17269,6 +17269,7 @@ function playerFire() {
           d: [dir.x, dir.y, dir.z],
           dmg: dmg,
           range: w.range,
+          at: net.lastSnapAt,
         });
         if (h.kind === 'bot' && h.bot) hitmarker(false, true);
       } else {
@@ -17886,6 +17887,9 @@ function respawnPlayer() {
   player.alive = true;
   player.dropping = true;
   player.glider = false;
+  // Reload drops you back in from the sky: the glider is already open, so a
+  // respawn is not a fall to your death
+  if (isReload()) player.glider = true;
   player.onGround = false;
   player.respawnAt = 0;
   player.heat = 0;
@@ -18436,7 +18440,16 @@ function damageBot(b, amount, attackerName, head, point, attacker) {
   // mate slot here is a body to hit, never a second copy of their state.
   if (b.remote) {
     if (!state.partyDuo || !net.isHost) return;
-    netSend({ t: 'mhurt', dmg: Math.max(1, Math.round(amount)), by: String(attackerName || 'Storm'), head: !!head });
+    netSend({
+      t: 'mhurt',
+      dmg: Math.max(1, Math.round(amount)),
+      by: String(attackerName || 'Storm'),
+      head: !!head,
+      // where the shot came from, so the friend's screen shows which way it hit
+      p: attacker && attacker.pos
+        ? [+attacker.pos.x.toFixed(1), +attacker.pos.y.toFixed(1), +attacker.pos.z.toFixed(1)]
+        : null,
+    });
     if (attackerName === 'You' && point) {
       damageNumber(point, amount, { head: !!head, shield: b.shield > 0, ref: b });
       hitmarker(false, b.shield > 0);
@@ -19211,6 +19224,15 @@ function botFire(b, target) {
 
   const dir = aimPoint.clone().sub(eye).normalize();
   const hit = hitTest(eye, dir, reach, b, b.team);
+  // the friend's screen would otherwise see no muzzle flash and hear no shot:
+  // the snapshot carries one short entry per shot it can draw
+  if (net.isHost && net.connected && hit.point && net.botShots.length < 48) {
+    net.botShots.push([
+      +eye.x.toFixed(1), +eye.y.toFixed(1), +eye.z.toFixed(1),
+      +hit.point.x.toFixed(1), +hit.point.y.toFixed(1), +hit.point.z.toFixed(1),
+      def.sfx || 'ar',
+    ]);
+  }
   flashMuzzle(b.rig);
   const land = (resolved) => {
     const h = resolved || hit;
@@ -23455,6 +23477,7 @@ function startMatch() {
   tracerPool.length = 0;
   fx.length = 0;
   pendingDrops.length = 0;
+  net.botShots.length = 0;
   clearWorld();
   resetDeathCine();
   paintTerrain(mapTheme());
@@ -24230,8 +24253,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 44 };
-const VERSION_PREV = '10.43PT';
+const VERSION = { season: 10, release: 45 };
+const VERSION_PREV = '10.44PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26829,6 +26852,8 @@ const net = {
   hostHp: 0,
   hostShield: 0,
   hostPos: new THREE.Vector3(),
+  botShots: [],       // shots fired by the host's bots, for the friend to draw
+  lastSnapAt: 0,      // the host's clock on the last snapshot, for lag comp
 };
 
 function netSend(obj) {
@@ -26936,10 +26961,13 @@ function netOnData(raw) {
       break;
     case 'start': startGuestMatch(msg); break;
     case 'in': net.guest = msg; break;
-    case 'mhurt':
-      // the host's bots hit you: their numbers, your own armour and boons
-      hurtPlayer(Math.max(1, Math.round(msg.dmg || 1)), String(msg.by || 'Friend'), false, null);
+    case 'mhurt': {
+      // the host's bots hit you: their numbers, your own armour and boons, and
+      // the direction the shot came from for the hit indicator
+      const from = Array.isArray(msg.p) ? new THREE.Vector3(msg.p[0], msg.p[1], msg.p[2]) : null;
+      hurtPlayer(Math.max(1, Math.round(msg.dmg || 1)), String(msg.by || 'Friend'), false, from);
       break;
+    }
     case 'mdead': {
       // the friend is out: the mate slot on this screen goes with them
       const m = bots[0];
@@ -26984,15 +27012,38 @@ function netUpdateRemoteRig(pos, yaw) {
 }
 
 /* ---------------- host: resolve guest shots ---------------- */
+/* Where each body was at the moment the friend's screen showed it. Their shot is
+   resolved against that, not against where the body has moved since: at ten
+   snapshots a second the difference was a body's width, so a shot that was on the
+   body went through empty air and the body then appeared to jump to where it
+   really was. */
+function withTrackAt(at, run) {
+  const saved = [];
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    saved.push(b.pos.clone());
+    const h = b.track;
+    if (!h || !h.length) continue;
+    let pick = h[0];
+    for (let j = 1; j < h.length; j++) {
+      if (h[j][0] <= at) pick = h[j];
+      else break;
+    }
+    if (pick) b.pos.set(pick[1], pick[2], pick[3]);
+  }
+  const out = run();
+  for (let i = 0; i < bots.length; i++) bots[i].pos.copy(saved[i]);
+  return out;
+}
+
 function hostResolveShot(msg) {
   const o = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
   const d = new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]).normalize();
-  // the friend shoots as the other player on the team: the host's own body is
-  // never a target for them
   // the friend shoots as the other player in the match: their own body is
   // skipped, and in a team mode so is yours
   const self = state.partyDuo ? bots[0] : null;
-  const hit = hitTest(o, d, msg.range || 220, self || { remote: true }, state.partyTeam ? 0 : null);
+  const shoot = () => hitTest(o, d, msg.range || 220, self || { remote: true }, state.partyTeam ? 0 : null);
+  const hit = msg.at ? withTrackAt(msg.at, shoot) : shoot();
   const res = { t: 'shotres', hit: false };
   if (hit.kind === 'bot' && hit.bot) {
     const dmg = msg.dmg || 20;
@@ -27027,13 +27078,27 @@ function guestShotResult(m) {
 /* ---------------- guest: apply host snapshot ---------------- */
 function netApplySnapshot(msg) {
   if (!state.netGuest) return;
+  net.lastSnapAt = msg.at || Date.now();
   const list = msg.bots || [];
   for (let i = 0; i < list.length; i++) {
     const b = bots[i];
     if (!b) continue;
     if (b.remoteHide) continue;   // the hidden mate slot is your own body
     const e = list[i];
-    b.netTarget = { x: e[0], y: e[1], z: e[2], yaw: e[3], alive: !!e[4], hp: e[5] };
+    b.netTarget = {
+      x: e[0], y: e[1], z: e[2], yaw: e[3], alive: !!e[4], hp: e[5],
+      vx: e[6] || 0, vz: e[7] || 0, at: net.lastSnapAt,
+    };
+  }
+  // the host's bots' shots, drawn and heard here: without them the friend only
+  // ever saw bodies move with no muzzle flash and no sound
+  const shots = msg.shots || [];
+  for (let i = 0; i < shots.length; i++) {
+    const s = shots[i];
+    const from = new THREE.Vector3(s[0], s[1], s[2]);
+    const to = new THREE.Vector3(s[3], s[4], s[5]);
+    tracerFX(from, to, 0xffb060);
+    sfxPanned(s[6] || 'ar', from);
   }
   if (msg.storm) {
     storm.center.x = msg.storm[0];
@@ -27093,9 +27158,14 @@ function updateGuestBots(dt) {
     }
     const t = b.netTarget;
     if (!t) continue;
-    b.pos.x += (t.x - b.pos.x) * k;
+    // lead the last snapshot by its velocity: the friend is shown where the body
+    // is now, so a shot aimed at what they see lands on the body
+    const since = clamp((Date.now() - (t.at || 0)) / 1000, 0, 0.14);
+    const tx = t.x + (t.vx || 0) * since;
+    const tz = t.z + (t.vz || 0) * since;
+    b.pos.x += (tx - b.pos.x) * k;
     b.pos.y += (t.y - b.pos.y) * k;
-    b.pos.z += (t.z - b.pos.z) * k;
+    b.pos.z += (tz - b.pos.z) * k;
     b.yaw = t.yaw;
     if (b.alive !== t.alive) {
       b.alive = t.alive;
@@ -27118,19 +27188,30 @@ function updateNet(dt) {
   if (!net.connected) return;
   if (net.isHost) {
     net.lastSnap += dt;
-    if (net.lastSnap >= 0.1) {
+    // Twenty a second: at ten, the friend's screen ran a tenth of a second
+    // behind and a shot aimed at what they saw went through empty air.
+    if (net.lastSnap >= 0.05) {
       net.lastSnap = 0;
+      const now = Date.now();
       const arr = [];
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
         arr.push([
           +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1),
           +b.yaw.toFixed(2), b.alive ? 1 : 0, Math.round(b.hp),
+          +b.vel.x.toFixed(1), +b.vel.z.toFixed(1),
         ]);
+        // a short trail of where this body has been, so the friend's shot can be
+        // resolved against what their screen showed them, not where it is now
+        if (!b.track) b.track = [];
+        b.track.push([now, +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1)]);
+        while (b.track.length > 24) b.track.shift();
       }
       netSend({
         t: 'snap',
+        at: now,
         bots: arr,
+        shots: net.botShots.splice(0, 24),
         storm: [+storm.center.x.toFixed(1), +storm.center.z.toFixed(1), +storm.radius.toFixed(1)],
         host: [+player.pos.x.toFixed(1), +player.pos.y.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)],
         hostAlive: player.alive ? 1 : 0,
