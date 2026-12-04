@@ -9913,16 +9913,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.57PT</b>
+        <b id="wnVersion">v10.58PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.56PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.57PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>EVERY OUTFIT IS A PERSON</b> — the rig has a neck, a head with a face (eyes, brow, mouth), hair, headwear, a wide chest over a narrower waist, hands and boots, where a blank box under a helmet used to be the whole figure.</div></li>
-      <li><span class="wnTag">02</span><div><b>NO TWO ARE THE SAME FIGURE</b> — the skin's id seeds its own build, hair, headwear, face, coat and kit: a visor or a mask, goggles or warpaint, a cap or a hood, a bun or a braid, a cape or a pack. Bots roll their own too.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE LOCKER CARD IS STILL COLOUR</b> — the small card in the locker and shop shows head, body and legs in the outfit's colours only, not the new face. Say if you want it drawn there too.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE HATS SIT ON THE HEAD NOW</b> — the helmet, cap, hood, bandana, beanie and crown used to stand above the crown, each floating over it; they now drop to sit on it, and the hair cap hugs it too. Nothing else about the head moved.</div></li>
+      <li><span class="wnTag">02</span><div><b>SOME OUTFITS HAVE A MARK OF THEIR OWN</b> — a handful carry a piece the seeded look never gives: a <b>halo</b>, <b>horns</b>, an <b>eyepatch</b> with its strap, a <b>bandolier</b> of shells, a <b>crest</b> fin, or a <b>scarf</b> with a tail. The forged set and the coast's named ones are listed in <b>LOOK_SPECIAL</b>: add an id there for one more.</div></li>
+      <li><span class="wnTag">03</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the seeded look, the bodies, the bots' own looks and the colours-only locker card are unchanged.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15614,6 +15614,32 @@ const LOOK_COAT = ['sleeved', 'vest', 'poncho', 'jacket', 'plate', 'coat'];
 const LOOK_KIT = ['none', 'pack', 'cape', 'shoulders', 'pack-cape'];
 const LOOK_BUILD = ['slim', 'broad', 'tall', 'small'];
 
+/* A handful of outfits carry a mark of their own, on top of the look the id
+   seeds: the forged set and the coast's named ones. Add an id here for one
+   more. */
+const LOOK_SPECIAL = {
+  mythic_tidepistol: 'halo',
+  mythic_saltburst: 'horns',
+  mythic_brine: 'bandolier',
+  mythic_deepwater: 'eyepatch',
+  mythic_ranger: 'horns',
+  mythic_sluice: 'halo',
+  mythic_silt: 'crest',
+  exotic_undertow: 'scarf',
+  exotic_coralgun: 'eyepatch',
+  exotic_geyser: 'horns',
+  exotic_squall: 'scarf',
+  exotic_maelstrom: 'bandolier',
+  exotic_beacon: 'halo',
+  exotic_seawall: 'crest',
+  s10_01: 'horns',
+  s10_09: 'eyepatch',
+  s10_17: 'scarf',
+  s10_25: 'bandolier',
+  s10_33: 'crest',
+  s10_40: 'halo',
+};
+
 function lookFor(id) {
   const h = hashId(id);
   const at = (n, shift) => (h >>> shift) % n;
@@ -15624,6 +15650,7 @@ function lookFor(id) {
     coat: LOOK_COAT[at(LOOK_COAT.length, 10)],
     kit: LOOK_KIT[at(LOOK_KIT.length, 13)],
     build: LOOK_BUILD[at(LOOK_BUILD.length, 16)],
+    special: LOOK_SPECIAL[id] || '',
   };
 }
 
@@ -15714,11 +15741,11 @@ function makeRig(shirt, pants, skin, accent, id) {
     head.add(strap);
   }
 
-  // ---- hair, under the headwear; a bald head wears no wig
+  // ---- hair, sitting on the head: its cap hugs the crown rather than floating
   if (look.hair !== 'bald') {
     const hairMat = mat(accent, true);
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.44), hairMat);
-    cap.position.y = 2.16 * tall;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.44), hairMat);
+    cap.position.y = 2.12 * tall;
     head.add(cap);
     if (look.hair === 'long' || look.hair === 'braid') {
       const back = new THREE.Mesh(
@@ -15744,33 +15771,34 @@ function makeRig(shirt, pants, skin, accent, id) {
     }
   }
 
-  // ---- headwear on top of the hair: a helmet, a cap, a hood, a bandana,
-  // a beanie or a crown, each a different silhouette
+  /* ---- headwear, worn on the head rather than floating over it: every hat
+     drops to sit on the crown (its top is 2.18) and loses the height that used
+     to stand it in the air */
   if (look.hat !== 'none' && look.hair !== 'bald') {
     const hatMat = mat(accent, true);
     if (look.hat === 'helmet') {
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.48), hatMat);
-      helmet.position.y = 2.24 * tall;
+      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), hatMat);
+      helmet.position.y = 2.2 * tall;
       head.add(helmet);
     } else if (look.hat === 'cap') {
-      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.62), hatMat);
-      brim.position.set(0, 2.2 * tall, 0.09);
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.56), hatMat);
+      brim.position.set(0, 2.16 * tall, 0.1);
       head.add(brim);
     } else if (look.hat === 'hood') {
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.5), hatMat);
-      hood.position.set(0, 2.2 * tall, -0.04);
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.5), hatMat);
+      hood.position.set(0, 2.13 * tall, -0.05);
       head.add(hood);
     } else if (look.hat === 'bandana') {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.46), hatMat);
-      band.position.y = 2.18 * tall;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), hatMat);
+      band.position.y = 2.14 * tall;
       head.add(band);
     } else if (look.hat === 'beanie') {
-      const beanie = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.46), hatMat);
-      beanie.position.set(0, 2.23 * tall, -0.02);
+      const beanie = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), hatMat);
+      beanie.position.set(0, 2.18 * tall, -0.02);
       head.add(beanie);
     } else if (look.hat === 'crown') {
-      const ring = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.44), hatMat);
-      ring.position.y = 2.22 * tall;
+      const ring = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.44), hatMat);
+      ring.position.y = 2.19 * tall;
       head.add(ring);
     }
   }
@@ -15792,6 +15820,49 @@ function makeRig(shirt, pants, skin, accent, id) {
     const shR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), mat(accent, true));
     shR.position.set(0.5 * wide, 1.56 * tall, 0.02);
     body.add(shL, shR);
+  }
+
+  /* ---- a mark of their own on a handful of outfits, on top of the look:
+     the forged set and the coast's named ones (LOOK_SPECIAL) */
+  if (look.special === 'halo') {
+    const halo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.5), mat(accent, true));
+    halo.position.y = 2.28 * tall;
+    halo.rotation.x = 0.18;
+    head.add(halo);
+  } else if (look.special === 'horns') {
+    for (const x of [-1, 1]) {
+      const horn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.07), mat(0xd8cbb0, true));
+      horn.position.set(x * 0.17 * wide, 2.22 * tall, -0.04);
+      horn.rotation.z = -x * 0.34;
+      head.add(horn);
+    }
+  } else if (look.special === 'eyepatch') {
+    const patch = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.03), mat(0x14181f, true));
+    patch.position.set(0.1 * wide, 2.0 * tall, 0.215);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.46 * wide, 0.05, 0.45), mat(0x14181f, true));
+    strap.position.set(0, 2.06 * tall, 0.02);
+    strap.rotation.z = 0.26;
+    head.add(patch, strap);
+  } else if (look.special === 'bandolier') {
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.08), mat(0x8b6a3a, true));
+    belt.position.set(0, 1.36 * tall, 0.22);
+    belt.rotation.z = 0.5;
+    body.add(belt);
+    for (let i = 0; i < 3; i++) {
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.14, 0.07), mat(0xd8b060, true));
+      shell.position.set(-0.16 + i * 0.16, 1.26 * tall + i * 0.16, 0.24);
+      body.add(shell);
+    }
+  } else if (look.special === 'crest') {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.34), mat(accent, true));
+    fin.position.set(0, 2.22 * tall, -0.02);
+    head.add(fin);
+  } else if (look.special === 'scarf') {
+    const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.34), mat(accent, true));
+    scarf.position.y = 1.64 * tall;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.08), mat(accent, true));
+    tail.position.set(0.12 * wide, 1.4 * tall, -0.24);
+    body.add(scarf, tail);
   }
 
   const gunArm = buildArm(sleeve, skin, accent, -1);
@@ -24640,8 +24711,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 57 };
-const VERSION_PREV = '10.56PT';
+const VERSION = { season: 10, release: 58 };
+const VERSION_PREV = '10.57PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
