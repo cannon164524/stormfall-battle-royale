@@ -9751,6 +9751,9 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 
 /* the map takes a tap: pull back to the island and in again */
 #minimap { pointer-events:auto; cursor:pointer; }
+
+/* a launch build carries no playtest chips */
+body:not(.playtest) .ptTag { display:none !important; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10856,22 +10859,20 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
   <div class="wnCard">
     <div class="wnTop">
       <div>
-        <div class="wnTitle">PLAYTEST UPDATES</div>
-        <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
+        <div class="wnTitle">WHAT'S NEW</div>
+        <div class="wnSub">STORMFALL · SEASON 10</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.70PT</b>
-        <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.69PT</div>
+        <b id="wnVersion">v10.0.0</b>
+        <span id="wnLevel">SEASON LAUNCH</span>
+        <div class="wnHist" id="wnHist">FROM v10.70PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THREE SETTINGS THAT WERE SAVED AND NEVER READ</b> — the profile has carried a sensitivity, a frame-rate and a damage-number setting and nothing looked at any of them. They are real cards now: a <b>SENSITIVITY</b> slider for the mouse and the thumb alike, a <b>FRAME RATE</b> chip at the bottom, and <b>DAMAGE NUMBERS</b> to switch the floating numbers off. <b>REDUCE MOTION</b> takes the shake and the sliding out.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE LOBBY REMEMBERS</b> — it always opened on Battle Royale with 20 bots. The mode and the lobby size are kept in the profile now, so it opens on what you queued last time, on any machine you sign in on.</div></li>
-      <li><span class="wnTag">03</span><div><b>ESCAPE LETS GO</b> — the pointer was trapped until you died: Escape now opens a hold with <b>RESUME</b> and <b>LEAVE MATCH</b>, and leaving asks first. A match cannot pause — a friend is in the same world — so the island keeps running behind it.</div></li>
-      <li><span class="wnTag">04</span><div><b>TAP THE MAP</b> — the minimap pulls back to the whole island and in again on a tap, and remembers which way you left it.</div></li>
-      <li><span class="wnTag">05</span><div><b>A DRY GUN HANDS YOU A SYNTH</b> — the first time a reserve runs out you are given an <b>AMMO SYNTH</b>, with a card of its own, and the reserve refills itself for the rest of the match. If you already carry one, nothing is granted twice.</div></li>
+      <li><span class="wnTag">01</span><div><b>SEASON 10 IS OPEN</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, three hulls and a passenger seat, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The arsenal is the coast's own: pressure lances, salt charges, reef scatterguns and the long rifles.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE STORE AND THE PASS</b> — five outfits a day, turning over at 12:55 PM PST, with a countdown to it; the battle pass with its tiers; and the <b>Deep Pearl</b>, one chest in a hundred, held on the account until you choose to spend it on a day's line.</div></li>
+      <li><span class="wnTag">03</span><div><b>READY TO PLAY</b> — the match HUD fits a phone, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, and a dry gun hands you an <b>ammo synth</b>. <b>OG</b> plays the day-one build, layout and all.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -10881,10 +10882,10 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 <div id="seasonClosed" class="hide" role="dialog" aria-modal="true">
   <div class="scCard">
     <div class="scWord">STORMFALL</div>
-    <div class="scKicker" id="scKicker">SEASON 9</div>
+    <div class="scKicker" id="scKicker">SEASON 10</div>
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
-    <div class="scNote" id="scNote">DOORS OPEN MONDAY 23 NOVEMBER<br>8:30 AM PST</div>
+    <div class="scNote" id="scNote">DOORS OPEN SATURDAY 5 DECEMBER<br>10:00 AM PST</div>
   </div>
 </div>
 
@@ -25888,17 +25889,18 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 70 };
-const VERSION_PREV = '10.69PT';
-const IS_PLAYTEST = true;   // a playtest build is never gated
+const VERSION = { season: 10, release: 0 };
+const VERSION_PREV = '10.70PT';
+const IS_PLAYTEST = false;   // the launch build: no PT stamp, and the gate runs
 
 function releaseString() {
   return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
 }
 
 function versionString() {
-  const s = VERSION.season + '.' + releaseString();
-  return IS_PLAYTEST ? s + 'PT' : s;
+  // a playtest build is season.release PT; a launch build is season.release.0
+  if (!IS_PLAYTEST) return VERSION.season + '.' + VERSION.release + '.0';
+  return VERSION.season + '.' + releaseString() + 'PT';
 }
 
 function setVersionUI() {
@@ -25909,9 +25911,17 @@ function setVersionUI() {
   const hist = document.getElementById('wnHist');
   if (hist) hist.textContent = 'FROM v' + VERSION_PREV;
   const lvl = document.getElementById('wnLevel');
-  if (lvl) lvl.textContent = VERSION.release === 1 ? 'PLAYTEST OPEN' : 'PLAYTEST UPDATE';
+  if (lvl) {
+    lvl.textContent = IS_PLAYTEST
+      ? (VERSION.release === 1 ? 'PLAYTEST OPEN' : 'PLAYTEST UPDATE')
+      : 'SEASON LAUNCH';
+  }
   const kicker = document.getElementById('heroKicker');
-  if (kicker) kicker.textContent = 'SEASON ' + VERSION.season + ' PLAYTEST';
+  if (kicker) {
+    kicker.textContent = 'SEASON ' + VERSION.season + (IS_PLAYTEST ? ' PLAYTEST' : '');
+  }
+  // the playtest chips only belong on a playtest build
+  document.body.classList.toggle('playtest', IS_PLAYTEST);
   // the season tag on the in-game mode badge reads the same number
   document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
 }
@@ -25930,12 +25940,13 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season 9 opens at 08:30 PST on Monday 23 November 2026 and closes at 10:50
-   PST on Wednesday 25 November, both fixed instants so every clock agrees.
-   Before the open the gate is the only thing on screen and lifts by itself;
-   when the close lands it comes back for good, until the next season. */
-const LAUNCH_AT = new Date('2026-11-23T08:30:00-08:00').getTime();
-const CLOSE_AT = new Date('2026-11-25T10:50:00-08:00').getTime();
+   Season 10 opens at 10:00 PST on Saturday 5 December 2026. The close stands
+   far out — the next season's date — so the gate never takes the game down
+   again in the middle of a running season. Both are fixed instants, so every
+   clock agrees. Before the open the gate is the only thing on screen and lifts
+   by itself; after the close it comes back for good. */
+const LAUNCH_AT = new Date('2026-12-05T10:00:00-08:00').getTime();
+const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
 function closeMsLeft() { return CLOSE_AT - Date.now(); }
@@ -25991,12 +26002,12 @@ function updateSeasonTimer() {
   if (!el) return;
   let text;
   if (ended) {
-    text = 'SEASON 9 · CLOSED';
+    text = 'SEASON ' + VERSION.season + ' · CLOSED';
   } else if (opens > 0) {
     const totalH = Math.floor(opens / 3600000);
-    text = 'SEASON 9 OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
+    text = 'SEASON ' + VERSION.season + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
   } else {
-    text = 'SEASON 9 CLOSES IN <b>' + fmtShort(closes) + '</b>';
+    text = 'SEASON ' + VERSION.season + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
   }
   if (el.dataset.t !== text) {
     el.dataset.t = text;
@@ -26007,14 +26018,14 @@ function updateSeasonTimer() {
 function showSeasonClosed() {
   const ended = seasonEnded();
   const kicker = document.getElementById('scKicker');
-  if (kicker) kicker.textContent = ended ? 'SEASON 9 · CLOSED' : 'SEASON 9';
+  if (kicker) kicker.textContent = ended ? 'SEASON ' + VERSION.season + ' · CLOSED' : 'SEASON ' + VERSION.season;
   const title = document.getElementById('scTitle');
   if (title) title.textContent = ended ? 'THE SEASON IS OVER.' : "IT'S TIME FOR A NEW ERA OF STORMFALL.";
   const note = document.getElementById('scNote');
   if (note) {
     note.innerHTML = ended
       ? 'THE NEXT SEASON LANDS ON THIS SCREEN FIRST'
-      : 'DOORS OPEN MONDAY 23 NOVEMBER<br>8:30 AM PST';
+      : 'DOORS OPEN SATURDAY 5 DECEMBER<br>10:00 AM PST';
   }
   const el = document.getElementById('seasonClosed');
   if (el) el.classList.remove('hide');
