@@ -5888,22 +5888,56 @@ body.og-ui #modeBadge::after { content:'OG'; color:#4fc3ff; }
    clear so you can watch the lobby keep fighting around your body. */
 #deathVeil {
   position:fixed; inset:0; z-index:26; pointer-events:none; opacity:0;
+  -webkit-backdrop-filter:blur(0px); backdrop-filter:blur(0px);
   background:
     linear-gradient(180deg, rgba(90,10,18,0) 0%, rgba(96,10,18,.38) 42%, rgba(130,12,20,.78) 100%),
     radial-gradient(120% 90% at 50% 50%, rgba(140,12,22,0) 46%, rgba(110,8,16,.6) 100%);
-  transition:opacity .65s ease;
+  transition:opacity .65s ease, -webkit-backdrop-filter 1.4s ease, backdrop-filter 1.4s ease;
 }
-#deathVeil.on { opacity:1; }
-#deathVeil.soft { opacity:.42; transition:opacity 1.1s ease; }
+/* The island behind the kill blurs out over about a second and a half, so the
+   red ELIMINATED reads over it instead of on top of a sharp frame. */
+#deathVeil.on {
+  opacity:1;
+  -webkit-backdrop-filter:blur(7px) saturate(.85); backdrop-filter:blur(7px) saturate(.85);
+}
+#deathVeil.soft {
+  opacity:.42;
+  -webkit-backdrop-filter:blur(6px) saturate(.85); backdrop-filter:blur(6px) saturate(.85);
+  transition:opacity 1.1s ease;
+}
 
 #deathCine { position:fixed; inset:0; z-index:27; pointer-events:none; visibility:hidden; }
 #deathCine.on { visibility:visible; }
 #deathCine .dcTop {
-  position:absolute; top:9%; left:50%; transform:translateX(-50%) translateY(-26px);
+  position:absolute; top:9%; left:50%;
   text-align:center; opacity:0;
-  transition:opacity .3s ease, transform .3s ease;
+  transform-origin:50% 50%;
+  transform:translateX(-50%) translateY(0) scale(1);
+  transition:opacity .28s ease;
 }
-#deathCine.on .dcTop { opacity:1; transform:translateX(-50%) translateY(0); }
+/* The kill's own intro: ELIMINATED lands in the middle of the screen, red and
+   big, then rides up to the top where the title sits — and only then does the
+   name of whoever got you drop in under it. */
+#deathCine.on:not(.dock):not(.win) .dcTop {
+  opacity:1;
+  transform:translateX(-50%) translateY(34vh) scale(2.2);
+  transition:opacity .28s ease, transform .55s cubic-bezier(.2,.9,.3,1);
+}
+#deathCine.on.slam:not(.win) .dcTop {
+  opacity:1;
+  transform:translateX(-50%) translateY(34vh) scale(2.5);
+  transition:opacity .12s ease;
+}
+#deathCine.dock .dcTop {
+  opacity:1;
+  transform:translateX(-50%) translateY(0) scale(1);
+  transition:opacity .28s ease, transform .9s cubic-bezier(.2,.9,.3,1);
+}
+#deathCine.win .dcTop { opacity:1; }
+#deathCine .dcTop #dcKiller,
+#deathCine .dcTop .dcRankBanner { opacity:0; transition:opacity .5s ease; }
+#deathCine.by .dcTop #dcKiller { opacity:1; }
+#deathCine.by .dcTop .dcRankBanner:not(.hide) { opacity:1; }
 #deathCine .dcTop b {
   display:block; font-family:var(--display); font-weight:800; font-style:italic;
   font-size:clamp(30px,5vw,52px); letter-spacing:.02em; color:#ff5a6e;
@@ -5972,6 +6006,7 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 }
 #deathCine.win .dcKiller { color:rgba(255,222,150,.8); }
 #deathVeil.gold {
+  -webkit-backdrop-filter:none; backdrop-filter:none;   /* the win keeps the island sharp */
   background:
     linear-gradient(180deg, rgba(120,80,10,0) 0%, rgba(130,90,14,.4) 42%, rgba(150,100,16,.72) 100%),
     radial-gradient(120% 90% at 50% 50%, rgba(150,105,20,0) 46%, rgba(120,82,14,.55) 100%);
@@ -9913,16 +9948,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.58PT</b>
+        <b id="wnVersion">v10.59PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.57PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.58PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE HATS SIT ON THE HEAD NOW</b> — the helmet, cap, hood, bandana, beanie and crown used to stand above the crown, each floating over it; they now drop to sit on it, and the hair cap hugs it too. Nothing else about the head moved.</div></li>
-      <li><span class="wnTag">02</span><div><b>SOME OUTFITS HAVE A MARK OF THEIR OWN</b> — a handful carry a piece the seeded look never gives: a <b>halo</b>, <b>horns</b>, an <b>eyepatch</b> with its strap, a <b>bandolier</b> of shells, a <b>crest</b> fin, or a <b>scarf</b> with a tail. The forged set and the coast's named ones are listed in <b>LOOK_SPECIAL</b>: add an id there for one more.</div></li>
-      <li><span class="wnTag">03</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the seeded look, the bodies, the bots' own looks and the colours-only locker card are unchanged.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE HATS SIT ON THE HEAD — FOR REAL THIS TIME</b> — the last pass moved each hat down, but every part hung on the head was then placed at its height from the ground again, under a head that already stood there, so the helmet, cap, hood, bandana, beanie, crown, halo, horns, eyepatch and crest still floated a body's height above it. Everything on the head is now measured from the head itself: the hats sit on the skull, the eyes, brow and mask sit in the face, and a bald head wears a hat too.</div></li>
+      <li><span class="wnTag">02</span><div><b>ELIMINATED LANDS IN THE MIDDLE OF THE SCREEN</b> — the kill starts with a big red <b>ELIMINATED</b> over the middle of the match while the island behind it blurs out over about a second and a half. The word then rides up to the top where the title has always sat, the name of whoever got you fades in under it, and the usual eliminated menu slides in last.</div></li>
+      <li><span class="wnTag">03</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the win keeps its gold card at the top, with the crown and the confetti, and the seeded look, the bodies, the bots' own looks and the colours-only locker card are unchanged.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15695,49 +15730,53 @@ function makeRig(shirt, pants, skin, accent, id) {
 
   // ---- neck and head, so the head sits on the body rather than on the collar
   const neck = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.2), mat(skin, true));
-  neck.position.y = 1.68 * tall;
+  neck.position.y = 1.56 * tall;
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), mat(skin, true));
-  head.position.y = 1.96 * tall;
+  head.position.y = 1.84 * tall;
   body.add(neck, head);
 
   /* The face: eyes and a brow, a visor, a mask, goggles, or warpaint. A helmet
-     over a blank box used to be the whole head for every outfit. */
+     over a blank box used to be the whole head for every outfit.
+
+     Everything hung on the head is measured from the head's own centre, never
+     from the ground: a part parented to the head sat at its absolute height
+     again, so every hat, eye and halo rode a whole head too high. */
   const dark = mat(0x14181f, true);
   const eye = (x) => {
     const e = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.03), dark);
-    e.position.set(x * 0.1 * wide, 2.0 * tall, 0.2);
+    e.position.set(x * 0.1 * wide, 0.04 * tall, 0.2);
     head.add(e);
   };
   if (look.face === 'open' || look.face === 'paint') {
     eye(-1); eye(1);
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.28 * wide, 0.035, 0.03), mat(skin, true));
-    brow.position.set(0, 2.1 * tall, 0.2);
+    brow.position.set(0, 0.14 * tall, 0.2);
     const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), dark);
-    mouth.position.set(0, 1.86 * tall, 0.205);
+    mouth.position.set(0, -0.1 * tall, 0.205);
     head.add(brow, mouth);
     if (look.face === 'paint') {
       const paint = new THREE.Mesh(new THREE.BoxGeometry(0.34 * wide, 0.1, 0.02), mat(accent, true));
-      paint.position.set(0, 1.98 * tall, 0.212);
+      paint.position.set(0, 0.02 * tall, 0.212);
       head.add(paint);
     }
   } else if (look.face === 'visor') {
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.04), mat(0x0a0f16, true));
-    visor.position.set(0, 2.0 * tall, 0.21);
+    visor.position.set(0, 0.04 * tall, 0.21);
     head.add(visor);
   } else if (look.face === 'mask') {
     const mask = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.06), mat(accent, true));
-    mask.position.set(0, 1.94 * tall, 0.2);
+    mask.position.set(0, -0.02 * tall, 0.2);
     const slit = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.02), dark);
-    slit.position.set(0, 2.02 * tall, 0.24);
+    slit.position.set(0, 0.06 * tall, 0.24);
     head.add(mask, slit);
   } else if (look.face === 'goggles') {
     for (const x of [-1, 1]) {
       const lens = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.05), mat(0x9fe8ff, true));
-      lens.position.set(x * 0.1 * wide, 2.02 * tall, 0.21);
+      lens.position.set(x * 0.1 * wide, 0.06 * tall, 0.21);
       head.add(lens);
     }
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.46 * wide, 0.06, 0.44), mat(accent, true));
-    strap.position.y = 2.02 * tall;
+    strap.position.y = 0.06 * tall;
     head.add(strap);
   }
 
@@ -15745,60 +15784,60 @@ function makeRig(shirt, pants, skin, accent, id) {
   if (look.hair !== 'bald') {
     const hairMat = mat(accent, true);
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.14, 0.44), hairMat);
-    cap.position.y = 2.12 * tall;
+    cap.position.y = 0.16 * tall;
     head.add(cap);
     if (look.hair === 'long' || look.hair === 'braid') {
       const back = new THREE.Mesh(
         new THREE.BoxGeometry(look.hair === 'braid' ? 0.12 : 0.4, look.hair === 'braid' ? 0.7 : 0.5, 0.12),
         hairMat
       );
-      back.position.set(0, 1.9 * tall, -0.24);
+      back.position.set(0, -0.06 * tall, -0.24);
       head.add(back);
     } else if (look.hair === 'bun') {
       const bun = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), hairMat);
-      bun.position.set(0, 2.06 * tall, -0.24);
+      bun.position.set(0, 0.1 * tall, -0.24);
       head.add(bun);
     } else if (look.hair === 'spike') {
       for (const x of [-1, 0, 1]) {
         const spike = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.1), hairMat);
-        spike.position.set(x * 0.13 * wide, 2.22 * tall, -0.02);
+        spike.position.set(x * 0.13 * wide, 0.26 * tall, -0.02);
         head.add(spike);
       }
     } else if (look.hair === 'crop') {
       const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.08), hairMat);
-      fringe.position.set(0, 2.14 * tall, 0.2);
+      fringe.position.set(0, 0.18 * tall, 0.2);
       head.add(fringe);
     }
   }
 
-  /* ---- headwear, worn on the head rather than floating over it: every hat
-     drops to sit on the crown (its top is 2.18) and loses the height that used
-     to stand it in the air */
-  if (look.hat !== 'none' && look.hair !== 'bald') {
+  /* ---- headwear, worn on the head rather than floating over it: every hat is
+     measured from the crown, so its box sits on the skull. A hat no longer needs
+     hair under it — a bald head wears one too. */
+  if (look.hat !== 'none') {
     const hatMat = mat(accent, true);
     if (look.hat === 'helmet') {
       const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), hatMat);
-      helmet.position.y = 2.2 * tall;
+      helmet.position.y = 0.24 * tall;
       head.add(helmet);
     } else if (look.hat === 'cap') {
       const brim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.06, 0.56), hatMat);
-      brim.position.set(0, 2.16 * tall, 0.1);
+      brim.position.set(0, 0.2 * tall, 0.1);
       head.add(brim);
     } else if (look.hat === 'hood') {
       const hood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.5), hatMat);
-      hood.position.set(0, 2.13 * tall, -0.05);
+      hood.position.set(0, 0.17 * tall, -0.05);
       head.add(hood);
     } else if (look.hat === 'bandana') {
       const band = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.46), hatMat);
-      band.position.y = 2.14 * tall;
+      band.position.y = 0.18 * tall;
       head.add(band);
     } else if (look.hat === 'beanie') {
       const beanie = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.46), hatMat);
-      beanie.position.set(0, 2.18 * tall, -0.02);
+      beanie.position.set(0, 0.22 * tall, -0.02);
       head.add(beanie);
     } else if (look.hat === 'crown') {
       const ring = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.06, 0.44), hatMat);
-      ring.position.y = 2.19 * tall;
+      ring.position.y = 0.23 * tall;
       head.add(ring);
     }
   }
@@ -15826,21 +15865,21 @@ function makeRig(shirt, pants, skin, accent, id) {
      the forged set and the coast's named ones (LOOK_SPECIAL) */
   if (look.special === 'halo') {
     const halo = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.5), mat(accent, true));
-    halo.position.y = 2.28 * tall;
+    halo.position.y = 0.34 * tall;
     halo.rotation.x = 0.18;
     head.add(halo);
   } else if (look.special === 'horns') {
     for (const x of [-1, 1]) {
       const horn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.07), mat(0xd8cbb0, true));
-      horn.position.set(x * 0.17 * wide, 2.22 * tall, -0.04);
+      horn.position.set(x * 0.17 * wide, 0.26 * tall, -0.04);
       horn.rotation.z = -x * 0.34;
       head.add(horn);
     }
   } else if (look.special === 'eyepatch') {
     const patch = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.03), mat(0x14181f, true));
-    patch.position.set(0.1 * wide, 2.0 * tall, 0.215);
+    patch.position.set(0.1 * wide, 0.04 * tall, 0.215);
     const strap = new THREE.Mesh(new THREE.BoxGeometry(0.46 * wide, 0.05, 0.45), mat(0x14181f, true));
-    strap.position.set(0, 2.06 * tall, 0.02);
+    strap.position.set(0, 0.1 * tall, 0.02);
     strap.rotation.z = 0.26;
     head.add(patch, strap);
   } else if (look.special === 'bandolier') {
@@ -15855,7 +15894,7 @@ function makeRig(shirt, pants, skin, accent, id) {
     }
   } else if (look.special === 'crest') {
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.34), mat(accent, true));
-    fin.position.set(0, 2.22 * tall, -0.02);
+    fin.position.set(0, 0.26 * tall, -0.02);
     head.add(fin);
   } else if (look.special === 'scarf') {
     const scarf = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.34), mat(accent, true));
@@ -24318,19 +24357,38 @@ function endMatch(win, killerName) {
    same shape in gold — crown, confetti and a slow count-up. */
 let dcTimers = [];
 
-function beginCine() {
+function beginCine(win) {
   const cine = document.getElementById('deathCine');
   if (!cine) return false;
-  cine.classList.remove('on', 'controls', 'win');
+  cine.classList.remove('on', 'controls', 'win', 'slam', 'dock', 'by');
   void cine.offsetWidth;
   cine.classList.add('on');
   document.body.classList.add('death-ui');
   shake(0.25);
-  dcTimers.push(setTimeout(() => document.getElementById('deathVeil').classList.add('on'), 1000));
+  const veil = document.getElementById('deathVeil');
+
+  // The win keeps its gold card at the top: the crest, then the strip.
+  if (win) {
+    cine.classList.add('win', 'dock', 'by');
+    dcTimers.push(setTimeout(() => veil.classList.add('on'), 500));
+    dcTimers.push(setTimeout(() => cine.classList.add('controls'), 1700));
+    return true;
+  }
+
+  // The kill: a red ELIMINATED in the middle of the screen over the island
+  // blurring out, then the word rides up to the top where it sits, the name of
+  // whoever got you drops in under it, and the usual menu slides in last.
+  cine.classList.add('slam');
+  dcTimers.push(setTimeout(() => veil.classList.add('on'), 120));
+  dcTimers.push(setTimeout(() => cine.classList.remove('slam'), 200));
   dcTimers.push(setTimeout(() => {
-    document.getElementById('deathVeil').classList.add('soft');
+    cine.classList.add('dock');
+  }, 1500));
+  dcTimers.push(setTimeout(() => cine.classList.add('by'), 2550));
+  dcTimers.push(setTimeout(() => {
+    veil.classList.add('soft');
     cine.classList.add('controls');
-  }, 1800));
+  }, 3200));
   return true;
 }
 
@@ -24384,7 +24442,7 @@ function startVictoryCine(subText, placement, total, rankRecap) {
     c.style.animationDelay = (Math.random() * 2.6).toFixed(2) + 's';
     cf.appendChild(c);
   }
-  if (!beginCine()) { showEndScreen(true); return; }
+  if (!beginCine(true)) { showEndScreen(true); return; }
   document.getElementById('deathCine').classList.add('win');
   const kEl = document.getElementById('dcKills');
   const dEl = document.getElementById('dcDmg');
@@ -24410,7 +24468,7 @@ function resetDeathCine() {
   camRig.ready = false;
   dcTimers.forEach(clearTimeout);
   dcTimers = [];
-  document.getElementById('deathCine').classList.remove('on', 'controls', 'win');
+  document.getElementById('deathCine').classList.remove('on', 'controls', 'win', 'slam', 'dock', 'by');
   document.getElementById('deathVeil').classList.remove('on', 'soft', 'gold');
   document.getElementById('dcConfetti').innerHTML = '';
   document.getElementById('dcRpCell').style.display = 'none';
@@ -24711,8 +24769,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 58 };
-const VERSION_PREV = '10.57PT';
+const VERSION = { season: 10, release: 59 };
+const VERSION_PREV = '10.58PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
