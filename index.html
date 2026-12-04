@@ -2336,21 +2336,23 @@ kbd { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16); colo
 /* =========================================================================
    RESPAWN RING
    ========================================================================= */
-/* The clock is a ring in the middle of the screen, and nothing dims the match:
-   the one waiting to reboot is watching it, so the fight stays in view. */
+/* The clock is a ring in the middle of the screen. In a solo mode the screen
+   dims behind it, so it reads at a glance; when there is a friend to watch, the
+   match stays in view and only the ring carries the clock. */
 #respawn {
-  background:none;
+  background:radial-gradient(60% 60% at 50% 50%, rgba(3,6,14,.5), rgba(3,6,14,.88));
   text-shadow:0 2px 6px rgba(0,0,0,.9);
 }
+#respawn.watching { background:none; }
 .respBox {
   display:flex; flex-direction:column; align-items:center; gap:4px;
   padding:0; border:0; border-radius:0; clip-path:none;
   background:none; box-shadow:none; animation:none;
 }
 .respRing {
-  width:min(180px, 42vw); height:min(180px, 42vw); margin:0 0 4px;
+  width:min(200px, 46vw); height:min(200px, 46vw); margin:0 0 4px;
   position:relative; border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
   background:conic-gradient(from -90deg, var(--accent) calc(var(--p, 0) * 360deg), rgba(255,255,255,.12) 0);
   transition:background .12s linear;
 }
@@ -2360,7 +2362,11 @@ kbd { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16); colo
   background:radial-gradient(circle, rgba(6,10,18,.30), rgba(5,8,14,.66));
   box-shadow:inset 0 0 0 1px rgba(122,178,255,.22);
 }
-.respRing b { position:relative; font-family:var(--display); font-size:clamp(40px,9vw,58px); color:#fff; line-height:1; }
+.respKick {
+  position:relative; font-family:var(--label); font-size:9px; font-weight:800;
+  letter-spacing:.24em; color:rgba(234,243,255,.7); text-transform:uppercase;
+}
+.respRing b { position:relative; font-family:var(--display); font-size:clamp(48px,11vw,74px); color:#fff; line-height:1; }
 .respTitle { font-size:clamp(12px, 2.2vw, 15px); letter-spacing:.1em; }
 #respawn .respSub { margin:0; font-size:8.5px; letter-spacing:.3em; }
 
@@ -9737,7 +9743,10 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 <!-- ============================== RESPAWN ============================== -->
 <div id="respawn" class="hide">
     <div class="respBox">
-      <div class="respRing" id="respRing"><b id="respCount">5</b></div>
+      <div class="respRing" id="respRing">
+        <span class="respKick">REBOOT IN</span>
+        <b id="respCount">5</b>
+      </div>
       <div class="respTitle" id="respTitle">ELIMINATED</div>
       <div class="respSub">GET READY</div>
       <div class="respWatch hide" id="respWatch">SPECTATING YOUR FRIEND · YOU REBOOT AFTER</div>
@@ -9858,16 +9867,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.54PT</b>
+        <b id="wnVersion">v10.55PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.53PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.54PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A MATCH CAN BE WON WITH THE LAST PAIR LEFT</b> — two knocked bots were picking each other up in turn: the pair got back up every 3.4 seconds, so the last of them was never finished and Duos never ended. Now only a mate slot picks someone up, so a pair of bots bleeds out while your own mate can still pick you up.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE REBOOT CLOCK SITS IN A RING IN THE MIDDLE</b> — a see-through ring at the centre of the screen, the count draining and beating once a second, with the title, <b>GET READY</b>, the spectate line and the lives under it. Nothing dims the match behind it.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the friend still picks you up, you still pick them up, and knocks, reboots, spectating and the lag badge all behave as they did.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE REBOOT CLOCK IS OBVIOUS IN EVERY MODE</b> — a large see-through ring at the middle of the screen with <b>REBOOT IN</b> over the count, draining as it counts and beating once a second. This is not only for a party: every Reload, Rumble and Gun Game respawn shows it.</div></li>
+      <li><span class="wnTag">02</span><div><b>IT NEVER HIDES WHO YOU WATCH</b> — in a solo mode the screen dims behind the ring so the clock reads at a glance; with a friend to watch, the wash is dropped and the ring alone carries the clock, with the match fully in view.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the spectate camera, the lag badge, knocks, reboots and the party's solo finish all behave as they did.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18050,6 +18059,9 @@ const respRingEl = document.getElementById('respRing');
 function showRespawnOverlay(title, sub) {
   if (!respawnEl) return;
   respawnEl.classList.remove('hide');
+  // A solo reboot dims the screen behind the ring; with a friend to watch the
+  // match stays in view, and the ring alone carries the clock.
+  respawnEl.classList.toggle('watching', !!spectateTarget());
   const t = document.getElementById('respTitle');
   if (t) t.textContent = title || 'ELIMINATED';
   const s = respawnEl.querySelector('.respSub');
@@ -24404,8 +24416,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 54 };
-const VERSION_PREV = '10.53PT';
+const VERSION = { season: 10, release: 55 };
+const VERSION_PREV = '10.54PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
