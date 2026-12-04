@@ -9604,6 +9604,39 @@ body.ui9.og-ui #tokenOffer .toCard { border-radius:0; border-left:3px solid #ffc
 body.ui9.og-ui #tokenChip { border-radius:0; border-left:3px solid #ffc844; background:linear-gradient(180deg, rgba(16,38,72,.96), rgba(6,14,28,.96)); border-color:rgba(255,200,68,.55); }
 body.ui9.og-ui #toNow { clip-path:polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 body.ui9.og-ui #toLater { border-radius:0; }
+
+/* ============================== HUD FIT ==============================
+   The match HUD was pinning plates over one another and letting two of them
+   run past the edge of the screen: the event banner was one unwrapped line,
+   the toasts printed down the right, and the strip on the death card could
+   not fit. Everything here is pinned inside the frame, wraps instead of
+   clipping, and never prints over another plate. */
+#toasts {
+  left:50%; right:auto; transform:translateX(-50%);
+  top:15%; width:min(92vw, 520px);
+  align-items:center; text-align:center;
+}
+.toast { white-space:normal; max-width:100%; }
+#eventBanner {
+  left:50%; right:auto; transform:translateX(-50%);
+  max-width:min(92vw, 540px);
+  flex-wrap:wrap; justify-content:center; text-align:center;
+}
+#eventBanner b, #eventBanner span { white-space:normal; }
+#eventBanner.on { transform:translateX(-50%) translateY(0); }
+#deathCine .dcStats {
+  flex-wrap:wrap; justify-content:center;
+  max-width:min(94vw, 640px);
+}
+#deathCine .dcStats > div { padding:9px 14px; }
+#deathCine .dcStats button { margin:8px 14px 4px; }
+#resultCard .rcHead b { max-width:min(88vw, 460px); }
+@media (max-width: 760px) {
+  /* the ribbon only had room between the storm plate and the map on desktop */
+  #compass { display:none; }
+  #eventBanner { top:92px; }
+  #toasts { top:14%; }
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10647,16 +10680,15 @@ body.ui9.og-ui #toLater { border-radius:0; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.66PT</b>
+        <b id="wnVersion">v10.67PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.65PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.66PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>OG IS THE DAY-ONE SCREEN NOW, NOT A RESKIN</b> — the whole layout goes back to the first build: the band across the top with the wordmark, the tabs along its baseline and the chips at the right, the two-column grid of mode cards with the column beside it, the strip with the player card and <b>DEPLOY</b>, and no hero banner, message card, mode bar or bus line — those were all added later.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND THE MATCH GOES BACK WITH IT</b> — the ammo, the slots and the pocket item sit at the bottom right again, the vitals beside them, the materials in the bottom left, the map at the top right with its two counters to its left, and the feed under the badge. OG also ends on the end screen itself, gold or red, instead of the cinematic.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE DEEP PEARL IS HELD, NOT SPENT</b> — picking it up keeps it on the account and the store asks: <b>ACTIVATE NOW</b> makes today's line free, or <b>ACTIVATE LATER</b> folds the card away and parks it in the bottom right, gold and pulsing, until you tap it. It follows the account onto any machine.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE MATCH HUD IS CUT BACK INSIDE THE FRAME</b> — the event banner was one unwrapped line, so it ran off both edges and printed over the top row; it now wraps and stays inside the screen. The toasts were printing down the right instead of the middle, the compass ribbon was buried behind the storm plate and the map, and the end card's strip could not fit five cells and a button: the strip wraps, and the ribbon only shows where there is room for it.</div></li>
+      <li><span class="wnTag">02</span><div><b>ONE "PRE-GAME LOBBY", NOT TWO</b> — the stage prompt repeated the heading, so it printed twice: it now reads just the bus countdown.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23674,7 +23706,7 @@ function updateHUD() {
   const rideNear = (!player.driving && !carNear && player.alive && !player.dropping && !player.knocked)
     ? nearestRideBoat(player.pos, 4.6) : null;
   if (state.phase === 'staging') {
-    promptText = '<b>PRE-GAME LOBBY</b> · BUS IN ' + Math.max(0, Math.ceil((state.stageEnd || 0) - state.time)) + 's';
+    promptText = '<b>BUS IN ' + Math.max(0, Math.ceil((state.stageEnd || 0) - state.time)) + 's</b>';
   } else if (player.inBus) {
     promptText = (bus && state.time < bus.lockEnd)
       ? '<b>HOLD ON</b> · DOORS IN ' + Math.max(0, Math.ceil(bus.lockEnd - state.time)) + 's'
@@ -25614,8 +25646,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 66 };
-const VERSION_PREV = '10.65PT';
+const VERSION = { season: 10, release: 67 };
+const VERSION_PREV = '10.66PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
