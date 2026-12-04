@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.47PT</b>
+        <b id="wnVersion">v10.48PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.46PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.47PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A KNOCK IS A KILL CREDIT</b> — the friend's screen was only credited when the body went all the way out. In Duos, Reload Duos and Rumble every body is knocked before it falls, so a knock counted for nothing and the friend had no elimination on their card.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE HIT'S REPLY NOW SAYS SO</b> — the host answers a friend's shot with the knock as well as the out, so the friend's screen counts it, feeds it and marks the hit — exactly as the host's own knock already did for them.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — damage, hit markers, knock and out all arrive as before; only the reply now carries the knock.</div></li>
+      <li><span class="wnTag">01</span><div><b>A WALL BROKEN HERE IS BROKEN THERE</b> — breaking a wall now tells the other screen, which takes the same piece down. Before this the friend still had the wall, so your body appeared to walk straight through it.</div></li>
+      <li><span class="wnTag">02</span><div><b>A WALL PUT DOWN HERE IS PUT DOWN THERE</b> — every wall, floor and ramp the two of you place is mirrored on the other screen, so neither of you walks through something that only exists on one side.</div></li>
+      <li><span class="wnTag">03</span><div><b>EVERY PIECE HAS ONE ID ON BOTH SCREENS</b> — each wall carries its own id in the placement message, so a break names the same wall on both sides. A bot's own walls are not sent, since there are far too many of them.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -10912,16 +10912,22 @@ const colliders = [];
 const ramps = [];
 const chests = [];
 const builds = [];
+// One id per piece on every screen, carried with the piece: a wall put down or
+// broken here is the same wall on the other screen, and a break names it.
+let nextSyncId = 1;
 const GRID = 10;
 const grid = new Map();
 
 function addBox(cx, cy, cz, hx, hy, hz, mesh, opts) {
   opts = opts || {};
+  const syncId = opts.syncId || nextSyncId++;
+  if (syncId >= nextSyncId) nextSyncId = syncId + 1;
   const c = {
     x0: cx - hx, x1: cx + hx,
     y0: cy - hy, y1: cy + hy,
     z0: cz - hz, z1: cz + hz,
     mesh: mesh || null,
+    syncId: syncId,
     hp: opts.hp || 0,
     kind: opts.kind || 'static',
     stand: opts.noStand ? false : true,
@@ -10951,9 +10957,15 @@ function rebuildGrid() {
   for (let i = 0; i < colliders.length; i++) gridInsert(colliders[i]);
 }
 
-function removeCollider(c) {
+function removeCollider(c, remote) {
   if (!c || c.dead) return;
   c.dead = true;
+  // A wall broken here is broken on the other screen too: otherwise the friend
+  // watches your body walk through a wall that is still standing on their screen.
+  // A bot's own wall is its own business — there are far too many to send.
+  if (!remote && net.connected && c.owner === 'player' && c.syncId) {
+    netSend({ t: 'wallbreak', syncId: c.syncId });
+  }
   const i = colliders.indexOf(c);
   if (i >= 0) colliders.splice(i, 1);
   if (c.ramp) {
@@ -19661,24 +19673,24 @@ function registerPiece(c) {
   }
 }
 
-function placeWall(spec, color, isBot) {
+function placeWall(spec, color, isBot, syncId) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(Math.max(0.24, spec.hx * 2), spec.hy * 2, Math.max(0.24, spec.hz * 2)),
     mat(color, true)
   );
   mesh.position.set(spec.x, spec.y, spec.z);
   buildGroup.add(mesh);
-  const c = addBox(spec.x, spec.y, spec.z, spec.hx, spec.hy, spec.hz, mesh, { hp: 200, kind: 'build' });
+  const c = addBox(spec.x, spec.y, spec.z, spec.hx, spec.hy, spec.hz, mesh, { hp: 200, kind: 'build', syncId: syncId });
   c.owner = isBot ? 'bot' : 'player';
   registerPiece(c);
   return c;
 }
 
-function placeFloor(spec, color) {
+function placeFloor(spec, color, syncId) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 4), mat(color, true));
   mesh.position.set(spec.x, spec.y, spec.z);
   buildGroup.add(mesh);
-  const c = addBox(spec.x, spec.y, spec.z, spec.hx, spec.hy, spec.hz, mesh, { hp: 200, kind: 'build' });
+  const c = addBox(spec.x, spec.y, spec.z, spec.hx, spec.hy, spec.hz, mesh, { hp: 200, kind: 'build', syncId: syncId });
   c.owner = 'player';
   registerPiece(c);
   return c;
@@ -19711,9 +19723,13 @@ function placeBuild() {
   if (player.wood < cost) { toast('NOT ENOUGH WOOD', 'sub'); sfx('reload'); return; }
   const spec = currentBuildSpec();
   if (!freeBuild) player.wood -= cost;
-  if (spec.kind === 'wall') placeWall(spec, 0xb98a53, false);
-  else if (spec.kind === 'floor') placeFloor(spec, 0xb98a53);
+  let piece = null;
+  if (spec.kind === 'wall') piece = placeWall(spec, 0xb98a53, false);
+  else if (spec.kind === 'floor') piece = placeFloor(spec, 0xb98a53);
   else placeRamp(spec);
+  // every wall put down here goes up on the other screen too, or the friend
+  // watches your body walk through a wall that is only there on your side
+  if (piece && net.connected) netSend({ t: 'wall', spec: spec, syncId: piece.syncId });
   sfx('build');
   refreshHotbar();
 }
@@ -24255,8 +24271,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 47 };
-const VERSION_PREV = '10.46PT';
+const VERSION = { season: 10, release: 48 };
+const VERSION_PREV = '10.47PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26987,6 +27003,23 @@ function netOnData(raw) {
     case 'snap': netApplySnapshot(msg); break;
     case 'shot': hostResolveShot(msg); break;
     case 'shotres': guestShotResult(msg); break;
+    case 'wall':
+      // a wall the friend put down: the same piece in the same place
+      if (msg.spec && msg.spec.kind === 'wall') placeWall(msg.spec, 0xb98a53, false, msg.syncId);
+      else if (msg.spec && msg.spec.kind === 'floor') placeFloor(msg.spec, 0xb98a53, msg.syncId);
+      else if (msg.spec && msg.spec.kind === 'ramp') placeRamp(msg.spec);
+      break;
+    case 'wallbreak': {
+      // a wall the friend broke here: without this their body walks through a
+      // wall that is still standing on this screen
+      for (let i = 0; i < colliders.length; i++) {
+        if (colliders[i].syncId === msg.syncId) {
+          removeCollider(colliders[i], true);
+          break;
+        }
+      }
+      break;
+    }
     case 'feed': addFeed(msg.k, msg.v, false); break;
     case 'end': endMatch(!!msg.win, msg.killer || 'Friend'); break;
     default: break;
