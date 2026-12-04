@@ -9667,6 +9667,90 @@ body.ui9.og-ui #toLater { border-radius:0; }
   body.ui9 .lobbyFoot { max-height:44vh; }
   body.ui9 .playRow { gap:10px; }
 }
+
+/* ============================== QUALITY OF LIFE ==============================
+   The settings cards behind them, the frame chip, the hold card and the calm
+   switch. Everything here is chrome over the game, not the game. */
+.setVal {
+  font-family:var(--display); font-style:italic; font-size:18px;
+  color:var(--ink);
+}
+.setRange {
+  width:100%; height:4px; margin-top:10px;
+  -webkit-appearance:none; appearance:none;
+  background:linear-gradient(90deg, rgba(79,195,255,.9), rgba(79,195,255,.22));
+  border-radius:2px; outline:none;
+}
+.setRange::-webkit-slider-thumb {
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:#eefaff; box-shadow:0 2px 8px -2px rgba(0,0,0,.9), 0 0 0 3px rgba(79,195,255,.22);
+}
+.setRange::-moz-range-thumb {
+  width:16px; height:16px; border:0; border-radius:50%;
+  background:#eefaff; box-shadow:0 2px 8px -2px rgba(0,0,0,.9);
+}
+
+#fpsTag {
+  position:absolute; left:50%; transform:translateX(-50%); bottom:4px;
+  padding:2px 7px;
+  font-family:var(--label); font-size:9px; font-weight:800; letter-spacing:.16em;
+  color:rgba(234,243,255,.6);
+  background:rgba(6,14,28,.72); border:1px solid var(--line);
+  white-space:nowrap;
+}
+
+#holdCard {
+  position:absolute; inset:0; z-index:40;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(4,8,16,.55);
+}
+.holdBox {
+  width:min(360px, calc(100vw - 28px));
+  padding:18px 20px 16px; text-align:center;
+  background:linear-gradient(180deg, rgba(14,28,50,.98), rgba(6,12,24,.99));
+  border:1px solid var(--line); border-left:3px solid var(--accent);
+  box-shadow:0 26px 60px rgba(0,0,0,.7);
+  animation:holdIn .2s ease-out both;
+}
+@keyframes holdIn { from { opacity:0; transform:translateY(10px); } }
+.holdKicker {
+  font-family:var(--label); font-size:9px; font-weight:800; letter-spacing:.3em;
+  color:var(--accent);
+}
+.holdTitle {
+  margin-top:6px;
+  font-family:var(--display); font-style:italic; font-size:20px; line-height:1.05;
+  color:#fff;
+}
+.holdBtns { display:flex; gap:8px; margin-top:14px; }
+.holdBtns button {
+  flex:1; padding:11px 8px;
+  font-family:var(--display); font-style:italic; font-size:15px; letter-spacing:.06em;
+  border:1px solid var(--line); background:rgba(79,195,255,.1); color:#fff;
+}
+#holdResume { background:linear-gradient(180deg,#63d6ff,#1466dd); border-color:transparent; color:#04121f; }
+#holdLeave { color:rgba(255,180,190,.9); border-color:rgba(255,90,110,.5); background:rgba(120,20,40,.2); }
+#holdGo { background:rgba(255,90,110,.85); border-color:transparent; color:#1c0409; }
+.holdAskTitle {
+  font-family:var(--label); font-size:10px; font-weight:800; letter-spacing:.24em;
+  color:rgba(255,180,190,.9); margin-bottom:2px;
+}
+
+/* the calm switch: nothing slides, nothing shakes */
+body.less-motion *,
+body.less-motion *::before,
+body.less-motion *::after {
+  animation-duration:.001s !important;
+  animation-delay:0s !important;
+  transition-duration:.001s !important;
+}
+body.less-motion .feedRow { animation:none !important; }
+body.less-motion #deathCine.on:not(.dock) .dcTop b { animation:none !important; filter:none !important; opacity:1 !important; }
+body.less-motion #deathCine .dcTop,
+body.less-motion #deathCine .dcControls { transition:none !important; }
+
+/* the map takes a tap: pull back to the island and in again */
+#minimap { pointer-events:auto; cursor:pointer; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -9680,11 +9764,32 @@ body.ui9.og-ui #toLater { border-radius:0; }
     <div class="cMark"></div>
   </div>
   <div id="modeBadge">SOLO</div>
+  <div id="fpsTag" class="hide">60 FPS</div>
   <div id="questLine">
     <span class="qGlyph">!</span>
     <span class="qText"><b id="questCount">0/1</b> <span id="questText">Find a Sprite Pod</span></span>
   </div>
   <button id="quitBtn" class="hide">LEAVE MATCH</button>
+
+  <!-- the hold: Escape lets the mouse go and offers the way out; a party match
+       cannot pause, so the world keeps running behind it -->
+  <div id="holdCard" class="hide" role="dialog" aria-label="Hold">
+    <div class="holdBox">
+      <div class="holdKicker">HOLD</div>
+      <div class="holdTitle">THE MATCH IS STILL RUNNING</div>
+      <div class="holdBtns" id="holdMain">
+        <button id="holdResume" type="button">RESUME</button>
+        <button id="holdLeave" type="button">LEAVE MATCH</button>
+      </div>
+      <div class="holdAsk hide" id="holdAsk">
+        <div class="holdAskTitle">LEAVE THE MATCH?</div>
+        <div class="holdBtns">
+          <button id="holdStay" type="button">STAY</button>
+          <button id="holdGo" type="button">LEAVE</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div id="blitzWheel" class="hide">
     <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -10336,6 +10441,51 @@ body.ui9.og-ui #toLater { border-radius:0; }
         <div class="setCard">
           <div class="setHead">
             <div>
+              <div class="setTitle">SENSITIVITY</div>
+              <div class="setSub">LOOK</div>
+            </div>
+            <div class="setVal" id="sensVal">1.00×</div>
+          </div>
+          <p class="setNote">How far the view turns for the same drag — the mouse and your thumb alike. Half is a slow, steady turn; double snaps around.</p>
+          <input id="sensRange" class="setRange" type="range" min="50" max="200" step="5" value="100" aria-label="Look sensitivity">
+        </div>
+
+        <div class="setCard">
+          <div class="setHead">
+            <div>
+              <div class="setTitle">FRAME RATE</div>
+              <div class="setSub">READOUT</div>
+            </div>
+            <button class="setSwitch" id="fpsSwitch" role="switch" aria-checked="false" aria-label="Frame rate readout"><i></i></button>
+          </div>
+          <p class="setNote">A small chip at the bottom of the screen with the frame rate, refreshed twice a second. Handy on a phone, invisible when it is off.</p>
+        </div>
+
+        <div class="setCard">
+          <div class="setHead">
+            <div>
+              <div class="setTitle">DAMAGE NUMBERS</div>
+              <div class="setSub">COMBAT READOUT</div>
+            </div>
+            <button class="setSwitch" id="dmgSwitch" role="switch" aria-checked="true" aria-label="Damage numbers"><i></i></button>
+          </div>
+          <p class="setNote">The number that pops where your shot landed and stacks up on the same target. Off keeps the hitmarker and the shield ring, and nothing floats over the enemy.</p>
+        </div>
+
+        <div class="setCard">
+          <div class="setHead">
+            <div>
+              <div class="setTitle">REDUCE MOTION</div>
+              <div class="setSub">ACCESSIBILITY</div>
+            </div>
+            <button class="setSwitch" id="motionSwitch" role="switch" aria-checked="false" aria-label="Reduce motion"><i></i></button>
+          </div>
+          <p class="setNote">No shake on a hit or an elimination, and the cards appear in place instead of sliding: the death card, the alerts and the kill feed settle.</p>
+        </div>
+
+        <div class="setCard">
+          <div class="setHead">
+            <div>
               <div class="setTitle">KEYBINDS</div>
               <div class="setSub">KEYBOARD + MOUSE</div>
             </div>
@@ -10710,15 +10860,18 @@ body.ui9.og-ui #toLater { border-radius:0; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.69PT</b>
+        <b id="wnVersion">v10.70PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.68PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.69PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FRIEND'S FEED SEES EVERY KILL</b> — a guest only ever saw its own rows, because the host never sent one: every row now goes over the relay, so the friend's feed carries the bots falling to anyone. Its own kills still arrive once, through the hit that made them.</div></li>
-      <li><span class="wnTag">02</span><div><b>ONE NUMBER FOR THE MATCH</b> — the lobby card said 20 opponents while the badge read 21 alive and the death card said "OF 23", because bosses were counted in two of them: a boss is a bonus on the island, not a placement, so the badge, the lobby and the death card now read the same count.</div></li>
+      <li><span class="wnTag">01</span><div><b>THREE SETTINGS THAT WERE SAVED AND NEVER READ</b> — the profile has carried a sensitivity, a frame-rate and a damage-number setting and nothing looked at any of them. They are real cards now: a <b>SENSITIVITY</b> slider for the mouse and the thumb alike, a <b>FRAME RATE</b> chip at the bottom, and <b>DAMAGE NUMBERS</b> to switch the floating numbers off. <b>REDUCE MOTION</b> takes the shake and the sliding out.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE LOBBY REMEMBERS</b> — it always opened on Battle Royale with 20 bots. The mode and the lobby size are kept in the profile now, so it opens on what you queued last time, on any machine you sign in on.</div></li>
+      <li><span class="wnTag">03</span><div><b>ESCAPE LETS GO</b> — the pointer was trapped until you died: Escape now opens a hold with <b>RESUME</b> and <b>LEAVE MATCH</b>, and leaving asks first. A match cannot pause — a friend is in the same world — so the island keeps running behind it.</div></li>
+      <li><span class="wnTag">04</span><div><b>TAP THE MAP</b> — the minimap pulls back to the whole island and in again on a tap, and remembers which way you left it.</div></li>
+      <li><span class="wnTag">05</span><div><b>A DRY GUN HANDS YOU A SYNTH</b> — the first time a reserve runs out you are given an <b>AMMO SYNTH</b>, with a card of its own, and the reserve refills itself for the rest of the match. If you already carry one, nothing is granted twice.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18481,10 +18634,27 @@ function playerFire() {
   updateAmmoReadout();
 }
 
-/* Out of reserve ammo: say so and hop to a gun that can still shoot. */
+/* Out of reserve ammo: the first dry gun hands you an ammo synth — unless you
+   already carry one, in which case its refill is already running. Nothing is
+   granted twice, and the card only shows for the one you did not have. */
 function dryWeapon() {
   const it = currentItem();
   const need = (it && it.kind === 'weapon') ? WEAPONS[it.type].ammo : 'ammo';
+  if (!hasBoon('synth') && addBoon('synth')) {
+    player.ammo[need] = Math.min(300, (player.ammo[need] || 0) + 60);
+    updateAmmoReadout();
+    sfx('unlock');
+    playReveal({
+      kicker: 'OUT OF AMMO · SYNTH GRANTED',
+      title: 'AMMO SYNTH',
+      name: 'THE RESERVE REFILLS FROM HERE',
+      sub: 'NO AMMO LEFT BEHIND · THE SYNTH KEEPS IT COMING BACK',
+      art: GUN_ICONS.synth,
+    });
+    toast('AMMO SYNTH · THE RESERVE REFILLS', 'sub');
+    if (it && it.kind === 'weapon') startReload();
+    return;
+  }
   for (let i = 0; i < player.inv.length; i++) {
     if (i === player.slot) continue;
     const o = player.inv[i];
@@ -22083,6 +22253,7 @@ const dmgAnchors = [];
 function damageNumber(worldPos, amount, opts) {
   opts = opts || {};
   if (!dmgLayer) return;
+  if (!settingOn('dmg')) return;    // the combat readout can be turned off
   const now = state.time;
   let a = null;
   for (let i = 0; i < dmgAnchors.length; i++) {
@@ -22524,8 +22695,8 @@ function updatePlayer(dt) {
   if (!player.alive) return;
 
   if (input.lookDX || input.lookDY) {
-    player.yaw -= input.lookDX * LOOK_SENS;
-    player.pitch = clamp(player.pitch - input.lookDY * LOOK_SENS, -1.15, 0.95);
+    player.yaw -= input.lookDX * LOOK_SENS * lookScale();
+    player.pitch = clamp(player.pitch - input.lookDY * LOOK_SENS * lookScale(), -1.15, 0.95);
     input.lookDX = 0;
     input.lookDY = 0;
   }
@@ -22811,6 +22982,7 @@ const camRig = {
 };
 
 function shake(a) {
+  if (settingOn('motion')) return;   // the calm switch takes the shake out
   camRig.shake = Math.max(camRig.shake, a);
 }
 
@@ -23927,6 +24099,15 @@ const MAP_WORLD = WORLD_SIZE * 0.82;
 const MAP_ZOOM = 3;
 const mapView = { cx: 0, cz: 0, world: MAP_WORLD };
 
+/* Tap the map to pull back to the whole island and back in again: your own
+   ground while you fight, the island when you are picking a drop. */
+mapCanvas.addEventListener('click', () => {
+  profile.mapWide = !profile.mapWide;
+  saveProfile();
+  sfx('switch');
+  toast(profile.mapWide ? 'MAP · THE WHOLE ISLAND' : 'MAP · THE GROUND AROUND YOU', 'sub');
+});
+
 function w2m(x, z) {
   const span = mapView.world || MAP_WORLD;
   return [((x - mapView.cx) / span + 0.5) * MAP_SIZE,
@@ -23970,6 +24151,9 @@ function drawBossSkull(ctx, x, y, r) {
   ctx.restore();
 }
 
+let fpsClock = 0;
+let fpsFrames = 0;
+
 let mapFrame = 0;
 function drawMinimap() {
   mapFrame++;
@@ -23984,7 +24168,7 @@ function drawMinimap() {
   const arrowX = mapMate ? mapMate.pos.x : player.pos.x;
   const arrowZ = mapMate ? mapMate.pos.z : player.pos.z;
   const arrowYaw = mapMate ? mapMate.yaw : player.yaw;
-  const wide = state.phase === 'staging' || player.inBus;
+  const wide = !!profile.mapWide || state.phase === 'staging' || player.inBus;
   const span = wide ? MAP_WORLD : MAP_WORLD / MAP_ZOOM;
   mapView.world = span;
   mapView.cx = wide ? 0 : arrowX;
@@ -25479,11 +25663,16 @@ function backToMenu() {
 /* ------------------------------------------------------------------------ */
 const botRangeEl = document.getElementById('botRange');
 const botCountEl = document.getElementById('botCount');
+let lobbySaveT = null;
 
 function setBotCount(n) {
   state.botsWanted = clamp(Math.round(n), 10, 40);
   botRangeEl.value = String(state.botsWanted);
   botCountEl.textContent = state.botsWanted;
+  // the size you queued is remembered, saved once the slider settles
+  profile.botsWanted = state.botsWanted;
+  clearTimeout(lobbySaveT);
+  lobbySaveT = setTimeout(saveProfile, 500);
   document.querySelectorAll('.mcount').forEach((el) => {
     el.textContent = String(state.botsWanted);
   });
@@ -25650,6 +25839,11 @@ function setMode(m) {
     }
   }
   state.mode = MODE_KEYS.indexOf(m) >= 0 ? m : 'br';
+  // the lobby opens on the mode you queued last time
+  if (profile.lastMode !== state.mode) {
+    profile.lastMode = state.mode;
+    saveProfile();
+  }
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
@@ -25694,8 +25888,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 69 };
-const VERSION_PREV = '10.68PT';
+const VERSION = { season: 10, release: 70 };
+const VERSION_PREV = '10.69PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26175,7 +26369,7 @@ function defaultProfile() {
     rankSeason: RANK_SEASON,
     banUntil: 0,
     keys: {},
-    settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false },
+    settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false, motion: false },
   };
 }
 
@@ -26208,7 +26402,7 @@ function loadProfileFrom(p) {
         base.mods = (p.mods && typeof p.mods === 'object') ? p.mods : {};
         base.banUntil = Math.max(0, Math.floor(p.banUntil || 0));
         base.vbReset = p.vbReset || '';
-        base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false }, p.settings || {});
+        base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false, motion: false }, p.settings || {});
         base.keys = (p.keys && typeof p.keys === 'object') ? p.keys : {};
         base.sprites = (p.sprites && typeof p.sprites === 'object') ? p.sprites : {};
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
@@ -26360,17 +26554,35 @@ function renderOpts() {
   document.querySelectorAll('.optChip').forEach((c) => {
     c.classList.toggle('on', settingOn(c.dataset.opt));
   });
-  const switches = { perfSwitch: 'perf', sprintSwitch: 'autoSprint' };
+  const switches = {
+    perfSwitch: 'perf', sprintSwitch: 'autoSprint',
+    fpsSwitch: 'fps', dmgSwitch: 'dmg', motionSwitch: 'motion',
+  };
   Object.keys(switches).forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.setAttribute('aria-checked', settingOn(switches[id]) ? 'true' : 'false');
   });
+  // the sensitivity slider reads and writes the same multiplier the look uses
+  const range = document.getElementById('sensRange');
+  const val = document.getElementById('sensVal');
+  const s = lookScale();
+  if (range) range.value = String(Math.round(s * 100));
+  if (val) val.textContent = s.toFixed(2) + '×';
+  const fpsTag = document.getElementById('fpsTag');
+  if (fpsTag) fpsTag.classList.toggle('hide', !settingOn('fps'));
   const stateEl = document.getElementById('settingsState');
   if (stateEl) stateEl.textContent = settingOn('perf') ? 'GRAPHICS: PERFORMANCE' : 'GRAPHICS: STANDARD';
 }
 
+/* The look multiplier: one number for the mouse and the thumb alike. */
+function lookScale() {
+  const s = profile.settings && profile.settings.sens;
+  return s ? clamp(s, 0.5, 2) : 1;
+}
+
 function applyOpts() {
   document.body.classList.toggle('perf', settingOn('perf'));
+  document.body.classList.toggle('less-motion', settingOn('motion'));
   applyGraphics();
 }
 
@@ -26391,6 +26603,23 @@ const perfSwitchEl = document.getElementById('perfSwitch');
 if (perfSwitchEl) perfSwitchEl.addEventListener('click', () => setSetting('perf', !settingOn('perf')));
 const sprintSwitchEl = document.getElementById('sprintSwitch');
 if (sprintSwitchEl) sprintSwitchEl.addEventListener('click', () => setSetting('autoSprint', !settingOn('autoSprint')));
+const fpsSwitchEl = document.getElementById('fpsSwitch');
+if (fpsSwitchEl) fpsSwitchEl.addEventListener('click', () => setSetting('fps', !settingOn('fps')));
+const dmgSwitchEl = document.getElementById('dmgSwitch');
+if (dmgSwitchEl) dmgSwitchEl.addEventListener('click', () => setSetting('dmg', !settingOn('dmg')));
+const motionSwitchEl = document.getElementById('motionSwitch');
+if (motionSwitchEl) motionSwitchEl.addEventListener('click', () => setSetting('motion', !settingOn('motion')));
+
+const sensRangeEl = document.getElementById('sensRange');
+if (sensRangeEl) {
+  sensRangeEl.addEventListener('input', () => {
+    profile.settings = profile.settings || {};
+    profile.settings.sens = clamp(parseInt(sensRangeEl.value, 10) / 100, 0.5, 2);
+    const val = document.getElementById('sensVal');
+    if (val) val.textContent = lookScale().toFixed(2) + '×';
+  });
+  sensRangeEl.addEventListener('change', () => { saveProfile(); sfx('switch'); });
+}
 
 /* ---------------- keybinds + fullscreen ---------------- */
 function renderControlHints() {
@@ -28143,9 +28372,87 @@ const partyReadyEl = document.getElementById('partyReadyBtn');
 if (partyReadyEl) partyReadyEl.addEventListener('click', partyToggleReady);
 
 document.getElementById('againBtn').addEventListener('click', () => backToMenu());
+/* ---- the hold ----
+   Escape releases the mouse and offers the way out. A match cannot pause (a
+   friend is in the same world), so the island keeps running behind the card
+   and comes back the moment it is dismissed. */
+function holdInMatch() {
+  return state.phase === 'play' || state.phase === 'drop' ||
+    state.phase === 'staging' || state.phase === 'bus';
+}
+
+function openHold() {
+  const card = document.getElementById('holdCard');
+  if (!card || !holdInMatch()) return;
+  document.getElementById('holdAsk').classList.add('hide');
+  document.getElementById('holdMain').classList.remove('hide');
+  card.classList.remove('hide');
+  input.fire = false;
+  aimDown = false;
+  input.fwd = 0;
+  input.right = 0;
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
+function closeHold() {
+  const card = document.getElementById('holdCard');
+  if (card) card.classList.add('hide');
+}
+
 document.getElementById('quitBtn').addEventListener('click', () => {
-  if (state.phase === 'play' || state.phase === 'drop' || state.phase === 'staging' || state.phase === 'bus') backToMenu();
+  openHold();
 });
+
+document.getElementById('holdResume').addEventListener('click', () => {
+  closeHold();
+  audioInit();
+  lockPointer();
+});
+
+document.getElementById('holdLeave').addEventListener('click', () => {
+  const ask = document.getElementById('holdAsk');
+  const main = document.getElementById('holdMain');
+  if (ask) ask.classList.remove('hide');
+  if (main) main.classList.add('hide');
+});
+
+document.getElementById('holdStay').addEventListener('click', () => {
+  const ask = document.getElementById('holdAsk');
+  const main = document.getElementById('holdMain');
+  if (ask) ask.classList.add('hide');
+  if (main) main.classList.remove('hide');
+});
+
+document.getElementById('holdGo').addEventListener('click', () => {
+  closeHold();
+  backToMenu();
+});
+
+/* Escape: whatever overlay is up takes the key, and the bare match opens the
+   hold instead. */
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'Escape') return;
+  const showing = (id) => {
+    const el = document.getElementById(id);
+    return !!el && !el.classList.contains('hide');
+  };
+  if (showing('holdCard')) {
+    const ask = document.getElementById('holdAsk');
+    if (ask && !ask.classList.contains('hide')) {
+      ask.classList.add('hide');
+      document.getElementById('holdMain').classList.remove('hide');
+      return;
+    }
+    closeHold();
+    return;
+  }
+  if (!holdInMatch() || state.deathCine || state.ended) return;
+  if (showing('inv') || showing('vend') || showing('report') || showing('rankRecap') ||
+      showing('accountGate') || showing('adminGate') || showing('whatsNew') ||
+      showing('seasonClosed') || showing('rareFind')) return;
+  openHold();
+});
+
 
 /* =========================================================================
    LOOP
@@ -28396,6 +28703,17 @@ function animate(now) {
     updateRankPlacement();
     updateHUD();
     drawMinimap();
+  }
+  // the frame chip, twice a second, only while it is switched on
+  fpsClock += dt;
+  fpsFrames++;
+  if (fpsClock >= 0.5) {
+    const chip = document.getElementById('fpsTag');
+    if (chip && !chip.classList.contains('hide')) {
+      chip.textContent = Math.round(fpsFrames / fpsClock) + ' FPS';
+    }
+    fpsClock = 0;
+    fpsFrames = 0;
   }
   updateAntiCheat(dtBase);
 
@@ -30803,6 +31121,11 @@ function boot() {
   renderAdmin();
   renderCompetitive();
   renderContracts();
+  // the lobby opens on what you queued last time: the mode and the size
+  if (profile.botsWanted) setBotCount(profile.botsWanted);
+  if (profile.lastMode && MODE_KEYS.indexOf(profile.lastMode) >= 0 && !partyInParty()) {
+    setMode(profile.lastMode);
+  }
   state.mods = Object.assign({}, profile.mods || {});
   switchTab('play');
   showLoading();
