@@ -10051,15 +10051,15 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.62PT</b>
+        <b id="wnVersion">v10.63PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.61PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.62PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE KILL FEED SAYS HOW IT HAPPENED</b> — every row reads by the gun that made it: <b>gunned down</b> (SMG), <b>glocked down</b> (pistol), <b>blew [name]&#39;s head off</b> (any shotgun), <b>lasered</b> (assault rifle), <b>mowed down</b> (LMG), <b>sniped</b> (sniper), <b>picked off</b> (marksman and the single-shot rifles), <b>vaporised</b> (railgun) and <b>blew [name] up</b> (the launchers).</div></li>
-      <li><span class="wnTag">02</span><div><b>AND WHAT WAS NOT A GUN</b> — the storm <b>swallowed</b> them, a fall <b>dropped</b> them, a dropped connection <b>cut them from the match</b>, and The Roll <b>rolled them out</b>. A kill whose gun is not known on this screen still reads as a plain elimination.</div></li>
+      <li><span class="wnTag">01</span><div><b>BOTH NAMES IN THE KILL FEED ARE BOLD</b> — the killer was bold and the victim was plain. Both ends of a row are a player, so both are bold now, in every line: a shot, the storm, a fall, a dropped connection and The Roll.</div></li>
+      <li><span class="wnTag">02</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the row still says how it happened by the gun that made it, the kill still lands with its burst and ring, and the 2D cards still wear the outfit.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -21535,13 +21535,16 @@ const feedEl = document.getElementById('feed');
 
 /* The feed says how it happened, not just that it did: every gun has a line of
    its own, and the storm, a fall, a dropped connection and The Roll read as
-   themselves instead of as a shot. */
+   themselves instead of as a shot.
+
+   Both names in a row are a player, so both are bold: the killer is written
+   around the line, and %V stands in for the victim inside it. */
 const FEED_SPECIAL = {
-  storm: (v) => 'swallowed ' + v,
-  'the storm': (v) => 'swallowed ' + v,
-  'the fall': (v) => 'dropped ' + v,
-  disconnected: (v) => 'cut ' + v + ' from the match',
-  'the roll': (v) => 'rolled ' + v + ' out',
+  storm: 'swallowed %V',
+  'the storm': 'swallowed %V',
+  'the fall': 'dropped %V',
+  disconnected: 'cut %V from the match',
+  'the roll': 'rolled %V out',
 };
 
 /* Who was holding what: your own slot, or the gun the bot carries. A killer
@@ -21556,34 +21559,35 @@ function feedWeaponType(killerName) {
   return b && b.weapon && b.weapon.type ? b.weapon.type : '';
 }
 
+/* The line itself, with %V left where the victim's name goes. */
 function feedPhrase(type, victim) {
   const w = type ? WEAPONS[type] : null;
-  if (!w) return 'eliminated ' + victim;
+  if (!w) return 'eliminated %V';
   const you = /^you$/i.test(String(victim));
   // the victim is your own body: "blew your head off", never "You's"
-  const whose = you ? 'your' : victim + "'s";
-  if (w.onHit === 'explode') return 'blew ' + (you ? 'you' : victim) + ' up';
-  if ((w.pellets || 1) > 1) return 'blew ' + whose + ' head off';
-  if (w.sfx === 'rail') return 'vaporised ' + victim;
-  if (w.sfx === 'smg') return 'gunned down ' + victim;
-  if (w.sfx === 'lmg') return 'mowed down ' + victim;
-  if (w.sfx === 'ar') return 'lasered ' + victim;
+  if (w.onHit === 'explode') return 'blew %V up';
+  if ((w.pellets || 1) > 1) return 'blew ' + (you ? 'your' : "%V's") + ' head off';
+  if (w.sfx === 'rail') return 'vaporised %V';
+  if (w.sfx === 'smg') return 'gunned down %V';
+  if (w.sfx === 'lmg') return 'mowed down %V';
+  if (w.sfx === 'ar') return 'lasered %V';
   if (w.sfx === 'sniper' || w.sfx === 'hunting' || w.sfx === 'lever') {
-    return (w.scope === 'sniper' ? 'sniped ' : 'picked off ') + victim;
+    return (w.scope === 'sniper' ? 'sniped ' : 'picked off ') + '%V';
   }
-  if (w.sfx === 'pistol') return 'glocked down ' + victim;
-  return 'eliminated ' + victim;
+  if (w.sfx === 'pistol') return 'glocked down %V';
+  return 'eliminated %V';
 }
 
 function addFeed(killer, victim, mine, weaponType) {
   const row = document.createElement('div');
   row.className = 'feedRow' + (mine ? ' you' : '');
   const name = String(killer || 'Storm');
-  const special = FEED_SPECIAL[name.toLowerCase()];
-  const phrase = special
-    ? special(String(victim))
-    : feedPhrase(weaponType || feedWeaponType(name), String(victim));
-  row.innerHTML = '<b>' + name + '</b> ' + phrase;
+  const victimName = String(victim);
+  const phrase = FEED_SPECIAL[name.toLowerCase()] ||
+    feedPhrase(weaponType || feedWeaponType(name), victimName);
+  // every name in the feed is a player: both ends of the line are bold
+  row.innerHTML = '<b>' + name + '</b> ' +
+    phrase.replace('%V', '<b>' + victimName + '</b>');
   feedEl.appendChild(row);
   while (feedEl.childElementCount > 5) feedEl.firstElementChild.remove();
   setTimeout(() => { if (row.parentNode) row.remove(); }, 7000);
@@ -24930,8 +24934,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 62 };
-const VERSION_PREV = '10.61PT';
+const VERSION = { season: 10, release: 63 };
+const VERSION_PREV = '10.62PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
