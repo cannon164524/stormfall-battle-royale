@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.45PT</b>
+        <b id="wnVersion">v10.46PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.44PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.45PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FRIEND'S SHOT LANDS WHERE THEY SAW IT</b> — snapshots are twenty a second now, each body carries its velocity and a short trail, and the friend's screen leads the body forward instead of running a tenth of a second behind. A shot is resolved against the positions the guest last saw, so it hits the body rather than empty air — and the body no longer seems to jump to its real spot after the hit.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE FRIEND SEES AND HEARS THE BOTS' SHOTS</b> — the snapshot carries each of the host's bot shots, muzzle and landing point, so the guest draws the tracer and plays the sound. A hit taken from a bot now shows <b>which way it came from</b> in the hit indicator.</div></li>
-      <li><span class="wnTag">03</span><div><b>RELOAD OPENS THE GLIDER</b> — a Reload respawn drops you back in from the sky, so the glider is already out and the respawn is no longer a fall to your death.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PEARL PAYS ON THE SPOT</b> — picking it up makes the five on sale that day free to redeem at once, with no win needed. Its card reads <b>PICK IT UP TO MAKE TODAY'S SHOP FREE</b>.</div></li>
+      <li><span class="wnTag">02</span><div><b>A WIN NO LONGER CARRIES IT</b> — the pearl is not a boon held until the end of the match any more, and the end-of-match claim is gone. Each one is still a click of its own before 12:55, and what you take is yours for good.</div></li>
+      <li><span class="wnTag">03</span><div><b>A PEARL YOU CANNOT CLAIM STAYS PUT</b> — picked up signed out it would have been taken and thrown away, so now it waits on the ground with <b>SIGN IN TO CLAIM TODAY'S SHOP</b> instead.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15102,8 +15102,8 @@ function makeGrappler() {
   return { kind: 'grappler', type: 'grappler', count: GRAPPLER_USES, name: 'Grappler' };
 }
 
-/* A chest in a hundred holds the deep pearl. Picking it up puts it in your boon
-   slots — it only pays out if you go on to win that match with it. */
+/* A chest in a hundred holds the deep pearl. Picking it up claims it there and
+   then: no win needed, so the reward is never lost to a bad game. */
 const DEEP_PEARL_CHANCE = 0.01;
 function makeToken() {
   return { kind: 'token', name: 'Deep Pearl' };
@@ -15240,7 +15240,7 @@ const BOONS = {
   plate: { name: 'Guardian Plate', color: '#c8a2ff', icon: 'plate', desc: '-15% DAMAGE TAKEN' },
   scav: { name: 'Scavenger', color: '#d8a86a', icon: 'scav', desc: '+50% WOOD FROM CHESTS' },
   synth: { name: 'Ammo Synth', color: '#8fd6ff', icon: 'synth', desc: 'RESERVE AMMO REFILLS' },
-  token: { name: 'Deep Pearl', color: '#ffd451', icon: 'token', desc: 'WIN THE MATCH TO MAKE TODAY\'S SHOP FREE' },
+  token: { name: 'Deep Pearl', color: '#ffd451', icon: 'token', desc: 'PICK IT UP TO MAKE TODAY\'S SHOP FREE' },
   // ---- medallions: boss loot, one ability each, worn in a boon slot ----
   med_tide: { name: 'Tideheart Medallion', color: '#5ce1ff', icon: 'medal_tide', medal: true, desc: 'HEALS 2 HP A SECOND WHILE YOU SWIM' },
   med_storm: { name: 'Storm Eye Medallion', color: '#b48cff', icon: 'medal_storm', medal: true, desc: 'HALVES STORM DAMAGE' },
@@ -15386,7 +15386,7 @@ function itemMeta(item) {
   if (item.kind === 'heal' || item.kind === 'grenade' || item.kind === 'grappler') return 'x' + item.count;
   if (item.kind === 'boon') return 'BOON · ' + BOONS[item.type].desc;
   if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
-  if (item.kind === 'token') return 'WIN TO MAKE TODAY\'S SHOP FREE';
+  if (item.kind === 'token') return 'PICK IT UP TO MAKE TODAY\'S SHOP FREE';
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
   return '';
 }
@@ -16665,14 +16665,17 @@ function pickupLoot(l) {
     return;
   }
   if (l.item.kind === 'token') {
+    // a pearl that cannot be claimed yet stays on the ground rather than
+    // being picked up and thrown away
+    if (!account.signedIn) {
+      toast('DEEP PEARL · SIGN IN TO CLAIM TODAY\'S SHOP', 'sub');
+      sfx('reload');
+      return;
+    }
     l.dead = true;
     if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
-    if (hasBoon('token')) {
-      toast('TOKEN ALREADY HELD · WIN TO CLAIM IT', 'sub');
-    } else {
-      addBoon('token');
-      toast('DEEP PEARL · WIN TO MAKE TODAY\'S SHOP FREE', '');
-    }
+    // no win needed any more: the pearl pays out the moment it is picked up
+    redeemDeepPearl();
     sfx('unlock');
     return;
   }
@@ -16800,7 +16803,7 @@ function finishChestOpen(c, drops, gun) {
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {
-        showRareFind(drops[i], 'DEEP PEARL', 'PICK IT UP AND WIN TO MAKE TODAY\'S SHOP FREE');
+        showRareFind(drops[i], 'DEEP PEARL', 'PICK IT UP TO MAKE TODAY\'S SHOP FREE');
         break;
       }
     }
@@ -23830,7 +23833,6 @@ function endMatch(win, killerName) {
   if (win) {
     awardBpXp(500);
     victoryFanfare();
-    if (hasBoon('token')) setTimeout(redeemDeepPearl, 1500);
   }
   if (player.spriteId && (player.spriteExtracted || win)) {
     if (!ownsSprite(player.spriteId)) {
@@ -24253,8 +24255,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 45 };
-const VERSION_PREV = '10.44PT';
+const VERSION = { season: 10, release: 46 };
+const VERSION_PREV = '10.45PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26208,7 +26210,7 @@ function redeemDeepPearl() {
   sfx('bpBuy');
   shake(0.3);
   playReveal({
-    kicker: 'DEEP PEARL · WON',
+    kicker: 'DEEP PEARL · FOUND',
     title: 'TODAY IS FREE',
     name: ids.length + (ids.length === 1 ? ' OUTFIT' : ' OUTFITS'),
     sub: 'REDEEM THEM BEFORE 12:55 · WHAT YOU TAKE IS YOURS',
