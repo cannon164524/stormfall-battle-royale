@@ -9844,16 +9844,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.49PT</b>
+        <b id="wnVersion">v10.50PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.48PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.49PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A LAGGING LINK NOW SAYS SO</b> — when the other side's messages stop arriving for over 450 ms, a flat badge sits above the middle of the screen: <b>HOST LAG</b> on the friend's screen or <b>FRIEND LAG</b> on yours, with the silent time in milliseconds. Their body is marked as late instead of being left to freeze.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE FRIEND GETS THE SAME ELIMINATION CARD</b> — a kill in a party shows the same card on the friend's screen as on yours: <b>ELIMINATED</b> for the kill and <b>KNOCKED</b> for a knock, while the winning kill goes straight to the victory screen with no card over it. Before this the friend had only the feed line.</div></li>
-      <li><span class="wnTag">03</span><div><b>BOTH CLOCKS STAY APART</b> — the host's stamp on a snapshot is still what a shot is resolved against, and the badge measures arrival on this screen's own clock, so the two never mix.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND'S ELIMINATION CARD DRAWS NOW</b> — the condition behind it was inverted, so it only ever drew on the winning kill, which the card is then told to skip, and never on any other. It now shows <b>ELIMINATED</b> on a kill and <b>KNOCKED</b> on a knock, exactly as on your own screen.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE LAG BADGE COUNTS ANY SILENCE</b> — it was waiting on one kind of message and only during the fight. Now anything the other side sends is a beat, and the drop and bus count too, so a link that stops shows <b>HOST LAG</b> or <b>FRIEND LAG</b> with the silent time after <b>400 ms</b>.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the lag compensation, shots, hit markers and walls all arrive as before; only when the badge starts, and when the friend's card draws, changed.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24297,8 +24297,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 49 };
-const VERSION_PREV = '10.48PT';
+const VERSION = { season: 10, release: 50 };
+const VERSION_PREV = '10.49PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26983,6 +26983,10 @@ function netOnData(raw) {
     try { msg = JSON.parse(raw); } catch (e) { return; }
   }
   if (!msg || !msg.t) return;
+  // Anything from the other side is a beat: the lag is silence from them, not a
+  // particular kind of message, so every kind stamps the clock.
+  if (net.isHost) net.guestAt = Date.now();
+  else net.snapArrivedAt = Date.now();
   switch (msg.t) {
     case 'hello':
       net.remoteSkin = msg.skin || 'default';
@@ -27147,10 +27151,12 @@ function guestShotResult(m) {
     if (m.knock) {
       showResultCard('knock', dead || 'THEM');
     } else {
-      // the last body goes straight to the victory screen: no card over it
-      const lastOpponent = !bots.some((x) => x && !x.remoteHide && !x.boss && x.alive &&
+      // the last body goes straight to the victory screen: no card over it.
+      // This condition was inverted, so the card only ever drew on the winning
+      // kill — which it is then told to skip — and never on any other.
+      const othersLeft = bots.some((x) => x && !x.remoteHide && !x.boss && x.alive &&
         String(x.name || '').toUpperCase() !== dead);
-      if (!lastOpponent && !state.ended) showResultCard('kill', dead || 'THEM');
+      if (othersLeft && !state.ended) showResultCard('kill', dead || 'THEM');
     }
     return;
   }
@@ -27243,7 +27249,8 @@ function updateNetLink() {
   const now = Date.now();
   let stale = 0;
   let label = 'LINK LAG';
-  if (net.connected && state.phase === 'play') {
+  // the drop and the bus count too: a friend can lag before the first shot
+  if (net.connected && state.phase !== 'menu') {
     if (state.netGuest) {
       // both on this screen's own clock: the host's stamp is its clock, not this
       stale = net.snapArrivedAt ? now - net.snapArrivedAt : 0;
@@ -27253,7 +27260,7 @@ function updateNetLink() {
       label = 'FRIEND LAG';
     }
   }
-  const on = stale > 450;
+  const on = stale > 400;
   if (on && lagTextEl) {
     lagTextEl.textContent = label + ' · ' + Math.min(999, Math.round(stale)) + ' MS';
   }
