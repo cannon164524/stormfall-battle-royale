@@ -9045,6 +9045,455 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 }
 #respawn .respTitle { font-size:clamp(12px, 2.2vw, 15px) !important; letter-spacing:.1em !important; color:#ff5a6e !important; }
 #respawn .respSub { margin:0 !important; font-size:8.5px !important; letter-spacing:.3em !important; }
+
+/* ============================== OG MODE · THE DAY-ONE BUILD ==============================
+   OG is not a recolour of this shell: it puts the day-one build back. Every
+   surface squares off, the type goes back to Anton and Barlow and nothing else,
+   the palette is the navy, the blue and the violet of the first screen, the play
+   row becomes the tile it was, and the in-game HUD wears the same navy plates.
+   The layer is scoped to ui9-and-og because the shell it replaces is a ui9
+   shell: it has to outrank it, not just follow it. */
+body.ui9.og-ui {
+  --og-navy:#0a1830;
+  --og-blue:#3fa9f5;
+  --og-ice:#9fd6ff;
+  --og-line:rgba(122,178,255,.26);
+  --og-line-2:rgba(122,178,255,.13);
+  --og-display:'Anton',Impact,sans-serif;
+  --og-label:'Barlow Condensed',Arial,sans-serif;
+  --og-body:'Barlow Semi Condensed','Helvetica Neue',Arial,sans-serif;
+}
+
+/* ---- the type: Anton for every name, Barlow for every label ------------ */
+body.ui9.og-ui #menu,
+body.ui9.og-ui #menu *,
+body.ui9.og-ui #hud,
+body.ui9.og-ui #hud * { font-family:var(--og-body); }
+/* the blanket above is scoped to the shell's own ids, so the names below are
+   scoped through an id as well: a class chain would lose to it. */
+body.ui9.og-ui #menu .logo,
+body.ui9.og-ui #menu .queueMode,
+body.ui9.og-ui #menu .heroName,
+body.ui9.og-ui #menu .mpkTitle,
+body.ui9.og-ui #menu .modeName,
+body.ui9.og-ui #menu .mbLabel,
+body.ui9.og-ui #menu #modeBar b,
+body.ui9.og-ui #menu #playBtn,
+body.ui9.og-ui #menu .seatLabel,
+body.ui9.og-ui #menu .cName,
+body.ui9.og-ui #hud #modeBadge,
+body.ui9.og-ui #hud .annTitle,
+body.ui9.og-ui #hud .toast,
+body.ui9.og-ui #hud #dcTitle {
+  font-family:var(--og-display);
+  font-style:italic;
+  letter-spacing:.02em;
+}
+body.ui9.og-ui #menu .queueSub,
+body.ui9.og-ui #menu .modeKicker,
+body.ui9.og-ui #menu .modeFoot,
+body.ui9.og-ui #menu .heroKicker,
+body.ui9.og-ui #menu .heroTag,
+body.ui9.og-ui #menu .pcName,
+body.ui9.og-ui #menu .pcSkin,
+body.ui9.og-ui #menu .seasonTimer,
+body.ui9.og-ui #menu .tagline,
+body.ui9.og-ui #menu .seatCount,
+body.ui9.og-ui #menu .keyList,
+body.ui9.og-ui #menu .tab,
+body.ui9.og-ui #menu .modeTick,
+body.ui9.og-ui #menu .cardBtn,
+body.ui9.og-ui #menu .mpKicker,
+body.ui9.og-ui #menu .modeGroupLabel,
+body.ui9.og-ui #hud #weaponName,
+body.ui9.og-ui #hud #feed,
+body.ui9.og-ui #hud .annKicker,
+body.ui9.og-ui #hud .dcHint,
+body.ui9.og-ui #hud .dcStats span,
+body.ui9.og-ui #hud .metaCell span,
+body.ui9.og-ui #hud .buildPiece,
+body.ui9.og-ui #hud #stormLabel,
+body.ui9.og-ui #hud #lagText,
+body.ui9.og-ui #hud .specLabel,
+body.ui9.og-ui #hud .mtLabel,
+body.ui9.og-ui #hud .mapName {
+  font-family:var(--og-label);
+  font-style:normal;
+}
+
+/* ---- the field: the navy day-one screen -------------------------------- */
+body.ui9.og-ui #menu {
+  background:
+    radial-gradient(120% 82% at 2% 0%, rgba(31,96,196,.52), transparent 56%),
+    radial-gradient(92% 72% at 100% 106%, rgba(110,50,190,.44), transparent 60%),
+    linear-gradient(168deg,#071226 0%,#04070f 60%,#050512 100%);
+}
+body.ui9.og-ui #menu::before {
+  display:block;
+  content:''; position:absolute; inset:0; pointer-events:none; opacity:.28;
+  background:repeating-linear-gradient(118deg, rgba(255,255,255,.05) 0 1px, transparent 1px 52px);
+}
+body.ui9.og-ui #menu::after {
+  display:block;
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(130% 100% at 50% 40%, transparent 56%, rgba(2,6,16,.5) 100%);
+}
+
+/* ---- the bar across the top -------------------------------------------- */
+body.ui9.og-ui .menuTop {
+  margin:10px 14px 0;
+  padding:8px 12px 8px 16px;
+  border:1px solid var(--og-line);
+  border-bottom:2px solid rgba(63,169,245,.55);
+  border-radius:0;
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  background:linear-gradient(180deg, rgba(14,34,66,.94), rgba(6,14,28,.92));
+  box-shadow:0 10px 26px -18px #000;
+}
+body.ui9.og-ui .logo {
+  background:linear-gradient(180deg,#ffffff 34%,#9fd6ff);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 4px 16px rgba(70,170,255,.6));
+}
+body.ui9.og-ui .tagline { display:block; margin-top:3px; font-size:8.5px; letter-spacing:.24em; color:rgba(159,214,255,.62); }
+body.ui9.og-ui .tabs { background:none; padding:0; gap:0; }
+body.ui9.og-ui .tab {
+  padding:7px 13px;
+  border:0; border-bottom:2px solid transparent; border-radius:0;
+  background:none;
+  font-size:11px; font-weight:700; letter-spacing:.18em;
+  color:rgba(234,243,255,.6);
+}
+body.ui9.og-ui .tab:hover { color:#fff; background:rgba(63,169,245,.10); }
+body.ui9.og-ui .tab.active {
+  color:#fff;
+  background:linear-gradient(180deg, rgba(99,214,255,.16), rgba(20,102,221,.3));
+  border-bottom-color:#63d6ff;
+  box-shadow:none;
+}
+body.ui9.og-ui .cashTag,
+body.ui9.og-ui .vbTag {
+  border:1px solid var(--og-line); border-radius:0; background:rgba(6,14,28,.8);
+  font-family:var(--og-label); letter-spacing:.1em;
+}
+body.ui9.og-ui .cashCoin,
+body.ui9.og-ui .vbCoin { border-radius:50%; }
+
+/* ---- the lobby: a banner, the modes, the column ------------------------- */
+body.ui9.og-ui .lobby {
+  grid-template-columns:minmax(0,1fr) minmax(0,318px);
+  gap:10px;
+  padding:10px 14px 0;
+}
+body.ui9.og-ui #lobbyHero {
+  min-height:146px;
+  padding:18px 20px;
+  border:1px solid var(--og-line);
+  border-left:3px solid var(--og-blue);
+  border-radius:0;
+  background:
+    linear-gradient(100deg, rgba(20,52,100,.9), rgba(7,16,32,.6) 62%),
+    linear-gradient(180deg, rgba(63,169,245,.08), transparent 70%);
+  box-shadow:none;
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+}
+body.ui9.og-ui #lobbyHero .heroGlow {
+  background:radial-gradient(closest-side, rgba(104,226,255,.3), transparent 74%);
+}
+body.ui9.og-ui .heroFig { order:0; margin-left:0; margin-right:auto; }
+body.ui9.og-ui .heroKicker { color:var(--og-ice); letter-spacing:.3em; }
+body.ui9.og-ui .heroName {
+  font-size:clamp(24px,2.6vw,34px);
+  line-height:1.02;
+  border-bottom:2px solid rgba(63,169,245,.5);
+  padding-bottom:6px;
+}
+body.ui9.og-ui .heroTag { color:rgba(234,243,255,.5); }
+
+/* the mode cards: a kicker bar, the name in Anton, the foot under it */
+body.ui9.og-ui #menu .modeRow { gap:8px; padding:2px 2px 4px; }
+body.ui9.og-ui .modeGroupLabel { letter-spacing:.3em; color:rgba(159,214,255,.5); }
+body.ui9.og-ui .modeBtn {
+  min-height:80px;
+  padding:10px 30px 11px 14px;
+  border:1px solid var(--og-line-2);
+  border-left:3px solid rgba(63,169,245,.4);
+  border-radius:0;
+  background:linear-gradient(160deg, rgba(14,32,62,.92), rgba(6,12,24,.9));
+  box-shadow:none;
+}
+body.ui9.og-ui .modeBtn:hover { border-left-color:var(--og-ice); background:linear-gradient(160deg, rgba(20,48,92,.96), rgba(7,16,32,.92)); }
+body.ui9.og-ui .modeBtn.active {
+  border-left-color:#63d6ff;
+  background:linear-gradient(160deg, rgba(28,86,160,.96), rgba(10,30,64,.94));
+  box-shadow:inset 0 0 0 1px rgba(99,214,255,.25);
+}
+body.ui9.og-ui .modeKicker { color:var(--og-ice); letter-spacing:.24em; }
+body.ui9.og-ui .modeKicker.new { color:#ffd76a; }
+body.ui9.og-ui .modeName { font-size:17px; line-height:1; color:#fff; }
+body.ui9.og-ui .modeFoot { color:rgba(234,243,255,.5); letter-spacing:.14em; }
+body.ui9.og-ui .modeTick { border-color:rgba(122,178,255,.4); border-radius:0; }
+
+/* the mode bar and the bus line: the day-one chips */
+body.ui9.og-ui #modeBar {
+  border:1px solid var(--og-line);
+  border-radius:0;
+  background:linear-gradient(180deg, rgba(16,38,72,.94), rgba(6,14,28,.9));
+  box-shadow:none;
+}
+body.ui9.og-ui #modeBar .mbLabel { color:var(--og-ice); letter-spacing:.24em; }
+body.ui9.og-ui #modeBar b { color:#fff; font-size:17px; }
+body.ui9.og-ui .mbHint { color:rgba(234,243,255,.45); }
+body.ui9.og-ui #routeRow { border:1px solid var(--og-line-2); border-radius:0; background:rgba(6,14,28,.72); }
+body.ui9.og-ui .routeLabel { color:var(--og-ice); letter-spacing:.24em; }
+body.ui9.og-ui .routeChip {
+  border:1px solid var(--og-line-2); border-radius:0; background:none;
+  color:rgba(234,243,255,.6); letter-spacing:.16em;
+}
+body.ui9.og-ui .routeChip.on { color:#04121f; background:linear-gradient(180deg,#a8e4ff,#3fa9f5); border-color:transparent; }
+
+/* the column: the day-one plates */
+body.ui9.og-ui .seatPanel,
+body.ui9.og-ui .sidePanel {
+  padding:12px 14px;
+  border:1px solid var(--og-line-2);
+  border-top:2px solid rgba(63,169,245,.4);
+  border-radius:0;
+  background:linear-gradient(180deg, rgba(12,28,54,.9), rgba(5,11,22,.9));
+  box-shadow:none;
+}
+body.ui9.og-ui .seatLabel { color:var(--og-ice); font-size:9px; letter-spacing:.26em; }
+body.ui9.og-ui .seatCount b { font-family:var(--og-display); font-style:italic; color:#fff; }
+body.ui9.og-ui .stepBtn,
+body.ui9.og-ui .pocketOpt,
+body.ui9.og-ui .modChip {
+  border:1px solid var(--og-line-2); border-radius:0; background:rgba(9,20,40,.9);
+  font-family:var(--og-label); letter-spacing:.14em; color:rgba(234,243,255,.72);
+}
+body.ui9.og-ui .stepBtn:hover,
+body.ui9.og-ui .pocketOpt:hover,
+body.ui9.og-ui .modChip:hover { color:#fff; border-color:var(--og-line); }
+body.ui9.og-ui .pocketOpt.sel,
+body.ui9.og-ui .modChip.on {
+  color:#04121f; background:linear-gradient(180deg,#a8e4ff,#3fa9f5); border-color:transparent;
+}
+body.ui9.og-ui .rankCrest {
+  border:1px solid var(--og-line); border-radius:0;
+  background:linear-gradient(180deg,#1b3f70,#0a1830); color:#fff;
+  font-family:var(--og-display); font-style:italic;
+}
+body.ui9.og-ui .rankName { font-family:var(--og-display); font-style:italic; letter-spacing:.06em; }
+body.ui9.og-ui .rankBar { background:rgba(255,255,255,.1); border-radius:0; }
+body.ui9.og-ui .rankBar i,
+body.ui9.og-ui #rankFill { background:linear-gradient(90deg,#63d6ff,#1466dd); }
+body.ui9.og-ui .keyList li { color:rgba(234,243,255,.62); }
+body.ui9.og-ui kbd {
+  border:1px solid var(--og-line-2); border-radius:0; background:rgba(9,20,40,.9);
+  font-family:var(--og-label); color:var(--og-ice);
+}
+
+/* ---- the play tile: the day-one DEPLOY card ---------------------------- */
+body.ui9.og-ui .playRow {
+  margin:8px 14px 12px;
+  padding:12px 14px;
+  gap:14px;
+  border:1px solid var(--og-line);
+  border-radius:0;
+  background:
+    repeating-linear-gradient(118deg, rgba(255,255,255,.035) 0 1px, transparent 1px 26px),
+    linear-gradient(100deg, rgba(16,44,86,.95), rgba(5,12,24,.92));
+  box-shadow:0 16px 34px -22px #000, inset 0 1px 0 rgba(255,255,255,.06);
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+}
+body.ui9.og-ui .playerCard {
+  padding:6px 14px 6px 6px;
+  border:1px solid var(--og-line-2); border-radius:0;
+  background:rgba(6,14,28,.8);
+}
+body.ui9.og-ui .pcAvatar { width:52px; height:62px; }
+body.ui9.og-ui .pcName { font-size:15px; color:#fff; }
+body.ui9.og-ui .pcSkin { color:var(--og-ice); letter-spacing:.22em; }
+body.ui9.og-ui .queueMode { font-size:20px; color:#fff; }
+body.ui9.og-ui .queueMode span { color:var(--og-ice); }
+body.ui9.og-ui .queueSub { letter-spacing:.14em; color:rgba(234,243,255,.5); }
+body.ui9.og-ui .seasonTimer {
+  padding:4px 10px;
+  border:1px solid var(--og-line-2); border-radius:0;
+  background:rgba(9,20,40,.8); color:var(--og-ice); letter-spacing:.2em;
+}
+body.ui9.og-ui #playBtn {
+  padding:14px 40px;
+  border:0; border-radius:0;
+  font-size:22px; font-style:italic; letter-spacing:.04em;
+  color:#fff;
+  background:linear-gradient(180deg,#63d6ff,#1466dd);
+  clip-path:polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  box-shadow:0 16px 36px -22px rgba(20,120,220,.9), inset 0 -5px 0 rgba(0,20,50,.35), inset 0 1px 0 rgba(255,255,255,.55);
+  text-shadow:0 2px 8px rgba(0,20,60,.55);
+}
+
+/* ---- the panels: the locker, the store, the pass, the settings --------- */
+body.ui9.og-ui .menuPanel { border-radius:0; }
+body.ui9.og-ui .mpHead {
+  border-bottom:2px solid rgba(63,169,245,.4);
+  border-radius:0;
+  background:linear-gradient(180deg, rgba(16,38,72,.6), transparent);
+}
+body.ui9.og-ui .mpKicker { color:var(--og-ice); letter-spacing:.26em; }
+body.ui9.og-ui .mpkTitle { color:#fff; font-size:19px; }
+body.ui9.og-ui .mpkHead { border:0; }
+body.ui9.og-ui .card,
+body.ui9.og-ui .spriteCard,
+body.ui9.og-ui .tier,
+body.ui9.og-ui .mpBlock,
+body.ui9.og-ui .rrCard,
+body.ui9.og-ui .revCard {
+  border:1px solid var(--og-line-2); border-radius:0;
+  background:linear-gradient(170deg, rgba(13,30,58,.94), rgba(5,11,22,.94));
+  box-shadow:none;
+}
+body.ui9.og-ui .card.equipped { border-color:rgba(99,214,255,.5); }
+body.ui9.og-ui .cName { font-size:15px; color:#fff; }
+body.ui9.og-ui .cType { color:var(--og-ice); letter-spacing:.16em; }
+body.ui9.og-ui .cardBtn {
+  border-radius:0; border:1px solid var(--og-line-2); background:rgba(9,20,40,.9);
+  color:rgba(234,243,255,.8); letter-spacing:.16em;
+}
+body.ui9.og-ui .cardBtn.buy,
+body.ui9.og-ui .cardBtn:not(:disabled):hover {
+  color:#04121f;
+  background:linear-gradient(180deg,#a8e4ff,#3fa9f5);
+  border-color:transparent;
+}
+body.ui9.og-ui .rarBar { border-radius:0; }
+body.ui9.og-ui .wnCard,
+body.ui9.og-ui .motd,
+body.ui9.og-ui #motd { border-radius:0; border-color:var(--og-line); }
+body.ui9.og-ui .buyBig,
+body.ui9.og-ui .mpBtn,
+body.ui9.og-ui #wnClose {
+  font-family:var(--og-display); font-style:italic; letter-spacing:.04em; border-radius:0;
+}
+
+/* ---- the match: the same navy plates over the island ------------------- */
+body.ui9.og-ui #hud {
+  --hudLime:#4fc3ff;
+  --hudTeal:#5bdcff;
+  --hudCoral:#ff4d5e;
+  --hudPanel:rgba(8,17,34,.86);
+  --hudLine:rgba(122,178,255,.3);
+  --hudLine2:rgba(122,178,255,.18);
+}
+body.ui9.og-ui #modeBadge {
+  padding:4px 10px;
+  border:1px solid rgba(122,178,255,.34);
+  background:rgba(8,17,34,.86);
+  color:var(--og-ice); letter-spacing:.2em;
+}
+body.ui9.og-ui #modeBadge::after { content:'OG'; color:#4fc3ff; }
+body.ui9.og-ui #stormInfo {
+  border:1px solid rgba(168,120,255,.4);
+  background:linear-gradient(180deg, rgba(26,12,46,.9), rgba(8,6,20,.92));
+  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+body.ui9.og-ui #stormLabel { color:rgba(226,188,255,.8); letter-spacing:.26em; }
+body.ui9.og-ui #stormBar { border-radius:0; background:rgba(255,255,255,.1); }
+body.ui9.og-ui #stormBarFill { background:linear-gradient(90deg,#8a5bff,#e05bff); }
+body.ui9.og-ui #stormTime { color:#fff; }
+body.ui9.og-ui #vitals .bar {
+  border:1px solid rgba(122,178,255,.24);
+  background:rgba(6,14,28,.86);
+  clip-path:none;
+}
+body.ui9.og-ui #vitals .bar i { background:linear-gradient(90deg,#3fa9f5,#9fd6ff); }
+body.ui9.og-ui #vitals .bar.health i { background:linear-gradient(90deg,#63d6ff,#eaf3ff); }
+body.ui9.og-ui #vitals .bar b { font-family:var(--og-display); font-style:italic; }
+body.ui9.og-ui #pvName,
+body.ui9.og-ui #mats,
+body.ui9.og-ui #matsBig,
+body.ui9.og-ui #tourneyHud,
+body.ui9.og-ui #teamPanel,
+body.ui9.og-ui #mateTimer,
+body.ui9.og-ui #spectate,
+body.ui9.og-ui #lastFoe,
+body.ui9.og-ui #lagBadge {
+  border:1px solid rgba(122,178,255,.22);
+  background:rgba(6,14,28,.86);
+  box-shadow:none;
+}
+body.ui9.og-ui #tourneyHud .thPts b { font-family:var(--og-display); font-style:italic; color:#fff; }
+body.ui9.og-ui #mapWrap .mapFrame {
+  border:1px solid rgba(122,178,255,.34);
+  background:rgba(6,14,28,.9);
+  box-shadow:none;
+  clip-path:none;
+}
+body.ui9.og-ui #mapWrap .mapCmp { color:var(--og-ice); }
+body.ui9.og-ui #mapWrap .mapName { color:rgba(234,243,255,.6); letter-spacing:.2em; }
+body.ui9.og-ui #mapMeta .metaCell {
+  border:1px solid rgba(122,178,255,.2);
+  background:rgba(6,14,28,.86);
+}
+body.ui9.og-ui #mapMeta .metaCell b { font-family:var(--og-display); font-style:italic; color:#fff; }
+body.ui9.og-ui #weaponCluster #ammoBox,
+body.ui9.og-ui #hotbar .slot,
+body.ui9.og-ui #pocketSlot {
+  border:1px solid rgba(122,178,255,.22);
+  background:rgba(6,14,28,.86);
+  box-shadow:none;
+}
+body.ui9.og-ui #hotbar .slot.sel { border-color:rgba(99,214,255,.7); background:rgba(20,52,96,.9); }
+body.ui9.og-ui #ammoBox b { font-family:var(--og-display); font-style:italic; color:#fff; }
+body.ui9.og-ui #weaponName { font-family:var(--og-label); color:var(--og-ice); letter-spacing:.16em; }
+body.ui9.og-ui #feed .feedRow {
+  border-left:2px solid var(--og-blue);
+  border-radius:0;
+  background:linear-gradient(90deg, rgba(6,14,28,.92), rgba(6,14,28,.1));
+  font-family:var(--og-label);
+  letter-spacing:.04em;
+}
+body.ui9.og-ui #feed .feedRow.you { border-left-color:#63d6ff; }
+body.ui9.og-ui #toasts .toast,
+body.ui9.og-ui .ann {
+  border:1px solid rgba(122,178,255,.3);
+  border-radius:0;
+  background:linear-gradient(180deg, rgba(12,28,54,.96), rgba(5,11,22,.94));
+  color:#fff;
+}
+body.ui9.og-ui .annKicker { color:var(--og-ice); letter-spacing:.28em; }
+body.ui9.og-ui .annTitle { font-size:24px; }
+body.ui9.og-ui #buildHud .buildPiece {
+  border:1px solid rgba(122,178,255,.24);
+  border-radius:0;
+  background:rgba(6,14,28,.86);
+  color:rgba(234,243,255,.62);
+  font-family:var(--og-label); letter-spacing:.16em;
+}
+body.ui9.og-ui #buildHud .buildPiece.sel {
+  color:#04121f; background:linear-gradient(180deg,#a8e4ff,#3fa9f5); border-color:transparent;
+}
+body.ui9.og-ui #prompt,
+body.ui9.og-ui #quitBtn,
+body.ui9.og-ui #stormWarn,
+body.ui9.og-ui .specLabel {
+  border-radius:0;
+  font-family:var(--og-label); letter-spacing:.18em;
+}
+body.ui9.og-ui #quitBtn { border:1px solid rgba(122,178,255,.3); background:rgba(6,14,28,.86); color:var(--og-ice); }
+body.ui9.og-ui #deathCine .dcStats {
+  border:1px solid rgba(255,90,110,.3);
+  border-left:3px solid #ff5a6e;
+  border-radius:0;
+  background:rgba(6,14,28,.82);
+}
+body.ui9.og-ui #deathCine.win .dcStats { border-color:rgba(255,200,68,.4); border-left-color:#ffc844; }
+body.ui9.og-ui #deathCine .dcStats b { font-family:var(--og-display); font-style:italic; }
+body.ui9.og-ui #deathCine .dcStats button {
+  border-radius:0;
+  font-family:var(--og-display); font-style:italic;
+  background:linear-gradient(180deg,#63d6ff,#1466dd); color:#fff;
+}
+body.ui9.og-ui #deathCine.win .dcStats button { background:linear-gradient(180deg,#ffd76a,#e08a12); color:#2a1a00; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10065,16 +10514,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.64PT</b>
+        <b id="wnVersion">v10.65PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.63PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.64PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>STORM CLEARED LANDS LIKE ELIMINATED</b> — the win used to appear at the top of the screen and stay there. It now gets the same intro, in gold: the word blown in over the middle of the island with a burst, a flash and a shock ring and the frame jolting, the island blurring out behind it, then it rides up to the top, the line under it drops in and the crown and the menu come last.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE MINIMAP IS YOUR OWN GROUND NOW</b> — it shows the ground around you at three times the closeness instead of the whole island, and your arrow sits in the middle while the island turns under it. The whole island still shows on the battle bus and in the pre-game lobby, so a drop has a destination.</div></li>
-      <li><span class="wnTag">03</span><div><b>AND IT HAS SOMETHING TO SHOW</b> — the relief is sampled four times as finely and lit from the north-west, so hills and ridges read instead of a flat blur; the water runs deep navy off the wet sand; a grid marks the distance; and every town prints its footprint on the ground under its name.</div></li>
+      <li><span class="wnTag">01</span><div><b>OG MODE GOES BACK TO THE DAY-ONE BUILD</b> — it used to be a recolour. Now it is the build: every surface squares off, the type returns to <b>Anton</b> and <b>Barlow</b> and nothing else, the navy, the blue and the violet come back, and the scanlines run over the menu again.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE PLAY TILE IS BACK</b> — the play row is the day-one tile: navy, cut on the diagonal, striped, with the mode line in Anton and a big angled <b>DEPLOY</b> card. The hero banner, the mode cards, the bus chips and every panel are squared with the day-one hairlines.</div></li>
+      <li><span class="wnTag">03</span><div><b>AND THE MATCH WEARS IT TOO</b> — the storm plate, the vitals, the ammo, the slots, the minimap frame, the feed, the alerts and the death card all take the same navy plates, squared, in the same two fonts.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -25027,8 +25476,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 64 };
-const VERSION_PREV = '10.63PT';
+const VERSION = { season: 10, release: 65 };
+const VERSION_PREV = '10.64PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
