@@ -10,20 +10,25 @@ this PC would need another larger server program, not a configuration switch.
 
 ## 1. Install and start
 
-Install [Node.js 18 or newer](https://nodejs.org/en/download). Then, from the
-folder containing this project:
+Install [Node.js 18 or newer](https://nodejs.org/en/download) only. There is
+**no `npm install`**: the server speaks the WebSocket protocol itself, so no
+packages are needed. Then, from the folder containing this project:
 
 ```bat
 cd server
-npm install
-npm start
+node party-server.js
 ```
 
 The server prints `ws://localhost:8787/party` and listens on `0.0.0.0`.
 Check it at `http://localhost:8787/health`; the answer should be `ok`.
 Leave this window running while you play.
 
-Set another port with `set PORT=9000` before `npm start`, if needed.
+Set another port with `set PORT=9000` before `node party-server.js`, if needed.
+`npm start` does the same thing if npm happens to be installed.
+
+If `node` is not recognised, that is Node not being on the PATH: install it,
+then **close and reopen** the terminal, since an old window does not see it.
+`node -v` should print a version.
 
 ## 2. Get a secure address (recommended)
 
@@ -73,7 +78,7 @@ are not on the same relay and address, they cannot meet.
 - The tunnel enforces HTTPS outside, and Cloudflared exits to the local
   unencrypted server. There is no account authentication on the WebSocket;
   a six-digit room code is its only access key.
-- To restart the server, press Ctrl+C and run `npm start` again.
+- To restart the server, press Ctrl+C and run `node party-server.js` again.
 
 ## Same Wi-Fi only (optional)
 
@@ -82,6 +87,14 @@ A secure `wss://` address is the simplest option, including at home. Plain
 this project's HTTPS preview. Find the IPv4 address with `ipconfig`, allow the
 port on your private network in Windows Defender Firewall, then use that LAN
 address on both devices. Do not expose a raw LAN address over the internet.
+
+## Updates on the PC
+
+`git` is only how the files get there, never part of the server: Node runs
+`party-server.js` on its own. Clone once and `git pull` for each new build.
+Without git, use the repository page's **Code → Download ZIP**, extract it, and
+run `node party-server.js` from its `server` folder — a ZIP extract cannot be
+pulled, so it needs a fresh download for each build.
 
 ## Protocol
 
