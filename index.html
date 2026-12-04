@@ -8847,6 +8847,52 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
   background:#ff6a4d;transform:rotate(-40deg);transform-origin:50% 50%}
 @keyframes lagBlink{0%,100%{opacity:1}50%{opacity:.45}}
 @media (max-height:560px){ #lagBadge{top:84px;font-size:8px;padding:3px 9px} }
+
+/* ---- THE REBOOT CLOCK · last word, after every layer ----
+   The ring is the clock: middle of the screen, big, with REBOOT IN over the
+   count. The overlay only exists while it has no .hide, so the clock shows
+   whatever put the player down, in any mode and in a party alike. */
+#respawn:not(.hide) {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding:0 !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  transform:none !important;
+  background:radial-gradient(60% 60% at 50% 50%, rgba(3,6,14,.5), rgba(3,6,14,.88)) !important;
+}
+#respawn.watching:not(.hide) { background:none !important; }
+#respawn .respBox {
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  gap:4px !important; padding:0 !important; border:0 !important;
+  border-radius:0 !important; background:none !important; box-shadow:none !important;
+  animation:none !important; text-align:center !important;
+}
+#respawn .respRing {
+  position:relative !important; width:min(210px, 48vw) !important; height:min(210px, 48vw) !important;
+  margin:0 0 4px !important; border-radius:50% !important;
+  display:flex !important; flex-direction:column !important; align-items:center !important;
+  justify-content:center !important; gap:1px !important;
+  background:conic-gradient(from -90deg, #5ce1ff calc(var(--p, 0) * 360deg), rgba(255,255,255,.12) 0) !important;
+  transition:background .12s linear !important;
+}
+#respawn .respRing::before {
+  content:'' !important; position:absolute !important; inset:9px !important; border-radius:50% !important;
+  background:radial-gradient(circle, rgba(6,10,18,.34), rgba(5,8,14,.7)) !important;
+  box-shadow:inset 0 0 0 1px rgba(122,178,255,.3) !important;
+}
+#respawn .respKick {
+  position:relative !important; font-family:var(--label) !important; font-size:9px !important;
+  font-weight:800 !important; letter-spacing:.24em !important;
+  color:rgba(234,243,255,.7) !important; text-transform:uppercase !important;
+}
+#respawn .respRing b {
+  position:relative !important; font-family:var(--display) !important;
+  font-size:clamp(48px, 11vw, 74px) !important; color:#fff !important; line-height:1 !important;
+}
+#respawn .respTitle { font-size:clamp(12px, 2.2vw, 15px) !important; letter-spacing:.1em !important; color:#ff5a6e !important; }
+#respawn .respSub { margin:0 !important; font-size:8.5px !important; letter-spacing:.3em !important; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -9867,15 +9913,15 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.55PT</b>
+        <b id="wnVersion">v10.56PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.54PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.55PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE REBOOT CLOCK IS OBVIOUS IN EVERY MODE</b> — a large see-through ring at the middle of the screen with <b>REBOOT IN</b> over the count, draining as it counts and beating once a second. This is not only for a party: every Reload, Rumble and Gun Game respawn shows it.</div></li>
-      <li><span class="wnTag">02</span><div><b>IT NEVER HIDES WHO YOU WATCH</b> — in a solo mode the screen dims behind the ring so the clock reads at a glance; with a friend to watch, the wash is dropped and the ring alone carries the clock, with the match fully in view.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE REBOOT CLOCK COULD NOT BE SEEN AT ALL</b> — the last layer of the stylesheet still laid the overlay out as a banner at the top with a flat plate, so the ring was buried under the earlier rules. The clock now carries its own final rule after every layer: the ring is the clock, in the middle of the screen, <b>REBOOT IN</b> over the count, the ring draining and the count beating once a second.</div></li>
+      <li><span class="wnTag">02</span><div><b>IT SHOWS ITSELF WHENEVER A REBOOT IS COUNTING</b> — one path could put the player down without raising the overlay, so the clock now raises itself whenever the respawn is running. This is not only for multiplayer: every Reload, Rumble and Gun Game respawn shows it, and a solo mode dims the screen behind it while a party keeps the watched match in view.</div></li>
       <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the spectate camera, the lag badge, knocks, reboots and the party's solo finish all behave as they did.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
@@ -18111,6 +18157,11 @@ function updateRespawns() {
     if (state.time >= b.respawnAt) respawnBot(b);
   }
   if (!player.alive && player.respawnAt > 0) {
+    // whenever a reboot is counting down the clock shows itself: one path that
+    // forgot the overlay left no clock at all, so it is raised here as well
+    if (respawnEl && respawnEl.classList.contains('hide')) {
+      showRespawnOverlay('ELIMINATED', 'RESPAWNING IN THE SAFE ZONE');
+    }
     const left = Math.max(0, player.respawnAt - state.time);
     const secs = String(Math.ceil(left));
     // the number beats once a second, so the countdown reads at a glance
@@ -24416,8 +24467,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 55 };
-const VERSION_PREV = '10.54PT';
+const VERSION = { season: 10, release: 56 };
+const VERSION_PREV = '10.55PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
