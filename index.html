@@ -9822,16 +9822,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.46PT</b>
+        <b id="wnVersion">v10.47PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.45PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.46PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PEARL PAYS ON THE SPOT</b> — picking it up makes the five on sale that day free to redeem at once, with no win needed. Its card reads <b>PICK IT UP TO MAKE TODAY'S SHOP FREE</b>.</div></li>
-      <li><span class="wnTag">02</span><div><b>A WIN NO LONGER CARRIES IT</b> — the pearl is not a boon held until the end of the match any more, and the end-of-match claim is gone. Each one is still a click of its own before 12:55, and what you take is yours for good.</div></li>
-      <li><span class="wnTag">03</span><div><b>A PEARL YOU CANNOT CLAIM STAYS PUT</b> — picked up signed out it would have been taken and thrown away, so now it waits on the ground with <b>SIGN IN TO CLAIM TODAY'S SHOP</b> instead.</div></li>
+      <li><span class="wnTag">01</span><div><b>A KNOCK IS A KILL CREDIT</b> — the friend's screen was only credited when the body went all the way out. In Duos, Reload Duos and Rumble every body is knocked before it falls, so a knock counted for nothing and the friend had no elimination on their card.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE HIT'S REPLY NOW SAYS SO</b> — the host answers a friend's shot with the knock as well as the out, so the friend's screen counts it, feeds it and marks the hit — exactly as the host's own knock already did for them.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — damage, hit markers, knock and out all arrive as before; only the reply now carries the knock.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24255,8 +24255,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 46 };
-const VERSION_PREV = '10.45PT';
+const VERSION = { season: 10, release: 47 };
+const VERSION_PREV = '10.46PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -27054,8 +27054,10 @@ function hostResolveShot(msg) {
     res.head = !!hit.head;
     res.pt = [hit.point.x, hit.point.y, hit.point.z];
     damageBot(hit.bot, dmg, 'Friend', hit.head, hit.point);
-    // the last round took them: the friend's screen counts the kill and says so
-    if (!hit.bot.alive) { res.kill = 1; res.name = hit.bot.name; }
+    // a knock counts as an elimination here too: the friend's screen was only
+    // credited when the body went all the way out, so in Duos, Reload Duos and
+    // Rumble — where every body is knocked before it falls — it never was
+    if (!hit.bot.alive || hit.bot.knocked) { res.kill = 1; res.name = hit.bot.name; }
   }
   netSend(res);
 }
