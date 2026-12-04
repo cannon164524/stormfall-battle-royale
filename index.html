@@ -989,6 +989,30 @@ kbd{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em
 .mini .mLegs { top:60px; width:32px; height:24px; border-radius:2px; }
 .mini .mGun { top:36px; left:auto; right:-6px; width:26px; height:5px; border-radius:1px; background:#232830; transform:none; }
 
+/* The 2D card wears what the 3D rig wears — the same seeded hair, headwear,
+   face, kit and mark — so a locker card is the outfit, not three colours. */
+.mini .mHair { top:1px; width:26px; height:7px; border-radius:2px; }
+.mini .mBack { top:12px; left:calc(50% - 5px); transform:none; width:5px; height:20px; background:rgba(0,0,0,.45); border-radius:1px; }
+.mini .mFace { top:13px; width:18px; height:4px; border-radius:1px; }
+.mini .mPaint { top:17px; width:16px; height:3px; border-radius:1px; }
+.mini .mHat { top:-4px; width:28px; height:8px; border-radius:2px; box-shadow:0 1px 0 rgba(0,0,0,.5); }
+.mini .mPack { top:30px; left:calc(50% - 25px); transform:none; width:9px; height:20px; background:#3a434f; border-radius:2px; }
+.mini .mCape { top:32px; left:calc(50% - 28px); transform:none; width:7px; height:26px; border-radius:2px; }
+.mini .mPad { top:26px; width:8px; height:9px; border-radius:2px; }
+.mini .mPad.l { left:calc(50% - 25px); transform:none; }
+.mini .mPad.r { left:auto; right:2px; transform:none; }
+.mini .mHalo { top:-9px; width:24px; height:3px; border-radius:50%; box-shadow:0 0 6px rgba(255,230,150,.75); }
+.mini .mHorns { top:-6px; width:22px; height:5px; border-radius:2px 2px 0 0; }
+.mini .mPatch { top:12px; left:calc(50% + 1px); transform:none; width:7px; height:6px; background:#0f1218; border-radius:1px; }
+.mini .mCrest { top:-7px; width:6px; height:9px; border-radius:1px; }
+.mini .mScarf { top:23px; width:24px; height:5px; border-radius:1px; }
+.mini .mBelt { top:33px; left:calc(50% - 6px); transform:rotate(-18deg); width:5px; height:20px; background:#8b6a3a; border-radius:1px; }
+.mini.b-broad .mBody { width:48px; }
+.mini.b-tall .mBody { height:36px; }
+.mini.b-tall .mLegs { top:64px; }
+.mini.b-small .mBody { width:36px; height:28px; }
+.mini.b-small .mLegs { top:56px; width:28px; }
+
 .passBarWrap { display:flex; flex-direction:column; gap:6px; }
 .passBar { height:7px; background:rgba(255,255,255,.1); overflow:hidden; }
 .passBar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#4fc3ff,#a06bff); transition:width .4s ease; }
@@ -1676,6 +1700,27 @@ kbd{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em
   .mini .mBody { top:22px; width:34px; height:26px; }
   .mini .mLegs { top:50px; width:26px; height:20px; }
   .mini .mGun { top:30px; width:20px; }
+  .mini .mHair { top:1px; width:22px; height:6px; }
+  .mini .mBack { top:10px; left:calc(50% - 4px); width:4px; height:17px; }
+  .mini .mFace { top:11px; width:15px; height:3px; }
+  .mini .mPaint { top:15px; width:13px; height:2px; }
+  .mini .mHat { top:-4px; width:24px; height:7px; }
+  .mini .mPack { top:25px; left:calc(50% - 21px); width:8px; height:17px; }
+  .mini .mCape { top:27px; left:calc(50% - 23px); width:6px; height:22px; }
+  .mini .mPad { top:22px; width:7px; height:8px; }
+  .mini .mPad.l { left:calc(50% - 21px); }
+  .mini .mPad.r { right:2px; }
+  .mini .mHalo { top:-8px; width:20px; height:3px; }
+  .mini .mHorns { top:-5px; width:18px; height:4px; }
+  .mini .mPatch { top:10px; left:calc(50% + 1px); width:6px; height:5px; }
+  .mini .mCrest { top:-6px; width:5px; height:7px; }
+  .mini .mScarf { top:19px; width:20px; height:4px; }
+  .mini .mBelt { top:28px; left:calc(50% - 5px); width:4px; height:17px; }
+  .mini.b-broad .mBody { width:39px; }
+  .mini.b-tall .mBody { height:30px; }
+  .mini.b-tall .mLegs { top:54px; }
+  .mini.b-small .mBody { width:29px; height:23px; }
+  .mini.b-small .mLegs { top:46px; width:23px; }
 
   .invGrid { gap:5px; }
   .invSlot { min-height:78px; padding:6px 3px; }
@@ -10006,16 +10051,15 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.60PT</b>
+        <b id="wnVersion">v10.61PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.59PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.60PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE KILL LANDS NOW</b> — the big red <b>ELIMINATED</b> no longer just fades in: it is blown in blurred and oversized, overshoots, rocks back and forth and settles, inside a red burst with a shock ring opening out of the middle and one flash over the whole frame, and the camera jolts with it.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE ISLAND BLURS UNDER IT, THEN COMES BACK</b> — the match is only softened while the word is in the middle of the screen. The moment it rides back up to the top the blur lifts and the island is sharp again, with the red wash kept.</div></li>
-      <li><span class="wnTag">03</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the hats still sit on the head, the win still keeps its sharp gold card, and the name of whoever got you and the usual menu still follow the word up.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE 2D CARDS WEAR THE OUTFIT NOW</b> — the locker, the item shop, the podium and the crash screen drew three coloured blocks. Each card is now built from the same seeded look as the 3D rig: the <b>hair</b> and the <b>headwear</b>, the <b>face</b> (a visor, a mask, goggles or warpaint), the <b>kit</b> on the back and the shoulders, and the <b>mark</b> a few outfits carry — a halo, horns, an eyepatch, a crest, a scarf or a bandolier. It also wears its build, so a broad outfit is wide and a small one is small.</div></li>
+      <li><span class="wnTag">02</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the kill still lands with its burst, ring and jolt and lifts the blur when the word is back at the top, and the hats still sit on the head.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24831,8 +24875,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 60 };
-const VERSION_PREV = '10.59PT';
+const VERSION = { season: 10, release: 61 };
+const VERSION_PREV = '10.60PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26415,11 +26459,72 @@ function hideRankedRecap() {
 }
 
 /* ---------------- rendering ---------------- */
+/* The card is drawn from the same seeded look the 3D rig is built from: the
+   id decides the hair, the headwear, the face, the kit and the mark, so a card
+   in the locker, the shop, the podium or the crash screen is the outfit you
+   will actually be seen wearing — not three colours. */
 function miniHTML(sk) {
-  return '<div class="mini">' +
-    '<i class="mHead" style="background:#' + sk.skin.toString(16).padStart(6, '0') + '"></i>' +
-    '<i class="mBody" style="background:#' + sk.shirt.toString(16).padStart(6, '0') + '"></i>' +
-    '<i class="mLegs" style="background:#' + sk.pants.toString(16).padStart(6, '0') + '"></i>' +
+  const look = lookFor(sk && sk.id);
+  const hex = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
+  const skinCss = hex(sk && sk.skin != null ? sk.skin : 0xe8b98a);
+  const shirtCss = hex(sk && sk.shirt != null ? sk.shirt : 0x2f7fd8);
+  const pantsCss = hex(sk && sk.pants != null ? sk.pants : 0x2a3342);
+  const accentCss = hex(sk && sk.accent != null ? sk.accent : 0x1b2a40);
+
+  // ---- kit: the pack and the cape hang behind the body, the plates on the shoulders
+  let kit = '';
+  if (look.kit === 'pack' || look.kit === 'pack-cape') kit += '<i class="mPack"></i>';
+  if (look.kit === 'cape' || look.kit === 'pack-cape') {
+    kit += '<i class="mCape" style="background:' + accentCss + '"></i>';
+  }
+  if (look.kit === 'shoulders' || look.kit === 'pack-cape') {
+    kit += '<i class="mPad l" style="background:' + accentCss + '"></i>' +
+      '<i class="mPad r" style="background:' + accentCss + '"></i>';
+  }
+
+  // ---- hair: a cap over the crown, and what falls past it at the back
+  let back = '';
+  let hair = '';
+  if (look.hair !== 'bald') {
+    if (look.hair === 'long' || look.hair === 'braid' || look.hair === 'bun') {
+      back = '<i class="mBack"></i>';
+    }
+    hair = '<i class="mHair" style="background:' + accentCss + '"></i>';
+  }
+  const hat = look.hat === 'none'
+    ? ''
+    : '<i class="mHat" style="background:' + accentCss + '"></i>';
+
+  // ---- the face, worn the way the rig wears it
+  let face;
+  if (look.face === 'paint') {
+    face = '<i class="mFace" style="background:#14181f"></i>' +
+      '<i class="mPaint" style="background:' + accentCss + '"></i>';
+  } else if (look.face === 'visor') {
+    face = '<i class="mFace" style="background:#0a0f16"></i>';
+  } else if (look.face === 'mask') {
+    face = '<i class="mFace" style="background:' + accentCss + '"></i>';
+  } else if (look.face === 'goggles') {
+    face = '<i class="mFace" style="background:#9fe8ff"></i>';
+  } else {
+    face = '<i class="mFace" style="background:#14181f"></i>';
+  }
+
+  // ---- the mark a handful of outfits carry
+  let mark = '';
+  if (look.special === 'halo') mark = '<i class="mHalo" style="background:' + accentCss + '"></i>';
+  else if (look.special === 'horns') mark = '<i class="mHorns" style="background:#d8cbb0"></i>';
+  else if (look.special === 'eyepatch') mark = '<i class="mPatch"></i>';
+  else if (look.special === 'crest') mark = '<i class="mCrest" style="background:' + accentCss + '"></i>';
+  else if (look.special === 'scarf') mark = '<i class="mScarf" style="background:' + accentCss + '"></i>';
+  else if (look.special === 'bandolier') mark = '<i class="mBelt"></i>';
+
+  return '<div class="mini b-' + look.build + '">' + kit +
+    '<i class="mLegs" style="background:' + pantsCss + '"></i>' +
+    '<i class="mBody" style="background:' + shirtCss + '"></i>' +
+    back +
+    '<i class="mHead" style="background:' + skinCss + '"></i>' +
+    face + hair + hat + mark +
     '<i class="mGun"></i></div>';
 }
 
