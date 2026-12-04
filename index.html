@@ -816,6 +816,13 @@ kbd{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em
 .respTitle { font-family:var(--display); font-size:clamp(22px,4.4vw,34px); font-style:italic; letter-spacing:.02em; color:var(--danger); }
 .respCount { font-family:var(--display); font-size:clamp(56px,13vw,104px); line-height:.95; color:#fff; }
 .respSub { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.42em; color:var(--accent); margin-top:6px; }
+.respWatch {
+  margin-top:7px; font-family:var(--label); font-size:8.5px; font-weight:700;
+  letter-spacing:.18em; color:rgba(234,243,255,.55);
+}
+.respWatch.hide { display:none; }
+.respRing b.beat { animation:respBeat .42s ease-out; }
+@keyframes respBeat { 0% { transform:scale(1.24); } 100% { transform:scale(1); } }
 .respLives { margin-top:16px; display:flex; gap:6px; justify-content:center; }
 .respLives i { width:11px; height:18px; background:linear-gradient(180deg,#8fe0ff,#1e9de8); box-shadow:0 0 10px rgba(80,200,255,.7); }
 .respLives i.off { background:rgba(255,255,255,.14); box-shadow:none; }
@@ -9727,6 +9734,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
     <div class="respTitle" id="respTitle">ELIMINATED</div>
     <div class="respRing" id="respRing"><b id="respCount">5</b></div>
     <div class="respSub">GET READY</div>
+    <div class="respWatch hide" id="respWatch">SPECTATING YOUR FRIEND · YOU REBOOT AFTER</div>
     <div class="respLives" id="respLives"></div>
   </div>
 </div>
@@ -9844,16 +9852,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.51PT</b>
+        <b id="wnVersion">v10.52PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.50PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.51PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FRIEND SPECTATES WHOEVER IS LEFT</b> — dying in a party now leaves you watching the one still in it, in any mode: your mate in a team mode, the host in a free-for-all. The lens sits behind and above them and follows them, with <b>SPECTATING THE HOST</b> or <b>SPECTATING YOUR FRIEND</b> on screen.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE DEATH CARD KEEPS ITS BEAT FIRST</b> — the kill cam holds whoever got you for about two seconds, then the lens lets go and follows the one still in it. Before this, dying in a free-for-all party held your own dead body instead.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE MATCH ENDS WHEN THE LAST OF YOU IS OUT</b> — the one watching does not end their own match when the friend falls; it ends when nobody on either side is left, so a party's match ran on with nobody in it.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND WATCHES WHILE THEY REBOOT</b> — in Reload a waiting player now follows the one still in it instead of standing over their own body. The overlay says <b>SPECTATING THE HOST</b> or <b>SPECTATING YOUR FRIEND · YOU REBOOT AFTER</b>, and the count beats once a second inside a ring that drains as it counts down.</div></li>
+      <li><span class="wnTag">02</span><div><b>A PARTY IN A SOLO MODE ENDS NOW</b> — the free-for-all party block returned before the win, so the last one left got no card at all. It now wins once every bot and the other player are out, and a loss ends it on your own death.</div></li>
+      <li><span class="wnTag">03</span><div><b>DUOS IS UNCHANGED</b> — a team match still ends when the last opposing pair is out, and a knocked pair can be revived, so it holds until they are both down or their bleed runs out. Everything else in this build is as it was.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -17669,6 +17677,9 @@ function playerDie(killer) {
   if (isReload() && player.respawnsLeft > 0) {
     player.respawnsLeft--;
     player.respawnAt = state.time + 5;
+    // a waiting player is not standing there dead: the lens can follow the one
+    // still in it while the reboot counts down
+    player.rebooting = true;
     showRespawnOverlay('ELIMINATED', 'RESPAWNING IN THE SAFE ZONE');
     refreshHotbar();
     return;
@@ -17825,16 +17836,22 @@ function checkMatchEnd() {
     return;
   }
   if (state.partyDuo && !state.partyTeam) {
-    // a free-for-all party: this screen wins once every bot AND the host's
-    // body are out, and a loss ends it on its own death, on its own card
-    if (player.alive && !net.hostAlive && bots.filter((x) => x.alive && !x.boss).length === 0) endMatch(true);
+    // A free-for-all party: this screen wins once every bot AND the other player
+    // are out. Before this the block returned before the win, so a party in a
+    // solo mode could never end — the last one left got no card at all.
+    const others = bots.filter((x) => x.alive && !x.boss);
+    if (others.length === 0 && (net.isHost || !net.hostAlive)) {
+      endMatch(player.alive);
+      return;
+    }
     return;
   }
   if (state.partyDuo) {
     // whoever is out keeps watching until the last of them is out: their own
     // match only ends then, not when the one they are watching falls
-    if (!player.alive && bots.filter((x) => x.alive && !x.boss).length === 0) {
-      endMatch(false);
+    const others = bots.filter((x) => x.alive && !x.boss);
+    if (others.length === 0 && (net.isHost || !net.hostAlive)) {
+      endMatch(player.alive);
       return;
     }
     return;
@@ -17939,6 +17956,7 @@ function respawnPlayer() {
   if (isReload()) player.glider = true;
   player.onGround = false;
   player.respawnAt = 0;
+  player.rebooting = false;
   player.heat = 0;
   player.overheated = false;
   player.ventEnd = 0;
@@ -17954,6 +17972,7 @@ function respawnPlayer() {
   player.bleed = 0;
   player.reviveT = 0;
   player.out = false;
+  player.rebooting = false;
   if (player.rig) {
     player.rig.group.rotation.x = 0;
     player.rig.group.visible = true;
@@ -18030,6 +18049,16 @@ function showRespawnOverlay(title, sub) {
   const s = respawnEl.querySelector('.respSub');
   if (s) s.textContent = sub || 'GET READY';
   respLivesEl.innerHTML = '';
+  // in a party the one waiting to reboot is watching the other player: say so,
+  // so the countdown is not mistaken for a dead body standing still
+  const watch = document.getElementById('respWatch');
+  if (watch) {
+    const shown = state.partyDuo && (isReload() || isReloadDuos());
+    watch.classList.toggle('hide', !shown);
+    if (shown) watch.textContent = state.netGuest
+      ? 'SPECTATING THE HOST · YOU REBOOT AFTER'
+      : 'SPECTATING YOUR FRIEND · YOU REBOOT AFTER';
+  }
   if (!isReload()) {
     respLivesEl.classList.add('hide');
     if (respCountEl) respCountEl.textContent = isRumble() ? '3' : '';
@@ -18065,7 +18094,14 @@ function updateRespawns() {
   }
   if (!player.alive && player.respawnAt > 0) {
     const left = Math.max(0, player.respawnAt - state.time);
-    respCountEl.textContent = String(Math.ceil(left));
+    const secs = String(Math.ceil(left));
+    // the number beats once a second, so the countdown reads at a glance
+    if (respCountEl && respCountEl.textContent !== secs) {
+      respCountEl.textContent = secs;
+      respCountEl.classList.remove('beat');
+      void respCountEl.offsetWidth;
+      respCountEl.classList.add('beat');
+    }
     if (respRingEl) {
       const total = isRumble() ? 3 : 5;
       respRingEl.style.setProperty('--p', clamp(left / total, 0, 1).toFixed(3));
@@ -18323,6 +18359,7 @@ function rebootMate() {
 
 function rebootPlayerAtVan(van) {
   player.out = false;
+  player.rebooting = false;
   player.knocked = false;
   player.bleed = 0;
   player.reviveT = 0;
@@ -21622,7 +21659,8 @@ function updateKillCam(dt) {
    holds, kept on the body that is still in it rather than on the one that got
    them. In a team party that is the mate; in a free-for-all it is the host. */
 function spectateTarget() {
-  if (player.alive || !player.out) return null;
+  // a waiting player is still watching: the reboot clock is not a body in the match
+  if (player.alive || (!player.out && !player.rebooting)) return null;
   if (state.phase !== 'play' && state.phase !== 'drop') return null;
   if (isDuos()) return mateOf();
   if (!state.partyDuo) return null;
@@ -23308,6 +23346,7 @@ function resetPlayerForMatch() {
   player.bleed = 0;
   player.reviveT = 0;
   player.out = false;
+  player.rebooting = false;
   player.channel = null;
   player.relic = false;
   player.slot = 0;
@@ -24355,8 +24394,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 51 };
-const VERSION_PREV = '10.50PT';
+const VERSION = { season: 10, release: 52 };
+const VERSION_PREV = '10.51PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
