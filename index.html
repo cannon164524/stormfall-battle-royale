@@ -8808,6 +8808,26 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 }
 .modeBtn .partyTag.team { color:var(--lime); border-color:rgba(198,255,74,.35); }
 .modeBtn .partyTag.rivals { color:var(--coral); border-color:rgba(255,77,94,.35); }
+
+/* ---- multiplayer link: the lag badge, in place of a frozen friend ---- */
+#lagBadge{position:absolute;left:50%;top:108px;transform:translateX(-50%);
+  display:none;align-items:center;gap:7px;padding:4px 11px;z-index:4;
+  font-family:var(--label,var(--body));font-size:9px;font-weight:700;letter-spacing:.22em;
+  text-transform:uppercase;white-space:nowrap;pointer-events:none;
+  color:#ffd9c8;background:rgba(34,12,8,.86);
+  border:1px solid rgba(255,106,77,.5);
+  clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+#lagBadge.on{display:flex;animation:lagBlink 1.15s ease-in-out infinite}
+#lagBadge .lagIcon{position:relative;display:inline-flex;align-items:flex-end;gap:2px;height:10px;width:12px}
+#lagBadge .lagIcon b{display:block;width:2px;background:#ff9d80}
+#lagBadge .lagIcon b:nth-child(1){height:4px}
+#lagBadge .lagIcon b:nth-child(2){height:7px}
+#lagBadge .lagIcon b:nth-child(3){height:10px}
+#lagBadge .lagIcon::after{
+  content:'';position:absolute;left:-2px;top:4px;width:16px;height:1.5px;
+  background:#ff6a4d;transform:rotate(-40deg);transform-origin:50% 50%}
+@keyframes lagBlink{0%,100%{opacity:1}50%{opacity:.45}}
+@media (max-height:560px){ #lagBadge{top:84px;font-size:8px;padding:3px 9px} }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -8852,6 +8872,8 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
   </div>
 
   <div id="killFlash"></div>
+
+  <div id="lagBadge"><span class="lagIcon"><b></b><b></b><b></b></span><span id="lagText">LINK LAG</span></div>
 
   <div id="resultCard" class="hide">
     <div class="rcRing"></div>
@@ -9822,16 +9844,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.48PT</b>
+        <b id="wnVersion">v10.49PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.47PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.48PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A WALL BROKEN HERE IS BROKEN THERE</b> — breaking a wall now tells the other screen, which takes the same piece down. Before this the friend still had the wall, so your body appeared to walk straight through it.</div></li>
-      <li><span class="wnTag">02</span><div><b>A WALL PUT DOWN HERE IS PUT DOWN THERE</b> — every wall, floor and ramp the two of you place is mirrored on the other screen, so neither of you walks through something that only exists on one side.</div></li>
-      <li><span class="wnTag">03</span><div><b>EVERY PIECE HAS ONE ID ON BOTH SCREENS</b> — each wall carries its own id in the placement message, so a break names the same wall on both sides. A bot's own walls are not sent, since there are far too many of them.</div></li>
+      <li><span class="wnTag">01</span><div><b>A LAGGING LINK NOW SAYS SO</b> — when the other side's messages stop arriving for over 450 ms, a flat badge sits above the middle of the screen: <b>HOST LAG</b> on the friend's screen or <b>FRIEND LAG</b> on yours, with the silent time in milliseconds. Their body is marked as late instead of being left to freeze.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE FRIEND GETS THE SAME ELIMINATION CARD</b> — a kill in a party shows the same card on the friend's screen as on yours: <b>ELIMINATED</b> for the kill and <b>KNOCKED</b> for a knock, while the winning kill goes straight to the victory screen with no card over it. Before this the friend had only the feed line.</div></li>
+      <li><span class="wnTag">03</span><div><b>BOTH CLOCKS STAY APART</b> — the host's stamp on a snapshot is still what a shot is resolved against, and the badge measures arrival on this screen's own clock, so the two never mix.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -23457,6 +23479,10 @@ function startMatch() {
   state.paused = false;
   net.remoteRig = null;
   state.netGuest = false;
+  // the lag badge starts from this moment, not from the lobby's last packet.
+  // lastSnapAt stays 0: it is the host's clock, so only a snapshot can set it
+  net.guestAt = Date.now();
+  net.snapArrivedAt = Date.now();
 
   const def = modeDef();
   state.teamMode = !!def.toggle;
@@ -24271,8 +24297,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 48 };
-const VERSION_PREV = '10.47PT';
+const VERSION = { season: 10, release: 49 };
+const VERSION_PREV = '10.48PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26837,6 +26863,7 @@ function animate(now) {
     endMatch(false, player.lastHitBy || 'The Storm');
   }
 
+  updateNetLink();
   renderer.render(scene, camera);
 }
 
@@ -26872,6 +26899,8 @@ const net = {
   hostPos: new THREE.Vector3(),
   botShots: [],       // shots fired by the host's bots, for the friend to draw
   lastSnapAt: 0,      // the host's clock on the last snapshot, for lag comp
+  guestAt: 0,         // when the friend's own screen last sent its state
+  snapArrivedAt: 0,    // when the last snapshot arrived here, on this clock
 };
 
 function netSend(obj) {
@@ -26978,7 +27007,7 @@ function netOnData(raw) {
       }
       break;
     case 'start': startGuestMatch(msg); break;
-    case 'in': net.guest = msg; break;
+    case 'in': net.guest = msg; net.guestAt = Date.now(); break;
     case 'mhurt': {
       // the host's bots hit you: their numbers, your own armour and boons, and
       // the direction the shot came from for the hit indicator
@@ -27090,7 +27119,12 @@ function hostResolveShot(msg) {
     // a knock counts as an elimination here too: the friend's screen was only
     // credited when the body went all the way out, so in Duos, Reload Duos and
     // Rumble — where every body is knocked before it falls — it never was
-    if (!hit.bot.alive || hit.bot.knocked) { res.kill = 1; res.name = hit.bot.name; }
+    if (!hit.bot.alive || hit.bot.knocked) {
+      res.kill = 1;
+      res.name = hit.bot.name;
+      // which card the friend's screen shows: a knock is not an elimination
+      res.knock = (hit.bot.alive && hit.bot.knocked) ? 1 : 0;
+    }
   }
   netSend(res);
 }
@@ -27106,6 +27140,18 @@ function guestShotResult(m) {
     addFeed('You', String(m.name || 'THEM').toUpperCase(), true);
     hitmarker(true);
     sfx('elim');
+    // the same elimination card the host's own screen shows on a kill, or the
+    // same knock card on a knock — the host's screen had them, this one had
+    // only the feed line
+    const dead = String(m.name || '').toUpperCase();
+    if (m.knock) {
+      showResultCard('knock', dead || 'THEM');
+    } else {
+      // the last body goes straight to the victory screen: no card over it
+      const lastOpponent = !bots.some((x) => x && !x.remoteHide && !x.boss && x.alive &&
+        String(x.name || '').toUpperCase() !== dead);
+      if (!lastOpponent && !state.ended) showResultCard('kill', dead || 'THEM');
+    }
     return;
   }
   hitmarker(false, true);
@@ -27115,7 +27161,10 @@ function guestShotResult(m) {
 /* ---------------- guest: apply host snapshot ---------------- */
 function netApplySnapshot(msg) {
   if (!state.netGuest) return;
-  net.lastSnapAt = msg.at || Date.now();
+  // two clocks: the host's stamp is for lag compensation, the arrival is this
+  // screen's own and is what the lag badge measures
+  net.lastSnapAt = msg.at || net.lastSnapAt;
+  net.snapArrivedAt = Date.now();
   const list = msg.bots || [];
   for (let i = 0; i < list.length; i++) {
     const b = bots[i];
@@ -27179,6 +27228,38 @@ function netDriveMate(msg) {
     m.rig.group.rotation.y = m.yaw;
     m.rig.group.rotation.x = m.knocked ? 1.25 : 0;
     if (m.alive && !m.knocked) animateRig(m.rig, 2, state.time);
+  }
+}
+
+/* The link badge: under lag the friend's bodies stop moving (their screen's
+   packets are late), so the symbol says the link is behind instead of leaving
+   you to guess at a frozen body. */
+const lagBadgeEl = document.getElementById('lagBadge');
+const lagTextEl = document.getElementById('lagText');
+let lagShown = false;
+
+function updateNetLink() {
+  if (!lagBadgeEl) return;
+  const now = Date.now();
+  let stale = 0;
+  let label = 'LINK LAG';
+  if (net.connected && state.phase === 'play') {
+    if (state.netGuest) {
+      // both on this screen's own clock: the host's stamp is its clock, not this
+      stale = net.snapArrivedAt ? now - net.snapArrivedAt : 0;
+      label = 'HOST LAG';
+    } else if (net.isHost) {
+      stale = net.guestAt ? now - net.guestAt : 0;
+      label = 'FRIEND LAG';
+    }
+  }
+  const on = stale > 450;
+  if (on && lagTextEl) {
+    lagTextEl.textContent = label + ' · ' + Math.min(999, Math.round(stale)) + ' MS';
+  }
+  if (on !== lagShown) {
+    lagShown = on;
+    lagBadgeEl.classList.toggle('on', on);
   }
 }
 
@@ -28006,6 +28087,7 @@ setInterval(() => { if (state.menuTab === 'mp') mpRoomsRefresh(); }, 6000);
 
 function startGuestMatch(msg) {
   if (state.netGuest) return;
+  net.snapArrivedAt = Date.now();
   const mode = MODE_KEYS.indexOf(msg.mode) >= 0 ? msg.mode : 'br';
   // before the match is built: the party is one team or two rivals here too,
   // so the host's mode decides the shape of the world, not a stale flag
