@@ -9858,16 +9858,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.53PT</b>
+        <b id="wnVersion">v10.54PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.52PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.53PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE REBOOT CLOCK IS A RING IN THE MIDDLE</b> — a big ring at the centre of the screen with the count inside it, draining as it counts down and beating once a second. The title, <b>GET READY</b>, the spectate line and the lives pips sit under it.</div></li>
-      <li><span class="wnTag">02</span><div><b>NOTHING DIMS THE MATCH</b> — the overlay was a full-screen wash, so the one waiting to reboot could not see who they were spectating. Only the heart of the ring is tinted now, and the fight behind it stays in view.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — duos, reload duos, spectating, the lag badge and the party's solo finish all behave as they did.</div></li>
+      <li><span class="wnTag">01</span><div><b>A MATCH CAN BE WON WITH THE LAST PAIR LEFT</b> — two knocked bots were picking each other up in turn: the pair got back up every 3.4 seconds, so the last of them was never finished and Duos never ended. Now only a mate slot picks someone up, so a pair of bots bleeds out while your own mate can still pick you up.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE REBOOT CLOCK SITS IN A RING IN THE MIDDLE</b> — a see-through ring at the centre of the screen, the count draining and beating once a second, with the title, <b>GET READY</b>, the spectate line and the lives under it. Nothing dims the match behind it.</div></li>
+      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the friend still picks you up, you still pick them up, and knocks, reboots, spectating and the lag badge all behave as they did.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18277,6 +18277,10 @@ function reviverFor(e) {
     const o = bots[i];
     if (o === e || !o.alive || o.knocked || o.dropping || o.out) continue;
     if (o.remoteHide || o.noRevive) continue;
+    // Only a mate slot picks someone up. Two bots reviving each other in turn
+    // never finished: the last pair got up again every 3.4 seconds, so a match
+    // with them left in it could not be won.
+    if (!o.mate) continue;
     if (state.teamMode && o.team !== e.team) continue;
     if (o.pos.distanceTo(e.pos) < REVIVE_RANGE) return o;
   }
@@ -24400,8 +24404,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 53 };
-const VERSION_PREV = '10.52PT';
+const VERSION = { season: 10, release: 54 };
+const VERSION_PREV = '10.53PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
