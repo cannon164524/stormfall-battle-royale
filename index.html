@@ -6026,8 +6026,18 @@ body.og-ui #modeBadge::after { content:'OG'; color:#4fc3ff; }
   box-shadow:0 0 34px rgba(var(--burst),.5), inset 0 0 26px rgba(var(--ring),.3);
   animation:elimRing 1.15s cubic-bezier(.2,.7,.3,1) forwards;
 }
-#deathCine.on:not(.dock) .dcTop b {
+/* The word itself: the win is blown in, overshoots and rocks. The kill only
+   fades in, out of a blur, and stays put — the kill is meant to land like a
+   weight, not to bounce. */
+#deathCine.on:not(.dock).win .dcTop b {
   animation:elimImpact 1.35s cubic-bezier(.16,.84,.28,1) both;
+}
+#deathCine.on:not(.dock):not(.win) .dcTop b {
+  animation:elimFade .75s ease-out both;
+}
+@keyframes elimFade {
+  0% { opacity:0; filter:blur(12px); }
+  100% { opacity:1; filter:blur(0); }
 }
 @keyframes elimBurst {
   0% { opacity:1; transform:scale(.55); }
@@ -9637,6 +9647,26 @@ body.ui9.og-ui #toLater { border-radius:0; }
   #eventBanner { top:92px; }
   #toasts { top:14%; }
 }
+
+/* ---- the lobby on a phone: one column that can be read to the end ----
+   The top band is three rows tall and the bus line was cut at the edge, so the
+   tabs could not be reached and a whole card was squeezed to a sliver. Here the
+   band wraps, the tabs wrap instead of scrolling out of reach, and the lobby
+   drops the hero banner and the bus line on a phone so the panels and DEPLOY
+   are not pushed off the bottom. */
+@media (max-width: 760px) {
+  body.ui9 .menuTop { flex-wrap:wrap; row-gap:6px; }
+  body.ui9 .tabs {
+    flex-wrap:wrap; overflow:visible;
+    row-gap:2px; column-gap:2px;
+  }
+  body.ui9 .tab { padding:6px 9px; font-size:10.5px; letter-spacing:.12em; }
+  body.ui9 #lobbyHero { display:none; }
+  body.ui9 #routeRow { display:none; }
+  body.ui9 .lobby { gap:8px; padding:8px 10px 0; }
+  body.ui9 .lobbyFoot { max-height:44vh; }
+  body.ui9 .playRow { gap:10px; }
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10680,15 +10710,16 @@ body.ui9.og-ui #toLater { border-radius:0; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.67PT</b>
+        <b id="wnVersion">v10.68PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.66PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.67PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE MATCH HUD IS CUT BACK INSIDE THE FRAME</b> — the event banner was one unwrapped line, so it ran off both edges and printed over the top row; it now wraps and stays inside the screen. The toasts were printing down the right instead of the middle, the compass ribbon was buried behind the storm plate and the map, and the end card's strip could not fit five cells and a button: the strip wraps, and the ribbon only shows where there is room for it.</div></li>
-      <li><span class="wnTag">02</span><div><b>ONE "PRE-GAME LOBBY", NOT TWO</b> — the stage prompt repeated the heading, so it printed twice: it now reads just the bus countdown.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE LOBBY FITS A PHONE</b> — the tabs wrapped past the edge with no way to reach the last three, the bus line was cut at the right, and a whole card was squeezed to a sliver: the band and the tabs wrap now, and on a phone the lobby drops the hero banner and the bus line so the panels and <b>DEPLOY</b> are not pushed off the screen.</div></li>
+      <li><span class="wnTag">02</span><div><b>ELIMINATED LANDS, IT DOES NOT BOUNCE</b> — the word only fades in, out of a blur, and stays put; the burst, the flash and the shock ring still hit with it. <b>STORM CLEARED</b> keeps its bounce.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE MATCH HUD STAYS INSIDE THE FRAME</b> — the event banner wraps instead of running off both edges, the toasts sit in the middle again, the death strip fits five cells and its button, the compass ribbon is hidden where there is no room for it, and the ammo lifts clear of the fire ring.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -25646,8 +25677,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 67 };
-const VERSION_PREV = '10.66PT';
+const VERSION = { season: 10, release: 68 };
+const VERSION_PREV = '10.67PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
