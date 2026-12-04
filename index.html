@@ -9844,16 +9844,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.50PT</b>
+        <b id="wnVersion">v10.51PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.49PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.50PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE FRIEND'S ELIMINATION CARD DRAWS NOW</b> — the condition behind it was inverted, so it only ever drew on the winning kill, which the card is then told to skip, and never on any other. It now shows <b>ELIMINATED</b> on a kill and <b>KNOCKED</b> on a knock, exactly as on your own screen.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE LAG BADGE COUNTS ANY SILENCE</b> — it was waiting on one kind of message and only during the fight. Now anything the other side sends is a beat, and the drop and bus count too, so a link that stops shows <b>HOST LAG</b> or <b>FRIEND LAG</b> with the silent time after <b>400 ms</b>.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the lag compensation, shots, hit markers and walls all arrive as before; only when the badge starts, and when the friend's card draws, changed.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND SPECTATES WHOEVER IS LEFT</b> — dying in a party now leaves you watching the one still in it, in any mode: your mate in a team mode, the host in a free-for-all. The lens sits behind and above them and follows them, with <b>SPECTATING THE HOST</b> or <b>SPECTATING YOUR FRIEND</b> on screen.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE DEATH CARD KEEPS ITS BEAT FIRST</b> — the kill cam holds whoever got you for about two seconds, then the lens lets go and follows the one still in it. Before this, dying in a free-for-all party held your own dead body instead.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE MATCH ENDS WHEN THE LAST OF YOU IS OUT</b> — the one watching does not end their own match when the friend falls; it ends when nobody on either side is left, so a party's match ran on with nobody in it.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -17688,11 +17688,12 @@ function playerDie(killer) {
     refreshHotbar();
     return;
   }
-  if (isDuos() && mateAlive()) {
+  // out and watching, in any party: whoever is left on your side stays in view
+  if ((isDuos() || state.partyDuo) && mateAlive()) {
     player.out = true;
     player.respawnAt = 0;
     document.getElementById('respawn').classList.add('hide');
-    toast('SPECTATING YOUR MATE', 'sub');
+    toast(state.netGuest ? 'SPECTATING THE HOST' : 'SPECTATING YOUR FRIEND', 'sub');
     refreshHotbar();
     return;
   }
@@ -17827,6 +17828,15 @@ function checkMatchEnd() {
     // a free-for-all party: this screen wins once every bot AND the host's
     // body are out, and a loss ends it on its own death, on its own card
     if (player.alive && !net.hostAlive && bots.filter((x) => x.alive && !x.boss).length === 0) endMatch(true);
+    return;
+  }
+  if (state.partyDuo) {
+    // whoever is out keeps watching until the last of them is out: their own
+    // match only ends then, not when the one they are watching falls
+    if (!player.alive && bots.filter((x) => x.alive && !x.boss).length === 0) {
+      endMatch(false);
+      return;
+    }
     return;
   }
   if (player.alive && bots.filter((x) => x.alive && !x.boss).length === 0) endMatch(true);
@@ -21608,8 +21618,56 @@ function updateKillCam(dt) {
   camera.lookAt(p.x, p.y + 1.5, p.z);
 }
 
+/* The friend who is out watches the one still playing: the same shot the kill cam
+   holds, kept on the body that is still in it rather than on the one that got
+   them. In a team party that is the mate; in a free-for-all it is the host. */
+function spectateTarget() {
+  if (player.alive || !player.out) return null;
+  if (state.phase !== 'play' && state.phase !== 'drop') return null;
+  if (isDuos()) return mateOf();
+  if (!state.partyDuo) return null;
+  if (state.netGuest) {
+    return net.hostAlive ? { pos: net.hostPos, yaw: net.hostYaw || 0 } : null;
+  }
+  const m = bots[0];
+  return (m && m.remote && m.alive && !m.out) ? m : null;
+}
+
+function updateSpectateCam(dt, m) {
+  scopeAmount = 0;
+  camFov = lerp(camFov, 62, 1 - Math.exp(-4 * dt));
+  if (Math.abs(camera.fov - camFov) > 0.01) {
+    camera.fov = camFov;
+    camera.updateProjectionMatrix();
+  }
+  const yaw = m.yaw || 0;
+  const want = new THREE.Vector3(
+    m.pos.x - Math.sin(yaw) * 6.4,
+    m.pos.y + 3.2,
+    m.pos.z - Math.cos(yaw) * 6.4
+  );
+  const floorY = Math.max(terrainHeight(want.x, want.z), TERRAIN_FLOOR) + 1.5;
+  if (want.y < floorY) want.y = floorY;
+  // the tide climbs in this build, so the lens also stays clear of the surface
+  const seaY = waterSurfaceAt(want.x, want.z) + 1.3;
+  if (want.y < seaY) want.y = seaY;
+  if (!camRig.ready) { camRig.pos.copy(want); camRig.ready = true; }
+  else camRig.pos.lerp(want, 1 - Math.exp(-5 * dt));
+  camera.position.copy(camRig.pos);
+  camera.lookAt(m.pos.x, m.pos.y + 1.4, m.pos.z);
+}
+
 function updateCamera(dt) {
-  if (state.killCam) { updateKillCam(dt); return; }
+  if (state.killCam) {
+    // the death card gets its beat first, then the lens lets go of whoever got
+    // you and follows the one still in it instead
+    updateKillCam(dt);
+    if (state.killCam.t < 2.2 || !spectateTarget()) return;
+    state.killCam = null;
+  }
+  // a friend who is out watches the one still in it, in any party
+  const watched = spectateTarget();
+  if (watched) { updateSpectateCam(dt, watched); return; }
   if (player.inBus) { updateBusCamera(dt); return; }
   if (player.driving) { updateVehicleCamera(dt); return; }
   const aspect = camera.aspect || (window.innerWidth / Math.max(1, window.innerHeight));
@@ -24297,8 +24355,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 50 };
-const VERSION_PREV = '10.49PT';
+const VERSION = { season: 10, release: 51 };
+const VERSION_PREV = '10.50PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -26894,6 +26952,7 @@ const net = {
   friendName: '',
   hostAlive: false,
   hostKnocked: false,
+  hostYaw: 0,
   hostHp: 0,
   hostShield: 0,
   hostPos: new THREE.Vector3(),
@@ -27199,6 +27258,7 @@ function netApplySnapshot(msg) {
   }
   if (msg.host) {
     net.hostPos.set(msg.host[0], msg.host[1], msg.host[2]);
+    net.hostYaw = msg.host[3] || 0;
     netUpdateRemoteRig(net.hostPos, msg.host[3]);
   }
   // the host's own state, so the friend knows who can pick them up and when
