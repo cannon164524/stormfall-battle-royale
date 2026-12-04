@@ -10710,16 +10710,15 @@ body.ui9.og-ui #toLater { border-radius:0; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.68PT</b>
+        <b id="wnVersion">v10.69PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.67PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.68PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE LOBBY FITS A PHONE</b> — the tabs wrapped past the edge with no way to reach the last three, the bus line was cut at the right, and a whole card was squeezed to a sliver: the band and the tabs wrap now, and on a phone the lobby drops the hero banner and the bus line so the panels and <b>DEPLOY</b> are not pushed off the screen.</div></li>
-      <li><span class="wnTag">02</span><div><b>ELIMINATED LANDS, IT DOES NOT BOUNCE</b> — the word only fades in, out of a blur, and stays put; the burst, the flash and the shock ring still hit with it. <b>STORM CLEARED</b> keeps its bounce.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE MATCH HUD STAYS INSIDE THE FRAME</b> — the event banner wraps instead of running off both edges, the toasts sit in the middle again, the death strip fits five cells and its button, the compass ribbon is hidden where there is no room for it, and the ammo lifts clear of the fire ring.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FRIEND'S FEED SEES EVERY KILL</b> — a guest only ever saw its own rows, because the host never sent one: every row now goes over the relay, so the friend's feed carries the bots falling to anyone. Its own kills still arrive once, through the hit that made them.</div></li>
+      <li><span class="wnTag">02</span><div><b>ONE NUMBER FOR THE MATCH</b> — the lobby card said 20 opponents while the badge read 21 alive and the death card said "OF 23", because bosses were counted in two of them: a boss is a bonus on the island, not a placement, so the badge, the lobby and the death card now read the same count.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18861,6 +18860,15 @@ function killBot(b, killerName, weaponType) {
   sfxPanned('bodyfall', b.pos);
 
   addFeed(killerName, b.name, killerName === 'You', weaponType);
+  // The friend's screen cannot see a bot fall here: the row goes over the
+  // relay as well, so the guest's feed carries every kill. Its own kills come
+  // back through 'mkill', so those are never sent twice.
+  if (net.isHost && net.connected) {
+    const kb = bots.find((o) => o.name === killerName);
+    if (!(kb && kb.remote)) {
+      netSend({ t: 'feed', k: killerName, v: b.name, w: weaponType || '' });
+    }
+  }
   if (killerName === 'You') {
     player.kills++;
     hitmarker(true);
@@ -25029,6 +25037,15 @@ function playerWaiting() {
   return false;
 }
 
+/* How many are in the match at all: a boss stands on the island as a bonus and
+   is not a placement, so bosses stay out of this count — the lobby card, the
+   alive badge and the death card all read the same number. */
+function matchTotal() {
+  let n = 1;
+  for (let i = 0; i < bots.length; i++) if (!bots[i].boss) n++;
+  return n;
+}
+
 function placementNow(win) {
   if (win) return 1;
   if (isRumble()) return state.score[player.team] >= RUMBLE_TARGET ? 1 : 2;
@@ -25180,7 +25197,7 @@ function endMatch(win, killerName) {
     sub = 'RED TOOK THE RUMBLE';
   } else {
     sub = 'ELIMINATED BY ' + String(killerName || 'THE STORM').toUpperCase() +
-      ' — PLACED #' + placement + ' OF ' + (bots.length + 1);
+      ' — PLACED #' + placement + ' OF ' + matchTotal();
   }
 
   let rankRecap = null;
@@ -25224,12 +25241,12 @@ function endMatch(win, killerName) {
       sub: 'LAST ONE STANDING', icon: CREST_CROWN, dur: 3200,
     });
     if (isOG()) showEndScreen(true);
-    else setTimeout(() => startVictoryCine(sub, placement, bots.length + 1, rankRecap), 950);
+    else setTimeout(() => startVictoryCine(sub, placement, matchTotal(), rankRecap), 950);
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
   } else {
-    startDeathCine(String(killerName || 'The Storm'), placement, bots.length + 1, rankRecap);
+    startDeathCine(String(killerName || 'The Storm'), placement, matchTotal(), rankRecap);
   }
   document.getElementById('respawn').classList.add('hide');
   toggleInventory(false);
@@ -25677,8 +25694,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 68 };
-const VERSION_PREV = '10.67PT';
+const VERSION = { season: 10, release: 69 };
+const VERSION_PREV = '10.68PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
