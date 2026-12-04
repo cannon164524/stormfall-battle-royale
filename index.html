@@ -10051,15 +10051,15 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.61PT</b>
+        <b id="wnVersion">v10.62PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.60PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.61PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE 2D CARDS WEAR THE OUTFIT NOW</b> — the locker, the item shop, the podium and the crash screen drew three coloured blocks. Each card is now built from the same seeded look as the 3D rig: the <b>hair</b> and the <b>headwear</b>, the <b>face</b> (a visor, a mask, goggles or warpaint), the <b>kit</b> on the back and the shoulders, and the <b>mark</b> a few outfits carry — a halo, horns, an eyepatch, a crest, a scarf or a bandolier. It also wears its build, so a broad outfit is wide and a small one is small.</div></li>
-      <li><span class="wnTag">02</span><div><b>EVERYTHING ELSE IS AS IT WAS</b> — the kill still lands with its burst, ring and jolt and lifts the blur when the word is back at the top, and the hats still sit on the head.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE KILL FEED SAYS HOW IT HAPPENED</b> — every row reads by the gun that made it: <b>gunned down</b> (SMG), <b>glocked down</b> (pistol), <b>blew [name]&#39;s head off</b> (any shotgun), <b>lasered</b> (assault rifle), <b>mowed down</b> (LMG), <b>sniped</b> (sniper), <b>picked off</b> (marksman and the single-shot rifles), <b>vaporised</b> (railgun) and <b>blew [name] up</b> (the launchers).</div></li>
+      <li><span class="wnTag">02</span><div><b>AND WHAT WAS NOT A GUN</b> — the storm <b>swallowed</b> them, a fall <b>dropped</b> them, a dropped connection <b>cut them from the match</b>, and The Roll <b>rolled them out</b>. A kill whose gun is not known on this screen still reads as a plain elimination.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18157,7 +18157,7 @@ function playerDie(killer) {
   endMatch(false, killer);
 }
 
-function killBot(b, killerName) {
+function killBot(b, killerName, weaponType) {
   if (!b.alive) return;
   // BOUNTY MARK: the marked bot pays out wherever it falls, then a new
   // bounty is marked while the event runs.
@@ -18178,7 +18178,7 @@ function killBot(b, killerName) {
   }
   sfxPanned('bodyfall', b.pos);
 
-  addFeed(killerName, b.name, killerName === 'You');
+  addFeed(killerName, b.name, killerName === 'You', weaponType);
   if (killerName === 'You') {
     player.kills++;
     hitmarker(true);
@@ -18975,6 +18975,13 @@ const SKULL_SVG = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" st
   '<circle cx="29" cy="27" r="2.6" fill="currentColor" stroke="none"/>' +
   '<path d="M20 40v4M24 40v5M28 40v4"/></svg>';
 
+/* The gun the shot came from: the attacker's own, when the hit carried it, and
+   the killer's carried gun when it did not. */
+function killWeaponTypeFor(attackerName, attacker) {
+  if (attacker && attacker.weapon && attacker.weapon.type) return attacker.weapon.type;
+  return feedWeaponType(attackerName);
+}
+
 function damageBot(b, amount, attackerName, head, point, attacker) {
   if (!b.alive) return;
   // A party friend's own screen owns their health: the hit goes over the relay
@@ -19056,7 +19063,7 @@ function damageBot(b, amount, attackerName, head, point, attacker) {
     // goes down before the bus does
     if (state.phase === 'staging') b.hp = 1;
     else if (canKnockBot(b)) knockBot(b, attackerName || 'Storm');
-    else killBot(b, attackerName || 'Storm');
+    else killBot(b, attackerName || 'Storm', killWeaponTypeFor(attackerName, attacker));
   } else if (state.phase !== 'staging' && b.skill > 0.45 && !mod('nobuild') && Math.random() < 0.4) botBuild(b);
 }
 
@@ -21525,10 +21532,58 @@ function hurtFeedback(shieldPart, healthPart, fromPos) {
 }
 
 const feedEl = document.getElementById('feed');
-function addFeed(killer, victim, mine) {
+
+/* The feed says how it happened, not just that it did: every gun has a line of
+   its own, and the storm, a fall, a dropped connection and The Roll read as
+   themselves instead of as a shot. */
+const FEED_SPECIAL = {
+  storm: (v) => 'swallowed ' + v,
+  'the storm': (v) => 'swallowed ' + v,
+  'the fall': (v) => 'dropped ' + v,
+  disconnected: (v) => 'cut ' + v + ' from the match',
+  'the roll': (v) => 'rolled ' + v + ' out',
+};
+
+/* Who was holding what: your own slot, or the gun the bot carries. A killer
+   whose gun is not known here simply reads as a plain elimination. */
+function feedWeaponType(killerName) {
+  const name = String(killerName || '');
+  if (/^you$/i.test(name)) {
+    const w = player.inv && player.inv[player.slot];
+    return w && w.type && WEAPONS[w.type] ? w.type : '';
+  }
+  const b = bots.find((o) => o.name === name);
+  return b && b.weapon && b.weapon.type ? b.weapon.type : '';
+}
+
+function feedPhrase(type, victim) {
+  const w = type ? WEAPONS[type] : null;
+  if (!w) return 'eliminated ' + victim;
+  const you = /^you$/i.test(String(victim));
+  // the victim is your own body: "blew your head off", never "You's"
+  const whose = you ? 'your' : victim + "'s";
+  if (w.onHit === 'explode') return 'blew ' + (you ? 'you' : victim) + ' up';
+  if ((w.pellets || 1) > 1) return 'blew ' + whose + ' head off';
+  if (w.sfx === 'rail') return 'vaporised ' + victim;
+  if (w.sfx === 'smg') return 'gunned down ' + victim;
+  if (w.sfx === 'lmg') return 'mowed down ' + victim;
+  if (w.sfx === 'ar') return 'lasered ' + victim;
+  if (w.sfx === 'sniper' || w.sfx === 'hunting' || w.sfx === 'lever') {
+    return (w.scope === 'sniper' ? 'sniped ' : 'picked off ') + victim;
+  }
+  if (w.sfx === 'pistol') return 'glocked down ' + victim;
+  return 'eliminated ' + victim;
+}
+
+function addFeed(killer, victim, mine, weaponType) {
   const row = document.createElement('div');
   row.className = 'feedRow' + (mine ? ' you' : '');
-  row.innerHTML = '<b>' + killer + '</b> eliminated ' + victim;
+  const name = String(killer || 'Storm');
+  const special = FEED_SPECIAL[name.toLowerCase()];
+  const phrase = special
+    ? special(String(victim))
+    : feedPhrase(weaponType || feedWeaponType(name), String(victim));
+  row.innerHTML = '<b>' + name + '</b> ' + phrase;
   feedEl.appendChild(row);
   while (feedEl.childElementCount > 5) feedEl.firstElementChild.remove();
   setTimeout(() => { if (row.parentNode) row.remove(); }, 7000);
@@ -24875,8 +24930,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 61 };
-const VERSION_PREV = '10.60PT';
+const VERSION = { season: 10, release: 62 };
+const VERSION_PREV = '10.61PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -27693,7 +27748,7 @@ function netOnData(raw) {
       }
       break;
     }
-    case 'feed': addFeed(msg.k, msg.v, false); break;
+    case 'feed': addFeed(msg.k, msg.v, false, msg.w || ''); break;
     case 'end': endMatch(!!msg.win, msg.killer || 'Friend'); break;
     default: break;
   }
