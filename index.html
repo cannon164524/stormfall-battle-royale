@@ -9072,11 +9072,9 @@ body.ui9.og-ui #hud * { font-family:var(--og-body); }
 /* the blanket above is scoped to the shell's own ids, so the names below are
    scoped through an id as well: a class chain would lose to it. */
 body.ui9.og-ui #menu .logo,
-body.ui9.og-ui #menu .queueMode,
 body.ui9.og-ui #menu .heroName,
 body.ui9.og-ui #menu .mpkTitle,
 body.ui9.og-ui #menu .modeName,
-body.ui9.og-ui #menu .mbLabel,
 body.ui9.og-ui #menu #modeBar b,
 body.ui9.og-ui #menu #playBtn,
 body.ui9.og-ui #menu .seatLabel,
@@ -9089,6 +9087,7 @@ body.ui9.og-ui #hud #dcTitle {
   font-style:italic;
   letter-spacing:.02em;
 }
+body.ui9.og-ui #menu .queueMode,
 body.ui9.og-ui #menu .queueSub,
 body.ui9.og-ui #menu .modeKicker,
 body.ui9.og-ui #menu .modeFoot,
@@ -9140,117 +9139,108 @@ body.ui9.og-ui #menu::after {
 }
 
 /* ---- the bar across the top -------------------------------------------- */
+/* the bar: the day-one band — the wordmark, the tabs along the baseline and
+   the chips at the right, over a single hairline, with no plate under it */
 body.ui9.og-ui .menuTop {
-  margin:10px 14px 0;
-  padding:8px 12px 8px 16px;
-  border:1px solid var(--og-line);
-  border-bottom:2px solid rgba(63,169,245,.55);
-  border-radius:0;
-  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
-  background:linear-gradient(180deg, rgba(14,34,66,.94), rgba(6,14,28,.92));
-  box-shadow:0 10px 26px -18px #000;
+  margin:0; padding:0 0 12px;
+  display:flex; align-items:flex-end; gap:26px; flex-wrap:wrap;
+  border:0; border-bottom:1px solid var(--og-line);
+  border-radius:0; clip-path:none; background:none; box-shadow:none;
 }
 body.ui9.og-ui .logo {
-  background:linear-gradient(180deg,#ffffff 34%,#9fd6ff);
+  font-size:clamp(28px,4.6vw,46px); line-height:.9; letter-spacing:-.5px;
+  background:linear-gradient(180deg,#fff 30%,#9fd6ff);
   -webkit-background-clip:text; background-clip:text; color:transparent;
   filter:drop-shadow(0 4px 16px rgba(70,170,255,.6));
 }
-body.ui9.og-ui .tagline { display:block; margin-top:3px; font-size:8.5px; letter-spacing:.24em; color:rgba(159,214,255,.62); }
-body.ui9.og-ui .tabs { background:none; padding:0; gap:0; }
+body.ui9.og-ui .tagline { display:block; margin-top:6px; font-size:10px; font-weight:700; letter-spacing:.5em; color:rgba(234,243,255,.56); }
+body.ui9.og-ui .tabs { display:flex; gap:18px; margin:0 0 0 18px; padding:0; flex-wrap:wrap; row-gap:6px; background:none; }
 body.ui9.og-ui .tab {
-  padding:7px 13px;
+  padding:0 0 7px;
   border:0; border-bottom:2px solid transparent; border-radius:0;
   background:none;
-  font-size:11px; font-weight:700; letter-spacing:.18em;
-  color:rgba(234,243,255,.6);
+  font-size:12px; font-weight:700; letter-spacing:.22em;
+  color:rgba(234,243,255,.42);
 }
-body.ui9.og-ui .tab:hover { color:#fff; background:rgba(63,169,245,.10); }
+body.ui9.og-ui .tab:hover { color:rgba(234,243,255,.8); background:none; }
 body.ui9.og-ui .tab.active {
-  color:#fff;
-  background:linear-gradient(180deg, rgba(99,214,255,.16), rgba(20,102,221,.3));
-  border-bottom-color:#63d6ff;
-  box-shadow:none;
+  color:#fff; background:none;
+  border-bottom-color:#4fc3ff;
+  text-shadow:0 0 18px rgba(79,195,255,.7);
 }
+body.ui9.og-ui .topRight { gap:10px; }
 body.ui9.og-ui .cashTag,
-body.ui9.og-ui .vbTag {
-  border:1px solid var(--og-line); border-radius:0; background:rgba(6,14,28,.8);
-  font-family:var(--og-label); letter-spacing:.1em;
+body.ui9.og-ui .vbTag,
+body.ui9.og-ui .verTag,
+body.ui9.og-ui .pill {
+  border:1px solid var(--og-line); border-radius:0; background:rgba(79,195,255,.08);
+  font-family:var(--og-label); font-size:11px; font-weight:700;
+  letter-spacing:.18em; color:rgba(234,243,255,.56); padding:5px 10px;
 }
 body.ui9.og-ui .cashCoin,
 body.ui9.og-ui .vbCoin { border-radius:50%; }
 
-/* ---- the lobby: a banner, the modes, the column ------------------------- */
+/* ---- the lobby: the day-one room, the modes on the left, the column right ----
+   The hero banner, the message card and the collapsed mode bar were all added
+   later; on day one the mode cards simply sat in a two-column grid. */
 body.ui9.og-ui .lobby {
-  grid-template-columns:minmax(0,1fr) minmax(0,318px);
-  gap:10px;
-  padding:10px 14px 0;
+  display:flex; flex-direction:row; align-items:stretch;
+  gap:18px; padding:20px 0;
 }
-body.ui9.og-ui #lobbyHero {
-  min-height:146px;
-  padding:18px 20px;
-  border:1px solid var(--og-line);
-  border-left:3px solid var(--og-blue);
-  border-radius:0;
-  background:
-    linear-gradient(100deg, rgba(20,52,100,.9), rgba(7,16,32,.6) 62%),
-    linear-gradient(180deg, rgba(63,169,245,.08), transparent 70%);
-  box-shadow:none;
-  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+body.ui9.og-ui #lobbyHero,
+body.ui9.og-ui #motd { display:none; }
+body.ui9.og-ui .lobbyFoot {
+  flex:1; display:flex; flex-direction:column; gap:10px;
+  min-height:0; overflow:auto; padding-right:2px;
 }
-body.ui9.og-ui #lobbyHero .heroGlow {
-  background:radial-gradient(closest-side, rgba(104,226,255,.3), transparent 74%);
-}
-body.ui9.og-ui .heroFig { order:0; margin-left:0; margin-right:auto; }
-body.ui9.og-ui .heroKicker { color:var(--og-ice); letter-spacing:.3em; }
-body.ui9.og-ui .heroName {
-  font-size:clamp(24px,2.6vw,34px);
-  line-height:1.02;
-  border-bottom:2px solid rgba(63,169,245,.5);
-  padding-bottom:6px;
-}
-body.ui9.og-ui .heroTag { color:rgba(234,243,255,.5); }
 
-/* the mode cards: a kicker bar, the name in Anton, the foot under it */
-body.ui9.og-ui #menu .modeRow { gap:8px; padding:2px 2px 4px; }
-body.ui9.og-ui .modeGroupLabel { letter-spacing:.3em; color:rgba(159,214,255,.5); }
+/* the modes: the day-one two-column grid of cards, always on screen */
+body.ui9.og-ui #menu .modeRow {
+  position:static; inset:auto;
+  display:grid; grid-template-columns:1fr 1fr;
+  align-content:start; gap:8px; width:min(480px,45vw);
+  max-width:none; max-height:none; height:auto;
+  padding:0; margin:0;
+  opacity:1; visibility:visible; pointer-events:auto; transform:none;
+  background:none; border:0; box-shadow:none;
+  overflow-y:auto; overflow-x:hidden;
+}
+body.ui9.og-ui .modeRow .mpkHead { display:none; }
+body.ui9.og-ui .modeGroup { display:contents; }
+body.ui9.og-ui .modeGroupLabel { display:none; }
 body.ui9.og-ui .modeBtn {
-  min-height:80px;
-  padding:10px 30px 11px 14px;
-  border:1px solid var(--og-line-2);
-  border-left:3px solid rgba(63,169,245,.4);
-  border-radius:0;
-  background:linear-gradient(160deg, rgba(14,32,62,.92), rgba(6,12,24,.9));
-  box-shadow:none;
-}
-body.ui9.og-ui .modeBtn:hover { border-left-color:var(--og-ice); background:linear-gradient(160deg, rgba(20,48,92,.96), rgba(7,16,32,.92)); }
-body.ui9.og-ui .modeBtn.active {
-  border-left-color:#63d6ff;
-  background:linear-gradient(160deg, rgba(28,86,160,.96), rgba(10,30,64,.94));
-  box-shadow:inset 0 0 0 1px rgba(99,214,255,.25);
-}
-body.ui9.og-ui .modeKicker { color:var(--og-ice); letter-spacing:.24em; }
-body.ui9.og-ui .modeKicker.new { color:#ffd76a; }
-body.ui9.og-ui .modeName { font-size:17px; line-height:1; color:#fff; }
-body.ui9.og-ui .modeFoot { color:rgba(234,243,255,.5); letter-spacing:.14em; }
-body.ui9.og-ui .modeTick { border-color:rgba(122,178,255,.4); border-radius:0; }
-
-/* the mode bar and the bus line: the day-one chips */
-body.ui9.og-ui #modeBar {
+  min-height:0; gap:2px;
+  padding:11px 13px 9px;
   border:1px solid var(--og-line);
   border-radius:0;
-  background:linear-gradient(180deg, rgba(16,38,72,.94), rgba(6,14,28,.9));
+  background:linear-gradient(160deg, rgba(20,38,64,.9), rgba(7,14,26,.92));
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
   box-shadow:none;
+  transition:border-color .15s, transform .15s, background .15s;
 }
-body.ui9.og-ui #modeBar .mbLabel { color:var(--og-ice); letter-spacing:.24em; }
-body.ui9.og-ui #modeBar b { color:#fff; font-size:17px; }
-body.ui9.og-ui .mbHint { color:rgba(234,243,255,.45); }
-body.ui9.og-ui #routeRow { border:1px solid var(--og-line-2); border-radius:0; background:rgba(6,14,28,.72); }
-body.ui9.og-ui .routeLabel { color:var(--og-ice); letter-spacing:.24em; }
-body.ui9.og-ui .routeChip {
-  border:1px solid var(--og-line-2); border-radius:0; background:none;
-  color:rgba(234,243,255,.6); letter-spacing:.16em;
+body.ui9.og-ui .modeBtn:hover {
+  border-color:rgba(79,195,255,.5);
+  transform:translateY(-2px);
+  background:linear-gradient(160deg, rgba(20,48,92,.96), rgba(7,16,32,.92));
 }
-body.ui9.og-ui .routeChip.on { color:#04121f; background:linear-gradient(180deg,#a8e4ff,#3fa9f5); border-color:transparent; }
+body.ui9.og-ui .modeBtn.active {
+  border-color:var(--og-blue);
+  background:linear-gradient(160deg, rgba(26,74,140,.95), rgba(9,22,44,.95));
+  box-shadow:0 0 0 1px rgba(79,195,255,.35), 0 18px 36px -18px rgba(20,90,180,.6);
+}
+body.ui9.og-ui .modeKicker { font-size:8.5px; color:rgba(234,243,255,.56); letter-spacing:.24em; }
+body.ui9.og-ui .modeKicker.new { color:#ffc844; }
+body.ui9.og-ui .modeName { font-size:clamp(15px,1.75vw,21px); line-height:1.02; color:#fff; }
+body.ui9.og-ui .modeFoot { margin-top:5px; font-size:9px; color:rgba(234,243,255,.5); letter-spacing:.14em; }
+body.ui9.og-ui .modeTick {
+  position:absolute; top:9px; right:10px; width:11px; height:11px;
+  border:2px solid rgba(255,255,255,.25); border-radius:50%;
+}
+body.ui9.og-ui .modeBtn.active .modeTick { border-color:var(--og-blue); box-shadow:0 0 12px rgba(79,195,255,.8); }
+
+/* the mode bar and the bus line were both added after day one */
+body.ui9.og-ui #menu #modeBar,
+body.ui9.og-ui #menu #routeRow { display:none; }
 
 /* the column: the day-one plates */
 body.ui9.og-ui .seatPanel,
@@ -9292,43 +9282,42 @@ body.ui9.og-ui kbd {
   font-family:var(--og-label); color:var(--og-ice);
 }
 
-/* ---- the play tile: the day-one DEPLOY card ---------------------------- */
+/* ---- the play row: the day-one strip — the card, the queue line, DEPLOY --- */
 body.ui9.og-ui .playRow {
-  margin:8px 14px 12px;
-  padding:12px 14px;
-  gap:14px;
-  border:1px solid var(--og-line);
-  border-radius:0;
-  background:
-    repeating-linear-gradient(118deg, rgba(255,255,255,.035) 0 1px, transparent 1px 26px),
-    linear-gradient(100deg, rgba(16,44,86,.95), rgba(5,12,24,.92));
-  box-shadow:0 16px 34px -22px #000, inset 0 1px 0 rgba(255,255,255,.06);
-  clip-path:polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+  margin:0; padding:14px 0 0; gap:20px;
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  border:0; border-top:1px solid var(--og-line);
+  border-radius:0; background:none; box-shadow:none; clip-path:none;
 }
 body.ui9.og-ui .playerCard {
-  padding:6px 14px 6px 6px;
-  border:1px solid var(--og-line-2); border-radius:0;
-  background:rgba(6,14,28,.8);
+  padding:6px 14px 6px 6px; gap:10px;
+  border:1px solid var(--og-line); border-radius:0;
+  background:rgba(9,17,30,.72);
 }
-body.ui9.og-ui .pcAvatar { width:52px; height:62px; }
-body.ui9.og-ui .pcName { font-size:15px; color:#fff; }
-body.ui9.og-ui .pcSkin { color:var(--og-ice); letter-spacing:.22em; }
-body.ui9.og-ui .queueMode { font-size:20px; color:#fff; }
+body.ui9.og-ui .pcAvatar { width:48px; height:58px; }
+body.ui9.og-ui .pcName {
+  font-family:var(--og-display); font-style:normal;
+  font-size:16px; letter-spacing:.06em; color:#fff;
+}
+body.ui9.og-ui .pcSkin { font-size:9.5px; color:rgba(234,243,255,.56); letter-spacing:.2em; }
+body.ui9.og-ui .queueInfo { margin-left:4px; }
+body.ui9.og-ui .queueMode { font-size:13px; font-weight:700; letter-spacing:.24em; color:#fff; }
 body.ui9.og-ui .queueMode span { color:var(--og-ice); }
-body.ui9.og-ui .queueSub { letter-spacing:.14em; color:rgba(234,243,255,.5); }
+body.ui9.og-ui .queueSub { font-size:11px; letter-spacing:.16em; color:rgba(234,243,255,.56); margin-top:2px; }
 body.ui9.og-ui .seasonTimer {
-  padding:4px 10px;
-  border:1px solid var(--og-line-2); border-radius:0;
-  background:rgba(9,20,40,.8); color:var(--og-ice); letter-spacing:.2em;
+  padding:5px 10px;
+  border:1px solid var(--og-line); border-radius:0;
+  background:rgba(79,195,255,.08);
+  font-size:11px; font-weight:700; letter-spacing:.2em; color:rgba(234,243,255,.56);
 }
 body.ui9.og-ui #playBtn {
-  padding:14px 40px;
+  padding:14px 60px;
   border:0; border-radius:0;
-  font-size:22px; font-style:italic; letter-spacing:.04em;
+  font-size:clamp(22px,2.6vw,30px); font-style:italic; letter-spacing:.08em;
   color:#fff;
   background:linear-gradient(180deg,#63d6ff,#1466dd);
-  clip-path:polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
-  box-shadow:0 16px 36px -22px rgba(20,120,220,.9), inset 0 -5px 0 rgba(0,20,50,.35), inset 0 1px 0 rgba(255,255,255,.55);
+  clip-path:polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  box-shadow:0 16px 36px -20px rgba(20,120,220,.9), inset 0 -5px 0 rgba(0,20,50,.35), inset 0 1px 0 rgba(255,255,255,.55);
   text-shadow:0 2px 8px rgba(0,20,60,.55);
 }
 
@@ -9494,6 +9483,127 @@ body.ui9.og-ui #deathCine .dcStats button {
   background:linear-gradient(180deg,#63d6ff,#1466dd); color:#fff;
 }
 body.ui9.og-ui #deathCine.win .dcStats button { background:linear-gradient(180deg,#ffd76a,#e08a12); color:#2a1a00; }
+
+/* ---- the match, laid out the way it was on day one -----------------------
+   The day-one HUD had no cluster: the ammo sat over the slots at the bottom
+   right, the pocket item over that, the vitals beside them, the materials in
+   the bottom left, the map at the top right with its two counters to its left,
+   and the feed under the mode badge. */
+body.ui9.og-ui #weaponCluster { display:contents; }
+body.ui9.og-ui #matsBig { display:none; }
+body.ui9.og-ui #modeBadge { left:18px; top:16px; right:auto; bottom:auto; }
+body.ui9.og-ui #stormInfo {
+  top:16px; left:50%; right:auto; bottom:auto; transform:translateX(-50%);
+  width:268px; padding:8px 14px 9px;
+  clip-path:polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+}
+body.ui9.og-ui #stormTime { font-size:22px; letter-spacing:.06em; }
+body.ui9.og-ui #stormLabel { font-size:10px; }
+body.ui9.og-ui #mapWrap { top:16px; right:18px; left:auto; bottom:auto; width:176px; }
+body.ui9.og-ui #mapMeta {
+  position:absolute; right:186px; top:0; left:auto; bottom:auto;
+  display:flex; gap:6px;
+}
+body.ui9.og-ui #mapMeta .metaCell { min-width:64px; padding:6px 4px; }
+body.ui9.og-ui #mapMeta .metaCell b { font-size:18px; }
+body.ui9.og-ui #feed { left:18px; top:92px; right:auto; max-width:330px; }
+body.ui9.og-ui #toasts { top:22%; left:50%; transform:translateX(-50%); }
+body.ui9.og-ui #vitals {
+  left:auto; right:344px; bottom:22px; transform:none;
+  width:236px; gap:4px;
+  padding:0; background:none; border:0; clip-path:none;
+}
+body.ui9.og-ui #vitals .bar { height:16px; }
+body.ui9.og-ui #mats { display:flex; left:20px; bottom:22px; }
+body.ui9.og-ui #hotbar { right:20px; bottom:22px; }
+body.ui9.og-ui #ammoBox { right:20px; bottom:86px; text-align:right; }
+body.ui9.og-ui #pocketSlot { right:20px; bottom:132px; width:46px; height:46px; }
+body.ui9.og-ui #prompt { bottom:132px; }
+body.ui9.og-ui #useBar { bottom:104px; }
+body.ui9.og-ui #buildHud { left:20px; bottom:96px; }
+
+/* ============================== DEEP PEARL ==============================
+   The pearl you pull out of a chest is held on the account, so the store
+   asks what to do with it: spend it on today's line, or park the offer in the
+   corner, where it waits — gold, lit and pulsing — until it is spent. */
+#tokenOffer {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  z-index:23; width:min(420px, calc(100vw - 28px));
+}
+#tokenOffer .toCard {
+  padding:16px 18px;
+  background:linear-gradient(180deg, rgba(34,27,10,.98), rgba(9,11,16,.99));
+  border:1px solid rgba(255,200,68,.45);
+  border-left:3px solid #ffc844;
+  box-shadow:0 26px 60px rgba(0,0,0,.75);
+  animation:toIn .26s cubic-bezier(.2,.9,.3,1) both;
+}
+@keyframes toIn { from { opacity:0; transform:translateY(14px) scale(.96); } }
+#tokenOffer .toTop { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#tokenOffer .toTag {
+  font-family:var(--label); font-size:9px; font-weight:800; letter-spacing:.3em;
+  color:#ffc844;
+}
+#toMin {
+  width:24px; height:24px; line-height:1;
+  font-family:var(--label); font-size:15px; font-weight:700;
+  color:rgba(255,232,180,.8);
+  border:1px solid rgba(255,200,68,.35); background:rgba(255,200,68,.08);
+}
+#toMin:hover { color:#fff; border-color:rgba(255,200,68,.6); }
+#tokenOffer .toTitle {
+  margin-top:8px;
+  font-family:var(--display); font-style:italic; letter-spacing:.01em;
+  font-size:clamp(20px,2.4vw,26px); line-height:1; color:#fff;
+}
+#tokenOffer .toBody {
+  margin-top:8px;
+  font-family:var(--body); font-size:12.5px; line-height:1.5;
+  color:rgba(255,235,200,.68);
+}
+#tokenOffer .toBtns { display:flex; gap:8px; margin-top:14px; }
+#toNow, #toLater {
+  flex:1; padding:12px 10px;
+  font-family:var(--display); font-style:italic; font-size:16px; letter-spacing:.06em;
+}
+#toNow {
+  color:#2a1a00; background:linear-gradient(180deg,#ffd76a,#e08a12);
+  box-shadow:0 12px 26px -14px rgba(220,150,20,.8);
+}
+#toLater {
+  color:rgba(255,235,200,.85); background:rgba(255,200,68,.08);
+  border:1px solid rgba(255,200,68,.4);
+}
+#tokenChip {
+  position:absolute; right:16px; bottom:16px; z-index:22;
+  display:flex; align-items:center; gap:10px;
+  padding:9px 14px 9px 10px;
+  background:linear-gradient(180deg, rgba(36,28,9,.98), rgba(10,11,16,.98));
+  border:1px solid rgba(255,200,68,.6); border-left:3px solid #ffc844;
+  animation:tcIn .55s cubic-bezier(.2,.9,.3,1) both, tcGlow 2.4s .55s ease-in-out infinite;
+}
+@keyframes tcIn { from { opacity:0; transform:translateY(30px) scale(.96); } }
+@keyframes tcGlow {
+  0%, 100% { box-shadow:0 18px 40px -18px rgba(0,0,0,.9), 0 0 14px rgba(255,200,68,.2); }
+  50% { box-shadow:0 18px 40px -18px rgba(0,0,0,.9), 0 0 30px rgba(255,200,68,.5); }
+}
+#tokenChip .tcIcon { width:22px; height:22px; color:#ffd451; display:flex; flex:0 0 auto; }
+#tokenChip .tcIcon svg { width:100%; height:100%; }
+#tokenChip .tcText { text-align:left; }
+#tokenChip .tcText b {
+  display:block; font-family:var(--label); font-size:10px; font-weight:800;
+  letter-spacing:.2em; color:#ffd451;
+}
+#tokenChip .tcText i {
+  display:block; font-family:var(--label); font-style:normal; font-size:8.5px;
+  font-weight:700; letter-spacing:.18em; color:rgba(255,235,200,.6); margin-top:2px;
+}
+#tokenChip:hover { border-color:#ffd76a; }
+/* in OG the offer and the chip are squared day-one plates */
+body.ui9.og-ui #tokenOffer .toCard { border-radius:0; border-left:3px solid #ffc844; }
+body.ui9.og-ui #tokenChip { border-radius:0; border-left:3px solid #ffc844; background:linear-gradient(180deg, rgba(16,38,72,.96), rgba(6,14,28,.96)); border-color:rgba(255,200,68,.55); }
+body.ui9.og-ui #toNow { clip-path:polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+body.ui9.og-ui #toLater { border-radius:0; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10267,6 +10377,29 @@ body.ui9.og-ui #deathCine.win .dcStats button { background:linear-gradient(180de
       <button class="mpBack" id="adminLock">LOCK PANEL</button>
     </div>
   </section>
+
+  <!-- ============================== DEEP PEARL ==============================
+       The pearl pulled out of a chest is held on the account, not on this
+       machine: the shop asks whether to spend it on today's line, and "later"
+       parks it in the corner until it is spent. -->
+  <div id="tokenOffer" class="hide" role="dialog" aria-label="Deep pearl">
+    <div class="toCard">
+      <div class="toTop">
+        <span class="toTag">DEEP PEARL · HELD</span>
+        <button id="toMin" type="button" aria-label="Activate later">–</button>
+      </div>
+      <div class="toTitle">TODAY'S LINE IS FREE</div>
+      <div class="toBody">Spend the pearl on the line that is in now: its five outfits are free to take, each in a click of its own. The offer dies at the next 12:55.</div>
+      <div class="toBtns">
+        <button id="toNow" type="button">ACTIVATE NOW</button>
+        <button id="toLater" type="button">ACTIVATE LATER</button>
+      </div>
+    </div>
+  </div>
+  <button id="tokenChip" class="hide" type="button" aria-label="Deep pearl held">
+    <span class="tcIcon" id="tcIcon"></span>
+    <span class="tcText"><b>DEEP PEARL</b><i>TAP TO ACTIVATE</i></span>
+  </button>
 </div>
 
 <!-- ============================== ACCOUNT ============================== -->
@@ -10514,16 +10647,16 @@ body.ui9.og-ui #deathCine.win .dcStats button { background:linear-gradient(180de
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.65PT</b>
+        <b id="wnVersion">v10.66PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.64PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.65PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>OG MODE GOES BACK TO THE DAY-ONE BUILD</b> — it used to be a recolour. Now it is the build: every surface squares off, the type returns to <b>Anton</b> and <b>Barlow</b> and nothing else, the navy, the blue and the violet come back, and the scanlines run over the menu again.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE PLAY TILE IS BACK</b> — the play row is the day-one tile: navy, cut on the diagonal, striped, with the mode line in Anton and a big angled <b>DEPLOY</b> card. The hero banner, the mode cards, the bus chips and every panel are squared with the day-one hairlines.</div></li>
-      <li><span class="wnTag">03</span><div><b>AND THE MATCH WEARS IT TOO</b> — the storm plate, the vitals, the ammo, the slots, the minimap frame, the feed, the alerts and the death card all take the same navy plates, squared, in the same two fonts.</div></li>
+      <li><span class="wnTag">01</span><div><b>OG IS THE DAY-ONE SCREEN NOW, NOT A RESKIN</b> — the whole layout goes back to the first build: the band across the top with the wordmark, the tabs along its baseline and the chips at the right, the two-column grid of mode cards with the column beside it, the strip with the player card and <b>DEPLOY</b>, and no hero banner, message card, mode bar or bus line — those were all added later.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND THE MATCH GOES BACK WITH IT</b> — the ammo, the slots and the pocket item sit at the bottom right again, the vitals beside them, the materials in the bottom left, the map at the top right with its two counters to its left, and the feed under the badge. OG also ends on the end screen itself, gold or red, instead of the cinematic.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE DEEP PEARL IS HELD, NOT SPENT</b> — picking it up keeps it on the account and the store asks: <b>ACTIVATE NOW</b> makes today's line free, or <b>ACTIVATE LATER</b> folds the card away and parks it in the bottom right, gold and pulsing, until you tap it. It follows the account onto any machine.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -17648,8 +17781,8 @@ function pickupLoot(l) {
     }
     l.dead = true;
     if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
-    // no win needed any more: the pearl pays out the moment it is picked up
-    redeemDeepPearl();
+    // the pearl is held on the account, and the store asks how to spend it
+    claimDeepPearl();
     sfx('unlock');
     return;
   }
@@ -25027,7 +25160,11 @@ function endMatch(win, killerName) {
       kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
       sub: 'LAST ONE STANDING', icon: CREST_CROWN, dur: 3200,
     });
-    setTimeout(() => startVictoryCine(sub, placement, bots.length + 1, rankRecap), 950);
+    if (isOG()) showEndScreen(true);
+    else setTimeout(() => startVictoryCine(sub, placement, bots.length + 1, rankRecap), 950);
+  } else if (isOG()) {
+    // the day-one build ended on the end screen itself, not in a cinematic
+    showEndScreen(false);
   } else {
     startDeathCine(String(killerName || 'The Storm'), placement, bots.length + 1, rankRecap);
   }
@@ -25219,6 +25356,7 @@ function backToMenu() {
     else netSend({ t: 'ready', ready: false });   // the host must see the guest drop ready
   }
   renderParty();
+  renderTokenOffer();
   document.getElementById('end').classList.add('hide');
   document.getElementById('respawn').classList.add('hide');
   document.getElementById('menu').classList.remove('hide');
@@ -25476,8 +25614,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 65 };
-const VERSION_PREV = '10.64PT';
+const VERSION = { season: 10, release: 66 };
+const VERSION_PREV = '10.65PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -25943,6 +26081,7 @@ function defaultProfile() {
   return {
     vbucks: 0, vbReset: VB_RESET_ID, owned: ['default'], equipped: 'default',
     battlePass: false, bpXp: 0, claimed: [], deepPearl: false,
+    tokenPending: false, tokenOfferMin: false,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -25995,6 +26134,9 @@ function loadProfileFrom(p) {
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
         base.spritePicked = !!p.spritePicked;
         base.deepPearl = !!(p.deepPearl || p.pirateToken);
+        // a pearl held on the account waits on every machine, not just this one
+        base.tokenPending = !!p.tokenPending;
+        base.tokenOfferMin = !!p.tokenOfferMin;
         // the pearl's free line is kept only while its 12:55 still holds
         base.freeShop = normalizeFreeShop(p.freeShop);
         if (p.season === SEASON) {
@@ -26049,6 +26191,7 @@ function bpTierCount() {
 
 function refreshWallet() {
   refreshCash();
+  renderTokenOffer();
   const el = document.getElementById('vbAmount');
   if (el) el.textContent = String(profile.vbucks);
   const capEl = document.getElementById('vbCap');
@@ -27256,6 +27399,7 @@ setInterval(updateShopTimer, 500);
 
 function renderShop() {
   const grid = document.getElementById('shopGrid');
+  renderTokenOffer();
   if (!grid) return;
   grid.innerHTML = '';
   const pool = shopLine(Date.now());
@@ -27475,24 +27619,72 @@ function freeShopNow() {
   return ids;
 }
 
-function redeemDeepPearl() {
-  if (!account.signedIn) { toast('SIGN IN TO REDEEM THE PEARL', 'sub'); return; }
+/* The pearl is held on the account, not spent where it is found: picking it up
+   keeps it, and the store asks what to do with it. "Later" parks the offer in
+   the corner of the menu until it is spent, so a find is never lost to a panel
+   that was closed. Both flags live in the profile, so the offer follows the
+   account onto any machine. */
+function tokenHeld() {
+  return !!profile.tokenPending;
+}
+
+function renderTokenOffer() {
+  const card = document.getElementById('tokenOffer');
+  const chip = document.getElementById('tokenChip');
+  if (!card || !chip) return;
+  const held = tokenHeld();
+  const parked = held && !!profile.tokenOfferMin;
+  card.classList.toggle('hide', !held || parked);
+  chip.classList.toggle('hide', !held || !parked);
+  if (parked) {
+    const icon = document.getElementById('tcIcon');
+    if (icon && !icon.innerHTML) icon.innerHTML = GUN_ICONS.token;
+  }
+}
+
+/* Picked out of a chest: the pearl is yours, and the store will ask. */
+function claimDeepPearl() {
+  profile.deepPearl = true;
+  profile.tokenPending = true;
+  profile.tokenOfferMin = false;
+  saveProfile();
+  refreshWallet();
+  renderShop();
+  renderTokenOffer();
+  sfx('bpBuy');
+  shake(0.3);
+  playReveal({
+    kicker: 'DEEP PEARL · FOUND',
+    title: 'IT IS YOURS TO SPEND',
+    name: 'HOLD ON TO IT',
+    sub: 'ACTIVATE IT IN THE STORE · OR LATER, FROM THE CORNER',
+    art: GUN_ICONS.token,
+  });
+  toast('DEEP PEARL · ACTIVATE IT IN THE STORE', 'sub');
+}
+
+/* Spend it: today's line goes free to redeem, until the next 12:55. */
+function activateDeepPearl() {
+  if (!account.signedIn) { toast('SIGN IN TO ACTIVATE THE PEARL', 'sub'); return; }
   const ids = freeShopNow();
   if (!ids.length) {
-    // nothing on today's line is left to take: the pearl keeps until tomorrow
-    toast('TODAY\'S LINE IS ALREADY YOURS', 'sub');
+    // nothing on today's line is left to take: the pearl keeps for the next one
+    toast('TODAY\'S LINE IS ALREADY YOURS · KEEP IT', 'sub');
     return;
   }
   profile.deepPearl = true;
+  profile.tokenPending = false;
+  profile.tokenOfferMin = false;
   profile.freeShop = { until: shopRefreshAt(Date.now()), ids: ids };
   saveProfile();
   refreshWallet();
   renderShop();
   renderLocker();
+  renderTokenOffer();
   sfx('bpBuy');
   shake(0.3);
   playReveal({
-    kicker: 'DEEP PEARL · FOUND',
+    kicker: 'DEEP PEARL · ACTIVATED',
     title: 'TODAY IS FREE',
     name: ids.length + (ids.length === 1 ? ' OUTFIT' : ' OUTFITS'),
     sub: 'REDEEM THEM BEFORE 12:55 · WHAT YOU TAKE IS YOURS',
@@ -27500,6 +27692,34 @@ function redeemDeepPearl() {
   });
   toast('DEEP PEARL · TODAY\'S SHOP IS FREE TO REDEEM', 'sub');
 }
+
+/* Park it: the card folds away and the offer waits in the corner. */
+function parkDeepPearl() {
+  if (!tokenHeld() || profile.tokenOfferMin) return;
+  profile.tokenOfferMin = true;
+  saveProfile();
+  renderTokenOffer();
+  sfx('switch');
+  toast('DEEP PEARL · KEPT FOR LATER, IN THE CORNER', 'sub');
+}
+
+/* The offer comes back out of the corner when it is tapped. */
+function unparkDeepPearl() {
+  if (!tokenHeld() || !profile.tokenOfferMin) return;
+  profile.tokenOfferMin = false;
+  saveProfile();
+  renderTokenOffer();
+  sfx('switch');
+}
+
+/* Kept in place of the old instant redeem, so an older call site still works. */
+function redeemDeepPearl() {
+  claimDeepPearl();
+}
+document.getElementById('toNow').addEventListener('click', activateDeepPearl);
+document.getElementById('toLater').addEventListener('click', parkDeepPearl);
+document.getElementById('toMin').addEventListener('click', parkDeepPearl);
+document.getElementById('tokenChip').addEventListener('click', unparkDeepPearl);
 
 /* A saved gift: only ids that exist, and only while the line still holds. */
 function normalizeFreeShop(f) {
