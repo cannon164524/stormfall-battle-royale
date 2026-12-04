@@ -9913,16 +9913,16 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.56PT</b>
+        <b id="wnVersion">v10.57PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.55PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.56PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE REBOOT CLOCK COULD NOT BE SEEN AT ALL</b> — the last layer of the stylesheet still laid the overlay out as a banner at the top with a flat plate, so the ring was buried under the earlier rules. The clock now carries its own final rule after every layer: the ring is the clock, in the middle of the screen, <b>REBOOT IN</b> over the count, the ring draining and the count beating once a second.</div></li>
-      <li><span class="wnTag">02</span><div><b>IT SHOWS ITSELF WHENEVER A REBOOT IS COUNTING</b> — one path could put the player down without raising the overlay, so the clock now raises itself whenever the respawn is running. This is not only for multiplayer: every Reload, Rumble and Gun Game respawn shows it, and a solo mode dims the screen behind it while a party keeps the watched match in view.</div></li>
-      <li><span class="wnTag">03</span><div><b>NOTHING ELSE MOVED</b> — the spectate camera, the lag badge, knocks, reboots and the party's solo finish all behave as they did.</div></li>
+      <li><span class="wnTag">01</span><div><b>EVERY OUTFIT IS A PERSON</b> — the rig has a neck, a head with a face (eyes, brow, mouth), hair, headwear, a wide chest over a narrower waist, hands and boots, where a blank box under a helmet used to be the whole figure.</div></li>
+      <li><span class="wnTag">02</span><div><b>NO TWO ARE THE SAME FIGURE</b> — the skin's id seeds its own build, hair, headwear, face, coat and kit: a visor or a mask, goggles or warpaint, a cap or a hood, a bun or a braid, a cape or a pack. Bots roll their own too.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE LOCKER CARD IS STILL COLOUR</b> — the small card in the locker and shop shows head, body and legs in the outfit's colours only, not the new face. Say if you want it drawn there too.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15594,30 +15594,208 @@ function buildArm(sleeve, skin, accent, side) {
   return { root, elbow, hand };
 }
 
-function makeRig(shirt, pants, skin, accent) {
+/* Season 10 · every outfit is drawn as a person, and no two read the same
+   from the neck up: the skin's id seeds its own build, hair, headwear, face,
+   coat and kit. Two screens hash the same id the same way, so a friend is
+   drawn as who they are, not as a recolour of the same block. */
+function hashId(id) {
+  let h = 2166136261;
+  const s = String(id || 'default');
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+const LOOK_HAIR = ['short', 'bun', 'long', 'spike', 'braid', 'crop', 'bald'];
+const LOOK_HAT = ['none', 'helmet', 'cap', 'hood', 'bandana', 'crown', 'beanie'];
+const LOOK_FACE = ['open', 'visor', 'mask', 'goggles', 'paint'];
+const LOOK_COAT = ['sleeved', 'vest', 'poncho', 'jacket', 'plate', 'coat'];
+const LOOK_KIT = ['none', 'pack', 'cape', 'shoulders', 'pack-cape'];
+const LOOK_BUILD = ['slim', 'broad', 'tall', 'small'];
+
+function lookFor(id) {
+  const h = hashId(id);
+  const at = (n, shift) => (h >>> shift) % n;
+  return {
+    hair: LOOK_HAIR[at(LOOK_HAIR.length, 0)],
+    hat: LOOK_HAT[at(LOOK_HAT.length, 4)],
+    face: LOOK_FACE[at(LOOK_FACE.length, 7)],
+    coat: LOOK_COAT[at(LOOK_COAT.length, 10)],
+    kit: LOOK_KIT[at(LOOK_KIT.length, 13)],
+    build: LOOK_BUILD[at(LOOK_BUILD.length, 16)],
+  };
+}
+
+function makeRig(shirt, pants, skin, accent, id) {
   if (accent === undefined) accent = 0x1b2430;
+  const look = lookFor(id);
   const g = new THREE.Group();
   const body = new THREE.Group();   // torso, head and arms bob as one
   g.add(body);
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.84, 0.44), mat(shirt, true));
-  torso.position.y = 1.08;
-  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.46), mat(accent, true));
-  chest.position.y = 1.18;
-  const hip = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.4), mat(accent, true));
-  hip.position.y = 0.72;
+  const wide = look.build === 'broad' ? 1.12 : look.build === 'tall' ? 0.92 : look.build === 'small' ? 0.9 : 1;
+  const tall = look.build === 'tall' ? 1.08 : look.build === 'small' ? 0.9 : 1;
+  const sleeve = look.coat === 'vest' ? skin : shirt;
 
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), mat(skin, true));
-  head.position.y = 1.76;
-  const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.48), mat(accent, true));
-  helmet.position.y = 1.94;
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.04), mat(0x0a0f16, true));
-  visor.position.set(0, 1.78, 0.23);
-  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.6, 0.26), mat(0x2f3a4a, true));
-  pack.position.set(0, 1.12, -0.36);
+  // ---- the body: a wide chest over a narrower waist, not one column of box
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.5 * wide, 0.46 * tall, 0.36), mat(sleeve, true));
+  torso.position.y = 0.98 * tall;
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.62 * wide, 0.5 * tall, 0.42), mat(sleeve, true));
+  chest.position.y = 1.38 * tall;
+  const hip = new THREE.Mesh(new THREE.BoxGeometry(0.54 * wide, 0.2, 0.38), mat(look.coat === 'plate' ? accent : pants, true));
+  hip.position.y = 0.74 * tall;
+  body.add(torso, chest, hip);
 
-  const gunArm = buildArm(shirt, skin, accent, -1);
-  const offArm = buildArm(shirt, skin, accent, 1);
+  // ---- the coat: a skirt, a collar, a poncho or a plate strapped on the chest
+  if (look.coat === 'coat') {
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.56 * wide, 0.42, 0.42), mat(shirt, true));
+    skirt.position.y = 0.66 * tall;
+    body.add(skirt);
+  } else if (look.coat === 'poncho') {
+    const poncho = new THREE.Mesh(new THREE.BoxGeometry(0.86 * wide, 0.3, 0.56), mat(shirt, true));
+    poncho.position.y = 1.5 * tall;
+    body.add(poncho);
+  } else if (look.coat === 'jacket') {
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.5 * wide, 0.12, 0.4), mat(accent, true));
+    collar.position.y = 1.62 * tall;
+    body.add(collar);
+  } else if (look.coat === 'plate') {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.6 * wide, 0.4, 0.1), mat(accent, true));
+    plate.position.set(0, 1.4 * tall, 0.24);
+    body.add(plate);
+  }
+
+  // ---- neck and head, so the head sits on the body rather than on the collar
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.2), mat(skin, true));
+  neck.position.y = 1.68 * tall;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), mat(skin, true));
+  head.position.y = 1.96 * tall;
+  body.add(neck, head);
+
+  /* The face: eyes and a brow, a visor, a mask, goggles, or warpaint. A helmet
+     over a blank box used to be the whole head for every outfit. */
+  const dark = mat(0x14181f, true);
+  const eye = (x) => {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.03), dark);
+    e.position.set(x * 0.1 * wide, 2.0 * tall, 0.2);
+    head.add(e);
+  };
+  if (look.face === 'open' || look.face === 'paint') {
+    eye(-1); eye(1);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(0.28 * wide, 0.035, 0.03), mat(skin, true));
+    brow.position.set(0, 2.1 * tall, 0.2);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), dark);
+    mouth.position.set(0, 1.86 * tall, 0.205);
+    head.add(brow, mouth);
+    if (look.face === 'paint') {
+      const paint = new THREE.Mesh(new THREE.BoxGeometry(0.34 * wide, 0.1, 0.02), mat(accent, true));
+      paint.position.set(0, 1.98 * tall, 0.212);
+      head.add(paint);
+    }
+  } else if (look.face === 'visor') {
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.04), mat(0x0a0f16, true));
+    visor.position.set(0, 2.0 * tall, 0.21);
+    head.add(visor);
+  } else if (look.face === 'mask') {
+    const mask = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.06), mat(accent, true));
+    mask.position.set(0, 1.94 * tall, 0.2);
+    const slit = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 0.02), dark);
+    slit.position.set(0, 2.02 * tall, 0.24);
+    head.add(mask, slit);
+  } else if (look.face === 'goggles') {
+    for (const x of [-1, 1]) {
+      const lens = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.13, 0.05), mat(0x9fe8ff, true));
+      lens.position.set(x * 0.1 * wide, 2.02 * tall, 0.21);
+      head.add(lens);
+    }
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.46 * wide, 0.06, 0.44), mat(accent, true));
+    strap.position.y = 2.02 * tall;
+    head.add(strap);
+  }
+
+  // ---- hair, under the headwear; a bald head wears no wig
+  if (look.hair !== 'bald') {
+    const hairMat = mat(accent, true);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, 0.44), hairMat);
+    cap.position.y = 2.16 * tall;
+    head.add(cap);
+    if (look.hair === 'long' || look.hair === 'braid') {
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(look.hair === 'braid' ? 0.12 : 0.4, look.hair === 'braid' ? 0.7 : 0.5, 0.12),
+        hairMat
+      );
+      back.position.set(0, 1.9 * tall, -0.24);
+      head.add(back);
+    } else if (look.hair === 'bun') {
+      const bun = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), hairMat);
+      bun.position.set(0, 2.06 * tall, -0.24);
+      head.add(bun);
+    } else if (look.hair === 'spike') {
+      for (const x of [-1, 0, 1]) {
+        const spike = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.1), hairMat);
+        spike.position.set(x * 0.13 * wide, 2.22 * tall, -0.02);
+        head.add(spike);
+      }
+    } else if (look.hair === 'crop') {
+      const fringe = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.08), hairMat);
+      fringe.position.set(0, 2.14 * tall, 0.2);
+      head.add(fringe);
+    }
+  }
+
+  // ---- headwear on top of the hair: a helmet, a cap, a hood, a bandana,
+  // a beanie or a crown, each a different silhouette
+  if (look.hat !== 'none' && look.hair !== 'bald') {
+    const hatMat = mat(accent, true);
+    if (look.hat === 'helmet') {
+      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.18, 0.48), hatMat);
+      helmet.position.y = 2.24 * tall;
+      head.add(helmet);
+    } else if (look.hat === 'cap') {
+      const brim = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.07, 0.62), hatMat);
+      brim.position.set(0, 2.2 * tall, 0.09);
+      head.add(brim);
+    } else if (look.hat === 'hood') {
+      const hood = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.5), hatMat);
+      hood.position.set(0, 2.2 * tall, -0.04);
+      head.add(hood);
+    } else if (look.hat === 'bandana') {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.1, 0.46), hatMat);
+      band.position.y = 2.18 * tall;
+      head.add(band);
+    } else if (look.hat === 'beanie') {
+      const beanie = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.46), hatMat);
+      beanie.position.set(0, 2.23 * tall, -0.02);
+      head.add(beanie);
+    } else if (look.hat === 'crown') {
+      const ring = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.08, 0.44), hatMat);
+      ring.position.y = 2.22 * tall;
+      head.add(ring);
+    }
+  }
+
+  // ---- kit: a backpack, a cape, both, or shoulder plates
+  if (look.kit === 'pack' || look.kit === 'pack-cape') {
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.58, 0.24), mat(0x3a434f, true));
+    pack.position.set(0, 1.3 * tall, -0.3);
+    body.add(pack);
+  }
+  if (look.kit === 'cape' || look.kit === 'pack-cape') {
+    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.6 * wide, 0.92, 0.06), mat(accent, true));
+    cape.position.set(0, 1.1 * tall, -0.33);
+    body.add(cape);
+  }
+  if (look.kit === 'shoulders' || look.kit === 'pack-cape') {
+    const shL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), mat(accent, true));
+    shL.position.set(-0.5 * wide, 1.56 * tall, 0.02);
+    const shR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), mat(accent, true));
+    shR.position.set(0.5 * wide, 1.56 * tall, 0.02);
+    body.add(shL, shR);
+  }
+
+  const gunArm = buildArm(sleeve, skin, accent, -1);
+  const offArm = buildArm(sleeve, skin, accent, 1);
   gunArm.root.rotation.x = POSE.gunRest.sh;
   gunArm.root.rotation.z = 0.14;       // held a little across the chest
   gunArm.elbow.rotation.x = POSE.gunRest.el;
@@ -15626,21 +15804,17 @@ function makeRig(shirt, pants, skin, accent) {
   offArm.elbow.rotation.x = POSE.offRest.el;
   body.add(gunArm.root, offArm.root);
 
-  const shL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), mat(accent, true));
-  shL.position.set(-0.5, 1.42, 0.02);
-  const shR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.18, 0.36), mat(accent, true));
-  shR.position.set(0.5, 1.42, 0.02);
-
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.74, 0.28), mat(pants, true));
-  legL.position.set(-0.2, 0.4, 0);
-  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.36), mat(accent, true));
-  bootL.position.set(0, -0.36, 0.03);
+  const legW = 0.26 * wide;
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(legW, 0.74, 0.28), mat(pants, true));
+  legL.position.set(-0.18 * wide, 0.4, 0);
+  const bootL = new THREE.Mesh(new THREE.BoxGeometry(0.28 * wide, 0.16, 0.4), mat(accent, true));
+  bootL.position.set(0, -0.36, 0.04);
   legL.add(bootL);
 
-  const legR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.74, 0.28), mat(pants, true));
-  legR.position.set(0.2, 0.4, 0);
-  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.36), mat(accent, true));
-  bootR.position.set(0, -0.36, 0.03);
+  const legR = new THREE.Mesh(new THREE.BoxGeometry(legW, 0.74, 0.28), mat(pants, true));
+  legR.position.set(0.18 * wide, 0.4, 0);
+  const bootR = new THREE.Mesh(new THREE.BoxGeometry(0.28 * wide, 0.16, 0.4), mat(accent, true));
+  bootR.position.set(0, -0.36, 0.04);
   legR.add(bootR);
 
   // The mount is parented to the gun hand, so the weapon travels with the arm.
@@ -15654,7 +15828,6 @@ function makeRig(shirt, pants, skin, accent) {
   );
   mount.add(flash);
 
-  body.add(torso, chest, hip, head, helmet, visor, pack, shL, shR);
   g.add(body, legL, legR);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   flash.castShadow = false;
@@ -15664,7 +15837,7 @@ function makeRig(shirt, pants, skin, accent) {
     armGun: gunArm.root, elbowGun: gunArm.elbow, handGun: gunArm.hand,
     armOff: offArm.root, elbowOff: offArm.elbow,
     mount, flash, weaponType: null, muzzleZ: 0.6,
-    flashT: 0, kickT: 0, aimBlend: 0, switchT: 0,
+    flashT: 0, kickT: 0, aimBlend: 0, switchT: 0, look: look,
   };
 }
 
@@ -16184,7 +16357,7 @@ function flashMuzzle(rig) {
 
 function createPlayerRig() {
   const sk = equippedSkin();
-  player.rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent);
+  player.rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent, sk.id);
   player.rig.group.position.copy(player.pos);
   dynGroup.add(player.rig.group);
   setRigWeapon(player.rig, 'tidepistol');
@@ -19092,7 +19265,7 @@ function spawnBot(i) {
   const tier = state.botTier || 0;
   const skill = clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
 
-  const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES));
+  const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'bot' + bots.length);
   rig.group.position.set(x, y, z);
   dynGroup.add(rig.group);
 
@@ -24467,8 +24640,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 56 };
-const VERSION_PREV = '10.55PT';
+const VERSION = { season: 10, release: 57 };
+const VERSION_PREV = '10.56PT';
 const IS_PLAYTEST = true;   // a playtest build is never gated
 
 function releaseString() {
@@ -27234,7 +27407,7 @@ function netOnData(raw) {
 function netEnsureRemoteRig() {
   if (net.remoteRig) return net.remoteRig;
   const sk = skinById(net.remoteSkin || 'default');
-  const rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent);
+  const rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent, sk.id);
   rig.group.visible = false;
   dynGroup.add(rig.group);
   setRigWeapon(rig, 'tidepistol');
