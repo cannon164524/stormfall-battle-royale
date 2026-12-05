@@ -10870,16 +10870,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.75PT</b>
+        <b id="wnVersion">v10.76PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.74PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.75PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A MATCH KEEPS ITS LENGTH</b> — a ranked lobby at a high rank, or a tournament game, resolved into a duel inside the first minute: the bots were as deadly to each other as they are to you, and the higher the skill the faster the lobby emptied. Their own fights are now 45% slower at the top, and a bot aims 1.5× wider at another bot than at you. Reload, Blitz and Gun Game keep their quick tempo.</div></li>
-      <li><span class="wnTag">02</span><div><b>A DROP LANDS, IT DOES NOT END THE MATCH</b> — arriving at the ground with no glider out used to cost a full health bar, so the match could be over before the bus left. The canopy now opens by itself 18 m over the ground or the water, and a bad landing costs at most 40 health.</div></li>
-      <li><span class="wnTag">03</span><div><b>AND THE TOP OF THE LADDER HITS SOFTER</b> — a bot's damage grows to 0.72 at Unreal instead of 0.84, so an Unreal lobby is hard, not instant.</div></li>
+      <li><span class="wnTag">01</span><div><b>OTHER PEOPLE'S KILLS ARE QUIET NOW</b> — every body that fell within 95 m played its thud, so a boss dying across the island, or an enemy pair wiped out of sight, sounded like your own work. A body is only heard within 26 m of you, and far softer at the edge of that; a hull blowing up somewhere else is the same.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND THE BOUNTY CARD IS YOURS ALONE</b> — if another bot put the marked one down, the card and the toast still announced it to you. They only show when you cashed it; the vault-grade drop still lands wherever the marked bot fell.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -14453,8 +14452,14 @@ function destroyVehicle(v, source) {
   if (v.plateTex) v.plateTex.dispose();
   shockwaveFX(pos, 9);
   impactFX(pos);
-  shake(0.45);
-  sfx('death');
+  // a hull blowing up across the island is not your kill: only your own blast
+  // shakes the frame and plays the death sting at full voice
+  if (mine) {
+    shake(0.45);
+    sfx('death');
+  } else {
+    sfxBodyfall(pos);
+  }
   const who = source || (mine ? 'You' : 'Vehicle');
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
@@ -19022,8 +19027,12 @@ function killBot(b, killerName, weaponType) {
     spawnLoot(b.pos.x, b.pos.y + 0.6, b.pos.z, makeWeapon(pick(mythicPoolForMode()), R_MYTHIC));
     spawnLoot(b.pos.x + rand(-0.8, 0.8), b.pos.y + 0.5, b.pos.z + rand(-0.8, 0.8), makeGold(200));
     bountyBot = null;
-    toast('BOUNTY CASHED · MYTHIC + GOLD', 'sub');
-    showEventBanner('BOUNTY CASHED', 'THE VAULT-GRADE DROP IS ON THE GROUND', GUN_ICONS.token);
+    // the card and the toast belong to the player who cashed it, not to whoever
+    // else on the island happened to put the marked bot down
+    if (killerName === 'You') {
+      toast('BOUNTY CASHED · MYTHIC + GOLD', 'sub');
+      showEventBanner('BOUNTY CASHED', 'THE VAULT-GRADE DROP IS ON THE GROUND', GUN_ICONS.token);
+    }
     pickBounty();
   }
   b.alive = false;
@@ -19033,8 +19042,7 @@ function killBot(b, killerName, weaponType) {
     spawnCorpse(b.rig);
     b.rig.group.visible = false;
   }
-  sfxPanned('bodyfall', b.pos);
-
+  sfxBodyfall(b.pos);
   addFeed(killerName, b.name, killerName === 'You', weaponType);
   // The friend's screen cannot see a bot fall here: the row goes over the
   // relay as well, so the guest's feed carries every kill. Its own kills come
@@ -19556,8 +19564,7 @@ function knockBot(b, attackerName) {
     sfx('elim');
     awardBpXp(40);
   }
-  sfxPanned('bodyfall', b.pos);
-}
+  sfxBodyfall(b.pos);}
 
 function knockPlayer(killer) {
   if (player.knocked) return;
@@ -21472,8 +21479,7 @@ function resolveRoll() {
   b.channel = null;
   impactFX(new THREE.Vector3(b.pos.x, b.pos.y + 1.1, b.pos.z));
   shockwaveFX(b.pos.clone(), 3.2);
-  sfxPanned('bodyfall', b.pos);
-  if (b.rig) b.rig.group.visible = false;
+  sfxBodyfall(b.pos);  if (b.rig) b.rig.group.visible = false;
   const left = rollFighters();
   // the die has emptied the field: the arms race is yours
   if (left.length <= 1 && left[0] && left[0].me) {
@@ -21898,6 +21904,18 @@ function sfxPanned(kind, pos) {
   if (actx.currentTime - lastPanned < 0.045) return;
   lastPanned = actx.currentTime;
   playSound(kind, 0.55 * (1 - d / 95));
+}
+
+/* A body falling is only heard where it fell: a boss dying on the far side of
+   the island, or a pair being wiped out of sight, stays silent. Every other
+   panned sound keeps its own reach. */
+function sfxBodyfall(pos) {
+  if (!actx) return;
+  const d = player.pos.distanceTo(pos);
+  if (d > 26) return;
+  if (actx.currentTime - lastPanned < 0.045) return;
+  lastPanned = actx.currentTime;
+  playSound('bodyfall', 0.5 * (1 - d / 26));
 }
 
 const lastSoundAt = {};
@@ -25916,8 +25934,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 75 };
-const VERSION_PREV = '10.74PT';
+const VERSION = { season: 10, release: 76 };
+const VERSION_PREV = '10.75PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
