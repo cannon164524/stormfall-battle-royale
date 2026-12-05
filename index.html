@@ -10883,15 +10883,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.80PT</b>
+        <b id="wnVersion">v10.81PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.79PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.80PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A BOT'S GUNS NOW COME FROM ITS PLAY STYLE</b> — the archetype owns both weapons, not just the behaviour. <b>RUSHER</b> carries a shotgun with an SMG behind it, <b>SNIPER</b> a long gun and a pistol, <b>BUILDER</b> a rifle and a shotgun for whoever pushes in, <b>FLANKER</b> an SMG and a rifle, <b>SCOUT</b> a pistol and an SMG.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND IT STAYS THAT WAY AS THE LOBBY GETS HARDER</b> — difficulty raises rarity and the mythic/exotic chance, never the class. A mythic sniper is still a sniper; you will not see a rusher holding a bolt-action or a sniper carrying a pump.</div></li>
+      <li><span class="wnTag">01</span><div><b>NO MORE AMMO DRAINING BY ITSELF</b> — losing focus, Alt-tabbing, pressing Esc or the browser dropping pointer lock used to swallow the mouse-up, so an automatic kept firing and reloading with nobody holding the trigger and the reserve went down on its own. Every combat input is now cleared when focus or pointer lock is lost.</div></li>
+      <li><span class="wnTag">02</span><div><b>RELOADS BELONG TO THE GUN THEY STARTED ON</b> — swapping or looting a weapon mid-reload no longer spends the new gun's reserve to finish the old one's reload. The <b>Endless Pistol</b> also tops itself up for free now instead of quietly eating light ammo.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18704,13 +18704,16 @@ function startReload() {
     const def = WEAPONS[it.type];
     if ((it.mag || 0) >= def.mag) return;
     const at = def.ammo;
-    if ((player.ammo[at] || 0) <= 0) {
+    // a noAmmo gun (the Endless Pistol) tops itself up for free: it must never
+    // quietly eat the reserve of the ammo type it happens to name
+    if (!def.noAmmo && (player.ammo[at] || 0) <= 0) {
       toast('NO ' + at.toUpperCase() + ' AMMO', 'sub');
       dryWeapon();
       return;
     }
     player.reloading = true;
     player.ventEnd = 0;
+    player.reloadItem = it;    // the gun this reload belongs to
     player.reloadStart = state.time;
     player.reloadEnd = state.time + (def.reload || 2);
     player.bloom = 0;
@@ -18734,13 +18737,21 @@ function finishReload() {
   player.reloading = false;
   player.ventEnd = 0;
   const it = currentItem();
+  // A gun picked up or swapped into the held slot mid-reload must not have its
+  // reserve spent finishing someone else's reload.
+  if (player.reloadItem && it !== player.reloadItem) { player.reloadItem = null; return; }
+  player.reloadItem = null;
   if (it && it.kind === 'weapon' && weaponUsesAmmo(it)) {
     const def = WEAPONS[it.type];
     const at = def.ammo;
     const need = Math.max(0, def.mag - (it.mag || 0));
-    const take = Math.min(need, player.ammo[at] || 0);
-    it.mag = (it.mag || 0) + take;
-    player.ammo[at] = Math.max(0, (player.ammo[at] || 0) - take);
+    if (def.noAmmo) {
+      it.mag = def.mag;                 // its own supply: the reserve is untouched
+    } else {
+      const take = Math.min(need, player.ammo[at] || 0);
+      it.mag = (it.mag || 0) + take;
+      player.ammo[at] = Math.max(0, (player.ammo[at] || 0) - take);
+    }
     player.heat = 0;
     player.overheated = false;
     refreshHotbar();
@@ -25268,6 +25279,30 @@ document.addEventListener('mouseup', (e) => {
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+/* A held trigger must not survive losing the window. Alt-tab, Esc, clicking
+   outside the page or the browser dropping pointer lock can all swallow the
+   mouseup, which left input.fire stuck true: an automatic gun then kept firing
+   and reloading by itself, so the reserve drained with nobody pulling the
+   trigger. Clear every combat input whenever focus or lock is lost. */
+function clearCombatInput() {
+  input.fire = false;
+  input.fireJust = false;
+  input.jump = false;
+  input.slideHeld = false;
+  aimDown = false;
+}
+window.addEventListener('blur', clearCombatInput);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearCombatInput();
+});
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement) clearCombatInput();
+});
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerType === 'mouse' && e.button === 0) input.fire = false;
+});
+window.addEventListener('pointercancel', clearCombatInput);
+
 /* ---------------- touch ---------------- */
 const stickEl = document.getElementById('stick');
 const knobEl = document.getElementById('stickKnob');
@@ -26481,8 +26516,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 80 };
-const VERSION_PREV = '10.79PT';
+const VERSION = { season: 10, release: 81 };
+const VERSION_PREV = '10.80PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
