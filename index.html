@@ -11092,16 +11092,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.91PT</b>
+        <b id="wnVersion">v10.92PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.90PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.91PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE WARNING FITS A PHONE NOW</b> — the notice was a card centred in a dimmed screen, taller than a phone. Its way out sat below the fold and the page would not scroll, so the gate could not be passed. It is one column of plain text on the page's own paper now, scrolling with the screen, and the CONTINUE button is pinned to the bottom.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND IT READS LIKE A SENTENCE</b> — the decorative warning triangle, the boxed card, the two-column grid of advice and the dash marks are gone; the heading is a real heading, the two lists are plain h2 blocks, and the copy is shorter: what it contains, what to watch for, what to do, and who should ask a doctor first.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE ASCENT AND THE RUN ARE STILL HERE</b> — a win lifts your own character up a coloured tube into space, and the menu then offers CONTINUE RUN or END RUN. Nothing about that changed in this pass.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE NOTICE IS THE FIRST THING PAINTED</b> — it used to go up only after the assets reported ready, so the lobby flashed for a beat before it appeared. It now goes up over the loading screen itself, and the lobby paints underneath it only once the notice is dismissed.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND THE LINE UNDER THE BUTTON IS TRUE</b> — it kept reading "THE BUTTON OPENS IN 5 SECONDS" after the count had finished. It now counts down with the button and, when the count is over, says the notice cannot be skipped.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27054,8 +27053,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 91 };
-const VERSION_PREV = '10.90PT';
+const VERSION = { season: 10, release: 92 };
+const VERSION_PREV = '10.91PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -29443,17 +29442,23 @@ function showSafetyNotice(done) {
   const btn = document.getElementById('snContinue');
   if (!el || !btn) { if (done) done(); return; }
   el.classList.remove('hide');
+  el.scrollTop = 0;
   btn.disabled = true;
   let t = 5;
   btn.textContent = 'CONTINUE IN ' + t;
+  const note = el.querySelector('.snCount');
+  if (note) note.textContent = 'THE BUTTON OPENS IN 5 SECONDS';
   const iv = setInterval(() => {
     t--;
     if (t <= 0) {
       clearInterval(iv);
       btn.disabled = false;
       btn.textContent = 'CONTINUE — I UNDERSTAND';
+      // the count is over: the line under the button says what is true now
+      if (note) note.textContent = 'THIS NOTICE CANNOT BE SKIPPED';
     } else {
       btn.textContent = 'CONTINUE IN ' + t;
+      if (note) note.textContent = 'THE BUTTON OPENS IN ' + t + ' SECOND' + (t === 1 ? '' : 'S');
     }
   }, 1000);
   btn.onclick = () => {
@@ -32725,13 +32730,14 @@ function boot() {
     booted = true;
     try { applyTextures(); } catch (e) { /* ignore */ }
     assets.ready = true;
-    hideLoading();
-    // Shader compile used to block the loading screen. Let the menu appear
-    // first and compile behind it.
+    // Shader compile used to block the loading screen. Let it compile behind it.
     setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { /* ignore */ } }, 40);
-    // The safety notice comes before the gate, the sprite pick or the lobby on
-    // every cold start, and holds the screen for five seconds.
+    // The notice goes up over the loading screen itself, so the lobby is never
+    // painted first and then covered by it. It comes before the gate, the sprite
+    // pick or the lobby on every cold start, and holds the screen for five
+    // seconds.
     showSafetyNotice(() => {
+      hideLoading();
       if (seasonIsClosed()) {
         showSeasonClosed();
       } else if (pendingStart) {
