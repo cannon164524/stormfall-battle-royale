@@ -10014,6 +10014,46 @@ body, #menu, #menu *, #hud, #hud * {
 #deathVeil, #deathCine .endConfetti { background-image:none !important; }
 #deathVeil.on, #deathVeil.gold { opacity:.55; }
 #crosshair b, #crosshair i { box-shadow:none !important; }
+
+/* ---- the page is the dark, the plates are the paper -------------------
+   Plates sat a shade off the page, so a menu read as part of the background.
+   The page is now near-black and every plate is a clearly lighter fill with a
+   hairline that reads at a glance: panels, cards, overlays, chips and buttons
+   all separate from what is behind them. */
+#menu { background:#05090e !important; }
+#menu .menuTop, .menuTop, #modeBar, #routeRow, .lobbyFoot .seatPanel,
+.lobbyFoot .sidePanel, .playerCard, .queueInfo, .modeBtn, .tab, .cashTag, .vbTag,
+.verTag, .pill, #panelShop .card, .spriteCard, .tier, .mpBlock, .mpHead,
+.wnCard, .rrCard, .revCard, .compCard, .compCard .cFoot {
+  background:#18242f !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+}
+.tab.active, .modeBtn.active, .routeChip.on, .cardBtn.buy, .buyBig, .mpAction,
+.adminChip.on, .pocketOpt.sel, .modChip.on, .setSwitch[aria-checked="true"] {
+  background:#243544 !important;
+  border-color:rgba(255,255,255,.5) !important;
+  color:#fff !important;
+}
+#playBtn { background:#3fc9b0 !important; color:#04120e !important; border:0 !important; }
+#hud .bar, #vitals .bar, #stormBar, #mateTimer .mtBar, #pocketSlot, .slot,
+.mapFrame, .metaCell, #modeBadge, #stormInfo, #teamPanel .tpRow, #tourneyHud,
+.feedRow, .ann, .toast, #buildHud .buildPiece, #prompt, #useBar, #spectate,
+#mateTimer, #lastFoe, #resultCard .rcHead, #holdCard .holdBox, #shotgun {
+  background:#18242f !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+}
+.slot.active, #pocketSlot.ready { background:#2a3d4d !important; border-color:rgba(255,255,255,.55) !important; }
+/* the screens over the game get a dim scrim, so their card is never the match */
+#accountGate, #adminGate, #safetyNotice, #matchfinder, #seasonClosed,
+#spritePick, #inv, #vend, #whatsNew, #holdCard, #end, #rankRecap, #rareFind,
+#downLayer, #report, #rollCard, #spaceCine {
+  background:rgba(2,5,9,.94) !important;
+}
+.accBox, .gateBox, .scCard, .spkCard, .invPanel, .vendCard, .wnCard, .holdBox,
+.rrCard, .rfCard, .downBox, .rcCard, .srCard, .repCard {
+  background:#16222d !important;
+  border:1px solid rgba(255,255,255,.26) !important;
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -11186,17 +11226,17 @@ body, #menu, #menu *, #hud, #hud * {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.93PT</b>
+        <b id="wnVersion">v10.94PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.92PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.93PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>ONE FLAT BUILD, FROM THE MENU TO THE END CARD</b> — every plate, button, card and overlay is a flat fill over the page's own paper. The blue and violet gradients on the wordmark, the play button, the active mode card, the storm bar and the vitals are gone; the accent is the only coloured thing, and it is one solid colour.</div></li>
-      <li><span class="wnTag">02</span><div><b>NOTHING GLOWS, BLURS OR SHINES</b> — the drop-shadowed wordmark, the glowing play button, the blurred glass behind panels, the scanline and vignette layers over the menu, the shine sweep on the selected tab and the pulsing status chips are all removed. Legibility comes from opaque plates now, so the HUD reads the same over bright ground.</div></li>
-      <li><span class="wnTag">03</span><div><b>SQUARE, AND TWO FACES</b> — every pill badge and pill button is squared off, so a label reads as a label. Headings are Anton and everything else is Barlow Condensed; nothing is set in Inter, Archivo, Sora or a system face.</div></li>
-      <li><span class="wnTag">04</span><div><b>A CONTROL ANSWERS ON COLOUR</b> — the lift, scale and shine on hover are gone from every button, tab, chip and card. The keyboard is still the same, and the safety notice is untouched.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PLATES READ AGAINST THE PAGE</b> — after the flat pass the panels were a shade off the background, so the menus blended into it. The page is near-black now and every plate, card, overlay, chip and button is a clearly lighter fill with a hairline; the screens over the game dim what is behind them.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE ASCENT GOES UP TO 900 METRES</b> — the tube, the rings and the star field were built for 330 m, which passed for space on a phone. They are nearly three times taller now, and the camera pulls back further to keep your character in frame.</div></li>
+      <li><span class="wnTag">03</span><div><b>AND THE WAY DOWN IS THE SAME CHARACTER</b> — CONTINUE RUN used to cut from space straight into a rebuilt match. Your body now falls out of space through a growing dive, the lens above it, and lands in a light and dust burst with a shockwave that deals no damage. The match takes over exactly at the landing point.</div></li>
+      <li><span class="wnTag">04</span><div><b>A CONTINUED RUN IS NOT AN EMPTY ISLAND</b> — the survivors were the bots nearest the old spot, so the island arrived almost empty. A random 42% of the lobby is now dug in around the landing point, at partial health and shield, and the rest are out.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27149,8 +27189,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 93 };
-const VERSION_PREV = '10.92PT';
+const VERSION = { season: 10, release: 94 };
+const VERSION_PREV = '10.93PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32485,19 +32525,19 @@ function buildSpaceWorld() {
   ];
   for (let i = 0; i < tubeMats.length; i++) {
     const r = 3.4 - i * 0.85;
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 520, 24, 1, true), tubeMats[i]);
-    cyl.position.set(base.x, base.y + 255, base.z);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 1450, 24, 1, true), tubeMats[i]);
+    cyl.position.set(base.x, base.y + 700, base.z);
     g.add(cyl);
   }
   // rings climbing the tube, so the lift has motion in the world too
   const ringCols = [0x37f6ff, 0xb45cff, 0xff5bd6, 0xffe066];
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 40; i++) {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(3.1, 0.055, 6, 28),
       new THREE.MeshBasicMaterial({ color: ringCols[i % ringCols.length], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(base.x, base.y + 5 + i * 23, base.z);
+    ring.position.set(base.x, base.y + 5 + i * 34, base.z);
     g.add(ring);
   }
   // a pool of starlight around the top, seen once the camera leaves the island
@@ -32505,9 +32545,9 @@ function buildSpaceWorld() {
   const starPos = new Float32Array(420 * 3);
   for (let i = 0; i < 420; i++) {
     const a = Math.random() * TAU;
-    const rr = 60 + Math.random() * 430;
+    const rr = 70 + Math.random() * 560;
     starPos[i * 3] = base.x + Math.cos(a) * rr;
-    starPos[i * 3 + 1] = base.y + 60 + Math.random() * 620;
+    starPos[i * 3 + 1] = base.y + 80 + Math.random() * 1250;
     starPos[i * 3 + 2] = base.z + Math.sin(a) * rr;
   }
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
@@ -32517,10 +32557,10 @@ function buildSpaceWorld() {
 
   // a planet far below, so the island is visibly falling away
   const planet = new THREE.Mesh(
-    new THREE.SphereGeometry(180, 24, 18),
+    new THREE.SphereGeometry(260, 24, 18),
     new THREE.MeshBasicMaterial({ color: 0x1d6c8f })
   );
-  planet.position.set(base.x + 60, base.y - 330, base.z + 90);
+  planet.position.set(base.x + 90, base.y - 900, base.z + 130);
   g.add(planet);
   spaceWorld.planet = planet;
 
@@ -32537,20 +32577,43 @@ function buildSpaceWorld() {
   }
 }
 
-/* Called every frame while the ascent is on screen. */
+/* Called every frame while the ascent, the float or the slam is on screen. */
 function updateSpaceCine(dt) {
   if (!spaceWorld.active) return;
   spaceWorld.t += dt;
   const t = spaceWorld.t;
   const rig = spaceWorld.rig;
   if (!rig) return;
-  // rise for the first 3.6 s, then float in space while the menu asks
-  const rise = clamp(t / 3.6, 0, 1);
-  const ease = 1 - Math.pow(1 - rise, 3);
-  const y = spaceWorld.startY + ease * 330;
   rig.group.visible = true;
-  rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.35 : 0), spaceWorld.start.z);
   rig.group.rotation.y = player.yaw + t * 0.35;
+
+  // the way down: from space into the island, at a fall that keeps growing,
+  // so the hand-off to the match has no cut in it
+  if (spaceWorld.phase === 'slam') {
+    const s = clamp(t / 1.5, 0, 1);
+    const y = spaceWorld.slamY * (1 - s * s);
+    rig.group.position.set(spaceWorld.slamX, y, spaceWorld.slamZ);
+    rig.group.rotation.x = -s * 0.5;
+    rig.body.rotation.x = -0.12 - s * 0.3;
+    rig.armGun.rotation.x = -0.35 - s * 0.9;
+    rig.elbowGun.rotation.x = 0;
+    rig.armOff.rotation.x = -0.25 - s * 0.9;
+    rig.elbowOff.rotation.x = 0;
+    rig.legL.rotation.x = 0.16 + s * 0.4;
+    rig.legR.rotation.x = -0.12 + s * 0.4;
+    if (spaceWorld.group) spaceWorld.group.position.y = 0;
+    if (s >= 1) {
+      hideSpaceCine();
+      startInfiniteRunMatch();
+    }
+    return;
+  }
+
+  // rise for the first 5.2 s, then float in space while the menu asks
+  const rise = clamp(t / 5.2, 0, 1);
+  const ease = 1 - Math.pow(1 - rise, 3);
+  const y = spaceWorld.startY + ease * 900;
+  rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0), spaceWorld.start.z);
   rig.group.rotation.x = 0;
   // a slow arms-out float: shoulders open, legs trail
   rig.body.rotation.x = -0.12;
@@ -32560,7 +32623,7 @@ function updateSpaceCine(dt) {
   rig.elbowOff.rotation.x = 0;
   rig.legL.rotation.x = 0.16;
   rig.legR.rotation.x = -0.12;
-  if (spaceWorld.planet) spaceWorld.planet.position.y = spaceWorld.startY - 330 - ease * 120;
+  if (spaceWorld.planet) spaceWorld.planet.position.y = spaceWorld.startY - 900 - ease * 260;
   if (spaceWorld.group) spaceWorld.group.position.y = Math.sin(t * 0.4) * 0.4;
 }
 
@@ -32570,13 +32633,27 @@ function updateSpaceCamera(dt) {
   const rig = spaceWorld.rig;
   if (!rig) return;
   const t = spaceWorld.t;
-  const lift = clamp(t / 3.6, 0, 1);
-  const ang = 0.65 + t * 0.22;
-  const dist = 8.5 - lift * 1.8;
   const rigPos = rig.group.position;
+  if (spaceWorld.phase === 'slam') {
+    // the way down: the lens stays above and behind, tilting into the ground
+    const s = clamp(t / 1.5, 0, 1);
+    const back = 8 + s * 10;
+    const target = new THREE.Vector3(rigPos.x + Math.sin(player.yaw) * back,
+      rigPos.y + 7 - s * 5, rigPos.z + Math.cos(player.yaw) * back);
+    camera.position.copy(target);
+    camera.lookAt(rigPos.x, rigPos.y + 0.4, rigPos.z);
+    camRig.pos.copy(target);
+    camRig.ready = true;
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
+    return;
+  }
+  const lift = clamp(t / 5.2, 0, 1);
+  const ang = 0.65 + t * 0.22;
+  const dist = 11 - lift * 2.2;
   const target = new THREE.Vector3(
     rigPos.x + Math.cos(ang) * dist,
-    rigPos.y + 1.6 + lift * 1.2,
+    rigPos.y + 2.2 + lift * 1.4,
     rigPos.z + Math.sin(ang) * dist
   );
   camera.position.copy(target);
@@ -32641,12 +32718,17 @@ function continueInfiniteRun() {
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
   document.getElementById('scSpaceSub').textContent = 'SLAMMING DOWN';
+  // the way down runs in the world: the body falls out of space into the island
+  // and the match takes over exactly where it lands, with no cut in between
+  const a = Math.random() * TAU;
+  const r = 52;
   spaceWorld.phase = 'slam';
   spaceWorld.t = 0;
-  spaceTimers.push(setTimeout(() => {
-    hideSpaceCine();
-    startInfiniteRunMatch();
-  }, 900));
+  spaceWorld.slamX = Math.cos(a) * r;
+  spaceWorld.slamZ = Math.sin(a) * r;
+  spaceWorld.slamY = spaceWorld.rig ? Math.max(120, spaceWorld.rig.group.position.y) : 900;
+  if (spaceWorld.planet) spaceWorld.planet.visible = false;
+  if (spaceWorld.stars) spaceWorld.stars.visible = false;
 }
 
 function canContinueRun() {
@@ -32667,76 +32749,83 @@ function startInfiniteRunMatch() {
   state.partyDuo = false;
   state.partyTeam = false;
   startMatch();
-  // startMatch may have opened the bus lobby; a run re-entry skips it
-  state.phase = 'drop';
+  // where the slam was aimed: the same point the descent fell into
+  const ax = spaceWorld.slamX || 0;
+  const az = spaceWorld.slamZ || 0;
+  state.phase = 'play';
   state.time = 92;
   player.inBus = false;
-  player.dropping = true;
+  // the body is already on the ground: the slam is not a fall and never bills
+  player.dropping = false;
   player.glider = false;
   player.alive = true;
   player.out = false;
   player.knocked = false;
-  player.vel.set(0, -10, 0);
-  player.pos.y = 185;
-  // the slam: three harmless bursts as the body comes down
-  groundBurst(player.pos.clone(), 1.0);
+  player.onGround = true;
+  player.vel.set(0, 0, 0);
+  player.pos.set(ax, Math.max(terrainHeight(ax, az), TERRAIN_FLOOR) + 0.12, az);
+  // the slam: light, dust and a shockwave, no damage to anyone
+  groundBurst(player.pos.clone(), 1.2);
+  shockwaveFX(player.pos.clone(), 4.2);
+  impactFX(player.pos.clone());
+  shake(0.4);
+  camRig.landDip = Math.max(camRig.landDip || 0, 0.55);
   setTimeout(() => groundBurst(player.pos.clone(), 0.7), 140);
   setTimeout(() => groundBurst(player.pos.clone(), 0.45), 290);
 
-  // the storm is half spent: circle 4, closing soon
+  // the storm is half spent: circle 4, closing soon, over the landing point
   if (!noStorm()) {
-    const a = Math.random() * TAU;
-    const r = 52;
     storm.active = true;
     storm.phase = 4;
     storm.state = 'waiting';
     storm.radius = 120;
     storm.startRadius = 120;
     storm.targetRadius = 120;
-    storm.center = { x: 0, z: 0 };
-    storm.startCenter = { x: 0, z: 0 };
-    storm.targetCenter = { x: 0, z: 0 };
+    storm.center = { x: ax, z: az };
+    storm.startCenter = { x: ax, z: az };
+    storm.targetCenter = { x: ax, z: az };
     storm.timer = 9;
     storm.shrinkTotal = 18;
     storm.dps = 5;
     storm.pulled = false;
-    player.pos.x = Math.cos(a) * r;
-    player.pos.z = Math.sin(a) * r;
-    storm.center.x = player.pos.x * 0.55;
-    storm.center.z = player.pos.z * 0.55;
   }
 
-  // survivors already on the ground, a share of the lobby already eliminated
-  for (let i = 0; i < bots.length; i++) {
-    const b = bots[i];
-    if (!b) continue;
-    const near = Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 26;
-    if (!near) {
+  // survivors already on the ground: a random share of the lobby is still up,
+  // scattered inside the circle, and the rest are out. It is a random share,
+  // not the ones nearest you — that left the island nearly empty.
+  const live = bots.filter((b) => b && !b.boss);
+  const keep = Math.max(3, Math.round(live.length * 0.42));
+  let placed = 0;
+  for (let i = 0; i < live.length; i++) {
+    const b = live[i];
+    if (placed < keep) {
+      placed++;
+      b.dropping = false;
+      b.out = false;
+      b.alive = true;
+      b.knocked = false;
+      b.hp = 60 + Math.random() * 40;
+      b.shield = Math.random() < 0.5 ? 50 : 0;
+      b.overshield = 25;
+      // dug in around the landing point, inside the storm circle
+      const ba = Math.random() * TAU;
+      const br = Math.sqrt(Math.random()) * Math.max(8, storm.active ? storm.radius * 0.8 : 90);
+      const bx = ax + Math.cos(ba) * br;
+      const bz = az + Math.sin(ba) * br;
+      b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
+      b.vel.set(0, 0, 0);
+      b.goal = null;
+      b.target = null;
+      if (b.rig) {
+        b.rig.group.visible = true;
+        b.rig.group.position.copy(b.pos);
+      }
+    } else {
       b.alive = false;
       b.out = true;
       b.dropping = false;
       b.knocked = false;
       if (b.rig) b.rig.group.visible = false;
-      continue;
-    }
-    b.dropping = false;
-    b.out = false;
-    b.alive = true;
-    b.knocked = false;
-    b.hp = 60 + Math.random() * 40;
-    b.shield = Math.random() < 0.5 ? 50 : 0;
-    b.overshield = 25;
-    const ba = Math.random() * TAU;
-    const br = Math.sqrt(Math.random()) * Math.max(8, storm.radius * 0.8);
-    const bx = storm.center.x + Math.cos(ba) * br;
-    const bz = storm.center.z + Math.sin(ba) * br;
-    b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
-    b.vel.set(0, 0, 0);
-    b.goal = null;
-    b.target = null;
-    if (b.rig) {
-      b.rig.group.visible = true;
-      b.rig.group.position.copy(b.pos);
     }
   }
   state.alive = bots.filter((b) => !b.boss && b.alive && !b.out).length + 1;
