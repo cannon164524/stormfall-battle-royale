@@ -10883,16 +10883,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.79PT</b>
+        <b id="wnVersion">v10.80PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.78PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.79PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>SLICE 2 · MOVEMENT TECH</b><br><b>DASH (L-ALT / scroll-top DASH on mobile):</b> a sharp burst in whatever direction you're heading — or straight ahead if you're not moving — with a 3.2 s cooldown and a quick FOV kick. <b>SLIDE (L-CTRL / SLIDE):</b> drop low while sprinting to keep your momentum, then let the slide carry you friction-free. <b>MANTLE (JUMP at a chest-high wall):</b> you climb a wall, crate or build piece instead of being stopped by it. Both camera dip on dash and slide. Movement is never gated by Zero Build. Rebound controls appear in Settings → Controls.</div></li>
-      <li><span class="wnTag">02</span><div><b>HEADSHOT STAGGERS BOTS</b> — a headshot snaps a bot's aim back, breaks its firing window for a beat, and visibly shakes the rig. Bosses resist it.</div></li>
-      <li><span class="wnTag">03</span><div><b>FINISH A DOWNED ENEMY</b> — walk up to a knocked opponent and press E (same as the chest key, takes priority over everything else). You cash the kill on the spot and deny the revive. They can still be revived by you if you let them crawl. Useful for forcing a reboot mid-fight.</div></li>
+      <li><span class="wnTag">01</span><div><b>A BOT'S GUNS NOW COME FROM ITS PLAY STYLE</b> — the archetype owns both weapons, not just the behaviour. <b>RUSHER</b> carries a shotgun with an SMG behind it, <b>SNIPER</b> a long gun and a pistol, <b>BUILDER</b> a rifle and a shotgun for whoever pushes in, <b>FLANKER</b> an SMG and a rifle, <b>SCOUT</b> a pistol and an SMG.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND IT STAYS THAT WAY AS THE LOBBY GETS HARDER</b> — difficulty raises rarity and the mythic/exotic chance, never the class. A mythic sniper is still a sniper; you will not see a rusher holding a bolt-action or a sniper carrying a pump.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -20444,18 +20443,45 @@ function gunRoleClass(t) {
   if (d.range <= 190 && d.rpm >= 260) return 'sidearm';
   return 'rifle';
 }
-const ROLE_FAMILY = {
-  rusher: ['shotgun', 'spray', 'sidearm'],
-  sniper: ['long'],
-  builder: ['rifle'],
-  flanker: ['rifle', 'spray'],
-  scout: ['sidearm', 'spray', 'rifle', 'shotgun'],
+/* What each archetype carries. The role owns both guns — the primary it fights
+   at its range with, and a backup for the range it does not want. A rusher is
+   a pump and an SMG, a sniper is a long gun and a pistol, a builder is a rifle
+   and a shotgun for whoever pushes in. The class never changes with the lobby's
+   difficulty: only the rarity and the mythic/exotic chance do. */
+const ROLE_LOADOUT = {
+  rusher: ['shotgun', 'spray'],
+  sniper: ['long', 'sidearm'],
+  builder: ['rifle', 'shotgun'],
+  flanker: ['spray', 'rifle'],
+  scout: ['sidearm', 'spray'],
 };
-function roleWeaponPool(role) {
-  const fam = ROLE_FAMILY[role];
-  if (!fam) return null;
-  const pool = lootPoolForMode().filter((t) => fam.indexOf(gunRoleClass(t)) >= 0);
-  return pool.length ? pool : null;
+
+/* Every gun of a class in the live pool. Filtered from the actual loot table,
+   so a vaulted or disabled gun never rolls in. */
+function roleClassPool(cls) {
+  return lootPoolForMode().filter((t) => gunRoleClass(t) === cls);
+}
+
+/* One gun of a class at the current tier. A role's special weapon stays inside
+   its own class — a sniper can pull a mythic long gun, never a shotgun — so the
+   archetype you read on the hit marker is still the archetype you are fighting.
+   The roll comes from the seeded stream, so both party screens agree. */
+function roleGunForClass(cls, tier) {
+  const roll = () => roleSpawnRng();
+  const special = 0.04 + (tier || 0) * 0.16;
+  if (roll() < special) {
+    const specials = mythicPoolForMode().concat(exoticPoolForMode())
+      .filter((t) => gunRoleClass(t) === cls);
+    if (specials.length) {
+      const t = specials[Math.floor(roll() * specials.length)];
+      const mythic = mythicPoolForMode().indexOf(t) >= 0;
+      return makeWeapon(t, mythic ? R_MYTHIC : R_EXOTIC);
+    }
+  }
+  let pool = roleClassPool(cls);
+  if (!pool.length) pool = lootPoolForMode();
+  const t = pool[Math.floor(roll() * pool.length)] || pool[0];
+  return makeWeapon(t, rarityRoll(0.05 + (tier || 0) * 0.12));
 }
 
 function spawnBot(i) {
@@ -20481,9 +20507,13 @@ function spawnBot(i) {
   const role = rolePlaying() ? botRoles[Math.floor(roleSpawnRng() * botRoles.length)] : '';
   const specialChance = isGunGame() || isOG() ? 0 : 0.06 + tier * 0.2;
   let w;
-  const rolePool = role ? roleWeaponPool(role) : null;
-  if (rolePool && rolePool.length && Math.random() >= specialChance) {
-    w = makeWeapon(pick(rolePool), rarityRoll(0.05 + tier * 0.12));
+  let sidearm = null;
+  if (role && ROLE_LOADOUT[role]) {
+    // the archetype's own pair: its primary and the gun for the range it does
+    // not want to fight at
+    const pair = ROLE_LOADOUT[role];
+    w = roleGunForClass(pair[0], tier);
+    sidearm = roleGunForClass(pair[1], tier);
   } else if (Math.random() < specialChance) {
     w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   } else {
@@ -20495,9 +20525,7 @@ function spawnBot(i) {
      spray for what gets close — and swaps between them. Each weapon keeps its
      own magazine, so a swap never refunds ammo. The active gun is mirrored
      onto b.weapon, which every firing, feed and loot path already reads. */
-  let sidearm = null;
-  const wantTwo = rolePlaying() && !isGunGame();
-  if (wantTwo) {
+  if (!sidearm && rolePlaying() && !isGunGame()) {
     const aCls = gunRoleClass(w.type);
     // pick a second class the primary lacks: long pairs with spray, close
     // pairs with spray or a longer poke, rifles pair with a shotgun or spray
@@ -20608,6 +20636,9 @@ function spawnBosses(rng) {
     b.mate = false;
     b.weapon = makeWeapon(bossGuns[Math.floor(rng() * bossGuns.length)], R_MYTHIC);
     b.mag = WEAPONS[b.weapon.type].mag;
+    // a boss carries only the mythic it was given: no role pair, no second gun
+    b.loadout = [b.weapon];
+    b.activeSlot = 0;
     b.maxHp = b.hp;
 
     // a health bar over the head: the same billboarded plate the boats carry
@@ -26450,8 +26481,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 79 };
-const VERSION_PREV = '10.78PT';
+const VERSION = { season: 10, release: 80 };
+const VERSION_PREV = '10.79PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
