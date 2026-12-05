@@ -11088,14 +11088,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.99PT</b>
+        <b id="wnVersion">v10.01PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.98PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.99PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE BOXED LEVEL CARD IS GONE</b> — the INFINITE RUN / LEVEL square that sat under the win has been removed, along with its styles and the two lines that filled it in. <b>STORM CLEARED</b> carries the win on its own now, and the level is still read on the run menu as <b>RUN AT LEVEL n</b>.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE RELIC IS ON THE MAP</b> — Relic Run now marks the relic on the minimap for everyone: a gold stone where it is lying, and the same stone over the carrier once it has been picked up. It is drawn wherever it has got to, and off the edge of the zoomed view it is pinned to the rim with a ring, so the map says which way to swim.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -25503,6 +25503,61 @@ function drawMinimap() {
     ctx.strokeRect(vx - 2.4, vy - 2.4, 4.8, 4.8);
   }
 
+  /* Relic Run: the relic is on the map for everyone, wherever it is and
+     whoever is holding it — a gold stone on the ground, and the same stone on
+     the carrier once it has been picked up. Off this zoomed view it is pinned
+     to the rim with a ring, so the map still says which way it is. */
+  if (state.mode === 'relic') {
+    let rx = 0, rz = 0, have = false;
+    if (player.relic) {
+      rx = player.pos.x; rz = player.pos.z; have = true;
+    } else {
+      for (let i = 0; i < loot.length; i++) {
+        const l = loot[i];
+        if (l.dead || !l.item || l.item.kind !== 'relic') continue;
+        rx = l.x; rz = l.z; have = true;
+        break;
+      }
+    }
+    if (have) {
+      const at = w2m(rx, rz);
+      const pad = 9;
+      const mx = clamp(at[0], pad, MAP_SIZE - pad);
+      const my = clamp(at[1], pad, MAP_SIZE - pad);
+      const pinned = mx !== at[0] || my !== at[1];
+      ctx.save();
+      ctx.translate(mx, my);
+      if (pinned) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.6, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,212,81,.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, -6.4);
+      ctx.lineTo(5.4, 0);
+      ctx.lineTo(0, 6.4);
+      ctx.lineTo(-5.4, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd451';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20,12,3,.85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // the heart of the stone is pale on the ground, dark in a carrier's fist
+      ctx.beginPath();
+      ctx.moveTo(0, -2.7);
+      ctx.lineTo(2.3, 0);
+      ctx.lineTo(0, 2.7);
+      ctx.lineTo(-2.3, 0);
+      ctx.closePath();
+      ctx.fillStyle = player.relic ? '#10243a' : '#fff6c4';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // the arrow, in the middle of its own map: white, with the nose on your yaw
   const [px, py] = w2m(arrowX, arrowZ);
   ctx.save();
@@ -27091,8 +27146,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 99 };
-const VERSION_PREV = '10.98PT';
+const VERSION = { season: 10, release: 1 };
+const VERSION_PREV = '10.99PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
