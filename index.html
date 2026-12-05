@@ -367,6 +367,12 @@ kbd{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em
   animation:dirFade .95s ease-out forwards;
 }
 .dmgDir.shield svg { color:#5bdcff; }
+.dmgDirRole {
+  position:absolute; left:0; top:-118px; transform:translateX(-50%) rotate(calc(-1 * var(--ang, 0deg)));
+  font-family:var(--body); font-weight:800; font-size:11px; letter-spacing:.16em;
+  color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.9); white-space:nowrap;
+  animation:dirFade .95s ease-out forwards; pointer-events:none;
+}
 .dmgDir path {
   fill:none; stroke:currentColor; stroke-width:11; stroke-linecap:round;
   filter:drop-shadow(0 0 7px currentColor);
@@ -3553,6 +3559,11 @@ body { font-family:var(--body); letter-spacing:-.005em; }
   text-shadow:0 2px 3px rgba(0,0,0,.85), 0 6px 18px rgba(0,0,0,.5);
 }
 .dmg.head { font-size:31px; color:#ffd451; }
+.dmgRole {
+  display:block; font-family:var(--body); font-weight:800; font-size:10px;
+  letter-spacing:.14em; line-height:1; margin-top:2px; opacity:.9;
+  color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.9);
+}
 .np .npName { font-family:var(--body); font-weight:600; font-size:9.5px; letter-spacing:.02em; }
 .np .npDist { font-family:var(--body); font-weight:500; font-size:8px; letter-spacing:.06em; }
 .np.off .npName { border-radius:7px; padding:3px 8px; background:rgba(9,11,16,.7); border:1px solid var(--line); }
@@ -10870,15 +10881,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.76PT</b>
+        <b id="wnVersion">v10.77PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.75PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.76PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>OTHER PEOPLE'S KILLS ARE QUIET NOW</b> — every body that fell within 95 m played its thud, so a boss dying across the island, or an enemy pair wiped out of sight, sounded like your own work. A body is only heard within 26 m of you, and far softer at the edge of that; a hull blowing up somewhere else is the same.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND THE BOUNTY CARD IS YOURS ALONE</b> — if another bot put the marked one down, the card and the toast still announced it to you. They only show when you cashed it; the vault-grade drop still lands wherever the marked bot fell.</div></li>
+      <li><span class="wnTag">01</span><div><b>EVERY OPPONENT HAS A WAY OF FIGHTING NOW</b> — the combat loop was the day-one loop: everyone closed past 30 m, backed off under 9 m and strafed in between, which is why every season played the same. Bots now roll one of five archetypes, each with its own gun family, range, movement and nerve: <b>RUSHER</b> closes to a pump and never backs off, <b>SNIPER</b> holds 40–75 m and repositions when pushed, <b>BUILDER</b> walls up the moment it is pressed and holds, <b>FLANKER</b> arcs wide to take your side, <b>SCOUT</b> breaks off when hurt and comes back on a new bearing.</div></li>
+      <li><span class="wnTag">02</span><div><b>YOU CAN READ WHAT YOU ARE FIGHTING</b> — your floating damage number names the target's role under it, the incoming-hit arc names your attacker's role, and the death card reads "BY NAME · ROLE". Learn the counter to each: rush a sniper, flank a builder, close on a scout, hold your ground against a rusher.</div></li>
+      <li><span class="wnTag">03</span><div><b>DISCIPLINED, NOT HARDER</b> — roles change behaviour, not health or aim stats, and bot-vs-bot pacing is untouched so lobbies still do not collapse. Mates, bosses, OG, Gun Game, the labs and the practice yard keep their old rules. Roles roll from the match seed, so both party screens agree on every one.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18837,7 +18849,17 @@ function hurtPlayer(dmg, sourceName, fromStorm, fromPos) {
   player.hp -= d;
   healthPart = Math.max(0, d);
   player.lastHitBy = sourceName;
-  if (!fromStorm) hurtFeedback(shieldPart, healthPart, fromPos);
+  if (!fromStorm) {
+    // the archetype of whoever hit you, so the incoming-hit arc names it
+    let atkRole = '';
+    const sn = String(sourceName || '');
+    if (sn && sn !== 'Storm' && sn !== 'The Fall') {
+      for (let i = 0; i < bots.length; i++) {
+        if (bots[i].name === sn) { atkRole = roleName(bots[i]); break; }
+      }
+    }
+    hurtFeedback(shieldPart, healthPart, fromPos, atkRole);
+  }
   if (player.hp <= 0) {
     player.hp = 0;
     if (!fromStorm && canKnockPlayer()) knockPlayer(sourceName || 'Storm');
@@ -20353,6 +20375,59 @@ function botFightMul() {
   return pace * (1 - tier * 0.45);
 }
 
+/* ==================== OPPONENT ARCHETYPES ====================
+   The match loop's combat used to be one behaviour for everyone: close past
+   30 m, back off under 9 m, strafe in between, fire. That is why every season
+   felt the same. These five roles change how a bot actually fights — its gun,
+   its preferred range, how it moves and when it breaks — so two encounters
+   never play the same. The role rides on the bot and shows on the hit readout
+   and the death card, so you learn to read and counter each one. */
+const botRoles = ['rusher', 'sniper', 'builder', 'flanker', 'scout'];
+let roleSpawnRng = Math.random;
+
+const ROLE_LABEL = {
+  rusher: 'RUSHER', sniper: 'SNIPER', builder: 'BUILDER', flanker: 'FLANKER', scout: 'SCOUT',
+};
+function roleName(b) { return b && b.role ? (ROLE_LABEL[b.role] || '') : ''; }
+
+/* Roles only run where bots loot and fight for real. The labs and OG fix their
+   own spawn rules, a mate follows its partner logic, and a boss holds its
+   ground — none of those take a role. */
+function rolePlaying() {
+  return !(isOG() || isGunGame() || isAimTest() || isSandbox());
+}
+function roleBehaves(b) {
+  return !!b.role && !b.mate && !b.boss && !b.remote;
+}
+
+/* Each role draws from the live pool, classified by the gun's own stats, so a
+   vaulted gun never rolls in and any new release classifies itself. Long guns
+   for the sniper, pumps and spray for the rusher, mid rifles for the builder
+   and flanker, anything light for the scout. */
+function gunRoleClass(t) {
+  const d = WEAPONS[t];
+  if (!d) return '';
+  if (d.onHit === 'explode') return 'launcher';
+  if ((d.pellets || 1) > 1) return 'shotgun';
+  if (d.scoped || d.range >= 300) return 'long';
+  if (d.auto && d.rpm >= 700) return 'spray';
+  if (d.range <= 190 && d.rpm >= 260) return 'sidearm';
+  return 'rifle';
+}
+const ROLE_FAMILY = {
+  rusher: ['shotgun', 'spray', 'sidearm'],
+  sniper: ['long'],
+  builder: ['rifle'],
+  flanker: ['rifle', 'spray'],
+  scout: ['sidearm', 'spray', 'rifle', 'shotgun'],
+};
+function roleWeaponPool(role) {
+  const fam = ROLE_FAMILY[role];
+  if (!fam) return null;
+  const pool = lootPoolForMode().filter((t) => fam.indexOf(gunRoleClass(t)) >= 0);
+  return pool.length ? pool : null;
+}
+
 function spawnBot(i) {
   const name = botNamePool[i % botNamePool.length] || ('Bot' + i);
   const ang = Math.random() * TAU;
@@ -20367,19 +20442,33 @@ function spawnBot(i) {
   dynGroup.add(rig.group);
 
   const gunLevel = isGunGame() ? randInt(0, 2) : 0;
-  const type = botWeaponType(gunLevel);
-  let w;
-  // Bots can carry the good stuff too, more often as the lobby gets harder.
+  const tier = state.botTier || 0;
+
+  /* Opponent archetypes. Every bot on a standard looted mode gets a role from
+     the seeded stream, and the role decides both the gun it carries and, in
+     updateBot, how it fights — so two bots are never the same encounter. Roles
+     are rolled from the match seed, so the host and the guest agree on every
+     one. Labs, OG, Gun Game, mates and bosses keep their fixed spawn rules. */
+  const role = rolePlaying() ? botRoles[Math.floor(roleSpawnRng() * botRoles.length)] : '';
   const specialChance = isGunGame() || isOG() ? 0 : 0.06 + tier * 0.2;
-  if (Math.random() < specialChance) {
+  let w;
+  const rolePool = role ? roleWeaponPool(role) : null;
+  if (rolePool && rolePool.length && Math.random() >= specialChance) {
+    w = makeWeapon(pick(rolePool), rarityRoll(0.05 + tier * 0.12));
+  } else if (Math.random() < specialChance) {
     w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   } else {
-    w = makeWeapon(type, rarityRoll(0.05 + tier * 0.12));
+    w = makeWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   }
   if (!state.remoteJoin) setRigWeapon(rig, w.type);
 
   bots.push({
-    name, skill, rig,
+    name, skill, rig, role,
+    morale: 0.35 + Math.random() * 0.3,   // scout/opportunist nerve; when it breaks, they break off
+    repositionAt: 0,                       // sniper flank / flanker arc clock
+    flankSign: Math.random() < 0.5 ? 1 : -1,
+    builtAt: -99,                          // builder's last turtle
+    disengageUntil: 0,
     pos: new THREE.Vector3(x, y, z),
     vel: new THREE.Vector3(0, -10, 0),
     yaw: Math.random() * TAU,
@@ -20414,6 +20503,9 @@ function spawnBots(n) {
   // the same names in the same order on both screens, so an index means the
   // same fighter to the host and to the friend
   const rng = mulberry32((state.matchSeed >>> 0) ^ 0x9e3779b9);
+  // a second seeded stream, just for roles, so adding roles never reshuffles
+  // the names the two screens already agree on
+  roleSpawnRng = mulberry32((state.matchSeed >>> 0) ^ 0x51ed270b);
   botNamePool = BOT_NAMES.slice();
   for (let i = botNamePool.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -20455,6 +20547,7 @@ function spawnBosses(rng) {
     b.vel.set(0, 0, 0);
     b.dropping = false;
     b.boss = true;
+    b.role = '';   // a boss holds its ground; it never reads as an archetype
     b.name = BOSS_NAMES[i % BOSS_NAMES.length];
     b.skill = 0.95;
     b.hp = 550;
@@ -20524,7 +20617,7 @@ function assignTeams() {
     const mates = Math.min(RUMBLE_TEAMMATES, bots.length);
     for (let i = 0; i < mates; i++) bots[i].team = 0;
   } else if (isDuos()) {
-    if (bots[0]) { bots[0].team = 0; bots[0].mate = true; }
+    if (bots[0]) { bots[0].team = 0; bots[0].mate = true; bots[0].role = ''; }
     for (let i = 1; i < bots.length; i++) bots[i].team = 1 + Math.floor((i - 1) / 2);
   }
 }
@@ -20809,14 +20902,99 @@ function updateBot(b, dt) {
     b.yaw = Math.atan2(dx, dz);
     b.attackerPos = target.pos.clone();
 
-    if (d > 30) { moveX = dx / d; moveZ = dz / d; speed = 6.6; }
-    else if (d < 9) { moveX = -dx / d; moveZ = -dz / d; speed = 4.6; }
-    else {
+    // Strafe in place — the baseline weave, shared by every role that is not
+    // repositioning this frame.
+    const weave = (sp) => {
       b.strafeT -= dt;
       if (b.strafeT <= 0) { b.strafeT = 0.9 + Math.random() * 1.8; b.strafe = Math.random() < 0.5 ? 1 : -1; }
       moveX = (-dz / d) * b.strafe;
       moveZ = (dx / d) * b.strafe;
-      speed = 4.4;
+      speed = sp;
+    };
+    // Off-bearings a bot runs to when it gives ground or works an angle. It
+    // keeps the storm's safe side when the fight is near the edge.
+    const retreat = (sp, side) => {
+      const nx = dx / d, nz = dz / d;
+      moveX = -nx * 0.82 + (-nz) * 0.57 * side;
+      moveZ = -nz * 0.82 + nx * 0.57 * side;
+      speed = sp;
+    };
+    const hurt = b.hp + b.shield + (b.overshield || 0);
+
+    if (!roleBehaves(b)) {
+      // the day-one behaviour: mates, bosses and the labs keep it
+      if (d > 30) { moveX = dx / d; moveZ = dz / d; speed = 6.6; }
+      else if (d < 9) { moveX = -dx / d; moveZ = -dz / d; speed = 4.6; }
+      else weave(4.4);
+
+    } else if (b.role === 'rusher') {
+      /* Closes and stays closed. No back-off band at all: the whole threat is
+         the pump in your face. Only breaks off when nearly dead. */
+      if (hurt < 22) retreat(6.8, b.flankSign);
+      else if (d > 9) { moveX = dx / d; moveZ = dz / d; speed = 7.4; }
+      else weave(4.0);
+
+    } else if (b.role === 'sniper') {
+      /* Wants the horizon. Too close, or freshly shot, and it breaks off to a
+         new vantage before it will fire again. */
+      const pushed = d < 26 || state.time - (b.lastHit || -99) < 1.6;
+      if (pushed) {
+        if (state.time > (b.repositionAt || 0)) {
+          b.repositionAt = state.time + 4;
+          b.goal = chooseBotGoal(b);
+          b.goalTime = state.time + 5;
+          b.flankSign = -b.flankSign;
+        }
+        retreat(7.2, b.flankSign);
+      } else if (d < 40) { moveX = -dx / d; moveZ = -dz / d; speed = 5.2; }
+      else if (d > 78) { moveX = dx / d; moveZ = dz / d; speed = 5.6; }
+      else { speed = 0; }   // set: holds the angle and shoots
+
+    } else if (b.role === 'builder') {
+      /* Turtles. Throws a wall toward the threat the moment it is pressed and
+         holds behind it, peeking to fire; it never chases. */
+      const recentHit = state.time - (b.lastHit || -99) < 2.2;
+      if (recentHit && state.time - (b.builtAt || -99) > 6 && !mod('nobuild')) {
+        buildBox(b, target.pos);
+        b.builtAt = state.time;
+      }
+      if (d > 42) { /* out of its band: holds the ground rather than push */ speed = 0; }
+      else if (d < 10) { moveX = -dx / d; moveZ = -dz / d; speed = 3.6; }
+      else weave(recentHit ? 1.6 : 3.4);
+
+    } else if (b.role === 'flanker') {
+      /* Does not trade down the middle. Commits to a wide arc off the target
+         bearing, then fires as it comes around the side. */
+      if (state.time > (b.repositionAt || 0)) {
+        b.repositionAt = state.time + 2.6;
+        b.flankSign = Math.random() < 0.5 ? 1 : -1;
+      }
+      if (d > 46) { moveX = dx / d; moveZ = dz / d; speed = 6.8; }
+      else if (d < 8) { moveX = -dx / d; moveZ = -dz / d; speed = 5.2; }
+      else {
+        // arc in: mostly sideways, a little forward, so it gains the angle
+        const nx = dx / d, nz = dz / d;
+        moveX = (-nz) * b.flankSign + nx * 0.35;
+        moveZ = nx * b.flankSign + nz * 0.35;
+        speed = 6.6;
+      }
+
+    } else {
+      /* Scout / opportunist: the baseline weave, but with a nerve that breaks.
+         Below its morale it disengages, relocates, then comes back on a new
+         bearing instead of dying where it stands. */
+      if (state.time < (b.disengageUntil || 0)) retreat(7.2, b.flankSign);
+      else {
+        if (hurt < 45 * b.morale + 20 && Math.random() < 0.05) {
+          b.disengageUntil = state.time + 3.2;
+          b.flankSign = -b.flankSign;
+          b.goal = chooseBotGoal(b);
+          b.goalTime = state.time + 6;
+        }
+        if (d > 30) { moveX = dx / d; moveZ = dz / d; speed = 6.6; }
+        else if (d < 9) { moveX = -dx / d; moveZ = -dz / d; speed = 4.6; }
+        else weave(4.6);
+      }
     }
     botFire(b, target);
   } else if (b.goal) {
@@ -22300,6 +22478,7 @@ function damageNumber(worldPos, amount, opts) {
     p.y += 0.3;
     const el = document.createElement('div');
     el.className = 'dmg';
+    el.appendChild(document.createTextNode('0'));   // the amount, updated in place
     const v0 = p.clone().project(camera);
     if (v0.z <= 1) {
       el.style.left = ((v0.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px';
@@ -22316,8 +22495,17 @@ function damageNumber(worldPos, amount, opts) {
   a.t = now;
   if (!opts.shield) a.shield = false;
   if (opts.head) a.head = true;
+  // the opponent's archetype rides under the number, so a hit teaches you what
+  // you are fighting; it is a child node, never clobbered by the amount text
+  if (!a.tag && opts.ref && opts.ref.role && roleBehaves(opts.ref)) {
+    const tag = document.createElement('span');
+    tag.className = 'dmgRole';
+    tag.textContent = roleName(opts.ref);
+    a.el.appendChild(tag);
+    a.tag = tag;
+  }
   a.el.className = 'dmg' + (a.shield ? ' shield' : '') + (a.head && !a.shield ? ' head' : '');
-  a.el.textContent = Math.round(a.amount);
+  a.el.firstChild.nodeValue = Math.round(a.amount);
   a.el.classList.remove('pop');
   void a.el.offsetWidth;
   a.el.classList.add('pop');
@@ -22376,7 +22564,7 @@ let lastHurtSfx = -99;
 let hurtVigT = 0;
 
 /* Point a marker at wherever the shot came from, relative to the camera. */
-function damageDirection(src, shielded) {
+function damageDirection(src, shielded, role) {
   if (!dmgDirsEl || !src) return;
   const dx = src.x - player.pos.x;
   const dz = src.z - player.pos.z;
@@ -22395,7 +22583,8 @@ function damageDirection(src, shielded) {
   const el = document.createElement('div');
   el.className = 'dmgDir' + (shielded ? ' shield' : '');
   el.style.setProperty('--ang', ang.toFixed(1) + 'deg');
-  el.innerHTML = '<svg viewBox="0 0 300 300"><path d="M 90 46.1 A 120 120 0 0 1 210 46.1"/></svg>';
+  el.innerHTML = '<svg viewBox="0 0 300 300"><path d="M 90 46.1 A 120 120 0 0 1 210 46.1"/></svg>' +
+    (role ? '<span class="dmgDirRole">' + role + '</span>' : '');
   dmgDirsEl.appendChild(el);
   while (dmgDirsEl.childElementCount > 4) dmgDirsEl.firstElementChild.remove();
   setTimeout(() => { if (el.parentNode) el.remove(); }, 1000);
@@ -22409,7 +22598,7 @@ function flashHurt(shieldOnly) {
   hurtVigT = setTimeout(() => hurtVigEl.classList.remove('on'), 130);
 }
 
-function hurtFeedback(shieldPart, healthPart, fromPos) {
+function hurtFeedback(shieldPart, healthPart, fromPos, attackerRole) {
   const tookHealth = healthPart > 0.5;
   const tookShield = shieldPart > 0.5;
 
@@ -22421,7 +22610,7 @@ function hurtFeedback(shieldPart, healthPart, fromPos) {
   }
 
   flashHurt(!tookHealth && tookShield);
-  if (fromPos) damageDirection(fromPos, !tookHealth && tookShield);
+  if (fromPos) damageDirection(fromPos, !tookHealth && tookShield, attackerRole);
 }
 
 const feedEl = document.getElementById('feed');
@@ -25565,7 +25754,8 @@ function startDeathCine(killerName, placement, total, rankRecap) {
     ? 'KILL CAM · THE SHOT THAT GOT YOU'
     : 'WATCHING THE LOBBY · BOTS KEEP FIGHTING';
   document.getElementById('dcKiller').textContent =
-    'BY ' + killerName.toUpperCase() + ' — PLACED #' + placement + ' OF ' + total;
+    'BY ' + killerName.toUpperCase() + (killer && killer.role ? ' · ' + roleName(killer) : '') +
+    ' — PLACED #' + placement + ' OF ' + total;
   paintCineRank(rankRecap);
   document.getElementById('dcKills').textContent = player.kills;
   document.getElementById('dcDmg').textContent = Math.round(player.damage);
@@ -25934,8 +26124,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 76 };
-const VERSION_PREV = '10.75PT';
+const VERSION = { season: 10, release: 77 };
+const VERSION_PREV = '10.76PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
