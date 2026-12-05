@@ -9831,9 +9831,11 @@ body:not(.playtest) .ptTag { display:none !important; }
    Ten seconds of the island falling away: a starfield rushing past, the planet
    shrinking below, then the run menu lands on top of it. */
 #spaceCine {
-  position:fixed; inset:0; z-index:290; overflow:hidden; background:#01030a;
+  position:fixed; inset:0; z-index:290; overflow:hidden; background:transparent; pointer-events:none;
 }
 #spaceCine.hide { display:none; }
+#spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
+#spaceCine .scContent, #spaceCine .scRun { pointer-events:auto; }
 .scStars, .scWarp { position:absolute; inset:0; pointer-events:none; }
 .scStars i {
   position:absolute; display:block; border-radius:50%; background:#eaf6ff;
@@ -9873,6 +9875,7 @@ body:not(.playtest) .ptTag { display:none !important; }
   position:absolute; left:50%; top:16%; transform:translateX(-50%);
   text-align:center; width:min(92vw,760px); pointer-events:none;
   animation:scContentIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+  text-shadow:0 2px 12px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.65);
 }
 @keyframes scContentIn { from { opacity:0; transform:translate(-50%,26px); } }
 .scKicker { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.42em; color:#8fe8ff; }
@@ -11090,15 +11093,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.89PT</b>
+        <b id="wnVersion">v10.90PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.88PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.89PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>WIN, AND THE ISLAND FALLS AWAY</b> — a win no longer ends on a card. The camera climbs, the planet shrinks below a rushing starfield and warp streaks for about ten seconds, and the ascent counts your <b>INFINITE LEVEL</b> — one level for every win, kept on the profile so it follows the account.</div></li>
-      <li><span class="wnTag">02</span><div><b>THEN THE RUN MENU ASKS</b> — <b>CONTINUE RUN</b> throws you back down into an island already at war: the storm is in its middle phase, most of the lobby is gone, the survivors are on the ground and your kit is already looted. Win again and the level climbs again. <b>END RUN</b> takes you back to the lobby.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ASCENT IS YOUR CHARACTER, IN 3D</b> — a win now opens a coloured tube of light at your feet and lifts your actual rig up it: the body floats out of the island, the camera orbits it, the sky turns to space and the planet and stars sit around you. It holds for about ten seconds before the run menu appears.</div></li>
+      <li><span class="wnTag">02</span><div><b>CONTINUE SLAMS YOU INTO A LIVE MATCH</b> — the menu asks CONTINUE RUN or END RUN. Continuing drops your character from the sky into an island already at war and lands them in a harmless burst of light and dust: the storm is mid-close, most of the lobby is gone, survivors are dug in and your kit is already looted. Every win climbs the infinite level again.</div></li>
       <li><span class="wnTag">03</span><div><b>PARTY AND OG END THE RUN</b> — a party match belongs to two screens, so it cannot be re-entered alone, and OG keeps its own ending; both offer END RUN without the continue.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
@@ -23060,6 +23063,41 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
   bullets.push({ mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0, travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle });
 }
 
+/* A landing burst for the infinite run: light, dust and a ring, no damage. */
+function groundBurst(pos, scale) {
+  const p = pos.clone();
+  p.y = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR) + 0.18;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 1.2, 40),
+    new THREE.MeshBasicMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(p);
+  fxGroup.add(ring);
+  fx.push({ mesh: ring, life: 0.7, max: 0.7, grow: 14 * (scale || 1), flat: true });
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.6 * (scale || 1), 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xeafcff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  core.position.copy(p).setY(p.y + 0.35);
+  fxGroup.add(core);
+  fx.push({ mesh: core, life: 0.3, max: 0.3, grow: 3.2 });
+  for (let i = 0; i < 14; i++) {
+    const dust = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18 + Math.random() * 0.22, 6, 4),
+      new THREE.MeshBasicMaterial({ color: 0xdcefff, transparent: true, opacity: 0.65, depthWrite: false })
+    );
+    const a = Math.random() * TAU;
+    const rr = 1.2 + Math.random() * 5.2 * (scale || 1);
+    dust.position.set(p.x + Math.cos(a) * rr, p.y + 0.2 + Math.random() * 1.2, p.z + Math.sin(a) * rr);
+    dust.scale.setScalar(Math.max(0.9, 2.6 * (scale || 1)));
+    fxGroup.add(dust);
+    fx.push({ mesh: dust, life: 0.55 + Math.random() * 0.4, max: 0.95, rise: 1.4 });
+  }
+  shake(0.18 * (scale || 1));
+  sfx('crash');
+}
+
 function impactFX(p) {
   if (fx.length > 90) return;
   const m = new THREE.Mesh(
@@ -23113,6 +23151,7 @@ function updateFX(dt) {
         const s = 1 + (f.grow - 1) * t;
         f.mesh.scale.set(s, f.flat ? 1 : s, s);
       }
+      if (f.rise) f.mesh.position.y += f.rise * dt;
     }
   }
 }
@@ -23694,6 +23733,7 @@ function tryMantle() {
 
 
 function updatePlayer(dt) {
+  if (spaceWorld.active) return;
   if (!player.alive) return;
 
   if (input.lookDX || input.lookDY) {
@@ -24099,6 +24139,7 @@ function updateSpectateCam(dt, m) {
 }
 
 function updateCamera(dt) {
+  if (spaceWorld.active) { updateSpaceCamera(dt); return; }
   if (state.killCam) {
     // the death card gets its beat first, then the lens lets go of whoever got
     // you and follows the one still in it instead
@@ -27014,8 +27055,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 89 };
-const VERSION_PREV = '10.88PT';
+const VERSION = { season: 10, release: 90 };
+const VERSION_PREV = '10.89PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -29835,6 +29876,7 @@ function animate(now) {
   if (state.phase === 'drop' && !player.dropping) state.phase = 'play';
 
   updatePlayer(dt);
+  updateSpaceCine(dt);
   updateKnock(dt);
   updateCamera(dt);
   updateNameplates();
@@ -32284,6 +32326,12 @@ window.addEventListener('keydown', (e) => {
    ========================================================================= */
 let spaceTimers = [];
 let spaceLevelShown = 0;
+/* The ascent runs in the 3D world, not on the DOM: this holds the tube, the
+   lifted rig and the camera it follows. */
+const spaceWorld = {
+  active: false, t: 0, group: null, rig: null, start: null, startY: 0,
+  level: 1, phase: 'lift', planet: null, stars: null, oldFogNear: 0, oldFogFar: 0,
+};
 
 function clearSpaceTimers() {
   for (let i = 0; i < spaceTimers.length; i++) clearTimeout(spaceTimers[i]);
@@ -32296,55 +32344,178 @@ function hideSpaceCine() {
   if (el) el.classList.add('hide');
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
+  endSpaceWorld();
 }
 
-function canContinueRun() {
-  // a party match belongs to two screens: one side cannot re-enter it alone
-  return !net.connected && !partyInParty() && !isSandbox() && !isAimTest();
+/* Strip every 3D piece the ascent added and put the sky back. */
+function endSpaceWorld() {
+  if (!spaceWorld.active) return;
+  spaceWorld.active = false;
+  spaceWorld.phase = 'lift';
+  if (spaceWorld.group) {
+    if (spaceWorld.group.parent) spaceWorld.group.parent.remove(spaceWorld.group);
+    spaceWorld.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && !_matCache[o.material.__matKey]) o.material.dispose();
+    });
+  }
+  spaceWorld.group = null;
+  spaceWorld.rig = null;
+  scene.fog.near = spaceWorld.oldFogNear || 260;
+  scene.fog.far = spaceWorld.oldFogFar || 800;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x2f8ad0);
+    skyMat.uniforms.uHor.value.setHex(0xd2e8ef);
+    skyMat.uniforms.uLow.value.setHex(0x9dc6cf);
+  }
+  camRig.ready = false;
+}
+
+/* The colourful tube, the stars around it and the planet below. */
+function buildSpaceWorld() {
+  const g = new THREE.Group();
+  const base = new THREE.Vector3(player.pos.x, player.pos.y + 0.1, player.pos.z);
+  spaceWorld.start = base.clone();
+  spaceWorld.startY = base.y;
+
+  const tubeMats = [
+    new THREE.MeshBasicMaterial({ color: 0x37f6ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color: 0xb45cff, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color: 0xff5bd6, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  ];
+  for (let i = 0; i < tubeMats.length; i++) {
+    const r = 3.4 - i * 0.85;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 520, 24, 1, true), tubeMats[i]);
+    cyl.position.set(base.x, base.y + 255, base.z);
+    g.add(cyl);
+  }
+  // rings climbing the tube, so the lift has motion in the world too
+  const ringCols = [0x37f6ff, 0xb45cff, 0xff5bd6, 0xffe066];
+  for (let i = 0; i < 22; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(3.1, 0.055, 6, 28),
+      new THREE.MeshBasicMaterial({ color: ringCols[i % ringCols.length], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(base.x, base.y + 5 + i * 23, base.z);
+    g.add(ring);
+  }
+  // a pool of starlight around the top, seen once the camera leaves the island
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(420 * 3);
+  for (let i = 0; i < 420; i++) {
+    const a = Math.random() * TAU;
+    const rr = 60 + Math.random() * 430;
+    starPos[i * 3] = base.x + Math.cos(a) * rr;
+    starPos[i * 3 + 1] = base.y + 60 + Math.random() * 620;
+    starPos[i * 3 + 2] = base.z + Math.sin(a) * rr;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeaf6ff, size: 2.2, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  g.add(stars);
+  spaceWorld.stars = stars;
+
+  // a planet far below, so the island is visibly falling away
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(180, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0x1d6c8f })
+  );
+  planet.position.set(base.x + 60, base.y - 330, base.z + 90);
+  g.add(planet);
+  spaceWorld.planet = planet;
+
+  dynGroup.add(g);
+  spaceWorld.group = g;
+  spaceWorld.oldFogNear = scene.fog.near;
+  spaceWorld.oldFogFar = scene.fog.far;
+  scene.fog.near = 380;
+  scene.fog.far = 1900;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x01020a);
+    skyMat.uniforms.uHor.value.setHex(0x071427);
+    skyMat.uniforms.uLow.value.setHex(0x030611);
+  }
+}
+
+/* Called every frame while the ascent is on screen. */
+function updateSpaceCine(dt) {
+  if (!spaceWorld.active) return;
+  spaceWorld.t += dt;
+  const t = spaceWorld.t;
+  const rig = spaceWorld.rig;
+  if (!rig) return;
+  // rise for the first 3.6 s, then float in space while the menu asks
+  const rise = clamp(t / 3.6, 0, 1);
+  const ease = 1 - Math.pow(1 - rise, 3);
+  const y = spaceWorld.startY + ease * 330;
+  rig.group.visible = true;
+  rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.35 : 0), spaceWorld.start.z);
+  rig.group.rotation.y = player.yaw + t * 0.35;
+  rig.group.rotation.x = 0;
+  // a slow arms-out float: shoulders open, legs trail
+  rig.body.rotation.x = -0.12;
+  rig.armGun.rotation.x = -0.35;
+  rig.elbowGun.rotation.x = 0;
+  rig.armOff.rotation.x = -0.25;
+  rig.elbowOff.rotation.x = 0;
+  rig.legL.rotation.x = 0.16;
+  rig.legR.rotation.x = -0.12;
+  if (spaceWorld.planet) spaceWorld.planet.position.y = spaceWorld.startY - 330 - ease * 120;
+  if (spaceWorld.group) spaceWorld.group.position.y = Math.sin(t * 0.4) * 0.4;
+}
+
+/* The space shot: side-on to the tube at first, then orbiting the floating
+   character above the island. */
+function updateSpaceCamera(dt) {
+  const rig = spaceWorld.rig;
+  if (!rig) return;
+  const t = spaceWorld.t;
+  const lift = clamp(t / 3.6, 0, 1);
+  const ang = 0.65 + t * 0.22;
+  const dist = 8.5 - lift * 1.8;
+  const rigPos = rig.group.position;
+  const target = new THREE.Vector3(
+    rigPos.x + Math.cos(ang) * dist,
+    rigPos.y + 1.6 + lift * 1.2,
+    rigPos.z + Math.sin(ang) * dist
+  );
+  camera.position.copy(target);
+  camera.lookAt(rigPos.x, rigPos.y + 1.2, rigPos.z);
+  camRig.pos.copy(target);
+  camRig.ready = true;
+  camera.fov = 66;
+  camera.updateProjectionMatrix();
 }
 
 function startSpaceCine(level) {
   const el = document.getElementById('spaceCine');
   if (!el) return;
   clearSpaceTimers();
+  endSpaceWorld();
   spaceLevelShown = Math.max(1, Math.floor(level || profile.infiniteLevel || 1));
   document.getElementById('scLevelNum').textContent = String(spaceLevelShown);
   document.getElementById('scRunLevel').textContent = String(spaceLevelShown);
-  document.getElementById('scSpaceSub').textContent = 'THE ISLAND FALLS AWAY';
+  document.getElementById('scSpaceSub').textContent = 'THE TUBE TAKES YOU UP';
   document.getElementById('runMenu').classList.add('hide');
   el.classList.remove('hide', 'launch');
   el.classList.add('on');
 
-  // the starfield and the warp streaks are generated once per ascent
+  // the world ascent
+  spaceWorld.active = true;
+  spaceWorld.t = 0;
+  spaceWorld.rig = player.rig;
+  spaceWorld.level = spaceLevelShown;
+  buildSpaceWorld();
+  if (player.rig) {
+    player.rig.group.visible = true;
+    player.rig.group.rotation.x = 0;
+  }
+
+  // the tube's colours are already in 3D; the DOM keeps only the level readout
   const stars = document.getElementById('scStars');
   const warp = document.getElementById('scWarp');
-  if (stars) {
-    stars.innerHTML = '';
-    for (let i = 0; i < 120; i++) {
-      const s = document.createElement('i');
-      const size = 1 + Math.random() * 2.2;
-      s.style.left = (Math.random() * 100).toFixed(2) + '%';
-      s.style.top = (Math.random() * 100).toFixed(2) + '%';
-      s.style.width = size.toFixed(1) + 'px';
-      s.style.height = size.toFixed(1) + 'px';
-      s.style.opacity = (0.35 + Math.random() * 0.6).toFixed(2);
-      s.style.animationDuration = (2.2 + Math.random() * 3.6).toFixed(2) + 's';
-      s.style.animationDelay = (-Math.random() * 4).toFixed(2) + 's';
-      stars.appendChild(s);
-    }
-  }
-  if (warp) {
-    warp.innerHTML = '';
-    for (let i = 0; i < 26; i++) {
-      const w = document.createElement('i');
-      w.style.left = (Math.random() * 100).toFixed(2) + '%';
-      w.style.top = (Math.random() * 100).toFixed(2) + '%';
-      w.style.height = (10 + Math.random() * 26).toFixed(0) + 'px';
-      w.style.animationDuration = (1.1 + Math.random() * 1.8).toFixed(2) + 's';
-      w.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
-      warp.appendChild(w);
-    }
-  }
+  if (stars) stars.innerHTML = '';
+  if (warp) warp.innerHTML = '';
 
   spaceTimers.push(setTimeout(() => {
     const menu = document.getElementById('runMenu');
@@ -32367,15 +32538,20 @@ function startSpaceCine(level) {
 
 function continueInfiniteRun() {
   if (!canContinueRun() || isOG()) return;
-  const el = document.getElementById('spaceCine');
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
-  document.getElementById('scSpaceSub').textContent = 'RE-ENTRY';
-  if (el) el.classList.add('launch');
+  document.getElementById('scSpaceSub').textContent = 'SLAMMING DOWN';
+  spaceWorld.phase = 'slam';
+  spaceWorld.t = 0;
   spaceTimers.push(setTimeout(() => {
     hideSpaceCine();
     startInfiniteRunMatch();
-  }, 1150));
+  }, 900));
+}
+
+function canContinueRun() {
+  // a party match belongs to two screens: one side cannot re-enter it alone
+  return !net.connected && !partyInParty() && !isSandbox() && !isAimTest();
 }
 
 function endInfiniteRun() {
@@ -32402,6 +32578,10 @@ function startInfiniteRunMatch() {
   player.knocked = false;
   player.vel.set(0, -10, 0);
   player.pos.y = 185;
+  // the slam: three harmless bursts as the body comes down
+  groundBurst(player.pos.clone(), 1.0);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.7), 140);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.45), 290);
 
   // the storm is half spent: circle 4, closing soon
   if (!noStorm()) {
@@ -32430,7 +32610,7 @@ function startInfiniteRunMatch() {
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b) continue;
-    if (!b.boss && Math.random() < 0.42) {
+    if (Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 26) continue;
       b.alive = false;
       b.out = true;
       b.dropping = false;
@@ -32478,10 +32658,15 @@ function startInfiniteRunMatch() {
   player.overshield = player.maxOvershield;
   player.pocketCd = 0;
   refreshHotbar();
+  // the rig is rebuilt by startMatch, so the slam has to be aimed at the new
+  // body's landing point again
   if (player.rig) {
     player.rig.group.visible = true;
     setRigWeapon(player.rig, g1);
   }
+  groundBurst(player.pos.clone(), 1.15);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
   toast('INFINITE RUN · LEVEL ' + profile.infiniteLevel, '');
   setTimeout(() => toast('THE ISLAND IS ALREADY AT WAR · LAND RUNNING', 'sub'), 1200);
 }
