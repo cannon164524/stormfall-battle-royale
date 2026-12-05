@@ -10894,16 +10894,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.83PT</b>
+        <b id="wnVersion">v10.84PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.82PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.83PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
       <li><span class="wnTag">01</span><div><b>THE HURT WASH IS ACTUALLY RED NOW</b> — the old vignette was a faint rim with almost nothing at the edges, so a hit barely showed. It is now a dense red fill with a hard edge that gains strength from the damage the shot dealt and, more heavily, from how little health is left. A graze at full health reads clearly; a hit at 20 hp floods the screen almost solid.</div></li>
       <li><span class="wnTag">02</span><div><b>AND IT LINGERS LONGER ON BAD HITS</b> — the flash holds from 200 ms up to about 650 ms as the hit and your health get worse, and the view shakes harder by the same numbers.</div></li>
-      <li><span class="wnTag">03</span><div><b>YOUR INVENTORY WEARS ITS RARITY</b> — slot plates are no longer black: a gun is tinted by its rarity, a heal or grenade by its own colour, fading into the dark at the bottom so the name still reads. Empty slots stay dark.</div></li>
+      <li><span class="wnTag">03</span><div><b>YOUR INVENTORY WEARS ITS RARITY</b> — slot plates are no longer black: a gun is tinted by its rarity, a heal or grenade by its own colour, fading into the dark at the bottom so the name still reads. The five hotbar slots at the bottom right wear the same colours in a match, not just the Tab screen. Empty slots stay dark.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -24185,11 +24185,17 @@ function refreshHotbar() {
       ic.innerHTML = '';
       cnt.textContent = '';
       rar.style.background = 'transparent';
+      el.style.background = '';
     } else {
       el.classList.remove('empty');
       ic.innerHTML = itemIconHTML(it);
-      ic.style.color = itemColor(it);
-      rar.style.background = itemColor(it);
+      const col = itemColor(it);
+      ic.style.color = col;
+      rar.style.background = col;
+      // the in-match slot wears the item too: a gun its rarity, anything else
+      // its own colour, fading to the dark plate at the bottom
+      el.style.background = 'linear-gradient(180deg, ' + rgbaOf(col, 0.44) + ', ' +
+        rgbaOf(col, 0.16) + ' 58%, rgba(6,11,18,.92))';
       if (it.kind === 'weapon') cnt.textContent = weaponUsesAmmo(it) ? String(it.mag || 0) : '∞';
       else if (it.count !== undefined) cnt.textContent = 'x' + it.count;
       else cnt.textContent = '';
@@ -26790,8 +26796,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 83 };
-const VERSION_PREV = '10.82PT';
+const VERSION = { season: 10, release: 84 };
+const VERSION_PREV = '10.83PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
