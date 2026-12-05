@@ -10980,15 +10980,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.86PT</b>
+        <b id="wnVersion">v10.87PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.85PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.86PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE SHOP ROLLS OVER AT YOUR 12:55</b> — the line used to turn at 12:55 Pacific, which is a different hour everywhere else, so it looked like it never refreshed. It now turns at 12:55 on the device's own local clock, and the day key is your local calendar day, so daylight saving cannot skip or repeat a line.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE SAFETY NOTICE STILL OPENS EVERY LAUNCH</b> — five seconds, before the gate and the lobby, with what to do if flashing or shake causes discomfort.</div></li>
+      <li><span class="wnTag">01</span><div><b>ONE DEEP PEARL PER SHOP REFRESH</b> — once a pearl has been picked up, no chest can hide another until the next 12:55 local rollover. The cycle it was found in is saved on the profile, so it holds across matches, modes and machines instead of being farmed in a single session.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE SHOP STILL ROLLS OVER AT YOUR 12:55</b> — local time, not Pacific or UTC, and the new cycle is what makes the pearl findable again.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -16302,6 +16302,13 @@ function makeGrappler() {
 /* A chest in a hundred holds the deep pearl. Picking it up claims it there and
    then: no win needed, so the reward is never lost to a bad game. */
 const DEEP_PEARL_CHANCE = 0.01;
+/* One pearl per shop refresh. The cycle is the shop's own local-12:55 day, the
+   same key the line uses, so a pearl found this cycle blocks another until the
+   next rollover. The last cycle it was found in rides in the profile, so it
+   holds across matches and machines. */
+function pearlFoundThisCycle() {
+  return !!profile && profile.pearlCycle === shopCycle(Date.now());
+}
 function makeToken() {
   return { kind: 'token', name: 'Deep Pearl' };
 }
@@ -18448,8 +18455,9 @@ function openChest(c, extra) {
   }
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
-  // One chest in a hundred hides the season's deep pearl.
-  if (!isOG() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
+  // One chest in a hundred hides the season's deep pearl — but only if one has
+  // not already been found since the last shop refresh.
+  if (!isOG() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
   if (extra) for (let i = 0; i < extra.length; i++) drops.push(extra[i]);
 
   let rare = false;
@@ -26881,8 +26889,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 86 };
-const VERSION_PREV = '10.85PT';
+const VERSION = { season: 10, release: 87 };
+const VERSION_PREV = '10.86PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -27359,6 +27367,7 @@ function defaultProfile() {
     vbucks: 0, vbReset: VB_RESET_ID, owned: ['default'], equipped: 'default',
     battlePass: false, bpXp: 0, claimed: [], deepPearl: false,
     tokenPending: false, tokenOfferMin: false,
+    pearlCycle: 0,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -27411,6 +27420,9 @@ function loadProfileFrom(p) {
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
         base.spritePicked = !!p.spritePicked;
         base.deepPearl = !!(p.deepPearl || p.pirateToken);
+        // which shop cycle the last pearl was found in: one pearl per refresh,
+        // and the record follows the account
+        base.pearlCycle = Math.max(0, Math.floor(p.pearlCycle || 0));
         // a pearl held on the account waits on every machine, not just this one
         base.tokenPending = !!p.tokenPending;
         base.tokenOfferMin = !!p.tokenOfferMin;
@@ -28959,6 +28971,9 @@ function claimDeepPearl() {
   profile.deepPearl = true;
   profile.tokenPending = true;
   profile.tokenOfferMin = false;
+  // stamp the shop cycle this pearl belongs to, so the next chest in this cycle
+  // cannot hide a second one
+  profile.pearlCycle = shopCycle(Date.now());
   saveProfile();
   refreshWallet();
   renderShop();
@@ -31405,6 +31420,7 @@ function adminShopNext() {
   let e = (profile.shopEpoch || shopCycle(now)) - 1;
   if (e === 0) e = -1;   // 0 is the "never anchored" value
   profile.shopEpoch = e;
+  profile.pearlCycle = 0;   // the simulated refresh also frees the pearl again
   saveProfile();
   shopCycleShown = shopCycle(now);
   renderShop();
