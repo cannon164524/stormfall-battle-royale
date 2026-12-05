@@ -9786,45 +9786,49 @@ body:not(.playtest) .ptTag { display:none !important; }
 
 /* ============================== SAFETY NOTICE ==============================
    Shown on every cold start, above everything else, and it cannot be dismissed
-   for five seconds. Flat and angular like the rest of the shell; the only
-   colour is the amber warning edge. */
+   for five seconds. One column of plain text on the page's own paper: the card,
+   its border and the two-column grid are gone, so on a phone the notice itself
+   scrolls and the way out is pinned to the bottom instead of hanging below the
+   fold. */
 #safetyNotice {
-  position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center;
-  padding:18px; background:rgba(3,6,10,.95);
+  position:fixed; inset:0; z-index:300; display:block;
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:#080d13;
 }
 #safetyNotice.hide { display:none; }
 .snCard {
-  width:min(680px,100%); max-height:92vh; overflow:auto;
-  background:#0a0f16; border:1px solid rgba(255,196,72,.55); border-top:3px solid #ffc448;
-  box-shadow:0 24px 70px rgba(0,0,0,.8); padding:22px 24px 18px;
+  width:min(46rem, 100%); margin:0 auto; padding:20px 20px 0;
+  background:none; border:0; box-shadow:none;
 }
-.snTop { display:flex; gap:14px; align-items:flex-start; margin-bottom:12px; }
-.snIcon { width:46px; height:46px; flex:none; color:#ffc448; }
-.snIcon svg { width:100%; height:100%; display:block; }
-.snKicker { font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.28em; color:#ffc448; }
-.snTitle { font-family:var(--display); font-weight:800; font-size:27px; line-height:1.02; letter-spacing:-.02em; color:#fff; margin-top:4px; }
-.snLead { font-family:var(--body); font-size:13.5px; line-height:1.6; color:rgba(238,244,252,.86); margin:0 0 14px; }
-.snLead b { color:#fff; }
-.snCols { display:grid; grid-template-columns:1fr 1fr; gap:16px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px; }
-.snHead { font-family:var(--label); font-size:9.5px; font-weight:700; letter-spacing:.2em; color:#ffc448; margin-bottom:7px; }
-.snBlock ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
-.snBlock li { position:relative; padding-left:12px; font-family:var(--body); font-size:12.5px; line-height:1.45; color:rgba(232,240,250,.78); }
-.snBlock li::before { content:''; position:absolute; left:0; top:.55em; width:5px; height:1px; background:#ffc448; }
-.snFoot { font-family:var(--body); font-size:12px; line-height:1.55; color:rgba(232,240,250,.62); border-top:1px solid rgba(255,255,255,.12); padding-top:12px; margin:14px 0 0; }
+.snTop { border-bottom:2px solid #ffc448; padding-bottom:14px; }
+.snIcon { display:none; }
+.snKicker { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.2em; color:#ffc448; }
+.snTitle { font-family:var(--display); font-weight:800; font-size:clamp(25px, 6vw, 38px); line-height:1.02; color:#fff; margin:8px 0 0; }
+.snLead { font-family:var(--body); font-size:15.5px; line-height:1.55; color:rgba(238,244,252,.88); margin:16px 0 0; }
+.snLead b { color:#fff; font-weight:700; }
+.snCols { padding-top:18px; }
+.snBlock { margin-bottom:20px; }
+.snHead { font-family:var(--label); font-size:10.5px; font-weight:700; letter-spacing:.16em; color:#ffc448; margin:0 0 8px; }
+.snBlock ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.snBlock li { font-family:var(--body); font-size:15px; line-height:1.45; color:rgba(232,240,250,.8); }
+.snFoot { font-family:var(--body); font-size:13.5px; line-height:1.55; color:rgba(232,240,250,.6); border-top:1px solid rgba(255,255,255,.12); padding:14px 0 12px; margin:0; }
 .snFoot b { color:#ffd98a; }
-#snContinue {
-  display:block; width:100%; margin-top:14px; padding:14px 16px;
-  font-family:var(--display); font-weight:800; font-size:16px; letter-spacing:.12em;
-  color:#0a0f16; background:#ffc448; border:0; cursor:pointer;
-  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+.snDock {
+  position:sticky; bottom:0; margin:0 -20px; padding:12px 20px 14px;
+  background:#080d13; border-top:1px solid rgba(255,255,255,.12);
 }
-#snContinue:disabled { opacity:.5; cursor:default; }
-.snCount { margin-top:8px; text-align:center; font-family:var(--label); font-size:9px; font-weight:700; letter-spacing:.18em; color:rgba(232,240,250,.42); }
+#snContinue {
+  display:block; width:100%; padding:15px 16px;
+  font-family:var(--display); font-weight:800; font-size:17px; letter-spacing:.04em;
+  color:#0a0f16; background:#ffc448; border:0; cursor:pointer;
+}
+#snContinue:disabled { opacity:.45; cursor:default; }
+.snCount { margin-top:8px; text-align:center; font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(232,240,250,.5); }
 @media (max-width:560px) {
-  .snCard { padding:16px 16px 14px; }
-  .snTitle { font-size:21px; }
-  .snCols { grid-template-columns:1fr; gap:12px; }
-  .snLead { font-size:12.5px; }
+  .snCard { padding:16px 16px 0; }
+  .snLead { font-size:14.5px; }
+  .snBlock li { font-size:14px; }
+  .snDock { margin:0 -16px; padding:10px 16px 12px; }
 }
 
 /* ============================== INFINITE RUN · ASCENT ==============================
@@ -11023,42 +11027,37 @@ body:not(.playtest) .ptTag { display:none !important; }
 <div id="safetyNotice" class="hide" role="dialog" aria-modal="true" aria-labelledby="snTitle">
   <div class="snCard">
     <div class="snTop">
-      <div class="snIcon" aria-hidden="true">
-        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
-          <path d="M24 6L44 41H4z"/><path d="M24 18v11"/><circle cx="24" cy="35" r="1.8" fill="currentColor" stroke="none"/>
-        </svg>
-      </div>
-      <div>
-        <div class="snKicker">BEFORE YOU PLAY</div>
-        <div class="snTitle" id="snTitle">PHOTOSENSITIVITY &amp; EPILEPSY WARNING</div>
-      </div>
+      <div class="snKicker">BEFORE YOU PLAY</div>
+      <h1 class="snTitle" id="snTitle">PHOTOSENSITIVITY &amp; EPILEPSY WARNING</h1>
     </div>
-    <p class="snLead">Stormfall contains <b>flashing lights, rapid colour changes, high-contrast patterns, sudden flashes and screen shake</b>. A small number of people may experience seizures, dizziness or discomfort when exposed to these effects, even if they have never had one before.</p>
+    <p class="snLead">Stormfall has <b>flashing lights, sudden colour changes, high-contrast patterns and screen shake</b>. Most people are fine with it. For some it can bring on a seizure, even with no history of one.</p>
     <div class="snCols">
       <div class="snBlock">
-        <div class="snHead">STOP PLAYING AND REST IF YOU NOTICE</div>
+        <h2 class="snHead">STOP AND REST IF YOU NOTICE</h2>
         <ul>
           <li>Dizziness, light-headedness or nausea</li>
           <li>Blurred or altered vision, or eye strain</li>
-          <li>Eye or muscle twitching, or involuntary movements</li>
-          <li>Confusion, disorientation or loss of awareness</li>
-          <li>Convulsions or a seizure</li>
+          <li>Eye or muscle twitching, or movements you cannot control</li>
+          <li>Confusion, or losing awareness of what is around you</li>
+          <li>A convulsion or a seizure</li>
         </ul>
       </div>
       <div class="snBlock">
-        <div class="snHead">WHAT TO DO</div>
+        <h2 class="snHead">WHAT TO DO</h2>
         <ul>
           <li>Stop playing and look away from the screen</li>
-          <li>Rest in a well-lit room and let your eyes recover</li>
-          <li>Do not resume until you feel completely normal</li>
-          <li>If symptoms continue or are severe, seek medical advice</li>
-          <li>A seizure needs urgent medical help — call emergency services</li>
+          <li>Rest in a lit room, not in the dark, and let your eyes settle</li>
+          <li>Wait until you feel completely normal before starting again</li>
+          <li>If it happens again, see a doctor</li>
+          <li>For a seizure, call emergency services</li>
         </ul>
       </div>
     </div>
-    <p class="snFoot">Play in a well-lit room, take a break every 30–60 minutes, lower your screen brightness and turn on <b>REDUCE MOTION</b> in Settings if effects bother you. If you or anyone in your family has epilepsy or has had a seizure, consult a doctor before playing. Parents and guardians should supervise young players.</p>
-    <button id="snContinue" disabled>CONTINUE IN 5</button>
-    <div class="snCount">THIS NOTICE STAYS ON SCREEN FOR 5 SECONDS</div>
+    <p class="snFoot">Play in a well-lit room, take a break every so often, and turn on <b>REDUCE MOTION</b> in Settings if effects bother you. Anyone with epilepsy, or a family history of it, should ask a doctor before playing. Parents should watch young players.</p>
+    <div class="snDock">
+      <button id="snContinue" disabled>CONTINUE IN 5</button>
+      <div class="snCount">THE BUTTON OPENS IN 5 SECONDS</div>
+    </div>
   </div>
 </div>
 
@@ -11093,16 +11092,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.90PT</b>
+        <b id="wnVersion">v10.91PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.89PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.90PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ASCENT IS YOUR CHARACTER, IN 3D</b> — a win now opens a coloured tube of light at your feet and lifts your actual rig up it: the body floats out of the island, the camera orbits it, the sky turns to space and the planet and stars sit around you. It holds for about ten seconds before the run menu appears.</div></li>
-      <li><span class="wnTag">02</span><div><b>CONTINUE SLAMS YOU INTO A LIVE MATCH</b> — the menu asks CONTINUE RUN or END RUN. Continuing drops your character from the sky into an island already at war and lands them in a harmless burst of light and dust: the storm is mid-close, most of the lobby is gone, survivors are dug in and your kit is already looted. Every win climbs the infinite level again.</div></li>
-      <li><span class="wnTag">03</span><div><b>PARTY AND OG END THE RUN</b> — a party match belongs to two screens, so it cannot be re-entered alone, and OG keeps its own ending; both offer END RUN without the continue.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE WARNING FITS A PHONE NOW</b> — the notice was a card centred in a dimmed screen, taller than a phone. Its way out sat below the fold and the page would not scroll, so the gate could not be passed. It is one column of plain text on the page's own paper now, scrolling with the screen, and the CONTINUE button is pinned to the bottom.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND IT READS LIKE A SENTENCE</b> — the decorative warning triangle, the boxed card, the two-column grid of advice and the dash marks are gone; the heading is a real heading, the two lists are plain h2 blocks, and the copy is shorter: what it contains, what to watch for, what to do, and who should ask a doctor first.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE ASCENT AND THE RUN ARE STILL HERE</b> — a win lifts your own character up a coloured tube into space, and the menu then offers CONTINUE RUN or END RUN. Nothing about that changed in this pass.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27055,8 +27054,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 90 };
-const VERSION_PREV = '10.89PT';
+const VERSION = { season: 10, release: 91 };
+const VERSION_PREV = '10.90PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32610,7 +32609,8 @@ function startInfiniteRunMatch() {
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b) continue;
-    if (Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 26) continue;
+    const near = Math.hypot(b.pos.x - player.pos.x, b.pos.z - player.pos.z) < 26;
+    if (!near) {
       b.alive = false;
       b.out = true;
       b.dropping = false;
