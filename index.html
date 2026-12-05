@@ -10881,21 +10881,20 @@ body:not(.playtest) .ptTag { display:none !important; }
   <div class="wnCard">
     <div class="wnTop">
       <div>
-        <div class="wnTitle">WHAT'S NEW</div>
-        <div class="wnSub">STORMFALL · SEASON 10</div>
+        <div class="wnTitle">PLAYTEST UPDATES</div>
+        <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.2.0</b>
-        <span id="wnLevel">SEASON LAUNCH</span>
-        <div class="wnHist" id="wnHist">FROM v10.1.0</div>
+        <b id="wnVersion">v10.71PT</b>
+        <span id="wnLevel">PLAYTEST UPDATE</span>
+        <div class="wnHist" id="wnHist">FROM v10.70PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE DOORS OPEN MONDAY 7 DECEMBER</b> — the launch gate counts to 08:30 AM PST on Monday now, not Saturday. The game stays locked behind the card until then, the card lifts by itself at the instant, and the playtest branch runs the same build open, so it is never gated.</div></li>
-      <li><span class="wnTag">02</span><div><b>SEASON 10 IS HERE</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, three hulls and a passenger seat, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The arsenal is the coast's own: pressure lances, salt charges, reef scatterguns and the long rifles.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE STORE AND THE PASS</b> — five outfits a day, turning over at 12:55 PM PST, with a countdown to it; the battle pass with its tiers; and the <b>Deep Pearl</b>, one chest in a hundred, held on the account until you choose to spend it on a day's line.</div></li>
-      <li><span class="wnTag">04</span><div><b>READY TO PLAY</b> — the match HUD fits a phone and its columns are pinned, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, a dry gun hands you an <b>ammo synth</b>, and <b>OG</b> plays the day-one build, layout and all.</div></li>
+      <li><span class="wnTag">01</span><div><b>THIS BUILD IS NEVER GATED</b> — the official build locked itself until <b>Monday 7 December, 08:30 AM PST</b>; the playtest branch carries the same build with the PT stamp, so it opens on the lobby here at any hour.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE MATCH COLUMNS ARE PINNED</b> — the ammo sits over the slots at the bottom right, the pocket item beside it, the materials under them, and the vitals on their own in the bottom left, so the F-SHOCK badge no longer prints over your health. The map's two counters stack under the map, and the report button is no longer cut by the frame's corner.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE LOBBY FITS A PHONE</b> — the band and the tabs wrap, and on a phone the lobby drops the hero banner and the bus line so the panels and <b>DEPLOY</b> are not pushed off the screen. <b>ELIMINATED</b> only fades in now, no bounce, and <b>STORM CLEARED</b> keeps its own.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -25912,9 +25911,9 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 2 };
-const VERSION_PREV = '10.1.0';
-const IS_PLAYTEST = false;   // the launch build: no PT stamp, and the gate runs
+const VERSION = { season: 10, release: 71 };
+const VERSION_PREV = '10.70PT';
+const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
   return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
