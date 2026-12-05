@@ -9839,7 +9839,7 @@ body:not(.playtest) .ptTag { display:none !important; }
 }
 #spaceCine.hide { display:none; }
 #spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
-#spaceCine .scContent, #spaceCine .scRun { pointer-events:auto; }
+#spaceCine .scRun { pointer-events:auto; }
 /* The win's word effect: it sits over the top of the ascent, and it leaves as
    soon as the run menu takes the screen. */
 .scCleared {
@@ -9892,23 +9892,6 @@ body:not(.playtest) .ptTag { display:none !important; }
   55% { opacity:.9; }
   100% { transform:translateY(120vh) scale(.16); opacity:0; }
 }
-.scContent {
-  position:absolute; left:50%; top:16%; transform:translateX(-50%);
-  text-align:center; width:min(92vw,760px); pointer-events:none;
-  animation:scContentIn 1.1s cubic-bezier(.2,.8,.2,1) both;
-  text-shadow:0 2px 12px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.65);
-}
-@keyframes scContentIn { from { opacity:0; transform:translate(-50%,26px); } }
-.scKicker { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.42em; color:#8fe8ff; }
-.scLevel {
-  font-family:var(--display); font-weight:800; font-size:clamp(42px,9vw,92px);
-  letter-spacing:-.03em; line-height:.95; color:#fff; margin-top:8px;
-  text-shadow:0 0 34px rgba(110,220,255,.45);
-}
-.scLevel b { color:#8fe8ff; }
-.scSpaceSub { margin-top:10px; font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.28em; color:rgba(220,240,255,.55); }
-#spaceCine.launch .scContent { animation:scLaunch .5s ease-in both; }
-@keyframes scLaunch { to { opacity:0; transform:translate(-50%,-40px) scale(1.15); } }
 .scRun {
   position:absolute; left:50%; top:50%; transform:translate(-50%,-46%);
   width:min(520px,92vw); padding:22px 24px 20px;
@@ -11084,11 +11067,6 @@ body:not(.playtest) .ptTag { display:none !important; }
   <div class="scWarp" id="scWarp"></div>
   <div class="scPlanet"></div>
   <div class="scCleared" id="scCleared">STORM CLEARED</div>
-  <div class="scContent">
-    <div class="scKicker">INFINITE RUN</div>
-    <div class="scLevel">LEVEL <b id="scLevelNum">1</b></div>
-    <div class="scSpaceSub" id="scSpaceSub">THE ISLAND FALLS AWAY</div>
-  </div>
   <div class="scRun hide" id="runMenu">
     <div class="scRunTop">RUN AT LEVEL <b id="scRunLevel">1</b></div>
     <div class="scRunTitle" id="scRunTitle">CONTINUE THE RUN?</div>
@@ -11110,16 +11088,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.98PT</b>
+        <b id="wnVersion">v10.99PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.97PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.98PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ASCENT HAS WEIGHT</b> — the lift no longer shoots you off the ground: the tube takes the weight, the climb opens up and settles into space, and the way down hangs for a beat before the fall takes hold and keeps picking up speed.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE RUN PAYS BETTER THE HIGHER IT CLIMBS</b> — every level above the first tilts the rarity roll on floor loot and chests. From <b>INFINITE LEVEL 10</b> the <b>INFINITE</b> tier unlocks: a gun in no pool at all, above Exotic, that only ever comes out of a run that has climbed that far.</div></li>
-      <li><span class="wnTag">03</span><div><b>STORM CLEARED IS BACK</b> — the win's word effect sits over the top of the ascent, then fades out the moment you choose <b>CONTINUE RUN</b> and the slam starts.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE BOXED LEVEL CARD IS GONE</b> — the INFINITE RUN / LEVEL square that sat under the win has been removed, along with its styles and the two lines that filled it in. <b>STORM CLEARED</b> carries the win on its own now, and the level is still read on the run menu as <b>RUN AT LEVEL n</b>.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27115,8 +27091,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 98 };
-const VERSION_PREV = '10.97PT';
+const VERSION = { season: 10, release: 99 };
+const VERSION_PREV = '10.98PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32615,9 +32591,7 @@ function startSpaceCine(level) {
   clearSpaceTimers();
   endSpaceWorld();
   spaceLevelShown = Math.max(1, Math.floor(level || profile.infiniteLevel || 1));
-  document.getElementById('scLevelNum').textContent = String(spaceLevelShown);
   document.getElementById('scRunLevel').textContent = String(spaceLevelShown);
-  document.getElementById('scSpaceSub').textContent = 'THE TUBE TAKES YOU UP';
   document.getElementById('runMenu').classList.add('hide');
   el.classList.remove('hide', 'launch');
   el.classList.add('on');
@@ -32670,7 +32644,6 @@ function continueInfiniteRun() {
   if (!canContinueRun() || isOG()) return;
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
-  document.getElementById('scSpaceSub').textContent = 'SLAMMING DOWN';
   // the word effect has had its moment: it fades out as the slam starts
   const cleared = document.getElementById('scCleared');
   if (cleared) cleared.classList.add('out');
