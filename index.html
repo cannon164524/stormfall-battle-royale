@@ -9920,140 +9920,6 @@ body:not(.playtest) .ptTag { display:none !important; }
   .scRunTitle { font-size:24px; }
   .scRunBtns { flex-direction:column; }
 }
-
-/* ============================== DESIGN PASS ==============================
-   What came out, and why:
-   · blue/violet gradients on the menu, the play button, an active mode card,
-     the storm bar, the vitals and every panel plate — a UI that changes hue as
-     it gets more important reads as a template, so plates are flat fills and the
-     one accent is the accent;
-   · glows, drop-shadows and blurred glass behind panels and cards — they cost a
-     frame on a phone and say nothing, so every plate is one flat fill over paper;
-   · the scanline and vignette overlays on the menu — a grid pattern behind
-     content is noise;
-   · pill badges and pill buttons — corners are square, so a label reads as a label
-     rather than a chip;
-   · the vertical and horizontal shine sweeps and every bounce on hover — a control
-     answers on colour, never on movement;
-   · two display faces plus a body face, and nothing else: headings are Anton,
-     everything else is Barlow.
-   What stayed: layout, order, sizes, the safety notice's copy and the accent. */
-*, *::before, *::after {
-  box-shadow:none !important;
-  text-shadow:none !important;
-  filter:none !important;
-  backdrop-filter:none !important;
-  -webkit-backdrop-filter:none !important;
-}
-body, #menu, #menu *, #hud, #hud * {
-  font-family:'Barlow Semi Condensed', Arial, sans-serif !important;
-}
-.logo, #playBtn, .modeName, .mpkTitle, #modeBar b, #stormLabel, #stormTime,
-.heroName, .annTitle, .annKicker, .toast, .dcTop b, .dcControls button,
-#dcTitle, .rcHead b, .holdTitle, .snTitle, .scTitle, .scLevelNum, .scRunTitle,
-.endTitle, .endPlace, .wnTitle, .resTitle, .respTitle, #hpNum, #shieldNum,
-#modeBadge, #ammoBox b, #matWoodBig, #matGoldBig, .dmg {
-  font-family:'Anton', Impact, sans-serif !important;
-  font-style:normal;
-  letter-spacing:.01em;
-}
-.logo { background:none !important; -webkit-text-fill-color:#fff; color:#fff !important; }
-#menu {
-  background:#0a121b !important;
-  background-image:none !important;
-}
-#menu::before, #menu::after { display:none !important; }
-#menu .menuTop, .menuTop, #modeBar, #routeRow, .seatPanel, .sidePanel,
-.playerCard, #panelShop .mpBlock, .menuPanel .card, .spriteCard, .tier,
-.wnCard, .rrCard, .revCard, .spotCard, .lbCard, #tourneyHud, #teamPanel,
-#mateTimer, #spectate, #lastFoe, .mapFrame, #modeBadge, #stormInfo, .ann, .toast,
-.feedRow, #buildHud .buildPiece, #prompt, #holdCard .holdBox, #resultCard .rcHead,
-#startCard, .mfCard, .mpCard, .scCard, .accBox, .gateBox {
-  background:#111b25 !important;
-  background-image:none !important;
-  border-radius:0 !important;
-  border:1px solid rgba(255,255,255,.14) !important;
-}
-#menu .menuTop, .menuTop, #modeBar, #routeRow { border-left:0 !important; border-right:0 !important; border-top:0 !important; }
-.tab, .tab.active, .routeChip, .routeChip.on, .modeBtn, .modeBtn.active,
-.pocketOpt, .modChip, .modChip.on, .cardBtn, .mpBack, .mpAction, .buyBig,
-#wnClose, #holdResume, #holdLeave, #holdStay, #holdGo, #snContinue,
-#runContinue, #runEnd, #againBtn, #reviveBtn, #playBtn, .tbtn, .stepBtn,
-.adminChip, .adminChip.on, .setSwitch, .setReset, .setAction, #fsLaunchBlank,
-#fsLaunchTab, #rankResetBtn, .repReason, .statChip, .compMode, #compExit {
-  background-image:none !important;
-  border-radius:0 !important;
-}
-#playBtn { background:#3fc9b0 !important; color:#04120e !important; }
-.tab.active, .routeChip.on { background:#16222d !important; color:#fff !important; }
-.modeBtn.active, .cardBtn.buy, .adminChip.on, .pocketOpt.sel, .modChip.on {
-  background:#16222d !important;
-  color:#fff !important;
-}
-#stormInfo, .feedRow, .ann, .toast, #resultCard .rcHead, #holdCard .holdBox {
-  background:#0d1720 !important;
-}
-#stormBarFill, .vitals .bar > i, #vitals .bar i, .bar > i,
-#pocketFill, .pfill, .agFill, .mpSweep {
-  background-image:none !important;
-}
-#stormBarFill { background:#3fc9b0 !important; }
-#vitals .bar > i, .bar.health > i { background:#67c98a !important; }
-#vitals .bar.shield > i, .bar.shield > i { background:#4a9ec8 !important; }
-#hud, #hud * { border-radius:0; }
-.cashCoin, .vbCoin, .snIcon, .mfRings, .mfRings i { border-radius:50%; }
-.cashCoin, .vbCoin { background:#1a2a33 !important; background-image:none !important; }
-#hud *, #menu button, a, .tab { transition:color .1s ease, background-color .1s ease, border-color .1s ease !important; }
-#hud button:hover, #menu button:hover, .tab:hover, .cardBtn:hover, .modeBtn:hover,
-.pocketOpt:hover, .modChip:hover, .adminChip:hover, .mpBack:hover, .tbtn:hover,
-.stepBtn:hover, #snContinue:not(:disabled):hover, #runContinue:hover {
-  transform:none !important;
-}
-.og-ui .logo, body.og-ui .logo { color:#fff !important; background:none !important; -webkit-text-fill-color:#fff; }
-#matchfinder .mfGlow, #matchfinder .mfFlash, #matchfinder .mfRings, #matchfinder .mfBurst { display:none !important; }
-#deathVeil, #deathCine .endConfetti { background-image:none !important; }
-#deathVeil.on, #deathVeil.gold { opacity:.55; }
-#crosshair b, #crosshair i { box-shadow:none !important; }
-
-/* ---- the page is the dark, the plates are the paper -------------------
-   Plates sat a shade off the page, so a menu read as part of the background.
-   The page is now near-black and every plate is a clearly lighter fill with a
-   hairline that reads at a glance: panels, cards, overlays, chips and buttons
-   all separate from what is behind them. */
-#menu { background:#05090e !important; }
-#menu .menuTop, .menuTop, #modeBar, #routeRow, .lobbyFoot .seatPanel,
-.lobbyFoot .sidePanel, .playerCard, .queueInfo, .modeBtn, .tab, .cashTag, .vbTag,
-.verTag, .pill, #panelShop .card, .spriteCard, .tier, .mpBlock, .mpHead,
-.wnCard, .rrCard, .revCard, .compCard, .compCard .cFoot {
-  background:#18242f !important;
-  border:1px solid rgba(255,255,255,.24) !important;
-}
-.tab.active, .modeBtn.active, .routeChip.on, .cardBtn.buy, .buyBig, .mpAction,
-.adminChip.on, .pocketOpt.sel, .modChip.on, .setSwitch[aria-checked="true"] {
-  background:#243544 !important;
-  border-color:rgba(255,255,255,.5) !important;
-  color:#fff !important;
-}
-#playBtn { background:#3fc9b0 !important; color:#04120e !important; border:0 !important; }
-#hud .bar, #vitals .bar, #stormBar, #mateTimer .mtBar, #pocketSlot, .slot,
-.mapFrame, .metaCell, #modeBadge, #stormInfo, #teamPanel .tpRow, #tourneyHud,
-.feedRow, .ann, .toast, #buildHud .buildPiece, #prompt, #useBar, #spectate,
-#mateTimer, #lastFoe, #resultCard .rcHead, #holdCard .holdBox, #shotgun {
-  background:#18242f !important;
-  border:1px solid rgba(255,255,255,.22) !important;
-}
-.slot.active, #pocketSlot.ready { background:#2a3d4d !important; border-color:rgba(255,255,255,.55) !important; }
-/* the screens over the game get a dim scrim, so their card is never the match */
-#accountGate, #adminGate, #safetyNotice, #matchfinder, #seasonClosed,
-#spritePick, #inv, #vend, #whatsNew, #holdCard, #end, #rankRecap, #rareFind,
-#downLayer, #report, #rollCard, #spaceCine {
-  background:rgba(2,5,9,.94) !important;
-}
-.accBox, .gateBox, .scCard, .spkCard, .invPanel, .vendCard, .wnCard, .holdBox,
-.rrCard, .rfCard, .downBox, .rcCard, .srCard, .repCard {
-  background:#16222d !important;
-  border:1px solid rgba(255,255,255,.26) !important;
-}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -11226,17 +11092,15 @@ body, #menu, #menu *, #hud, #hud * {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.94PT</b>
+        <b id="wnVersion">v10.95PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.93PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.94PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PLATES READ AGAINST THE PAGE</b> — after the flat pass the panels were a shade off the background, so the menus blended into it. The page is near-black now and every plate, card, overlay, chip and button is a clearly lighter fill with a hairline; the screens over the game dim what is behind them.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE ASCENT GOES UP TO 900 METRES</b> — the tube, the rings and the star field were built for 330 m, which passed for space on a phone. They are nearly three times taller now, and the camera pulls back further to keep your character in frame.</div></li>
-      <li><span class="wnTag">03</span><div><b>AND THE WAY DOWN IS THE SAME CHARACTER</b> — CONTINUE RUN used to cut from space straight into a rebuilt match. Your body now falls out of space through a growing dive, the lens above it, and lands in a light and dust burst with a shockwave that deals no damage. The match takes over exactly at the landing point.</div></li>
-      <li><span class="wnTag">04</span><div><b>A CONTINUED RUN IS NOT AN EMPTY ISLAND</b> — the survivors were the bots nearest the old spot, so the island arrived almost empty. A random 42% of the lobby is now dug in around the landing point, at partial health and shield, and the rest are out.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE DESIGN PASS IS UNDONE</b> — the flat plates, the squared pills, the forced Anton/Barlow type and the removed glow, shadow, blur and hover bounce are all gone; every surface is dressed as it was before that pass. The CLOSE button on this card is visible again, which it was not once the forced type and the removed shadows reached it.</div></li>
+      <li><span class="wnTag">02</span><div><b>WHAT STAYED FROM THE GAMEPLAY PASS</b> — the ascent still goes to 900 m, CONTINUE RUN still dives out of space into the island, the slam still deals no damage, and a continued run still arrives with a random share of the lobby on the ground. The safety notice still scrolls on a phone with its button pinned.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27189,8 +27053,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 94 };
-const VERSION_PREV = '10.93PT';
+const VERSION = { season: 10, release: 95 };
+const VERSION_PREV = '10.94PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
