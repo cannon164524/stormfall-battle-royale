@@ -11092,14 +11092,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.96PT</b>
+        <b id="wnVersion">v10.97PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.95PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.96PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE CAMERA KEEPS UP WITH YOU</b> — it used to be pinned to the character on a side orbit, so the shot snapped into place as the ascent began. It now sits just above and behind the body and eases after it, from the first frame of the climb: the lens starts wherever it already was and closes the gap over a moment, on the way up and on the way down alike, with the character kept in the middle of the frame. The field of view eases between the two shots instead of jumping.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE CHARACTER IS ALWAYS IN FRAME</b> — the chase point sat 8.5 m behind and 4.2 m up, so your body was small and could slip out of the shot while the lens caught up. It now sits 12 m behind and 5 m up, looking at chest height, and when the lens is a long way off it closes the gap quickly (at least 22% a frame) before settling into the trail. The downward shot takes the same offset, so the body stays centred from the start of the climb to the landing.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27052,8 +27052,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 96 };
-const VERSION_PREV = '10.95PT';
+const VERSION = { season: 10, release: 97 };
+const VERSION_PREV = '10.96PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32504,21 +32504,27 @@ function updateSpaceCamera(dt) {
   const rigPos = rig.group.position;
   const slam = spaceWorld.phase === 'slam';
   const yaw = rig.group.rotation.y;   // the lens stays behind the body it follows
-  const back = slam ? 9.5 : 8.5;
-  const high = slam ? 3.4 : 4.2;
+  // it sits a little further back and higher than the body, so the character is
+  // always in the frame: the body is never under the lens or behind it
+  const back = slam ? 11 : 12;
+  const high = slam ? 4.2 : 5;
   const want = new THREE.Vector3(
     rigPos.x - Math.sin(yaw) * back,
     rigPos.y + high,
     rigPos.z - Math.cos(yaw) * back
   );
-  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.1, rigPos.z);
+  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2, rigPos.z);
   if (!spaceWorld.camPos) spaceWorld.camPos = camera.position.clone();
   if (!spaceWorld.lookPos) spaceWorld.lookPos = head.clone();
   // one smoothing for the position, one for what it is looking at: both start
-  // from where the shot already was, so nothing jumps at the hand-off
-  const k = 1 - Math.exp(-7 * dt);
-  spaceWorld.camPos.lerp(want, k);
-  spaceWorld.lookPos.lerp(head, k);
+  // from where the shot already was, so nothing jumps at the hand-off. If the
+  // lens is a long way off, it covers that gap quickly, so the character is
+  // never left a speck far below it.
+  const k = 1 - Math.exp(-10 * dt);
+  const gap = spaceWorld.camPos.distanceTo(want);
+  const a = gap > 60 ? Math.max(k, 0.22) : k;
+  spaceWorld.camPos.lerp(want, a);
+  spaceWorld.lookPos.lerp(head, Math.max(a, 0.35));
   camera.position.copy(spaceWorld.camPos);
   camera.lookAt(spaceWorld.lookPos.x, spaceWorld.lookPos.y, spaceWorld.lookPos.z);
   camRig.pos.copy(spaceWorld.camPos);
