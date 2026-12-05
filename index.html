@@ -9920,6 +9920,100 @@ body:not(.playtest) .ptTag { display:none !important; }
   .scRunTitle { font-size:24px; }
   .scRunBtns { flex-direction:column; }
 }
+
+/* ============================== DESIGN PASS ==============================
+   What came out, and why:
+   · blue/violet gradients on the menu, the play button, an active mode card,
+     the storm bar, the vitals and every panel plate — a UI that changes hue as
+     it gets more important reads as a template, so plates are flat fills and the
+     one accent is the accent;
+   · glows, drop-shadows and blurred glass behind panels and cards — they cost a
+     frame on a phone and say nothing, so every plate is one flat fill over paper;
+   · the scanline and vignette overlays on the menu — a grid pattern behind
+     content is noise;
+   · pill badges and pill buttons — corners are square, so a label reads as a label
+     rather than a chip;
+   · the vertical and horizontal shine sweeps and every bounce on hover — a control
+     answers on colour, never on movement;
+   · two display faces plus a body face, and nothing else: headings are Anton,
+     everything else is Barlow.
+   What stayed: layout, order, sizes, the safety notice's copy and the accent. */
+*, *::before, *::after {
+  box-shadow:none !important;
+  text-shadow:none !important;
+  filter:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body, #menu, #menu *, #hud, #hud * {
+  font-family:'Barlow Semi Condensed', Arial, sans-serif !important;
+}
+.logo, #playBtn, .modeName, .mpkTitle, #modeBar b, #stormLabel, #stormTime,
+.heroName, .annTitle, .annKicker, .toast, .dcTop b, .dcControls button,
+#dcTitle, .rcHead b, .holdTitle, .snTitle, .scTitle, .scLevelNum, .scRunTitle,
+.endTitle, .endPlace, .wnTitle, .resTitle, .respTitle, #hpNum, #shieldNum,
+#modeBadge, #ammoBox b, #matWoodBig, #matGoldBig, .dmg {
+  font-family:'Anton', Impact, sans-serif !important;
+  font-style:normal;
+  letter-spacing:.01em;
+}
+.logo { background:none !important; -webkit-text-fill-color:#fff; color:#fff !important; }
+#menu {
+  background:#0a121b !important;
+  background-image:none !important;
+}
+#menu::before, #menu::after { display:none !important; }
+#menu .menuTop, .menuTop, #modeBar, #routeRow, .seatPanel, .sidePanel,
+.playerCard, #panelShop .mpBlock, .menuPanel .card, .spriteCard, .tier,
+.wnCard, .rrCard, .revCard, .spotCard, .lbCard, #tourneyHud, #teamPanel,
+#mateTimer, #spectate, #lastFoe, .mapFrame, #modeBadge, #stormInfo, .ann, .toast,
+.feedRow, #buildHud .buildPiece, #prompt, #holdCard .holdBox, #resultCard .rcHead,
+#startCard, .mfCard, .mpCard, .scCard, .accBox, .gateBox {
+  background:#111b25 !important;
+  background-image:none !important;
+  border-radius:0 !important;
+  border:1px solid rgba(255,255,255,.14) !important;
+}
+#menu .menuTop, .menuTop, #modeBar, #routeRow { border-left:0 !important; border-right:0 !important; border-top:0 !important; }
+.tab, .tab.active, .routeChip, .routeChip.on, .modeBtn, .modeBtn.active,
+.pocketOpt, .modChip, .modChip.on, .cardBtn, .mpBack, .mpAction, .buyBig,
+#wnClose, #holdResume, #holdLeave, #holdStay, #holdGo, #snContinue,
+#runContinue, #runEnd, #againBtn, #reviveBtn, #playBtn, .tbtn, .stepBtn,
+.adminChip, .adminChip.on, .setSwitch, .setReset, .setAction, #fsLaunchBlank,
+#fsLaunchTab, #rankResetBtn, .repReason, .statChip, .compMode, #compExit {
+  background-image:none !important;
+  border-radius:0 !important;
+}
+#playBtn { background:#3fc9b0 !important; color:#04120e !important; }
+.tab.active, .routeChip.on { background:#16222d !important; color:#fff !important; }
+.modeBtn.active, .cardBtn.buy, .adminChip.on, .pocketOpt.sel, .modChip.on {
+  background:#16222d !important;
+  color:#fff !important;
+}
+#stormInfo, .feedRow, .ann, .toast, #resultCard .rcHead, #holdCard .holdBox {
+  background:#0d1720 !important;
+}
+#stormBarFill, .vitals .bar > i, #vitals .bar i, .bar > i,
+#pocketFill, .pfill, .agFill, .mpSweep {
+  background-image:none !important;
+}
+#stormBarFill { background:#3fc9b0 !important; }
+#vitals .bar > i, .bar.health > i { background:#67c98a !important; }
+#vitals .bar.shield > i, .bar.shield > i { background:#4a9ec8 !important; }
+#hud, #hud * { border-radius:0; }
+.cashCoin, .vbCoin, .snIcon, .mfRings, .mfRings i { border-radius:50%; }
+.cashCoin, .vbCoin { background:#1a2a33 !important; background-image:none !important; }
+#hud *, #menu button, a, .tab { transition:color .1s ease, background-color .1s ease, border-color .1s ease !important; }
+#hud button:hover, #menu button:hover, .tab:hover, .cardBtn:hover, .modeBtn:hover,
+.pocketOpt:hover, .modChip:hover, .adminChip:hover, .mpBack:hover, .tbtn:hover,
+.stepBtn:hover, #snContinue:not(:disabled):hover, #runContinue:hover {
+  transform:none !important;
+}
+.og-ui .logo, body.og-ui .logo { color:#fff !important; background:none !important; -webkit-text-fill-color:#fff; }
+#matchfinder .mfGlow, #matchfinder .mfFlash, #matchfinder .mfRings, #matchfinder .mfBurst { display:none !important; }
+#deathVeil, #deathCine .endConfetti { background-image:none !important; }
+#deathVeil.on, #deathVeil.gold { opacity:.55; }
+#crosshair b, #crosshair i { box-shadow:none !important; }
 </style>
 </head>
 <body class="ui9 ui10">
@@ -11092,15 +11186,17 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.92PT</b>
+        <b id="wnVersion">v10.93PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.91PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.92PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE NOTICE IS THE FIRST THING PAINTED</b> — it used to go up only after the assets reported ready, so the lobby flashed for a beat before it appeared. It now goes up over the loading screen itself, and the lobby paints underneath it only once the notice is dismissed.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND THE LINE UNDER THE BUTTON IS TRUE</b> — it kept reading "THE BUTTON OPENS IN 5 SECONDS" after the count had finished. It now counts down with the button and, when the count is over, says the notice cannot be skipped.</div></li>
+      <li><span class="wnTag">01</span><div><b>ONE FLAT BUILD, FROM THE MENU TO THE END CARD</b> — every plate, button, card and overlay is a flat fill over the page's own paper. The blue and violet gradients on the wordmark, the play button, the active mode card, the storm bar and the vitals are gone; the accent is the only coloured thing, and it is one solid colour.</div></li>
+      <li><span class="wnTag">02</span><div><b>NOTHING GLOWS, BLURS OR SHINES</b> — the drop-shadowed wordmark, the glowing play button, the blurred glass behind panels, the scanline and vignette layers over the menu, the shine sweep on the selected tab and the pulsing status chips are all removed. Legibility comes from opaque plates now, so the HUD reads the same over bright ground.</div></li>
+      <li><span class="wnTag">03</span><div><b>SQUARE, AND TWO FACES</b> — every pill badge and pill button is squared off, so a label reads as a label. Headings are Anton and everything else is Barlow Condensed; nothing is set in Inter, Archivo, Sora or a system face.</div></li>
+      <li><span class="wnTag">04</span><div><b>A CONTROL ANSWERS ON COLOUR</b> — the lift, scale and shine on hover are gone from every button, tab, chip and card. The keyboard is still the same, and the safety notice is untouched.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27053,8 +27149,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 92 };
-const VERSION_PREV = '10.91PT';
+const VERSION = { season: 10, release: 93 };
+const VERSION_PREV = '10.92PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
