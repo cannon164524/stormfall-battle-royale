@@ -9840,6 +9840,23 @@ body:not(.playtest) .ptTag { display:none !important; }
 #spaceCine.hide { display:none; }
 #spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
 #spaceCine .scContent, #spaceCine .scRun { pointer-events:auto; }
+/* The win's word effect: it sits over the top of the ascent, and it leaves as
+   soon as the run menu takes the screen. */
+.scCleared {
+  position:absolute; left:50%; top:5.5%; transform:translateX(-50%);
+  font-family:var(--display); font-style:italic; font-weight:800;
+  font-size:clamp(24px,6.4vw,58px); letter-spacing:.04em; line-height:1;
+  color:#eaf6ff; white-space:nowrap; text-align:center; pointer-events:none;
+  text-shadow:0 3px 18px rgba(0,0,0,.9), 0 0 40px rgba(0,0,0,.7);
+  animation:scClearedIn .85s cubic-bezier(.2,.8,.2,1) both;
+}
+.scCleared::after {
+  content:''; display:block; height:2px; width:64%; margin:10px auto 0;
+  background:#8fe8ff; opacity:.55;
+}
+.scCleared.out { animation:scClearedOut .8s ease both; }
+@keyframes scClearedIn { from { opacity:0; transform:translate(-50%,-18px) scale(.93); } }
+@keyframes scClearedOut { to { opacity:0; transform:translate(-50%,-24px) scale(1.07); } }
 .scStars, .scWarp { position:absolute; inset:0; pointer-events:none; }
 .scStars i {
   position:absolute; display:block; border-radius:50%; background:#eaf6ff;
@@ -11066,6 +11083,7 @@ body:not(.playtest) .ptTag { display:none !important; }
   <div class="scStars" id="scStars"></div>
   <div class="scWarp" id="scWarp"></div>
   <div class="scPlanet"></div>
+  <div class="scCleared" id="scCleared">STORM CLEARED</div>
   <div class="scContent">
     <div class="scKicker">INFINITE RUN</div>
     <div class="scLevel">LEVEL <b id="scLevelNum">1</b></div>
@@ -11092,14 +11110,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.97PT</b>
+        <b id="wnVersion">v10.98PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.96PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.97PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE CHARACTER IS ALWAYS IN FRAME</b> — the chase point sat 8.5 m behind and 4.2 m up, so your body was small and could slip out of the shot while the lens caught up. It now sits 12 m behind and 5 m up, looking at chest height, and when the lens is a long way off it closes the gap quickly (at least 22% a frame) before settling into the trail. The downward shot takes the same offset, so the body stays centred from the start of the climb to the landing.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ASCENT HAS WEIGHT</b> — the lift no longer shoots you off the ground: the tube takes the weight, the climb opens up and settles into space, and the way down hangs for a beat before the fall takes hold and keeps picking up speed.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE RUN PAYS BETTER THE HIGHER IT CLIMBS</b> — every level above the first tilts the rarity roll on floor loot and chests. From <b>INFINITE LEVEL 10</b> the <b>INFINITE</b> tier unlocks: a gun in no pool at all, above Exotic, that only ever comes out of a run that has climbed that far.</div></li>
+      <li><span class="wnTag">03</span><div><b>STORM CLEARED IS BACK</b> — the win's word effect sits over the top of the ascent, then fades out the moment you choose <b>CONTINUE RUN</b> and the slam starts.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -15180,11 +15200,15 @@ const RARITY = [
   { name: 'Ascendant', color: '#e879f9', mult: 1.30 },
   { name: 'Mythic', color: '#ffd23f', mult: 1.36 },
   { name: 'Exotic', color: '#3ff5ff', mult: 1.24 },
+  /* The infinite run's own tier: nothing else in the game can roll it, so it
+     only ever comes out of a run that has climbed far enough. */
+  { name: 'Infinite', color: '#ff2d55', mult: 1.50 },
 ];
 const R_LEGENDARY = 4;
 const R_ASCENDANT = 5;
 const R_MYTHIC = 6;
 const R_EXOTIC = 7;
+const R_INFINITE = 8;
 
 /* Season 7 vaulted the old arsenal. This table is kept only as data history —
    every id in it is deleted at boot, and the live table is built below. */
@@ -15335,6 +15359,9 @@ const WEAPONS = {
   exotic_coralgun: { name: 'Chaining Coral', ammo: 'shells', dmg: 23, rpm: 165, mag: 12, reload: 2.6, spread: 0.060, ads: 0.041, pellets: 12, hs: 1.6, range: 116, auto: true, sfx: 'tacshot', onHit: 'chain', chainR: 8, chainMul: 0.5 },
   exotic_geyser: { name: 'Overflowing Geyser', ammo: 'medium', dmg: 86, rpm: 60, mag: 5, reload: 2.9, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.6, range: 265, auto: false, sfx: 'ar', onHit: 'explode', blastR: 5.0, blastDmg: 72, bulletSpeed: 280 },
   exotic_squall: { name: 'Freezing Squall', ammo: 'medium', dmg: 48, rpm: 155, mag: 12, reload: 2.8, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.1, range: 390, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', onHit: 'freeze', freezeTime: 2.8, bulletSpeed: 520 },
+  /* The infinite run's own hardware: it belongs to no pool, so it only ever
+     comes out of a run that has climbed to the Infinite tier. */
+  infinite: { name: 'Infinite Lance', ammo: 'heavy', dmg: 170, rpm: 44, mag: 4, reload: 2.5, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.8, range: 470, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper', pierce: true, bulletSpeed: 600 },
   /* OG ARSENAL — the original thirteen, exactly as the first build shipped them.
      Only the OG mode loots them (unless a power hour releases one). */
   pistol: { name: 'Pistol', ammo: 'light', dmg: 25, rpm: 380, mag: 16, reload: 1.6, spread: 0.016, ads: 0.006, pellets: 1, hs: 1.9, range: 160, auto: true, sfx: 'pistol' },
@@ -15414,6 +15441,7 @@ const SPECIAL_BASE = {
   spillway: 'tacshot',
   sluice: 'sniper',
   beacon: 'hunting',
+  infinite: 'rail',
   mythic_ranger: 'shotgun',
   mythic_sluice: 'sniper',
   mythic_silt: 'smg',
@@ -15653,6 +15681,7 @@ GUN_ICONS.wreck = GUN_ICONS.ar;
 GUN_ICONS.seawall = GUN_ICONS.ar;
 GUN_ICONS.sluice = GUN_ICONS.sniper;
 GUN_ICONS.beacon = GUN_ICONS.sniper;
+GUN_ICONS.infinite = GUN_ICONS.sniper;
 GUN_ICONS.mythic_ranger = GUN_ICONS.shotgun;
 GUN_ICONS.mythic_sluice = GUN_ICONS.sniper;
 GUN_ICONS.mythic_silt = GUN_ICONS.smg;
@@ -18281,8 +18310,40 @@ function ammoTypeForPlayer() {
   return best;
 }
 
+/* The infinite run pays out. Every level above the first tilts the rarity roll
+   up, and at INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
+   pool at all, so nothing but a run that has climbed that far can hand it over. */
+const INFINITE_LEVEL = 10;
+
+function infiniteLevel() {
+  return Math.max(1, Math.floor(profile.infiniteLevel || 1));
+}
+
+function infiniteLootBonus() {
+  return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
+}
+
+function infiniteTierOpen() {
+  return !isOG() && infiniteLevel() >= INFINITE_LEVEL;
+}
+
+function infiniteWeaponPool() {
+  const pool = mythicPoolForMode();
+  return pool.length ? pool : lootPoolForMode();
+}
+
+function rollInfiniteGun(base) {
+  if (!infiniteTierOpen()) return null;
+  // the further the run has climbed past the unlock, the more often it pays
+  const chance = base + Math.min(0.05, (infiniteLevel() - INFINITE_LEVEL) * 0.005);
+  if (Math.random() >= chance) return null;
+  return makeWeapon(pick(infiniteWeaponPool()), R_INFINITE);
+}
+
 function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
+  const inf = rollInfiniteGun(0.03);
+  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
@@ -18293,7 +18354,7 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
   const r = (rng ? rng() : Math.random()) + (bonus || 0);
   if (r < 0.40) {
-    return makeWeapon(lootWeaponType(), rarityRoll(bonus));
+    return makeWeapon(lootWeaponType(), rarityRoll((bonus || 0) + infiniteLootBonus()));
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
   if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield']), 1);
@@ -18523,10 +18584,12 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  const inf = rollInfiniteGun(0.05);
+  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
-  return makeWeapon(lootWeaponType(), rarityRoll(0.18));
+  return makeWeapon(lootWeaponType(), rarityRoll(0.18 + infiniteLootBonus()));
 }
 
 /* A chest holding something rare does not just pop open: the lid grinds up
@@ -27052,8 +27115,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 97 };
-const VERSION_PREV = '10.96PT';
+const VERSION = { season: 10, release: 98 };
+const VERSION_PREV = '10.97PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32348,6 +32411,8 @@ function hideSpaceCine() {
   if (el) el.classList.add('hide');
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
+  const cleared = document.getElementById('scCleared');
+  if (cleared) cleared.classList.remove('out');
   endSpaceWorld();
 }
 
@@ -32457,17 +32522,22 @@ function updateSpaceCine(dt) {
   // the way down: from space into the island, at a fall that keeps growing,
   // so the hand-off to the match has no cut in it
   if (spaceWorld.phase === 'slam') {
-    const s = clamp(t / 1.5, 0, 1);
-    const y = spaceWorld.slamY * (1 - s * s);
+    // the way down starts from a standstill as well: the body hangs for a beat,
+    // then the fall takes hold and keeps picking up speed, so it arrives fast
+    // and lands hard instead of dropping the whole height in one frame
+    const s = clamp(t / 2.6, 0, 1);
+    const fall = clamp((s - 0.16) / 0.84, 0, 1);
+    const pose = fall;
+    const y = spaceWorld.slamY * (1 - fall * fall);
     rig.group.position.set(spaceWorld.slamX, y, spaceWorld.slamZ);
-    rig.group.rotation.x = -s * 0.5;
-    rig.body.rotation.x = -0.12 - s * 0.3;
-    rig.armGun.rotation.x = -0.35 - s * 0.9;
+    rig.group.rotation.x = -pose * 0.5;
+    rig.body.rotation.x = -0.12 - pose * 0.3;
+    rig.armGun.rotation.x = -0.35 - pose * 0.9;
     rig.elbowGun.rotation.x = 0;
-    rig.armOff.rotation.x = -0.25 - s * 0.9;
+    rig.armOff.rotation.x = -0.25 - pose * 0.9;
     rig.elbowOff.rotation.x = 0;
-    rig.legL.rotation.x = 0.16 + s * 0.4;
-    rig.legR.rotation.x = -0.12 + s * 0.4;
+    rig.legL.rotation.x = 0.16 + pose * 0.4;
+    rig.legR.rotation.x = -0.12 + pose * 0.4;
     if (spaceWorld.group) spaceWorld.group.position.y = 0;
     if (s >= 1) {
       hideSpaceCine();
@@ -32476,9 +32546,12 @@ function updateSpaceCine(dt) {
     return;
   }
 
-  // rise for the first 5.2 s, then float in space while the menu asks
+  // the climb has to be felt: the tube takes the weight first, so the lift starts
+  // at a standstill, opens up through the middle and settles as it reaches space.
+  // A smoothstep has no speed at either end, so the body never shoots off the
+  // ground in the first frame and never snaps into place at the top
   const rise = clamp(t / 5.2, 0, 1);
-  const ease = 1 - Math.pow(1 - rise, 3);
+  const ease = rise * rise * (3 - 2 * rise);
   const y = spaceWorld.startY + ease * 900;
   rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0), spaceWorld.start.z);
   rig.group.rotation.x = 0;
@@ -32548,6 +32621,14 @@ function startSpaceCine(level) {
   document.getElementById('runMenu').classList.add('hide');
   el.classList.remove('hide', 'launch');
   el.classList.add('on');
+  // the win's word effect: STORM CLEARED sits over the top of the whole climb
+  const cleared = document.getElementById('scCleared');
+  if (cleared) {
+    cleared.classList.remove('out');
+    cleared.style.animation = 'none';
+    void cleared.offsetWidth;
+    cleared.style.animation = '';
+  }
 
   // the world ascent
   spaceWorld.active = true;
@@ -32590,6 +32671,9 @@ function continueInfiniteRun() {
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
   document.getElementById('scSpaceSub').textContent = 'SLAMMING DOWN';
+  // the word effect has had its moment: it fades out as the slam starts
+  const cleared = document.getElementById('scCleared');
+  if (cleared) cleared.classList.add('out');
   // the way down runs in the world: the body falls out of space into the island
   // and the match takes over exactly where it lands, with no cut in between
   const a = Math.random() * TAU;
