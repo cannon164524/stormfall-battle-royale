@@ -9826,6 +9826,93 @@ body:not(.playtest) .ptTag { display:none !important; }
   .snCols { grid-template-columns:1fr; gap:12px; }
   .snLead { font-size:12.5px; }
 }
+
+/* ============================== INFINITE RUN · ASCENT ==============================
+   Ten seconds of the island falling away: a starfield rushing past, the planet
+   shrinking below, then the run menu lands on top of it. */
+#spaceCine {
+  position:fixed; inset:0; z-index:290; overflow:hidden; background:#01030a;
+}
+#spaceCine.hide { display:none; }
+.scStars, .scWarp { position:absolute; inset:0; pointer-events:none; }
+.scStars i {
+  position:absolute; display:block; border-radius:50%; background:#eaf6ff;
+  animation:scStar linear infinite;
+}
+@keyframes scStar {
+  0% { transform:translateY(30vh) scale(.5); opacity:0; }
+  12% { opacity:.9; }
+  100% { transform:translateY(-130vh) scale(1.7); opacity:0; }
+}
+.scWarp i {
+  position:absolute; width:1px; background:linear-gradient(180deg, transparent, rgba(160,235,255,.85), transparent);
+  animation:scWarp linear infinite;
+}
+@keyframes scWarp {
+  0% { transform:translateY(24vh) scaleY(.35); opacity:0; }
+  18% { opacity:.8; }
+  100% { transform:translateY(-120vh) scaleY(2.2); opacity:0; }
+}
+.scPlanet {
+  position:absolute; left:50%; bottom:-34vh; width:96vmin; height:96vmin; margin-left:-48vmin;
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 30%, #6ee7ff 0%, #2a91bc 24%, #11506f 52%, #06263c 78%, #020a14 100%);
+  box-shadow:0 0 100px rgba(80,215,255,.32), inset -40px -50px 120px rgba(0,0,0,.85);
+  animation:scPlanet 10s cubic-bezier(.35,0,.65,1) forwards;
+}
+.scPlanet::after {
+  content:''; position:absolute; inset:9%; border-radius:50%;
+  border:1px solid rgba(150,240,255,.22); transform:rotate(-18deg) scaleY(.42);
+}
+@keyframes scPlanet {
+  0% { transform:translateY(0) scale(1.08); opacity:1; }
+  55% { opacity:.9; }
+  100% { transform:translateY(120vh) scale(.16); opacity:0; }
+}
+.scContent {
+  position:absolute; left:50%; top:16%; transform:translateX(-50%);
+  text-align:center; width:min(92vw,760px); pointer-events:none;
+  animation:scContentIn 1.1s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes scContentIn { from { opacity:0; transform:translate(-50%,26px); } }
+.scKicker { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.42em; color:#8fe8ff; }
+.scLevel {
+  font-family:var(--display); font-weight:800; font-size:clamp(42px,9vw,92px);
+  letter-spacing:-.03em; line-height:.95; color:#fff; margin-top:8px;
+  text-shadow:0 0 34px rgba(110,220,255,.45);
+}
+.scLevel b { color:#8fe8ff; }
+.scSpaceSub { margin-top:10px; font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.28em; color:rgba(220,240,255,.55); }
+#spaceCine.launch .scContent { animation:scLaunch .5s ease-in both; }
+@keyframes scLaunch { to { opacity:0; transform:translate(-50%,-40px) scale(1.15); } }
+.scRun {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-46%);
+  width:min(520px,92vw); padding:22px 24px 20px;
+  background:rgba(4,9,16,.94); border:1px solid rgba(120,220,255,.42); border-top:3px solid #8fe8ff;
+  box-shadow:0 26px 80px rgba(0,0,0,.8), 0 0 50px rgba(80,210,255,.12);
+  animation:scRunIn .55s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes scRunIn { from { opacity:0; transform:translate(-50%,-40%) scale(.97); } }
+.scRun.hide { display:none; }
+.scRunTop { font-family:var(--label); font-size:9.5px; font-weight:700; letter-spacing:.24em; color:#8fe8ff; }
+.scRunTop b { color:#fff; }
+.scRunTitle { font-family:var(--display); font-weight:800; font-size:32px; letter-spacing:-.03em; color:#fff; margin-top:5px; }
+.scRunBody { font-family:var(--body); font-size:13px; line-height:1.55; color:rgba(232,242,252,.76); margin:10px 0 16px; }
+.scRunBtns { display:flex; gap:8px; }
+.scRunBtns button {
+  flex:1; padding:14px 12px; border:0; cursor:pointer;
+  font-family:var(--display); font-weight:800; font-size:14px; letter-spacing:.1em;
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.scContinue { background:#8fe8ff; color:#041018; }
+.scContinue:disabled { opacity:.4; cursor:default; }
+.scEnd { background:rgba(255,255,255,.1); color:#fff; }
+.scRunNote { margin-top:10px; font-family:var(--label); font-size:9px; font-weight:700; letter-spacing:.16em; color:rgba(232,242,252,.5); text-align:center; }
+@media (max-width:560px) {
+  .scRun { padding:16px 16px 14px; }
+  .scRunTitle { font-size:24px; }
+  .scRunBtns { flex-direction:column; }
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10109,6 +10196,7 @@ body:not(.playtest) .ptTag { display:none !important; }
         <span class="heroKicker" id="heroKicker">SEASON 10 PLAYTEST</span>
         <div class="heroName" id="lobbyHeroName">SPRITE RUNNER</div>
         <span class="heroTag">DROWNED COAST</span>
+        <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
       </div>
     </div>
 
@@ -10971,6 +11059,28 @@ body:not(.playtest) .ptTag { display:none !important; }
   </div>
 </div>
 
+<!-- ============================== INFINITE RUN · ASCENT ============================== -->
+<div id="spaceCine" class="hide" role="dialog" aria-modal="true" aria-labelledby="scRunTitle">
+  <div class="scStars" id="scStars"></div>
+  <div class="scWarp" id="scWarp"></div>
+  <div class="scPlanet"></div>
+  <div class="scContent">
+    <div class="scKicker">INFINITE RUN</div>
+    <div class="scLevel">LEVEL <b id="scLevelNum">1</b></div>
+    <div class="scSpaceSub" id="scSpaceSub">THE ISLAND FALLS AWAY</div>
+  </div>
+  <div class="scRun hide" id="runMenu">
+    <div class="scRunTop">RUN AT LEVEL <b id="scRunLevel">1</b></div>
+    <div class="scRunTitle" id="scRunTitle">CONTINUE THE RUN?</div>
+    <div class="scRunBody">Drop back into an island already at war: the storm is closing, the loot has been picked over and the survivors are dug in. Win again to climb another level. End the run to return to the lobby.</div>
+    <div class="scRunBtns">
+      <button id="runContinue" class="scContinue">CONTINUE RUN</button>
+      <button id="runEnd" class="scEnd">END RUN</button>
+    </div>
+    <div class="scRunNote" id="runNote"></div>
+  </div>
+</div>
+
 <!-- ============================== WHAT'S NEW ============================== -->
 <div id="whatsNew" class="hide">
   <div class="wnCard">
@@ -10980,15 +11090,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.88PT</b>
+        <b id="wnVersion">v10.89PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.87PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.88PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE CIRCLES ARE TRULY RANDOM NOW</b> — the next eye was drawn uniform along the line out from the old centre, so it hugged the middle and only ever reached 80% of the way to the rim. It is now uniform over the <b>area</b> of the old circle (the square root of the roll) and reaches the full rim: a circle can close over open water, off a coast or far from the island's heart — it is clipped by nothing — so long as the new circle stays inside the one before it.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND THE PEARL STILL HOLDS TO ONE A SHOP</b> — one Deep Pearl per 12:55 rollover on your own clock, remembered on the profile.</div></li>
+      <li><span class="wnTag">01</span><div><b>WIN, AND THE ISLAND FALLS AWAY</b> — a win no longer ends on a card. The camera climbs, the planet shrinks below a rushing starfield and warp streaks for about ten seconds, and the ascent counts your <b>INFINITE LEVEL</b> — one level for every win, kept on the profile so it follows the account.</div></li>
+      <li><span class="wnTag">02</span><div><b>THEN THE RUN MENU ASKS</b> — <b>CONTINUE RUN</b> throws you back down into an island already at war: the storm is in its middle phase, most of the lobby is gone, the survivors are on the ground and your kit is already looted. Win again and the level climbs again. <b>END RUN</b> takes you back to the lobby.</div></li>
+      <li><span class="wnTag">03</span><div><b>PARTY AND OG END THE RUN</b> — a party match belongs to two screens, so it cannot be re-entered alone, and OG keeps its own ending; both offer END RUN without the continue.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -26423,13 +26534,18 @@ function endMatch(win, killerName) {
   document.getElementById('statTime').textContent = fmtTime(state.time);
 
   if (win) {
-    state.timeScale = 0.3;
+    // A win is a level: the infinite run climbs once per victory and is kept on
+    // the profile, so it follows the account rather than the session.
+    profile.infiniteLevel = Math.max(0, Math.floor(profile.infiniteLevel || 0)) + 1;
+    saveProfile();
+    state.timeScale = 0.35;
     announce({
       kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
-      sub: 'LAST ONE STANDING', icon: CREST_CROWN, dur: 3200,
+      sub: 'INFINITE LEVEL ' + profile.infiniteLevel, icon: CREST_CROWN, dur: 3200,
     });
-    if (isOG()) showEndScreen(true);
-    else setTimeout(() => startVictoryCine(sub, placement, matchTotal(), rankRecap), 950);
+    // The old victory card is replaced by the ascent: ten seconds into space,
+    // then the run menu asks whether to continue.
+    setTimeout(() => startSpaceCine(profile.infiniteLevel), 900);
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -26609,9 +26725,12 @@ function paintCineRank(d) {
   banner.classList.toggle('hide', !banner.textContent);
 }
 document.getElementById('dcMenu').addEventListener('click', () => { audioInit(); backToMenu(); });
+document.getElementById('runContinue').addEventListener('click', continueInfiniteRun);
+document.getElementById('runEnd').addEventListener('click', endInfiniteRun);
 
 function backToMenu() {
   resetDeathCine();
+  hideSpaceCine();
   // The guest flag belongs to the finished match: cleared here, the next start
   // message from the host is accepted instead of ignored as a duplicate.
   state.netGuest = false;
@@ -26643,12 +26762,14 @@ function backToMenu() {
   if (quit) quit.classList.add('hide');
   toggleInventory(false);
   hideVending();
+  hideSpaceCine();
   switchTab('play');
   if (state.tourneyReturn) {
     state.tourneyReturn = false;
     switchTab('comp');
   }
   refreshWallet();
+  setVersionUI();
   state.phase = 'menu';
   state.ended = false;
   state.time = 0;
@@ -26893,8 +27014,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 88 };
-const VERSION_PREV = '10.87PT';
+const VERSION = { season: 10, release: 89 };
+const VERSION_PREV = '10.88PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -26928,6 +27049,12 @@ function setVersionUI() {
   document.body.classList.toggle('playtest', IS_PLAYTEST);
   // the season tag on the in-game mode badge reads the same number
   document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
+  // the infinite run level is a life-time count of wins
+  const inf = document.getElementById('infLevelTag');
+  if (inf) {
+    inf.textContent = 'INFINITE LVL ' + Math.max(0, Math.floor(profile.infiniteLevel || 0));
+    inf.classList.toggle('hide', !(profile.infiniteLevel > 0));
+  }
 }
 
 /* ---------------- tester accounts ----------------
@@ -27372,6 +27499,7 @@ function defaultProfile() {
     battlePass: false, bpXp: 0, claimed: [], deepPearl: false,
     tokenPending: false, tokenOfferMin: false,
     pearlCycle: 0,
+    infiniteLevel: 0,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -27427,6 +27555,8 @@ function loadProfileFrom(p) {
         // which shop cycle the last pearl was found in: one pearl per refresh,
         // and the record follows the account
         base.pearlCycle = Math.max(0, Math.floor(p.pearlCycle || 0));
+        // wins in the infinite run: it only ever climbs, and it follows the account
+        base.infiniteLevel = Math.max(0, Math.floor(p.infiniteLevel || 0));
         // a pearl held on the account waits on every machine, not just this one
         base.tokenPending = !!p.tokenPending;
         base.tokenOfferMin = !!p.tokenOfferMin;
@@ -32144,6 +32274,217 @@ window.addEventListener('keydown', (e) => {
   if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && !t.isContentEditable)) return;
   if (e.target.id && e.target.id.indexOf('acc') === 0) e.stopImmediatePropagation();
 }, true);
+
+/* =========================================================================
+   INFINITE RUN
+   A win is a level. The victory card was a card; a win now takes the camera up
+   with the island falling away for ten seconds, then asks whether to continue
+   the run. Continuing drops you into an island already half-way through its
+   match: storm closing, loot picked over, survivors dug in.
+   ========================================================================= */
+let spaceTimers = [];
+let spaceLevelShown = 0;
+
+function clearSpaceTimers() {
+  for (let i = 0; i < spaceTimers.length; i++) clearTimeout(spaceTimers[i]);
+  spaceTimers = [];
+}
+
+function hideSpaceCine() {
+  clearSpaceTimers();
+  const el = document.getElementById('spaceCine');
+  if (el) el.classList.add('hide');
+  const menu = document.getElementById('runMenu');
+  if (menu) menu.classList.add('hide');
+}
+
+function canContinueRun() {
+  // a party match belongs to two screens: one side cannot re-enter it alone
+  return !net.connected && !partyInParty() && !isSandbox() && !isAimTest();
+}
+
+function startSpaceCine(level) {
+  const el = document.getElementById('spaceCine');
+  if (!el) return;
+  clearSpaceTimers();
+  spaceLevelShown = Math.max(1, Math.floor(level || profile.infiniteLevel || 1));
+  document.getElementById('scLevelNum').textContent = String(spaceLevelShown);
+  document.getElementById('scRunLevel').textContent = String(spaceLevelShown);
+  document.getElementById('scSpaceSub').textContent = 'THE ISLAND FALLS AWAY';
+  document.getElementById('runMenu').classList.add('hide');
+  el.classList.remove('hide', 'launch');
+  el.classList.add('on');
+
+  // the starfield and the warp streaks are generated once per ascent
+  const stars = document.getElementById('scStars');
+  const warp = document.getElementById('scWarp');
+  if (stars) {
+    stars.innerHTML = '';
+    for (let i = 0; i < 120; i++) {
+      const s = document.createElement('i');
+      const size = 1 + Math.random() * 2.2;
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 100).toFixed(2) + '%';
+      s.style.width = size.toFixed(1) + 'px';
+      s.style.height = size.toFixed(1) + 'px';
+      s.style.opacity = (0.35 + Math.random() * 0.6).toFixed(2);
+      s.style.animationDuration = (2.2 + Math.random() * 3.6).toFixed(2) + 's';
+      s.style.animationDelay = (-Math.random() * 4).toFixed(2) + 's';
+      stars.appendChild(s);
+    }
+  }
+  if (warp) {
+    warp.innerHTML = '';
+    for (let i = 0; i < 26; i++) {
+      const w = document.createElement('i');
+      w.style.left = (Math.random() * 100).toFixed(2) + '%';
+      w.style.top = (Math.random() * 100).toFixed(2) + '%';
+      w.style.height = (10 + Math.random() * 26).toFixed(0) + 'px';
+      w.style.animationDuration = (1.1 + Math.random() * 1.8).toFixed(2) + 's';
+      w.style.animationDelay = (-Math.random() * 2).toFixed(2) + 's';
+      warp.appendChild(w);
+    }
+  }
+
+  spaceTimers.push(setTimeout(() => {
+    const menu = document.getElementById('runMenu');
+    if (!menu) return;
+    menu.classList.remove('hide');
+    const cont = document.getElementById('runContinue');
+    const note = document.getElementById('runNote');
+    if (!canContinueRun()) {
+      cont.disabled = true;
+      note.textContent = 'A PARTY RUN CANNOT CONTINUE ALONE · END THE RUN';
+    } else if (isOG()) {
+      cont.disabled = true;
+      note.textContent = 'OG ENDS ON ITS OWN SCREEN · END THE RUN';
+    } else {
+      cont.disabled = false;
+      note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
+    }
+  }, 10000));
+}
+
+function continueInfiniteRun() {
+  if (!canContinueRun() || isOG()) return;
+  const el = document.getElementById('spaceCine');
+  const menu = document.getElementById('runMenu');
+  if (menu) menu.classList.add('hide');
+  document.getElementById('scSpaceSub').textContent = 'RE-ENTRY';
+  if (el) el.classList.add('launch');
+  spaceTimers.push(setTimeout(() => {
+    hideSpaceCine();
+    startInfiniteRunMatch();
+  }, 1150));
+}
+
+function endInfiniteRun() {
+  hideSpaceCine();
+  backToMenu();
+}
+
+/* Drop into a match that has been running: storm in its middle phase, most of
+   the lobby already gone, the survivors on the ground and the player arriving
+   from the sky with a workable kit rather than a fresh spawn. */
+function startInfiniteRunMatch() {
+  state.netSetup = null;
+  state.partyDuo = false;
+  state.partyTeam = false;
+  startMatch();
+  // startMatch may have opened the bus lobby; a run re-entry skips it
+  state.phase = 'drop';
+  state.time = 92;
+  player.inBus = false;
+  player.dropping = true;
+  player.glider = false;
+  player.alive = true;
+  player.out = false;
+  player.knocked = false;
+  player.vel.set(0, -10, 0);
+  player.pos.y = 185;
+
+  // the storm is half spent: circle 4, closing soon
+  if (!noStorm()) {
+    const a = Math.random() * TAU;
+    const r = 52;
+    storm.active = true;
+    storm.phase = 4;
+    storm.state = 'waiting';
+    storm.radius = 120;
+    storm.startRadius = 120;
+    storm.targetRadius = 120;
+    storm.center = { x: 0, z: 0 };
+    storm.startCenter = { x: 0, z: 0 };
+    storm.targetCenter = { x: 0, z: 0 };
+    storm.timer = 9;
+    storm.shrinkTotal = 18;
+    storm.dps = 5;
+    storm.pulled = false;
+    player.pos.x = Math.cos(a) * r;
+    player.pos.z = Math.sin(a) * r;
+    storm.center.x = player.pos.x * 0.55;
+    storm.center.z = player.pos.z * 0.55;
+  }
+
+  // survivors already on the ground, a share of the lobby already eliminated
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b) continue;
+    if (!b.boss && Math.random() < 0.42) {
+      b.alive = false;
+      b.out = true;
+      b.dropping = false;
+      b.knocked = false;
+      if (b.rig) b.rig.group.visible = false;
+      continue;
+    }
+    b.dropping = false;
+    b.out = false;
+    b.alive = true;
+    b.knocked = false;
+    b.hp = 60 + Math.random() * 40;
+    b.shield = Math.random() < 0.5 ? 50 : 0;
+    b.overshield = 25;
+    const ba = Math.random() * TAU;
+    const br = Math.sqrt(Math.random()) * Math.max(8, storm.radius * 0.8);
+    const bx = storm.center.x + Math.cos(ba) * br;
+    const bz = storm.center.z + Math.sin(ba) * br;
+    b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
+    b.vel.set(0, 0, 0);
+    b.goal = null;
+    b.target = null;
+    if (b.rig) {
+      b.rig.group.visible = true;
+      b.rig.group.position.copy(b.pos);
+    }
+  }
+  state.alive = bots.filter((b) => !b.boss && b.alive && !b.out).length + 1;
+
+  // a run kit: two usable guns, ammo and heals, not a bare spawn
+  const pool = lootPoolForMode();
+  const g1 = pick(pool);
+  const rest = pool.filter((t) => t !== g1);
+  const g2 = rest.length ? pick(rest) : g1;
+  player.inv = [
+    makeWeapon(g1, 2), makeWeapon(g2, 1),
+    makeHeal('shield', 2), makeHeal('mini', 3), makeHeal('bandage', 2),
+  ];
+  player.slot = 0;
+  player.ammo = ammoKit(g1);
+  player.ammo[WEAPONS[g1].ammo] = 150;
+  player.ammo[WEAPONS[g2].ammo] = Math.max(player.ammo[WEAPONS[g2].ammo] || 0, 120);
+  player.hp = player.maxHp;
+  player.shield = 50;
+  player.overshield = player.maxOvershield;
+  player.pocketCd = 0;
+  refreshHotbar();
+  if (player.rig) {
+    player.rig.group.visible = true;
+    setRigWeapon(player.rig, g1);
+  }
+  toast('INFINITE RUN · LEVEL ' + profile.infiniteLevel, '');
+  setTimeout(() => toast('THE ISLAND IS ALREADY AT WAR · LAND RUNNING', 'sub'), 1200);
+}
 
 /* =========================================================================
    BOOT
