@@ -9755,69 +9755,12 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 /* a launch build carries no playtest chips */
 body:not(.playtest) .ptTag { display:none !important; }
 
-/* ============================== MATCH COLUMNS ==============================
-   The right-hand column of the match, pinned: the ammo over the slots, the
-   pocket item over the ammo, the materials under them all, the vitals alone in
-   the bottom left, and the map's two counters stacked under the map instead of
-   floating beside it. Nothing prints over anything else. */
-#weaponCluster { display:contents; }
-#slotRow { display:contents; }
-#ammoBox { right:16px; left:auto; top:auto; bottom:132px; text-align:right; max-width:56vw; }
-#weaponName { max-width:50vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#hotbar { right:16px; left:auto; top:auto; bottom:62px; }
-#matsBig { right:16px; left:auto; top:auto; bottom:6px; }
-#pocketSlot { right:70px; left:auto; top:auto; bottom:132px; width:46px; height:46px; }
-#vitals { left:14px; right:auto; bottom:14px; width:min(214px, 52vw); }
-#prompt { bottom:190px; }
-#useBar { bottom:170px; }
-#buildHud { left:14px; bottom:96px; }
-#mapWrap { display:flex; flex-direction:column; gap:6px; }
-#mapWrap .mapFrame { clip-path:none; }
-#mapMeta { position:static; right:auto; top:auto; left:auto; bottom:auto; display:flex; gap:6px; }
-#mapMeta .metaCell { flex:1; }
-#feed { left:12px; top:92px; max-width:58vw; }
-
-/* the hold card sits inside a HUD that takes no pointer events: it has to opt
-   back in, or RESUME and LEAVE MATCH cannot be clicked at all */
+/* ============================== HOLD ==============================
+   The hold card sits inside a HUD that takes no pointer events, so it opts back
+   in: without this, nothing on it can be pressed. The rest of the match HUD is
+   exactly as it was — the slot boxes stay in the cluster's bottom-right row. */
 #holdCard { pointer-events:auto; }
 .holdBtns button { pointer-events:auto; cursor:pointer; }
-
-/* ============================== HUD BY THE SCREEN ==============================
-   One layout for a phone, another for a desktop: the plates are pinned to the
-   corners of whatever screen is there, so nothing drifts across the middle of a
-   wide display and nothing is pushed off a narrow one. The phone rules are the
-   compact column above; these are the wider sizes. */
-@media (min-width: 900px) {
-  #modeBadge { left:20px; top:18px; }
-  #quitBtn { left:20px; top:50px; }
-  #questLine { left:20px; top:86px; max-width:330px; }
-  #stormInfo { top:18px; width:clamp(240px, 20vw, 320px); padding:10px 16px 11px; }
-  #stormTime { font-size:clamp(22px, 2vw, 30px); }
-  #stormLabel { font-size:clamp(9px, .8vw, 11px); }
-  #mapWrap { top:18px; right:20px; width:clamp(150px, 12vw, 196px); }
-  #mapMeta { position:static; display:flex; gap:8px; }
-  #feed { left:20px; top:132px; max-width:min(380px, 27vw); }
-  #toasts { top:16%; width:min(560px, 46vw); }
-  #eventBanner { top:118px; }
-  #vitals { left:20px; right:auto; bottom:22px; width:clamp(220px, 17vw, 300px); }
-  #vitals .bar { height:clamp(14px, 1.1vw, 20px); }
-  #weaponCluster { display:contents; }
-  #hotbar { right:24px; bottom:92px; gap:8px; }
-  #hotbar .slot { width:clamp(52px, 4.2vw, 72px); height:clamp(52px, 4.2vw, 72px); }
-  #hotbar .slot svg { width:58%; height:58%; }
-  #ammoBox { right:24px; bottom:clamp(174px, 14vw, 200px); }
-  #ammoBox b { font-size:clamp(28px, 2.2vw, 40px); }
-  #ammoBox span { font-size:clamp(14px, 1.1vw, 19px); }
-  #pocketSlot { right:24px; bottom:clamp(252px, 20vw, 288px); width:clamp(44px, 3.4vw, 60px); height:clamp(44px, 3.4vw, 60px); }
-  #matsBig { right:24px; bottom:22px; }
-  #buildHud { left:20px; bottom:120px; }
-  #prompt { bottom:200px; }
-  #useBar { bottom:180px; }
-  #teamPanel { left:20px; top:50%; width:220px; }
-  #tourneyHud { left:50%; bottom:150px; transform:translateX(-50%); }
-  #holdCard .holdBox { width:min(420px, 40vw); }
-  #resultCard .rcHead b { font-size:clamp(30px, 4vw, 52px); }
-}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10927,16 +10870,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.72PT</b>
+        <b id="wnVersion">v10.73PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.71PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.72PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE HOLD TAKES A CLICK</b> — the card sits inside a HUD that takes no pointer events, so nothing on it could be pressed. It opts back in: <b>RESUME</b>, <b>LEAVE MATCH</b> and the confirm all work now.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE HUD FITS THE SCREEN</b> — it was laid out for one width and scrambled on a desktop. A wide screen now has its own sizes: the badge and the leave button top left, the storm plate and the map in the corners, the vitals bottom left, and the ammo, slots, pocket item and materials stacked at the bottom right, all scaling with the window.</div></li>
-      <li><span class="wnTag">03</span><div><b>THIS BUILD IS NEVER GATED</b> — the official build locked itself until <b>Monday 7 December, 08:30 AM PST</b>; this playtest branch carries the same build with the PT stamp, so it opens on the lobby here at any hour.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE MATCH HUD IS BACK THE WAY IT WAS</b> — the last pass tore the weapon cluster into floating pieces and gave a wide screen its own layout; that put the slot boxes in the top left of a desktop. Both are undone: the cluster keeps its own bottom-right row again — ammo, slots, materials — and every plate is where it has always been. The hold card still takes a click.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -25953,8 +25894,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 72 };
-const VERSION_PREV = '10.71PT';
+const VERSION = { season: 10, release: 73 };
+const VERSION_PREV = '10.72PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
