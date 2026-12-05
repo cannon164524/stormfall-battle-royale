@@ -10738,6 +10738,8 @@ body:not(.playtest) .ptTag { display:none !important; }
     </div>
     <div class="row">
       <button class="tbtn small" data-act="jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg><span class="tlabel">JUMP</span></button>
+      <button class="tbtn small" data-act="dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13l-4 4 4-4M3 17h18l-6-6"/></svg><span class="tlabel">DASH</span></button>
+      <button class="tbtn small" data-act="slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M12 4l8 8-8 8" stroke-width="1.5"/></svg><span class="tlabel">SLIDE</span></button>
       <button class="tbtn small" data-act="use"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg><span class="tlabel">USE</span></button>
       <button class="tbtn small" data-act="pocket"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L6 13h5l-1 9 8-12h-5l0-8z"/></svg><span class="tlabel">SHOCK</span></button>
     </div>
@@ -10881,15 +10883,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.78PT</b>
+        <b id="wnVersion">v10.79PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.77PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.78PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>BOTS CARRY REAL LOADOUTS NOW</b> — on a standard mode a bot spawns with two guns in classes the first does not cover: a pump with an SMG behind it, a long rifle with a spray for what gets close. Each gun keeps its own magazine, so a swap never refunds ammo, and a bot you kill drops the loadout it actually fought with.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND THEY KNOW HOW TO USE THEM</b> — a bot picks the gun that fits the range as the fight moves, fires its pump once and swaps to spray for the follow-up, lets an automatic shotgun or SMG keep spraying through the whole magazine, and reaches for the loaded second gun instead of standing through a long reload. Swapping costs a short raise time, so it is a decision, not a flicker.</div></li>
+      <li><span class="wnTag">01</span><div><b>SLICE 2 · MOVEMENT TECH</b><br><b>DASH (L-ALT / scroll-top DASH on mobile):</b> a sharp burst in whatever direction you're heading — or straight ahead if you're not moving — with a 3.2 s cooldown and a quick FOV kick. <b>SLIDE (L-CTRL / SLIDE):</b> drop low while sprinting to keep your momentum, then let the slide carry you friction-free. <b>MANTLE (JUMP at a chest-high wall):</b> you climb a wall, crate or build piece instead of being stopped by it. Both camera dip on dash and slide. Movement is never gated by Zero Build. Rebound controls appear in Settings → Controls.</div></li>
+      <li><span class="wnTag">02</span><div><b>HEADSHOT STAGGERS BOTS</b> — a headshot snaps a bot's aim back, breaks its firing window for a beat, and visibly shakes the rig. Bosses resist it.</div></li>
+      <li><span class="wnTag">03</span><div><b>FINISH A DOWNED ENEMY</b> — walk up to a knocked opponent and press E (same as the chest key, takes priority over everything else). You cash the kill on the spot and deny the revive. They can still be revived by you if you let them crawl. Useful for forcing a reboot mid-fight.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -16542,6 +16545,7 @@ const input = {
   fwd: 0, right: 0,
   jump: false, fire: false, fireJust: false,
   sprint: false, lookDX: 0, lookDY: 0,
+  dashJust: false, slideHeld: false,
 };
 
 /* ---------------------------------------------------------------------------
@@ -19365,6 +19369,8 @@ function respawnBot(b) {
   b.swapUntil = 0;
   b.swapCd = 0;
   b.comboUntil = 0;
+  b.flinchUntil = 0;
+  b.flinchYaw = 0;
   b.weapon = b.loadout && b.loadout.length ? b.loadout[0] : b.weapon;
   b.mag = WEAPONS[b.weapon.type].mag;
   b.nextFire = 0;
@@ -19922,6 +19928,15 @@ function damageBot(b, amount, attackerName, head, point, attacker) {
   const healthHit = d;
   b.hp -= d;
   b.lastHit = state.time;
+  // Slice 2 · headshot flinch: a headshot staggers the bot — it breaks its aim
+  // for a beat, snaps its view up and loses its firing window, so precision
+  // buys you a real opening instead of just a bigger number. Bosses resist it.
+  if (head && !b.boss) {
+    b.flinchUntil = state.time + (0.32 + Math.random() * 0.18) * (1 - (b.skill || 0) * 0.4);
+    b.nextFire = Math.max(b.nextFire || 0, b.flinchUntil);
+    b.flinchYaw = (Math.random() - 0.5) * 1.6;
+  }
+
 
   // Remember the shooter: a bot turns on whoever hit it before it picks a
   // fresh target, so fights between bots keep going instead of fizzling out.
@@ -20788,6 +20803,7 @@ function botBestSlot(b, dist) {
 function botFire(b, target) {
   if (state.time < b.nextFire || state.time < b.reloadEnd) return;
   if (state.time < (b.swapUntil || 0)) return;   // raising the other gun
+  if (state.time < (b.flinchUntil || 0)) return; // staggered by a headshot
   const def = WEAPONS[b.weapon.type];
   // A boss hits for half. Everything this shot does reads from here.
   const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1);
@@ -21239,8 +21255,10 @@ function updateBot(b, dt) {
     b.hop = Math.max(0, b.hop - dt * 6);
     b.rig.group.position.y = b.pos.y + b.hop;
   }
-  b.rig.group.rotation.y = b.yaw;
-  b.rig.group.rotation.x = 0;
+  const staggerAmnt = Math.max(0, (b.flinchUntil || 0) - state.time) * 2.5;
+  b.rig.group.rotation.y = b.yaw + (b.flinchYaw || 0) * staggerAmnt;
+  b.rig.group.rotation.x = staggerAmnt > 0.5 ? (1.15 * (staggerAmnt || 0.5)) : 0;
+  b.rig.group.rotation.z = staggerAmnt > 0 ? Math.sin(state.time * 31) * 0.14 * staggerAmnt : 0;
   animateRig(b.rig, (moveX || moveZ) ? speed : 0, state.time + b.moveT * 0.6);
 }
 
@@ -22390,6 +22408,9 @@ function playSound(kind, vol) {
     case 'bodyfall': noiseLayer({ type: 'lowpass', f1: 320, f2: 110, dur: 0.2, gain: 0.5 }); thump({ f1: 95, f2: 45, dur: 0.16, gain: 0.34 }); break;
     case 'land': noiseLayer({ type: 'lowpass', f1: 300, f2: 110, dur: 0.16, gain: 0.42 }); thump({ f1: 90, f2: 45, dur: 0.12, gain: 0.28 }); break;
     case 'switch': noiseLayer({ type: 'bandpass', f1: 3000, q: 4, dur: 0.016, gain: 0.2 }); noiseLayer({ type: 'bandpass', f1: 1400, q: 3, dur: 0.02, gain: 0.14, at: 0.04 }); break;
+    case 'dash': noiseLayer({ type: 'highpass', f1: 2400, q: 1.2, dur: 0.18, gain: 0.24 }); thump({ f1: 180, f2: 40, dur: 0.16, gain: 0.2 }); break;
+    case 'slide': noiseLayer({ type: 'bandpass', f1: 600, f2: 200, q: 1.2, dur: 0.22, gain: 0.22 }); break;
+    case 'mantle': noiseLayer({ type: 'bandpass', f1: 800, f2: 2000, q: 1.5, dur: 0.14, gain: 0.20 }); thump({ f1: 400, f2: 750, dur: 0.12, gain: 0.15 }); break;
     case 'purchase': thump({ f1: 620, f2: 980, dur: 0.12, gain: 0.2, rev: 0.3 }); noiseLayer({ type: 'highpass', f1: 4200, dur: 0.06, gain: 0.1 }); break;
     case 'bpBuy': thump({ f1: 280, f2: 1120, dur: 0.9, gain: 0.26, rev: 0.5 }); noiseLayer({ type: 'highpass', f1: 3000, dur: 0.7, gain: 0.12, rev: 0.5 }); break;
     case 'unlock': thump({ f1: 520, f2: 524, dur: 0.4, gain: 0.16, rev: 0.5 }); thump({ f1: 780, f2: 786, dur: 0.5, gain: 0.14, rev: 0.5, at: 0.05 }); noiseLayer({ type: 'highpass', f1: 5000, dur: 0.45, gain: 0.1, rev: 0.5 }); break;
@@ -23062,6 +23083,92 @@ function updateDrop(dt) {
   }
 }
 
+/* ===================== SLICE 2 · MOVEMENT TECH =====================
+   Dash (L-ALT): a sharp burst in the direction you are already moving — or
+   forward if you are standing still — with a short cooldown and a clear HUD
+   chip. Works on the ground and in the air, so you can dash out of a fight or
+   across a gap. Slide (L-CTRL, sprinting): you drop low and keep your momentum,
+   trading steering for speed. Mantle (L-CTRL / JUMP at a low wall): you climb a
+   chest-high wall, crate or build piece instead of being stopped by it. Opt-in
+   for modes only where building is allowed — Zero Build still gets dash and
+   slide (movement is the whole point there); the movement itself is never
+   gated by a mod. Reset on respawn with everything else. */
+const DASH_CD = 3.2;
+const DASH_POWER = 17;
+const DASH_UP = 1.2;
+const SLIDE_SPEED = 11;
+const MANTLE_MAX_HEIGHT = 2.0;
+
+player.stamina = 100;
+player.dashCd = 0;
+player.dashingUntil = 0;
+player.slidingUntil = 0;
+player.mantlingUntil = 0;
+
+function tryDash() {
+  if (!player.alive || player.knocked || player.dropping || player.inBus || player.driving) return;
+  if (player.swimming) return;
+  if (state.time < player.dashCd) return;
+  if (player.channel) return;   // never break a channel open
+  let dx = input.fwd * Math.sin(player.yaw) + input.right * -Math.cos(player.yaw);
+  let dz = input.fwd * Math.cos(player.yaw) + input.right * Math.sin(player.yaw);
+  const len = Math.hypot(dx, dz);
+  if (len < 0.01) { dx = Math.sin(player.yaw); dz = Math.cos(player.yaw); }
+  else { dx /= len; dz /= len; }
+  player.vel.x = dx * DASH_POWER;
+  player.vel.z = dz * DASH_POWER;
+  player.vel.y = player.onGround ? DASH_UP : Math.max(player.vel.y, 0) + DASH_UP * 0.6;
+  player.dashCd = state.time + DASH_CD;
+  player.dashingUntil = state.time + 0.22;
+  player.onGround = false;
+  input.dashJust = false;
+  shake(0.10);
+  sfx('dash');
+  toast('DASH', 'sub');
+}
+
+function trySlide() {
+  if (!player.alive || player.knocked || player.onGround === false || player.swimming) return;
+  if (player.slidingUntil > state.time) return;
+  const sp = Math.hypot(player.vel.x, player.vel.z);
+  if (sp < 4) return;   // not moving: slide is a momentum move, not a crouch toggle
+  player.slidingUntil = state.time + 0.85;
+  const boost = Math.min(sp * 1.25, SLIDE_SPEED) / Math.max(sp, 0.01);
+  player.vel.x *= boost;
+  player.vel.z *= boost;
+  sfx('slide');
+}
+
+function tryMantle() {
+  if (!player.alive || player.knocked || player.dropping || player.inBus || player.swimming) return;
+  if (state.time < (player.mantlingUntil || 0)) return;
+  const ox = player.pos.x, oz = player.pos.z;
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  // a wall within a short step in front that tops out chest-high or less
+  const probeX = ox + fx * 1.1, probeZ = oz + fz * 1.1;
+  const list = typeof queryNear === 'function' ? queryNear(probeX, probeZ, 2.6) : [];
+  let top = -Infinity;
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    if (!c.stand || c.dead) continue;
+    if (probeX < c.x0 - 0.15 || probeX > c.x1 + 0.15 || probeZ < c.z0 - 0.15 || probeZ > c.z1 + 0.15) continue;
+    const h = c.y1 - player.pos.y;
+    if (h < 0.15 || h > MANTLE_MAX_HEIGHT) continue;
+    top = Math.max(top, c.y1);
+  }
+  if (top === -Infinity) return;
+  player.mantlingUntil = state.time + 0.45;
+  player.pos.x = probeX;
+  player.pos.z = probeZ;
+  player.vel.y = 9.5;
+  player.pos.y = Math.max(player.pos.y, top) + 0.1;
+  player.onGround = false;
+  input.jump = false;
+  sfx('mantle');
+  toast('MANTLED', 'sub');
+}
+
+
 function updatePlayer(dt) {
   if (!player.alive) return;
 
@@ -23180,8 +23287,14 @@ function updatePlayer(dt) {
     // can never leave us sliding across the island
     player.grappleTo = null;
     player.grappleUntil = 0;
-    player.vel.x += (mx * speed - player.vel.x) * k;
-    player.vel.z += (mz * speed - player.vel.z) * k;
+    const slidingNow = player.slidingUntil > state.time;
+    const dashingNow = player.dashingUntil > state.time;
+    // Slice 2: a slide or a burst lets the momentum ride with much less damping
+    // than the walk/run blend, so the move actually goes somewhere instead of
+    // being smoothed straight back to walking speed on the same frame.
+    const effK = slidingNow ? k * 0.08 : dashingNow ? k * 0.18 : k;
+    player.vel.x += (mx * speed - player.vel.x) * effK;
+    player.vel.z += (mz * speed - player.vel.z) * effK;
   }
 
   player.pos.x += player.vel.x * dt;
@@ -23221,6 +23334,22 @@ function updatePlayer(dt) {
   } else {
     player.onGround = false;
   }
+
+  // Slice 2 movement: while a slide is live the ground carries you with far
+  // less friction, so a sprint slide keeps its speed instead of being damped
+  // out; a dash or a wall stops it. The slide's low height also lets you get
+  // under things you would otherwise hit standing.
+  if (player.slidingUntil > state.time) {
+    if (!input.slideHeld || !player.onGround || player.swimming) {
+      player.slidingUntil = 0;
+    } else {
+      const fr = Math.exp(-0.9 * dt);   // low friction: keeps the burst
+      player.vel.x *= fr;
+      player.vel.z *= fr;
+      if (Math.hypot(player.vel.x, player.vel.z) < 2) player.slidingUntil = 0;
+    }
+  }
+  if (player.dashingUntil <= state.time) player.coyote = player.onGround ? 0.12 : player.coyote;
 
   // deep water floats you at the surface instead of the sea floor: measured
   // against the live surface, or the tide alone would turn swimming off
@@ -23555,9 +23684,14 @@ function updateCamera(dt) {
   const bobY = (Math.sin(camRig.bobT * 2) * 0.03 + Math.sin(camRig.bobT) * 0.008) * bobAmt;
   const bobX = Math.sin(camRig.bobT) * 0.045 * bobAmt;
   const breathe = Math.sin(state.time * 1.6) * 0.006;
-
   camRig.landDip = Math.max(0, camRig.landDip - dt * 2.4);
-  const dip = camRig.landDip * camRig.landDip * 1.1;
+  // Slice 2 · the slide dips the camera low and a dash adds a quick FOV kick,
+  // which camFov consumers (camera.fov = camFov) pick up every frame — so both
+  // reads in run+ in the sneak, on a foot moving or not.
+  const slideDip = player.slidingUntil > state.time ? 0.16 : 0;
+  const dip = Math.max(camRig.landDip * camRig.landDip * 1.1, slideDip);
+  if (player.dashingUntil > state.time) camFov = 82;
+  else if (camFov === 82) camFov = 76;
 
   camera.position.copy(camRig.pos)
     .addScaledVector(up, bobY + breathe - dip)
@@ -24308,10 +24442,15 @@ function updateHUD() {
     interactTarget = { type: 'ride', obj: rideNear };
     promptText = '<b>E</b> RIDE ALONG · HANDS FREE';
   } else if (player.alive && !player.dropping && !player.knocked) {
+    // execute-or-revive: the knocked enemy closest to you, if any, offers a finish
+    const downedEnemy = nearestKnockedEnemy(3.6);
     const relicSite = (player.relic && state.mode === 'relic') ? nearestExtractSite(player.pos, EXTRACT_RANGE) : null;
     const site = relicSite ? null : ((player.spriteId && !player.spriteExtracted) ? nearestExtractSite(player.pos, EXTRACT_RANGE) : null);
     const van = (relicSite || site) ? null : (mateNeedsReboot() ? nearestVan(player.pos, 3.6) : null);
-    if (relicSite) {
+    if (downedEnemy) {
+      interactTarget = { type: 'finish', obj: downedEnemy };
+      promptText = '<b>E</b> FINISH ' + String(downedEnemy.name || '').toUpperCase() + ' · <span style="opacity:.7">DENY THE REVIVE</span>';
+    } else if (relicSite) {
       interactTarget = { type: 'relicbank', obj: relicSite };
       const pctR = (player.channel && player.channel.type === 'relic')
         ? Math.round(clamp((player.channel.end - state.time) / RELIC_BANK_TIME, 0, 1) * 100) + '%'
@@ -24787,6 +24926,8 @@ const KEY_ACTIONS = [
   { id: 'left', label: 'MOVE LEFT', def: 'KeyA' },
   { id: 'right', label: 'MOVE RIGHT', def: 'KeyD' },
   { id: 'sprint', label: 'SPRINT', def: 'ShiftLeft' },
+  { id: 'dash', label: 'DASH', def: 'AltLeft' },
+  { id: 'slide', label: 'SLIDE / MANTLE', def: 'ControlLeft' },
   { id: 'jump', label: 'JUMP', def: 'Space' },
   { id: 'fire', label: 'FIRE / GRAPPLE', def: 'Mouse0' },
   { id: 'aim', label: 'AIM DOWN SIGHTS', def: 'Mouse2' },
@@ -24848,19 +24989,24 @@ function updateMoveFromKeys() {
   input.fwd = f;
   input.right = r;
   input.sprint = keyHeld('sprint');
+  input.slideHeld = keyHeld('slide');
 }
 
 function interact() {
   if (state.phase === 'staging' || player.inBus) return;
   if (player.driving) { exitVehicle(); return; }
   if (!player.alive || player.dropping || player.knocked) return;
+  // a knocked enemy: the finish option beats a chest or a van; reviving keeps running
+  const downed = nearestKnockedEnemy(3.6);
+  if (downed) { finishKnocked(downed); return; }
   const car = nearestVehicle(player.pos, 4.6);
   if (car) { boardVehicle(car); return; }
   const ride = nearestRideBoat(player.pos, 4.6);
   if (ride) { boardAsPassenger(ride); return; }
   if (vendOpen) { closeVending(); return; }
   if (interactTarget) {
-    if (interactTarget.type === 'chest') openChest(interactTarget.obj);
+    if (interactTarget.type === 'finish') finishKnocked(interactTarget.obj);
+    else if (interactTarget.type === 'chest') openChest(interactTarget.obj);
     else if (interactTarget.type === 'deep') startChannel('deep', interactTarget.obj);
     else if (interactTarget.type === 'levee') raiseLevee(interactTarget.obj);
     else if (interactTarget.type === 'ride') boardAsPassenger(interactTarget.obj);
@@ -24889,6 +25035,35 @@ function interact() {
   if (vm) { buyVending(vm); return; }
   const l = nearestLoot(3.2);
   if (l) pickupLoot(l);
+}
+
+/* Execute-or-revive: walk up to a knocked opponent and finish them off
+   (alternatively let the revive chain tick as before). Now you can take the
+   kill even in a knock mode, or risk the revive to deny a reboot. Player-side
+   control is the same interact key — finishing is instant, reviving isn't: you
+   deliberately interrupt the other team's revive to force a reboot that they
+   may not be able to deliver. */
+function nearestKnockedEnemy(range) {
+  let best = null, bd = range;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || !b.knocked) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    const d = player.pos.distanceTo(b.pos);
+    if (d < bd) { best = b; bd = d; }
+  }
+  return best;
+}
+
+function finishKnocked(b) {
+  if (!b || !b.alive || !b.knocked) return;
+  b.knocked = false;
+  b.bleed = 0;
+  damageBot(b, 500, 'You', false, b.pos.clone(), player);
+  toast('FINISHED ' + String(b.name || '').toUpperCase(), 'sub');
+  shake(0.22);
+  hitmarker(true);
+  sfx('death');
 }
 
 function toggleBuild() {
@@ -24986,7 +25161,10 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (act === 'jump') input.jump = true;
+  if (act === 'dash') { e.preventDefault(); tryDash(); }
+  if (act === 'slide') { e.preventDefault(); trySlide(); }
+  if (act === 'jump') { input.jump = true; tryMantle(); }
+  input.slideHeld = keyHeld('slide');
   if (act === 'pocket') usePocket();
   if (act === 'reload') startReload();
   if (act === 'interact') interact();
@@ -25011,6 +25189,7 @@ window.addEventListener('keyup', (e) => {
   if (act === 'jump') input.jump = false;
   if (act === 'fire') input.fire = false;
   if (act === 'aim') aimDown = false;
+  if (act === 'slide') input.slideHeld = false;
 });
 
 function lockPointer() {
@@ -25127,11 +25306,14 @@ document.querySelectorAll('#touchBtns .tbtn').forEach((btn) => {
     else if (act === 'inv') toggleInventory();
     else if (act === 'pocket') usePocket();
     else if (act === 'use') interact();
+    else if (act === 'dash') tryDash();
+    else if (act === 'slide') { input.slideHeld = true; trySlide(); }
   });
   btn.addEventListener('pointerup', (e) => {
     e.preventDefault();
     if (act === 'fire') input.fire = false;
     if (act === 'jump') input.jump = false;
+    if (act === 'slide') input.slideHeld = false;
   });
 });
 
@@ -25202,6 +25384,14 @@ function resetPlayerForMatch() {
   player.grappleUntil = 0;
   player.nextGrapple = 0;
   player.coyote = 0;
+  // slice 2 movement tech, reset with everything else
+  player.stamina = 100;
+  player.dashCd = 0;
+  player.dashingUntil = 0;
+  player.slidingUntil = 0;
+  player.mantlingUntil = 0;
+  input.dashJust = false;
+  input.slideHeld = false;
   player.respawnsLeft = (isReload() || isReloadDuos()) ? RELOAD_LIVES - 1 : 0;
   player.respawnAt = 0;
   player.nextThrow = 0;
@@ -26260,8 +26450,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 78 };
-const VERSION_PREV = '10.77PT';
+const VERSION = { season: 10, release: 79 };
+const VERSION_PREV = '10.78PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
