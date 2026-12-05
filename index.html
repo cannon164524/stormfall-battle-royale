@@ -10980,15 +10980,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.87PT</b>
+        <b id="wnVersion">v10.88PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.86PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.87PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>ONE DEEP PEARL PER SHOP REFRESH</b> — once a pearl has been picked up, no chest can hide another until the next 12:55 local rollover. The cycle it was found in is saved on the profile, so it holds across matches, modes and machines instead of being farmed in a single session.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE SHOP STILL ROLLS OVER AT YOUR 12:55</b> — local time, not Pacific or UTC, and the new cycle is what makes the pearl findable again.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE CIRCLES ARE TRULY RANDOM NOW</b> — the next eye was drawn uniform along the line out from the old centre, so it hugged the middle and only ever reached 80% of the way to the rim. It is now uniform over the <b>area</b> of the old circle (the square root of the roll) and reaches the full rim: a circle can close over open water, off a coast or far from the island's heart — it is clipped by nothing — so long as the new circle stays inside the one before it.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND THE PEARL STILL HOLDS TO ONE A SHOP</b> — one Deep Pearl per 12:55 rollover on your own clock, remembered on the profile.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -21988,9 +21988,13 @@ function nextStormPhase() {
   const p = STORM_PHASES[storm.phase];
   if (!p) { storm.state = 'done'; return; }
   const nr = storm.radius * p.radius;
-  const maxMove = Math.max(0, (storm.radius - nr) * 0.8);
+  // A truly random circle: uniform over the whole area of the old one, not the
+  // line to its middle, and clipped by nothing. The next eye can sit anywhere
+  // inside the ring — over open water, off a coast, far from the island's heart
+  // — as long as the circle itself stays inside the one it is closing from.
+  const room = Math.max(0, storm.radius - nr);
   const ang = Math.random() * TAU;
-  const mv = Math.random() * maxMove;
+  const mv = room * Math.sqrt(Math.random());
   storm.startRadius = storm.radius;
   storm.startCenter = { x: storm.center.x, z: storm.center.z };
   storm.targetRadius = nr;
@@ -26889,8 +26893,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 87 };
-const VERSION_PREV = '10.86PT';
+const VERSION = { season: 10, release: 88 };
+const VERSION_PREV = '10.87PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
