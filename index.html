@@ -9783,6 +9783,49 @@ body:not(.playtest) .ptTag { display:none !important; }
    the dark plate. */
 .invSlot { background:var(--rarBg, linear-gradient(180deg, rgba(22,36,58,.9), rgba(8,14,26,.96))); }
 .invSlot.empty { background:linear-gradient(180deg, rgba(22,36,58,.9), rgba(8,14,26,.96)); }
+
+/* ============================== SAFETY NOTICE ==============================
+   Shown on every cold start, above everything else, and it cannot be dismissed
+   for five seconds. Flat and angular like the rest of the shell; the only
+   colour is the amber warning edge. */
+#safetyNotice {
+  position:fixed; inset:0; z-index:300; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(3,6,10,.95);
+}
+#safetyNotice.hide { display:none; }
+.snCard {
+  width:min(680px,100%); max-height:92vh; overflow:auto;
+  background:#0a0f16; border:1px solid rgba(255,196,72,.55); border-top:3px solid #ffc448;
+  box-shadow:0 24px 70px rgba(0,0,0,.8); padding:22px 24px 18px;
+}
+.snTop { display:flex; gap:14px; align-items:flex-start; margin-bottom:12px; }
+.snIcon { width:46px; height:46px; flex:none; color:#ffc448; }
+.snIcon svg { width:100%; height:100%; display:block; }
+.snKicker { font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.28em; color:#ffc448; }
+.snTitle { font-family:var(--display); font-weight:800; font-size:27px; line-height:1.02; letter-spacing:-.02em; color:#fff; margin-top:4px; }
+.snLead { font-family:var(--body); font-size:13.5px; line-height:1.6; color:rgba(238,244,252,.86); margin:0 0 14px; }
+.snLead b { color:#fff; }
+.snCols { display:grid; grid-template-columns:1fr 1fr; gap:16px; border-top:1px solid rgba(255,255,255,.12); padding-top:14px; }
+.snHead { font-family:var(--label); font-size:9.5px; font-weight:700; letter-spacing:.2em; color:#ffc448; margin-bottom:7px; }
+.snBlock ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; }
+.snBlock li { position:relative; padding-left:12px; font-family:var(--body); font-size:12.5px; line-height:1.45; color:rgba(232,240,250,.78); }
+.snBlock li::before { content:''; position:absolute; left:0; top:.55em; width:5px; height:1px; background:#ffc448; }
+.snFoot { font-family:var(--body); font-size:12px; line-height:1.55; color:rgba(232,240,250,.62); border-top:1px solid rgba(255,255,255,.12); padding-top:12px; margin:14px 0 0; }
+.snFoot b { color:#ffd98a; }
+#snContinue {
+  display:block; width:100%; margin-top:14px; padding:14px 16px;
+  font-family:var(--display); font-weight:800; font-size:16px; letter-spacing:.12em;
+  color:#0a0f16; background:#ffc448; border:0; cursor:pointer;
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+#snContinue:disabled { opacity:.5; cursor:default; }
+.snCount { margin-top:8px; text-align:center; font-family:var(--label); font-size:9px; font-weight:700; letter-spacing:.18em; color:rgba(232,240,250,.42); }
+@media (max-width:560px) {
+  .snCard { padding:16px 16px 14px; }
+  .snTitle { font-size:21px; }
+  .snCols { grid-template-columns:1fr; gap:12px; }
+  .snLead { font-size:12.5px; }
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -10885,6 +10928,49 @@ body:not(.playtest) .ptTag { display:none !important; }
   </div>
 </div>
 
+<!-- ============================== SAFETY NOTICE ============================== -->
+<div id="safetyNotice" class="hide" role="dialog" aria-modal="true" aria-labelledby="snTitle">
+  <div class="snCard">
+    <div class="snTop">
+      <div class="snIcon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+          <path d="M24 6L44 41H4z"/><path d="M24 18v11"/><circle cx="24" cy="35" r="1.8" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="snKicker">BEFORE YOU PLAY</div>
+        <div class="snTitle" id="snTitle">PHOTOSENSITIVITY &amp; EPILEPSY WARNING</div>
+      </div>
+    </div>
+    <p class="snLead">Stormfall contains <b>flashing lights, rapid colour changes, high-contrast patterns, sudden flashes and screen shake</b>. A small number of people may experience seizures, dizziness or discomfort when exposed to these effects, even if they have never had one before.</p>
+    <div class="snCols">
+      <div class="snBlock">
+        <div class="snHead">STOP PLAYING AND REST IF YOU NOTICE</div>
+        <ul>
+          <li>Dizziness, light-headedness or nausea</li>
+          <li>Blurred or altered vision, or eye strain</li>
+          <li>Eye or muscle twitching, or involuntary movements</li>
+          <li>Confusion, disorientation or loss of awareness</li>
+          <li>Convulsions or a seizure</li>
+        </ul>
+      </div>
+      <div class="snBlock">
+        <div class="snHead">WHAT TO DO</div>
+        <ul>
+          <li>Stop playing and look away from the screen</li>
+          <li>Rest in a well-lit room and let your eyes recover</li>
+          <li>Do not resume until you feel completely normal</li>
+          <li>If symptoms continue or are severe, seek medical advice</li>
+          <li>A seizure needs urgent medical help — call emergency services</li>
+        </ul>
+      </div>
+    </div>
+    <p class="snFoot">Play in a well-lit room, take a break every 30–60 minutes, lower your screen brightness and turn on <b>REDUCE MOTION</b> in Settings if effects bother you. If you or anyone in your family has epilepsy or has had a seizure, consult a doctor before playing. Parents and guardians should supervise young players.</p>
+    <button id="snContinue" disabled>CONTINUE IN 5</button>
+    <div class="snCount">THIS NOTICE STAYS ON SCREEN FOR 5 SECONDS</div>
+  </div>
+</div>
+
 <!-- ============================== WHAT'S NEW ============================== -->
 <div id="whatsNew" class="hide">
   <div class="wnCard">
@@ -10894,16 +10980,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.84PT</b>
+        <b id="wnVersion">v10.85PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.83PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.84PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE HURT WASH IS ACTUALLY RED NOW</b> — the old vignette was a faint rim with almost nothing at the edges, so a hit barely showed. It is now a dense red fill with a hard edge that gains strength from the damage the shot dealt and, more heavily, from how little health is left. A graze at full health reads clearly; a hit at 20 hp floods the screen almost solid.</div></li>
-      <li><span class="wnTag">02</span><div><b>AND IT LINGERS LONGER ON BAD HITS</b> — the flash holds from 200 ms up to about 650 ms as the hit and your health get worse, and the view shakes harder by the same numbers.</div></li>
-      <li><span class="wnTag">03</span><div><b>YOUR INVENTORY WEARS ITS RARITY</b> — slot plates are no longer black: a gun is tinted by its rarity, a heal or grenade by its own colour, fading into the dark at the bottom so the name still reads. The five hotbar slots at the bottom right wear the same colours in a match, not just the Tab screen. Empty slots stay dark.</div></li>
+      <li><span class="wnTag">01</span><div><b>A SAFETY NOTICE ON EVERY START</b> — the game now opens on a photosensitivity and epilepsy warning before the gate or the lobby, every time it is launched. It lists the effects that can trigger discomfort, the symptoms to stop for, and what to do, including seeking medical help for a seizure. It stays for at least five seconds and cannot be dismissed sooner.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL RED, NEVER BLACK</b> — hits keep the dense red wash scaled by damage and health, and the Tab inventory and bottom-right hotbar keep the rarity colours on their plates.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -26796,8 +26881,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 84 };
-const VERSION_PREV = '10.83PT';
+const VERSION = { season: 10, release: 85 };
+const VERSION_PREV = '10.84PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -29164,6 +29249,35 @@ if (vendListEl) {
   });
 }
 
+/* ---------------- safety notice ----------------
+   Every cold start opens on this before the gate or the lobby. The button is
+   dead for five full seconds, so the notice cannot be skipped unseen. */
+function showSafetyNotice(done) {
+  const el = document.getElementById('safetyNotice');
+  const btn = document.getElementById('snContinue');
+  if (!el || !btn) { if (done) done(); return; }
+  el.classList.remove('hide');
+  btn.disabled = true;
+  let t = 5;
+  btn.textContent = 'CONTINUE IN ' + t;
+  const iv = setInterval(() => {
+    t--;
+    if (t <= 0) {
+      clearInterval(iv);
+      btn.disabled = false;
+      btn.textContent = 'CONTINUE — I UNDERSTAND';
+    } else {
+      btn.textContent = 'CONTINUE IN ' + t;
+    }
+  }, 1000);
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    clearInterval(iv);
+    el.classList.add('hide');
+    if (done) done();
+  };
+}
+
 /* ---------------- What's new ---------------- */
 function showWhatsNew() {
   const el = document.getElementById('whatsNew');
@@ -29378,7 +29492,7 @@ window.addEventListener('keydown', (e) => {
   if (!holdInMatch() || state.deathCine || state.ended) return;
   if (showing('inv') || showing('vend') || showing('report') || showing('rankRecap') ||
       showing('accountGate') || showing('adminGate') || showing('whatsNew') ||
-      showing('seasonClosed') || showing('rareFind')) return;
+      showing('seasonClosed') || showing('safetyNotice') || showing('rareFind')) return;
   openHold();
 });
 
@@ -32072,18 +32186,22 @@ function boot() {
     // Shader compile used to block the loading screen. Let the menu appear
     // first and compile behind it.
     setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { /* ignore */ } }, 40);
-    if (seasonIsClosed()) {
-      showSeasonClosed();
-    } else if (pendingStart) {
-      pendingStart = false;
-      startMatch();
-    } else if (TEST_QUICK_START) {
-      startMatch();
-    } else if (!profile.spritePicked) {
-      openSpritePick(() => showWhatsNew());
-    } else {
-      showWhatsNew();
-    }
+    // The safety notice comes before the gate, the sprite pick or the lobby on
+    // every cold start, and holds the screen for five seconds.
+    showSafetyNotice(() => {
+      if (seasonIsClosed()) {
+        showSeasonClosed();
+      } else if (pendingStart) {
+        pendingStart = false;
+        startMatch();
+      } else if (TEST_QUICK_START) {
+        startMatch();
+      } else if (!profile.spritePicked) {
+        openSpritePick(() => showWhatsNew());
+      } else {
+        showWhatsNew();
+      }
+    });
     accountBoot();
     // a load that finds the old season's profile renewed the pass and the
     // ranks: say it once, and only on that load
