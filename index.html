@@ -10885,17 +10885,17 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · SEASON 10</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.1.0</b>
+        <b id="wnVersion">v10.2.0</b>
         <span id="wnLevel">SEASON LAUNCH</span>
-        <div class="wnHist" id="wnHist">FROM v10.0.0</div>
+        <div class="wnHist" id="wnHist">FROM v10.1.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE MATCH COLUMNS ARE PINNED</b> — the ammo sits over the slots at the bottom right, the pocket item beside it, the materials under them, and the vitals on their own in the bottom left, so the F-SHOCK badge no longer prints over your health. The map's two counters stack under the map instead of floating beside it, and the report button is no longer cut by the frame's corner.</div></li>
-      <li><span class="wnTag">02</span><div><b>SEASON 10 IS OPEN</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, three hulls and a passenger seat, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The arsenal is the coast's own: pressure lances, salt charges, reef scatterguns and the long rifles.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE DOORS OPEN MONDAY 7 DECEMBER</b> — the launch gate counts to 08:30 AM PST on Monday now, not Saturday. The game stays locked behind the card until then, the card lifts by itself at the instant, and the playtest branch runs the same build open, so it is never gated.</div></li>
+      <li><span class="wnTag">02</span><div><b>SEASON 10 IS HERE</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, three hulls and a passenger seat, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The arsenal is the coast's own: pressure lances, salt charges, reef scatterguns and the long rifles.</div></li>
       <li><span class="wnTag">03</span><div><b>THE STORE AND THE PASS</b> — five outfits a day, turning over at 12:55 PM PST, with a countdown to it; the battle pass with its tiers; and the <b>Deep Pearl</b>, one chest in a hundred, held on the account until you choose to spend it on a day's line.</div></li>
-      <li><span class="wnTag">04</span><div><b>READY TO PLAY</b> — the match HUD fits a phone, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, and a dry gun hands you an <b>ammo synth</b>. <b>OG</b> plays the day-one build, layout and all.</div></li>
+      <li><span class="wnTag">04</span><div><b>READY TO PLAY</b> — the match HUD fits a phone and its columns are pinned, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, a dry gun hands you an <b>ammo synth</b>, and <b>OG</b> plays the day-one build, layout and all.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -10908,7 +10908,7 @@ body:not(.playtest) .ptTag { display:none !important; }
     <div class="scKicker" id="scKicker">SEASON 10</div>
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
-    <div class="scNote" id="scNote">DOORS OPEN SATURDAY 5 DECEMBER<br>10:00 AM PST</div>
+    <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>
   </div>
 </div>
 
@@ -25912,8 +25912,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 1 };
-const VERSION_PREV = '10.0.0';
+const VERSION = { season: 10, release: 2 };
+const VERSION_PREV = '10.1.0';
 const IS_PLAYTEST = false;   // the launch build: no PT stamp, and the gate runs
 
 function releaseString() {
@@ -25963,12 +25963,13 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season 10 opens at 10:00 PST on Saturday 5 December 2026. The close stands
+   Season 10 opens at 08:30 PST on Monday 7 December 2026. The close stands
    far out — the next season's date — so the gate never takes the game down
    again in the middle of a running season. Both are fixed instants, so every
    clock agrees. Before the open the gate is the only thing on screen and lifts
-   by itself; after the close it comes back for good. */
-const LAUNCH_AT = new Date('2026-12-05T10:00:00-08:00').getTime();
+   by itself; after the close it comes back for good. The playtest branch runs
+   the same build with IS_PLAYTEST on, so it is never gated. */
+const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();
 const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
@@ -26050,7 +26051,7 @@ function showSeasonClosed() {
   if (note) {
     note.innerHTML = ended
       ? 'THE NEXT SEASON LANDS ON THIS SCREEN FIRST'
-      : 'DOORS OPEN SATURDAY 5 DECEMBER<br>10:00 AM PST';
+      : 'DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST';
   }
   const el = document.getElementById('seasonClosed');
   if (el) el.classList.remove('hide');
