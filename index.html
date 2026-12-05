@@ -10870,14 +10870,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.74PT</b>
+        <b id="wnVersion">v10.75PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.73PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.74PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE AMMO SYNTH CARD LANDS WHEN IT IS GRANTED</b> — it was shown through the unlock reveal, which waits until the match is over, so the card only appeared on the end screen. It is a card of the match now: the moment a reserve runs dry you get the <b>AMMO SYNTH</b> over the fight, with the reserves filled.</div></li>
+      <li><span class="wnTag">01</span><div><b>A MATCH KEEPS ITS LENGTH</b> — a ranked lobby at a high rank, or a tournament game, resolved into a duel inside the first minute: the bots were as deadly to each other as they are to you, and the higher the skill the faster the lobby emptied. Their own fights are now 45% slower at the top, and a bot aims 1.5× wider at another bot than at you. Reload, Blitz and Gun Game keep their quick tempo.</div></li>
+      <li><span class="wnTag">02</span><div><b>A DROP LANDS, IT DOES NOT END THE MATCH</b> — arriving at the ground with no glider out used to cost a full health bar, so the match could be over before the bus left. The canopy now opens by itself 18 m over the ground or the water, and a bad landing costs at most 40 health.</div></li>
+      <li><span class="wnTag">03</span><div><b>AND THE TOP OF THE LADDER HITS SOFTER</b> — a bot's damage grows to 0.72 at Unreal instead of 0.84, so an Unreal lobby is hard, not instant.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -20326,17 +20328,22 @@ function botWeaponType(level) {
   return pick(lootPoolForMode());
 }
 
-function botDmgMul() { return 0.42 + state.botTier * 0.42; }
+function botDmgMul() { return 0.42 + state.botTier * 0.3; }
 
 /* Bots on the big island hit each other more gently, so the lobby thins at a
    steady pace instead of collapsing in the first minutes. The bigger the
    lobby, the softer each hit lands — 40 players means twice the fights going
    at once, so each fight lasts longer and the match keeps its length.
-   Reload, Blitz and Gun Game keep their quick tempo. */
+   A harder lobby is dangerous enough without also being short: the higher the
+   skill, the slower their own fights resolve, so a ranked or tournament match
+   does not collapse into a duel in its first minute. Reload, Blitz and Gun Game
+   keep their quick tempo. */
 function botFightMul() {
-  if (isBlitz() || mapTheme() !== 'pirate' || isGunGame()) return 1;
+  if (isBlitz() || isGunGame()) return 1;
   const n = Math.max(1, state.botsWanted || 20);
-  return clamp(0.7 * Math.sqrt(20 / n), 0.42, 0.7);
+  const pace = mapTheme() === 'pirate' ? clamp(0.7 * Math.sqrt(20 / n), 0.42, 0.7) : 0.7;
+  const tier = clamp(state.botTier || 0, 0, 1);
+  return pace * (1 - tier * 0.45);
 }
 
 function spawnBot(i) {
@@ -20630,7 +20637,10 @@ function botFire(b, target) {
     aimPoint.z += target.vel.z * lead;
     aimPoint.y += clamp(target.vel.y * lead, -1.2, 1.2);
   }
-  const err = ((1 - b.skill) * 0.17 + 0.03) * (b.boss ? BOSS_AIM_ERR_MUL : 1);
+  // A bot is at its best against you, not against its own kind: the wider
+  // spread between them keeps the lobby alive instead of thinning it in a minute.
+  const err = ((1 - b.skill) * 0.17 + 0.03) * (b.boss ? BOSS_AIM_ERR_MUL : 1) *
+    (target === player ? 1 : 1.5);
   aimPoint.x += (Math.random() - 0.5) * err * d;
   aimPoint.y += (Math.random() - 0.5) * err * d * 0.6;
   aimPoint.z += (Math.random() - 0.5) * err * d;
@@ -22627,6 +22637,19 @@ function updateDrop(dt) {
 
   drawGliderCanopy(p);
 
+  /* The canopy opens by itself a few metres over the ground or the water. A
+     drop that ended the match before it began was a body arriving at 58 m/s with
+     no glider out — SPACE still cuts it, or opens it early. */
+  if (!player.glider && player.vel.y < -6) {
+    const surface = Math.min(waterSurfaceAt(p.x, p.z), groundHeightAt(p.x, p.z, p.y, 2.5));
+    if (p.y - surface < 18) {
+      player.glider = true;
+      player.vel.y = Math.max(player.vel.y, -GLIDE_FALL);
+      toast('GLIDER OUT · AUTO', 'sub');
+      sfx('switch');
+    }
+  }
+
   // water breaks the fall: you splash and swim, you do not stand on the floor —
   // but it is hard water: arrive without a glider and it hurts just the same
   if (p.y <= waterSurfaceAt(p.x, p.z) - 0.45 && waterDepthAt(p.x, p.z) > 1.2) {
@@ -22639,7 +22662,8 @@ function updateDrop(dt) {
     player.onGround = false;
     player.swimming = true;
     if (impact > GLIDE_FALL + 4) {
-      const fall = Math.min(100, (impact - (GLIDE_FALL + 4)) * 2.4);
+      // a drop landing costs health, never the match: the first one is capped
+      const fall = Math.min(40, (impact - (GLIDE_FALL + 4)) * 2.4);
       shake(clamp(impact / 110, 0.12, 0.45));
       toast('NO GLIDER · HARD SPLASH', 'sub');
       sfx('crash');
@@ -25892,8 +25916,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 74 };
-const VERSION_PREV = '10.73PT';
+const VERSION = { season: 10, release: 75 };
+const VERSION_PREV = '10.74PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
