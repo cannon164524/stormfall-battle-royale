@@ -11092,15 +11092,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.95PT</b>
+        <b id="wnVersion">v10.96PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.94PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.95PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE DESIGN PASS IS UNDONE</b> — the flat plates, the squared pills, the forced Anton/Barlow type and the removed glow, shadow, blur and hover bounce are all gone; every surface is dressed as it was before that pass. The CLOSE button on this card is visible again, which it was not once the forced type and the removed shadows reached it.</div></li>
-      <li><span class="wnTag">02</span><div><b>WHAT STAYED FROM THE GAMEPLAY PASS</b> — the ascent still goes to 900 m, CONTINUE RUN still dives out of space into the island, the slam still deals no damage, and a continued run still arrives with a random share of the lobby on the ground. The safety notice still scrolls on a phone with its button pinned.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE CAMERA KEEPS UP WITH YOU</b> — it used to be pinned to the character on a side orbit, so the shot snapped into place as the ascent began. It now sits just above and behind the body and eases after it, from the first frame of the climb: the lens starts wherever it already was and closes the gap over a moment, on the way up and on the way down alike, with the character kept in the middle of the frame. The field of view eases between the two shots instead of jumping.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27053,8 +27052,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 95 };
-const VERSION_PREV = '10.94PT';
+const VERSION = { season: 10, release: 96 };
+const VERSION_PREV = '10.95PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32335,6 +32334,7 @@ let spaceLevelShown = 0;
 const spaceWorld = {
   active: false, t: 0, group: null, rig: null, start: null, startY: 0,
   level: 1, phase: 'lift', planet: null, stars: null, oldFogNear: 0, oldFogFar: 0,
+  camPos: null, lookPos: null, slamX: 0, slamY: 0, slamZ: 0,
 };
 
 function clearSpaceTimers() {
@@ -32365,6 +32365,9 @@ function endSpaceWorld() {
   }
   spaceWorld.group = null;
   spaceWorld.rig = null;
+  // the next shot starts from wherever the lens is then, not from the last one
+  spaceWorld.camPos = null;
+  spaceWorld.lookPos = null;
   scene.fog.near = spaceWorld.oldFogNear || 260;
   scene.fog.far = spaceWorld.oldFogFar || 800;
   if (skyMat) {
@@ -32491,41 +32494,40 @@ function updateSpaceCine(dt) {
   if (spaceWorld.group) spaceWorld.group.position.y = Math.sin(t * 0.4) * 0.4;
 }
 
-/* The space shot: side-on to the tube at first, then orbiting the floating
-   character above the island. */
+/* The lens follows the character up the tube and back down: it sits just above
+   and behind the body, easing after it rather than being pinned to it, so the shot
+   reads as a camera keeping up with someone instead of snapping into place. */
 function updateSpaceCamera(dt) {
   const rig = spaceWorld.rig;
   if (!rig) return;
   const t = spaceWorld.t;
   const rigPos = rig.group.position;
-  if (spaceWorld.phase === 'slam') {
-    // the way down: the lens stays above and behind, tilting into the ground
-    const s = clamp(t / 1.5, 0, 1);
-    const back = 8 + s * 10;
-    const target = new THREE.Vector3(rigPos.x + Math.sin(player.yaw) * back,
-      rigPos.y + 7 - s * 5, rigPos.z + Math.cos(player.yaw) * back);
-    camera.position.copy(target);
-    camera.lookAt(rigPos.x, rigPos.y + 0.4, rigPos.z);
-    camRig.pos.copy(target);
-    camRig.ready = true;
-    camera.fov = 72;
-    camera.updateProjectionMatrix();
-    return;
-  }
-  const lift = clamp(t / 5.2, 0, 1);
-  const ang = 0.65 + t * 0.22;
-  const dist = 11 - lift * 2.2;
-  const target = new THREE.Vector3(
-    rigPos.x + Math.cos(ang) * dist,
-    rigPos.y + 2.2 + lift * 1.4,
-    rigPos.z + Math.sin(ang) * dist
+  const slam = spaceWorld.phase === 'slam';
+  const yaw = rig.group.rotation.y;   // the lens stays behind the body it follows
+  const back = slam ? 9.5 : 8.5;
+  const high = slam ? 3.4 : 4.2;
+  const want = new THREE.Vector3(
+    rigPos.x - Math.sin(yaw) * back,
+    rigPos.y + high,
+    rigPos.z - Math.cos(yaw) * back
   );
-  camera.position.copy(target);
-  camera.lookAt(rigPos.x, rigPos.y + 1.2, rigPos.z);
-  camRig.pos.copy(target);
+  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.1, rigPos.z);
+  if (!spaceWorld.camPos) spaceWorld.camPos = camera.position.clone();
+  if (!spaceWorld.lookPos) spaceWorld.lookPos = head.clone();
+  // one smoothing for the position, one for what it is looking at: both start
+  // from where the shot already was, so nothing jumps at the hand-off
+  const k = 1 - Math.exp(-7 * dt);
+  spaceWorld.camPos.lerp(want, k);
+  spaceWorld.lookPos.lerp(head, k);
+  camera.position.copy(spaceWorld.camPos);
+  camera.lookAt(spaceWorld.lookPos.x, spaceWorld.lookPos.y, spaceWorld.lookPos.z);
+  camRig.pos.copy(spaceWorld.camPos);
   camRig.ready = true;
-  camera.fov = 66;
-  camera.updateProjectionMatrix();
+  const fov = slam ? 72 : 66;
+  if (Math.abs(camera.fov - fov) > 0.2) {
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+    camera.updateProjectionMatrix();
+  }
 }
 
 function startSpaceCine(level) {
