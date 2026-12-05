@@ -10980,15 +10980,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.85PT</b>
+        <b id="wnVersion">v10.86PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.84PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.85PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A SAFETY NOTICE ON EVERY START</b> — the game now opens on a photosensitivity and epilepsy warning before the gate or the lobby, every time it is launched. It lists the effects that can trigger discomfort, the symptoms to stop for, and what to do, including seeking medical help for a seizure. It stays for at least five seconds and cannot be dismissed sooner.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL RED, NEVER BLACK</b> — hits keep the dense red wash scaled by damage and health, and the Tab inventory and bottom-right hotbar keep the rarity colours on their plates.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SHOP ROLLS OVER AT YOUR 12:55</b> — the line used to turn at 12:55 Pacific, which is a different hour everywhere else, so it looked like it never refreshed. It now turns at 12:55 on the device's own local clock, and the day key is your local calendar day, so daylight saving cannot skip or repeat a line.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE SAFETY NOTICE STILL OPENS EVERY LAUNCH</b> — five seconds, before the gate and the lobby, with what to do if flashing or shake causes discomfort.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -26881,8 +26881,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 85 };
-const VERSION_PREV = '10.84PT';
+const VERSION = { season: 10, release: 86 };
+const VERSION_PREV = '10.85PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -27210,41 +27210,38 @@ const SKINS = [
 /* ---- the item shop line ----
    Only five outfits are on sale at a time. The seventy-five new ones come up in
    order, five a day for fifteen days; once they are out the older ones return in
-   a mix that is reshuffled every day. The line changes at 12:55 PM Pacific, not at
-   the device's local midnight. */
+   a mix that is reshuffled every day. The line changes at 12:55 on the device's
+   own clock — local time, never UTC and never a fixed Pacific hour. */
 const SHOP_SLOTS = 5;
 const SHOP_REFRESH_HOUR = 12;
 const SHOP_REFRESH_MIN = 55;
 
+/* The next local 12:55 as a real instant. Built from local calendar fields, so
+   the browser applies the device's timezone and its daylight-saving rules; a
+   device with no timezone is simply treated as UTC by the platform, which is
+   still its own local time. */
 function shopRefreshAt(now) {
-  /* 12:55 PM Pacific at the real instant, not the device's clock. During daylight
-     time that is 12:55 PDT (UTC−7), which is what a calendar showing 12:55 PM PST
-     means in summer as well. Writing -08:00 instead would deal the new line at
-     1:55 PM on summer clocks. */
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Los_Angeles',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
-    minute: '2-digit', second: '2-digit', hour12: false
-  }).formatToParts(now);
-  const p = {};
-  for (let i = 0; i < parts.length; i++) p[parts[i].type] = Number(parts[i].value);
-  // Midnight can format as hour 24 with a -12 offset: the next day at 00:00.
-  const hour = p.hour === 24 ? 0 : p.hour;
-  const minute = p.minute + hour * 60;
-  const target = SHOP_REFRESH_HOUR * 60 + SHOP_REFRESH_MIN;
-  let dayMs = Date.UTC(p.year, p.month - 1, p.day);
-  if (hour === 24) dayMs += 86400000;
-  const delta = minute < target ? target - minute : target + 1440 - minute;
-  return now + delta * 60000 - p.second * 1000 - (now % 1000);
+  const d = new Date(now);
+  const target = new Date(
+    d.getFullYear(), d.getMonth(), d.getDate(),
+    SHOP_REFRESH_HOUR, SHOP_REFRESH_MIN, 0, 0
+  ).getTime();
+  if (now < target) return target;
+  return new Date(
+    d.getFullYear(), d.getMonth(), d.getDate() + 1,
+    SHOP_REFRESH_HOUR, SHOP_REFRESH_MIN, 0, 0
+  ).getTime();
 }
 
-/* The day of the last 12:55 that passed: one line per day, never a reroll. */
-/* A stable day from a UTC instant, so the line holds across the daylight-saving
-   change instead of skipping a row when a Pacific day is 23 or 25 hours long. */
+/* The local calendar day of an instant, as a stable integer. Using local year,
+   month and day means one line per local day regardless of timezone offset or a
+   23/25-hour daylight-saving day. */
 function shopDayIndex(now) {
-  return Math.round(now / 86400000);
+  const d = new Date(now);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 
+/* The line in force now: the local day of the most recent 12:55 that passed. */
 function shopCycle(now) {
   return shopDayIndex(shopRefreshAt(now - 86400000));
 }
