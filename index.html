@@ -10870,14 +10870,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.73PT</b>
+        <b id="wnVersion">v10.74PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.72PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.73PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE MATCH HUD IS BACK THE WAY IT WAS</b> — the last pass tore the weapon cluster into floating pieces and gave a wide screen its own layout; that put the slot boxes in the top left of a desktop. Both are undone: the cluster keeps its own bottom-right row again — ammo, slots, materials — and every plate is where it has always been. The hold card still takes a click.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE AMMO SYNTH CARD LANDS WHEN IT IS GRANTED</b> — it was shown through the unlock reveal, which waits until the match is over, so the card only appeared on the end screen. It is a card of the match now: the moment a reserve runs dry you get the <b>AMMO SYNTH</b> over the fight, with the reserves filled.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -18650,14 +18650,12 @@ function dryWeapon() {
     player.ammo[need] = Math.min(300, (player.ammo[need] || 0) + 60);
     updateAmmoReadout();
     sfx('unlock');
-    playReveal({
-      kicker: 'OUT OF AMMO · SYNTH GRANTED',
-      title: 'AMMO SYNTH',
-      name: 'THE RESERVE REFILLS FROM HERE',
-      sub: 'NO AMMO LEFT BEHIND · THE SYNTH KEEPS IT COMING BACK',
-      art: GUN_ICONS.synth,
+    // It has to be a card of the match itself: the unlock reveal defers until
+    // the match is over, so the synth only ever arrived at the end screen.
+    announce({
+      kind: 'good', kicker: 'OUT OF AMMO', title: 'AMMO SYNTH',
+      sub: 'THE RESERVE REFILLS FROM HERE', icon: GUN_ICONS.synth, dur: 2800,
     });
-    toast('AMMO SYNTH · THE RESERVE REFILLS', 'sub');
     if (it && it.kind === 'weapon') startReload();
     return;
   }
@@ -25894,8 +25892,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 73 };
-const VERSION_PREV = '10.72PT';
+const VERSION = { season: 10, release: 74 };
+const VERSION_PREV = '10.73PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
