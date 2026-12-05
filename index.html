@@ -10883,15 +10883,16 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.81PT</b>
+        <b id="wnVersion">v10.82PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.80PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.81PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>NO MORE AMMO DRAINING BY ITSELF</b> — losing focus, Alt-tabbing, pressing Esc or the browser dropping pointer lock used to swallow the mouse-up, so an automatic kept firing and reloading with nobody holding the trigger and the reserve went down on its own. Every combat input is now cleared when focus or pointer lock is lost.</div></li>
-      <li><span class="wnTag">02</span><div><b>RELOADS BELONG TO THE GUN THEY STARTED ON</b> — swapping or looting a weapon mid-reload no longer spends the new gun's reserve to finish the old one's reload. The <b>Endless Pistol</b> also tops itself up for free now instead of quietly eating light ammo.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE FLOODED ARSENAL HAS ITS OWN BODIES</b> — the twelve Season 10 guns no longer borrow an old shape. Silt and Maelstrom are different SMGs, the Sump and Ranger are different shotguns, the Seawall carries a box magazine and bipod, the Sluice a long scope and bipod, the Beacon an antenna. Each is built from its own primitives in hand and on the ground.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND A PICTURE THAT MATCHES THE MODEL</b> — every gun's inventory, slot, shop and card art is now a side-on snapshot of its actual 3D mesh, generated at boot in the gun's own material colours. No gun shares another's icon any more, and a new gun gets a correct picture with no extra art pass.</div></li>
+      <li><span class="wnTag">03</span><div><b>GETTING SHOT HURTS LIKE IT SHOULD</b> — the red wash now scales with the damage the shot dealt and with how low your health is after it: a graze at full health is a thin flash, a big hit near death nearly fills the screen. The view shakes by the same two numbers.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -16917,11 +16918,32 @@ function makeRig(shirt, pants, skin, accent, id) {
 /* --- one blocky 3D model per gun, built from primitives. Everything is
    modelled around the bore line (y = 0, z = 0 sits in the grip) and the
    returned tip is the muzzle, which is where the flash and tracer start. --- */
+/* The flooded Season 10 arsenal gets its own bodies instead of borrowing the
+   old ones. Each entry drives the same primitive builder below with its own
+   receiver, barrel, stock, magazine, sight and hardware, so a Silt and a
+   Maelstrom are not the same gun in two colours. */
+const FLOOD_GUN_3D = {
+  silt:       { rw:.085, rh:.13, rl:.32, bl:.24, br:.021, stock:'fold', mag:'box', mh:.2, sight:'reddot', tint:0x3a4652, extra:'vents', tip:.52 },
+  maelstrom:  { rw:.105, rh:.17, rl:.36, bl:.18, br:.026, stock:'none', mag:'drumSide', mh:.2, sight:'iron', tint:0x40303c, extra:'vents', tip:.5 },
+  jetsam:     { rw:.075, rh:.11, rl:.28, bl:.12, br:.02, stock:'none', mag:'box', mh:.18, sight:'iron', tint:0x4a3d32, extra:'hook', tip:.42 },
+  gutter:     { rw:.08, rh:.12, rl:.24, bl:.34, br:.018, stock:'none', mag:'cylinder', mh:.16, sight:'iron', tint:0x3b3b44, extra:'hook', tip:.6 },
+  sump:       { rw:.1, rh:.14, rl:.4, bl:.34, br:.028, stock:'solid', mag:'tube', mh:.17, sight:'iron', tint:0x4b3a2c, extra:'pump', tip:.74 },
+  ranger:     { rw:.09, rh:.13, rl:.46, bl:.44, br:.024, stock:'solid', mag:'tube', mh:.16, sight:'scope', tint:0x4f3d2b, extra:'pump', tip:.92 },
+  flotsam:    { rw:.09, rh:.13, rl:.5, bl:.3, br:.022, stock:'solid', mag:'box', mh:.24, sight:'reddot', tint:0x35414b, extra:'rail', tip:.78 },
+  wreck:      { rw:.11, rh:.16, rl:.48, bl:.28, br:.025, stock:'skeleton', mag:'box', mh:.25, sight:'carry', tint:0x413642, extra:'grip', tip:.76 },
+  seawall:    { rw:.12, rh:.18, rl:.54, bl:.34, br:.027, stock:'solid', mag:'boxBig', mh:.26, sight:'carry', tint:0x33404a, extra:'bipod', tip:.88 },
+  spillway:   { rw:.11, rh:.15, rl:.44, bl:.3, br:.032, stock:'solid', mag:'drumSide', mh:.2, sight:'reddot', tint:0x46383a, extra:'vents', tip:.78 },
+  sluice:     { rw:.08, rh:.12, rl:.6, bl:.52, br:.018, stock:'solid', mag:'box', mh:.12, sight:'scopeBig', tint:0x35434a, extra:'bipod', tip:1.1 },
+  beacon:     { rw:.08, rh:.12, rl:.54, bl:.46, br:.019, stock:'solid', mag:'box', mh:.16, sight:'scope', tint:0x3d4550, extra:'antenna', tip:.98 },
+};
+
 function buildWeaponModel(type) {
   const raw = type;
   if (SPECIAL_BASE[type]) type = SPECIAL_BASE[type];
   const gold = raw.indexOf('mythic') === 0;
   const neon = raw.indexOf('exotic') === 0;
+  const floodKey = raw.replace(/^(mythic_|exotic_)/, '');
+  const floodStyle = FLOOD_GUN_3D[floodKey];
 
   const g = new THREE.Group();
   const metal = mat(0x2b3038, true);
@@ -16958,7 +16980,99 @@ function buildWeaponModel(type) {
 
   let tip = 0.6;
 
-  if (type === 'pistol') {
+  if (floodStyle) {
+    /* One parameterised body for the flooded arsenal: same primitives as the
+       old guns, arranged per gun so each one reads at a glance. */
+    const st = floodStyle;
+    const tint = mat(st.tint, true);
+    const gripMat = st.stock === 'solid' ? wood : poly;
+    const front = st.rl / 2;
+    const rear = -st.rl / 2;
+
+    box(st.rw, st.rh, st.rl, tint, 0, 0, 0);                    // receiver
+    box(st.rw * 0.82, st.rh * 0.5, st.rl * 0.46, metal, 0, st.rh * 0.34, st.rl * 0.06);
+    box(st.rw * 0.55, st.rh * 0.4, st.rl * 0.58, st.stock === 'solid' ? wood : poly,
+      0, -st.rh * 0.42, st.rl * 0.1);                           // fore-end
+    cyl(st.br, st.br, st.bl, dark, 0, st.rh * 0.08, front + st.bl / 2, 'z');
+    cyl(st.br * 1.45, st.br * 1.45, st.bl * 0.13, accent, 0, st.rh * 0.08, front + st.bl * 0.94, 'z');
+    if (st.extra === 'vents') {
+      for (let i = 0; i < 3; i++) {
+        box(st.rw * 1.02, st.rh * 0.1, st.rl * 0.05, dark, 0, st.rh * (0.18 - i * 0.12), st.rl * (0.02 + i * 0.07));
+      }
+    }
+    if (st.extra === 'rail') rail(0, st.rl * 0.18, st.rl * 0.5);
+
+    // stock
+    if (st.stock === 'solid') {
+      box(st.rw * 0.72, st.rh * 0.78, st.rl * 0.5, gripMat, 0, -st.rh * 0.08, rear - st.rl * 0.22, 0.04);
+      box(st.rw * 0.76, st.rh * 0.9, st.rl * 0.06, dark, 0, -st.rh * 0.1, rear - st.rl * 0.46);
+    } else if (st.stock === 'skeleton') {
+      box(st.rw * 0.5, st.rh * 0.18, st.rl * 0.46, dark, 0, st.rh * 0.12, rear - st.rl * 0.2);
+      box(st.rw * 0.5, st.rh * 0.18, st.rl * 0.46, dark, 0, -st.rh * 0.24, rear - st.rl * 0.2);
+      box(st.rw * 0.6, st.rh * 0.7, st.rl * 0.05, dark, 0, -st.rh * 0.06, rear - st.rl * 0.42);
+    } else if (st.stock === 'fold') {
+      box(st.rw * 0.42, st.rh * 0.9, st.rl * 0.06, dark, 0, -st.rh * 0.02, rear - st.rl * 0.04);
+      box(st.rw * 0.34, st.rh * 0.16, st.rl * 0.28, dark, 0, st.rh * 0.04, rear - st.rl * 0.16);
+    }
+
+    // magazine
+    if (st.mag === 'box' || st.mag === 'boxBig') {
+      const mw = st.mag === 'boxBig' ? st.rw * 0.9 : st.rw * 0.66;
+      box(mw, st.mh, st.rl * 0.2, poly, 0, -st.rh * 0.5 - st.mh / 2, st.rl * 0.12, 0.16);
+    } else if (st.mag === 'drumSide') {
+      cyl(st.mh * 0.55, st.mh * 0.55, 0.09, dark, st.rw * 0.62, -st.rh * 0.5, st.rl * 0.08, 'x');
+      cyl(st.mh * 0.18, st.mh * 0.18, 0.11, accent, st.rw * 0.62, -st.rh * 0.5, st.rl * 0.08, 'x');
+    } else if (st.mag === 'tube') {
+      cyl(st.br * 1.5, st.br * 1.5, st.bl * 0.86, dark, 0, -st.rh * 0.34, front + st.bl * 0.4, 'z');
+    } else if (st.mag === 'cylinder') {
+      cyl(st.rh * 0.62, st.rh * 0.62, st.rl * 0.34, dark, 0, -st.rh * 0.1, st.rl * 0.12, 'z');
+      cyl(st.rh * 0.2, st.rh * 0.2, st.rl * 0.36, accent, 0, -st.rh * 0.1, st.rl * 0.12, 'z');
+    }
+    box(st.rw * 0.52, st.rh * 1.35, st.rl * 0.16, gripMat, 0, -st.rh * 0.95, -st.rl * 0.1, 0.2);
+
+    // sight
+    if (st.sight === 'scope' || st.sight === 'scopeBig') {
+      const big = st.sight === 'scopeBig';
+      const sl = big ? 0.3 : 0.22;
+      const r = big ? 0.055 : 0.043;
+      cyl(r, r, sl, dark, 0, st.rh * 0.5 + 0.075, 0.02, 'z');
+      cyl(r * 1.25, r * 1.25, 0.02, glass, 0, st.rh * 0.5 + 0.075, 0.02 + sl / 2, 'z');
+      box(0.04, 0.06, 0.05, dark, 0, st.rh * 0.5 + 0.035, 0.02 - sl * 0.28);
+      box(0.04, 0.06, 0.05, dark, 0, st.rh * 0.5 + 0.035, 0.02 + sl * 0.28);
+      box(0.02, 0.03, 0.02, accent, 0, st.rh * 0.5 + 0.12, 0.02 - sl * 0.3);
+    } else if (st.sight === 'reddot') {
+      box(st.rw * 0.6, 0.1, 0.13, dark, 0, st.rh * 0.5 + 0.05, st.rl * 0.1);
+      box(st.rw * 0.46, 0.055, 0.015, glass, 0, st.rh * 0.5 + 0.06, st.rl * 0.1 + 0.07);
+      box(0.02, 0.03, 0.03, accent, 0, st.rh * 0.5 + 0.105, st.rl * 0.1);
+    } else if (st.sight === 'carry') {
+      box(st.rw * 0.2, 0.06, st.rl * 0.5, dark, 0, st.rh * 0.5 + 0.07, st.rl * 0.06);
+      box(0.04, 0.09, 0.04, dark, 0, st.rh * 0.5 + 0.04, st.rl * 0.28);
+      box(0.04, 0.09, 0.04, dark, 0, st.rh * 0.5 + 0.04, -st.rl * 0.16);
+    } else {
+      box(0.02, 0.055, 0.02, accent, 0, st.rh * 0.5 + 0.025, front - 0.04);
+      box(0.05, 0.045, 0.02, accent, 0, st.rh * 0.5 + 0.02, rear + 0.02);
+    }
+
+    // hardware that gives a gun its silhouette
+    if (st.extra === 'pump') {
+      box(st.rw * 0.95, st.rh * 0.7, st.rl * 0.34, wood, 0, -st.rh * 0.32, front + st.bl * 0.34);
+      box(st.rw * 1.02, 0.025, st.rl * 0.08, dark, 0, st.rh * 0.02, front + st.bl * 0.34);
+    } else if (st.extra === 'bipod') {
+      box(0.025, 0.28, 0.025, dark, -0.055, -0.18, front + 0.08, 0, 0, -0.42);
+      box(0.025, 0.28, 0.025, dark, 0.055, -0.18, front + 0.08, 0, 0, 0.42);
+      box(0.1, 0.03, 0.05, dark, 0, -0.02, front + 0.08);
+    } else if (st.extra === 'hook') {
+      cyl(0.03, 0.03, 0.12, dark, 0, -0.2, -0.02, 'x');
+      box(0.02, 0.08, 0.02, accent, 0, -0.26, -0.02);
+    } else if (st.extra === 'antenna') {
+      cyl(0.008, 0.008, 0.3, accent, -st.rw * 0.4, st.rh * 0.8 + 0.14, rear + 0.06);
+      box(0.03, 0.02, 0.03, dark, -st.rw * 0.4, st.rh * 0.8 + 0.29, rear + 0.06);
+    } else if (st.extra === 'grip') {
+      box(0.045, 0.15, 0.05, dark, 0, -st.rh * 0.62, front - 0.1, -0.35);
+    }
+
+    tip = st.tip;
+  } else if (type === 'pistol') {
     box(0.075, 0.1, 0.32, metal, 0, 0.01, 0.02);          // slide
     box(0.07, 0.06, 0.22, dark, 0, -0.07, 0.0);           // frame
     cyl(0.026, 0.026, 0.08, steel, 0, 0.02, 0.22, 'z');   // barrel crown
@@ -17400,6 +17514,130 @@ function buildWeaponModel(type) {
   }
   return { group: g, tip };
 }
+
+/* ---- inventory pictures, drawn from the 3D model itself ----------------
+   Every gun's card art is a side-on snapshot of the exact mesh carried in
+   hand: the model's primitives are projected onto the z/y plane and filled in
+   their own material colours, far parts first. A gun added to WEAPONS gets a
+   correct picture with no second art pass, and the picture cannot drift from
+   the model. */
+const MODEL_ICON_URL = Object.create(null);
+
+function shadeHex(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = clamp(((n >> 16) & 255) + amt, 0, 255);
+  const g = clamp(((n >> 8) & 255) + amt, 0, 255);
+  const b = clamp((n & 255) + amt, 0, 255);
+  return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+}
+
+function hull2(points) {
+  const p = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [];
+  for (const q of p) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+
+function modelIconImage(type) {
+  if (MODEL_ICON_URL[type] !== undefined) return MODEL_ICON_URL[type];
+  let built = null;
+  try {
+    built = buildWeaponModel(type);
+    const g = built.group;
+    g.updateMatrixWorld(true);
+    const parts = [];
+    const corners = [];
+    g.traverse((o) => {
+      if (!o.isMesh || !o.geometry || !o.material || !o.material.color) return;
+      o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      if (!bb) return;
+      corners.length = 0;
+      let depth = 0;
+      for (let i = 0; i < 8; i++) {
+        const v = new THREE.Vector3(
+          i & 1 ? bb.max.x : bb.min.x,
+          i & 2 ? bb.max.y : bb.min.y,
+          i & 4 ? bb.max.z : bb.min.z
+        ).applyMatrix4(o.matrixWorld);
+        corners.push({ x: v.z, y: -v.y, d: v.x });
+        depth += v.x;
+      }
+      const hull = hull2(corners).map((q) => ({ x: q.x, y: q.y }));
+      if (hull.length < 3) return;
+      parts.push({ hull, depth: depth / 8, color: '#' + o.material.color.getHexString() });
+    });
+    if (!parts.length) { MODEL_ICON_URL[type] = ''; return ''; }
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minD = Infinity, maxD = -Infinity;
+    for (const p of parts) {
+      minD = Math.min(minD, p.depth); maxD = Math.max(maxD, p.depth);
+      for (const q of p.hull) {
+        minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x);
+        minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y);
+      }
+    }
+    const span = Math.max(maxX - minX, maxY - minY) || 1;
+    const scale = (GUN_ICON_PX - 16) / span;
+    const ox = (GUN_ICON_PX - (maxX - minX) * scale) / 2 - minX * scale;
+    const oy = (GUN_ICON_PX - (maxY - minY) * scale) / 2 - minY * scale;
+    const cv = document.createElement('canvas');
+    cv.width = GUN_ICON_PX;
+    cv.height = GUN_ICON_PX;
+    const c = cv.getContext('2d');
+    if (!c) { MODEL_ICON_URL[type] = ''; return ''; }
+    parts.sort((a, b) => a.depth - b.depth);
+    const dSpan = Math.max(1, maxD - minD);
+    for (const p of parts) {
+      const depthT = (p.depth - minD) / dSpan;
+      c.beginPath();
+      for (let i = 0; i < p.hull.length; i++) {
+        const x = p.hull[i].x * scale + ox;
+        const y = p.hull[i].y * scale + oy;
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.closePath();
+      // nearer parts sit a touch brighter; every part gets a dark edge so the
+      // silhouette still reads at slot size
+      c.fillStyle = shadeHex(p.color, Math.round(depthT * 26) - 4);
+      c.fill();
+      c.strokeStyle = 'rgba(7,12,18,.62)';
+      c.lineWidth = 1.1;
+      c.stroke();
+    }
+    MODEL_ICON_URL[type] = cv.toDataURL('image/png');
+  } catch (e) {
+    MODEL_ICON_URL[type] = '';
+  } finally {
+    if (built) {
+      // geometry is created per build; materials come from the shared mat()
+      // cache, so they must never be disposed here
+      built.group.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+      });
+    }
+  }
+  return MODEL_ICON_URL[type];
+}
+
+/* Point every gun at a picture of its own model, after the earlier fallbacks
+   have had their say. */
+(function buildModelGunIcons() {
+  for (const type in WEAPONS) {
+    const url = modelIconImage(type);
+    if (url) GUN_ICONS[type] = '<img class="gunIc" alt="" draggable="false" src="' + url + '">';
+  }
+})();
 
 function setRigWeapon(rig, type) {
   if (!rig || rig.weaponType === type) return;
@@ -22789,12 +23027,17 @@ function damageDirection(src, shielded, role) {
   setTimeout(() => { if (el.parentNode) el.remove(); }, 1000);
 }
 
-function flashHurt(shieldOnly) {
+function flashHurt(shieldOnly, alpha, ms) {
   if (!hurtVigEl) return;
   hurtVigEl.classList.toggle('shield', !!shieldOnly);
   hurtVigEl.classList.add('on');
+  // the wash is as strong as the hit was, and as low as the health is
+  hurtVigEl.style.opacity = String(clamp(alpha === undefined ? 1 : alpha, 0, 1));
   clearTimeout(hurtVigT);
-  hurtVigT = setTimeout(() => hurtVigEl.classList.remove('on'), 130);
+  hurtVigT = setTimeout(() => {
+    hurtVigEl.classList.remove('on');
+    hurtVigEl.style.opacity = '';
+  }, ms || 130);
 }
 
 function hurtFeedback(shieldPart, healthPart, fromPos, attackerRole) {
@@ -22808,7 +23051,16 @@ function hurtFeedback(shieldPart, healthPart, fromPos, attackerRole) {
     else sfx('hit');
   }
 
-  flashHurt(!tookHealth && tookShield);
+  /* Red wash and shake scale with both numbers: how much of the bar this shot
+     took, and how little health is left after it. A graze at full health is a
+     thin flash; a big hit at 20 hp almost fills the screen and rocks the view. */
+  const max = Math.max(1, player.maxHp || 100);
+  const dmgFrac = clamp((shieldPart + healthPart) / max, 0, 1);
+  const low = clamp(1 - player.hp / max, 0, 1);
+  const severity = clamp(dmgFrac * 0.85 + low * 0.55, 0, 1.25);
+  // every hit turns the screen red, shield or health: the wash is the hurt
+  flashHurt(false, 0.2 + severity * 0.8, 130 + severity * 380);
+  shake(clamp(0.03 + dmgFrac * 0.38 + low * 0.22, 0.03, 0.7));
   if (fromPos) damageDirection(fromPos, !tookHealth && tookShield, attackerRole);
 }
 
@@ -26516,8 +26768,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 81 };
-const VERSION_PREV = '10.80PT';
+const VERSION = { season: 10, release: 82 };
+const VERSION_PREV = '10.81PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
