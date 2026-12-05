@@ -10881,16 +10881,15 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.77PT</b>
+        <b id="wnVersion">v10.78PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.76PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.77PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>EVERY OPPONENT HAS A WAY OF FIGHTING NOW</b> — the combat loop was the day-one loop: everyone closed past 30 m, backed off under 9 m and strafed in between, which is why every season played the same. Bots now roll one of five archetypes, each with its own gun family, range, movement and nerve: <b>RUSHER</b> closes to a pump and never backs off, <b>SNIPER</b> holds 40–75 m and repositions when pushed, <b>BUILDER</b> walls up the moment it is pressed and holds, <b>FLANKER</b> arcs wide to take your side, <b>SCOUT</b> breaks off when hurt and comes back on a new bearing.</div></li>
-      <li><span class="wnTag">02</span><div><b>YOU CAN READ WHAT YOU ARE FIGHTING</b> — your floating damage number names the target's role under it, the incoming-hit arc names your attacker's role, and the death card reads "BY NAME · ROLE". Learn the counter to each: rush a sniper, flank a builder, close on a scout, hold your ground against a rusher.</div></li>
-      <li><span class="wnTag">03</span><div><b>DISCIPLINED, NOT HARDER</b> — roles change behaviour, not health or aim stats, and bot-vs-bot pacing is untouched so lobbies still do not collapse. Mates, bosses, OG, Gun Game, the labs and the practice yard keep their old rules. Roles roll from the match seed, so both party screens agree on every one.</div></li>
+      <li><span class="wnTag">01</span><div><b>BOTS CARRY REAL LOADOUTS NOW</b> — on a standard mode a bot spawns with two guns in classes the first does not cover: a pump with an SMG behind it, a long rifle with a spray for what gets close. Each gun keeps its own magazine, so a swap never refunds ammo, and a bot you kill drops the loadout it actually fought with.</div></li>
+      <li><span class="wnTag">02</span><div><b>AND THEY KNOW HOW TO USE THEM</b> — a bot picks the gun that fits the range as the fight moves, fires its pump once and swaps to spray for the follow-up, lets an automatic shotgun or SMG keep spraying through the whole magazine, and reaches for the loaded second gun instead of standing through a long reload. Swapping costs a short raise time, so it is a decision, not a flicker.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -19362,6 +19361,11 @@ function respawnBot(b) {
   b.target = null;
   b.goal = null;
   b.rebootT = 0;
+  b.activeSlot = 0;
+  b.swapUntil = 0;
+  b.swapCd = 0;
+  b.comboUntil = 0;
+  b.weapon = b.loadout && b.loadout.length ? b.loadout[0] : b.weapon;
   b.mag = WEAPONS[b.weapon.type].mag;
   b.nextFire = 0;
   b.reloadEnd = 0;
@@ -19969,6 +19973,17 @@ function dropBotLoot(b, mine) {
   // and forces a reload the moment you take it.
   if (w && w.kind === 'weapon' && weaponUsesAmmo(w)) w.mag = WEAPONS[w.type].mag;
   const items = [w, makeGold(Math.round(50 * anomalyGoldMul()))];
+  // the second gun in the loadout drops too, unless the boss (which carries a
+  // single mythic by design) — you loot the loadout the bot actually fought with
+  if (!b.boss && b.loadout && b.loadout.length > 1) {
+    for (let i = 0; i < b.loadout.length; i++) {
+      const alt = b.loadout[i];
+      if (alt !== w && alt && alt.kind === 'weapon') {
+        if (weaponUsesAmmo(alt)) alt.mag = WEAPONS[alt.type].mag;
+        items.push(alt);
+      }
+    }
+  }
   if (b.boss) {
     // a boss leaves exactly what it carried: one mythic, and one medallion
     const med = makeBoon(pick(MEDALLIONS));
@@ -20442,7 +20457,6 @@ function spawnBot(i) {
   dynGroup.add(rig.group);
 
   const gunLevel = isGunGame() ? randInt(0, 2) : 0;
-  const tier = state.botTier || 0;
 
   /* Opponent archetypes. Every bot on a standard looted mode gets a role from
      the seeded stream, and the role decides both the gun it carries and, in
@@ -20460,6 +20474,27 @@ function spawnBot(i) {
   } else {
     w = makeWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   }
+
+  /* A real loadout, not one gun. A bot carries a second weapon in a class the
+     first does not cover — a pump with an SMG behind it, a long rifle with a
+     spray for what gets close — and swaps between them. Each weapon keeps its
+     own magazine, so a swap never refunds ammo. The active gun is mirrored
+     onto b.weapon, which every firing, feed and loot path already reads. */
+  let sidearm = null;
+  const wantTwo = rolePlaying() && !isGunGame();
+  if (wantTwo) {
+    const aCls = gunRoleClass(w.type);
+    // pick a second class the primary lacks: long pairs with spray, close
+    // pairs with spray or a longer poke, rifles pair with a shotgun or spray
+    const fix = { long: ['spray', 'sidearm'], shotgun: ['spray', 'sidearm'],
+      spray: ['shotgun', 'long'], sidearm: ['spray', 'shotgun'],
+      rifle: ['shotgun', 'spray'], launcher: ['spray'] }[aCls] || ['spray'];
+    const pool = lootPoolForMode().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
+    if (pool.length) sidearm = makeWeapon(pick(pool), rarityRoll(0.05 + tier * 0.1));
+  }
+  // Gun Game and the labs carry no real loadout: the ladder owns the gun, so
+  // the loadout stays empty and respawn leaves the ladder's gun alone.
+  const loadout = isGunGame() ? [] : (sidearm ? [w, sidearm] : [w]);
   if (!state.remoteJoin) setRigWeapon(rig, w.type);
 
   bots.push({
@@ -20479,6 +20514,7 @@ function spawnBot(i) {
     team: 1, mate: false, knocked: false, bleed: 0, reviveT: 0, rebootT: 0,
     gunLevel,
     weapon: w, mag: WEAPONS[w.type].mag, heat: 0, heatLock: 0,
+    loadout, activeSlot: 0, swapUntil: 0, swapCd: 0, comboUntil: 0,
     nextFire: 0, reloadEnd: 0,
     target: null, think: Math.random() * 0.5,
     goal: null, goalTime: 0,
@@ -20695,8 +20731,63 @@ function acquireTarget(b) {
   return best;
 }
 
+/* ---------------- bot loadouts ----------------
+   A bot knows its own guns. It picks the slot that fits the range, fires the
+   close gun once and swaps to spray for the follow-up, keeps an automatic on
+   target through its whole magazine, and reaches for the second gun instead of
+   standing through a long reload. Swapping costs a short raise time and a
+   cooldown, so it is a decision, not a flicker. b.weapon always mirrors the
+   active slot, so firing, the kill feed and the loot drop read one gun as
+   before. */
+function botActiveWeapon(b) {
+  if (!b.loadout || !b.loadout.length) return b.weapon;
+  return b.loadout[b.activeSlot || 0] || b.loadout[0];
+}
+
+function botSwapTo(b, slot, quick) {
+  if (!b.loadout || slot === (b.activeSlot || 0)) return;
+  const w = b.loadout[slot];
+  if (!w) return;
+  b.activeSlot = slot;
+  b.weapon = w;
+  b.mag = w.mag;
+  // a combo swap (pump into spray) is quicker than a cold re-range
+  const raise = quick ? 0.22 : 0.42;
+  b.swapUntil = state.time + raise * (1.1 - (b.skill || 0) * 0.4);
+  b.swapCd = state.time + (quick ? 1.1 : 2.0);
+  b.reloadEnd = 0;   // putting one gun away does not finish the other's reload
+  setRigWeapon(b.rig, w.type);
+}
+
+/* Which gun should be out at this range. Returns a slot index, or -1 to keep
+   the current one. */
+function botBestSlot(b, dist) {
+  if (!b.loadout || b.loadout.length < 2) return -1;
+  let best = -1, bestScore = -Infinity;
+  for (let i = 0; i < b.loadout.length; i++) {
+    const w = b.loadout[i];
+    const d = WEAPONS[w.type];
+    if (!d) continue;
+    // a dry gun with a long reload is the worst choice; a fresh mag is the best
+    const ammo = weaponUsesAmmo(w) ? (w.mag || 0) : 1;
+    const reach = d.range;
+    // fit: how well the gun's reach suits the distance, with a close bonus for
+    // shotguns and spray up close and for long guns at range
+    const cls = gunRoleClass(w.type);
+    let fit = 1 - Math.abs(dist - reach * 0.55) / (reach * 0.55 + dist + 1);
+    if ((cls === 'shotgun' || cls === 'spray') && dist < 16) fit += 0.5;
+    if (cls === 'long' && dist > 40) fit += 0.5;
+    if (cls === 'shotgun' && dist > 45) fit -= 0.6;
+    if (cls === 'long' && dist < 12) fit -= 0.7;
+    const score = fit + (ammo > 0 ? 0.4 : -1.2) + (i === (b.activeSlot || 0) ? 0.08 : 0);
+    if (score > bestScore) { bestScore = score; best = i; }
+  }
+  return best;
+}
+
 function botFire(b, target) {
   if (state.time < b.nextFire || state.time < b.reloadEnd) return;
+  if (state.time < (b.swapUntil || 0)) return;   // raising the other gun
   const def = WEAPONS[b.weapon.type];
   // A boss hits for half. Everything this shot does reads from here.
   const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1);
@@ -20710,17 +20801,50 @@ function botFire(b, target) {
   if (usesAmmo) {
     if ((b.weapon.mag || 0) <= 0) {
       const w = WEAPONS[b.weapon.type];
+      // rather than stand through a long reload, reach for the second gun if
+      // it is loaded and suits this range
+      if ((b.loadout || []).length > 1 && state.time >= (b.swapCd || 0)) {
+        const alt = botBestSlot(b, d);
+        if (alt >= 0 && alt !== (b.activeSlot || 0) &&
+            (b.loadout[alt].mag || 0) > 0 && (w.reload || 2) > 1.2) {
+          botSwapTo(b, alt, true);
+          return;
+        }
+      }
       b.weapon.mag = w.mag;
+      b.mag = w.mag;
       b.reloadEnd = state.time + (w.reload || 2);
       return;
     }
     b.weapon.mag = Math.max(0, (b.weapon.mag || 0) - 1);
+    b.mag = b.weapon.mag;
   } else {
     b.heat = (b.heat || 0) + heatPerShot(def) * (def.burst || 1);
     if (b.heat >= 1) { b.heat = 0.5; b.heatLock = state.time + 1.8; }
   }
   b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35));
   if (def.auto && Math.random() < 0.05) b.nextFire = state.time + 0.45 + Math.random() * 0.8;
+
+  /* The combo. A slow, single-shot gun — a pump, a bolt, a lever — is one good
+     hit and then a long recovery, so a smart bot swaps straight to its spray
+     for the follow-up instead of waiting out the pump. An automatic keeps
+     spraying: no swap while there is still a magazine to empty and the range
+     fits. */
+  const clsNow = gunRoleClass(b.weapon.type);
+  const slowShot = !def.auto || clsNow === 'long';
+  if (slowShot && (b.loadout || []).length > 1 && state.time >= (b.swapCd || 0)) {
+    const alt = botBestSlot(b, d);
+    if (alt >= 0 && alt !== (b.activeSlot || 0)) {
+      const altCls = gunRoleClass(b.loadout[alt].type);
+      const altDef = WEAPONS[b.loadout[alt].type];
+      // only swap into something that can actually follow up fast here
+      if (altDef && altDef.auto && (b.loadout[alt].mag || 0) > 0 &&
+          (altCls === 'spray' || altCls === 'shotgun' || d < 30)) {
+        b.comboUntil = state.time + 2.2;
+        botSwapTo(b, alt, true);
+      }
+    }
+  }
 
   const bSpeed = def.bulletSpeed || (isAimTest() ? AIM_TEST_SPEED : 0);
   const eye = new THREE.Vector3(b.pos.x, b.pos.y + 1.5, b.pos.z);
@@ -20880,6 +21004,18 @@ function updateBot(b, dt) {
       }
     }
     const tgt = b.target && b.target.alive ? b.target : null;
+    // Re-range: on a think tick, if the live target's distance suits the other
+    // gun better, swap to it — but never mid-combo (that swap already handled
+    // in botFire), and respect the raise cooldown so it is a real decision.
+    if (tgt && (b.loadout || []).length > 1 && state.time >= (b.swapCd || 0) &&
+        state.time >= (b.swapUntil || 0) && state.time >= (b.comboUntil || 0)) {
+      const dist = b.pos.distanceTo(tgt.pos);
+      const want = botBestSlot(b, dist);
+      if (want >= 0 && want !== (b.activeSlot || 0)) botSwapTo(b, want, false);
+    } else if (!tgt && (b.loadout || []).length > 1 && (b.activeSlot || 0) !== 0 &&
+               state.time >= (b.swapCd || 0)) {
+      botSwapTo(b, 0, false);   // out of contact: the primary comes back out
+    }
     if (tgt && (b.pocketCd || 0) <= 0 && b.pos.distanceTo(tgt.pos) < 14) {
       const pt = b.pocketType || 'shock';
       if (pt === 'shock') {
@@ -26124,8 +26260,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 77 };
-const VERSION_PREV = '10.76PT';
+const VERSION = { season: 10, release: 78 };
+const VERSION_PREV = '10.77PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
