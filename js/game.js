@@ -20779,7 +20779,12 @@ function parseGLB(buffer) {
   const index = read(primitive.indices);
   if (index) geometry.setIndex(new THREE.BufferAttribute(index, 1));
 
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: !!color }));
+  // Two-sided, like every material mat() makes: a prism's faces are drawn from
+  // both sides, so a piece of the gun is never seen through from behind.
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
+    vertexColors: !!color,
+    side: THREE.DoubleSide,
+  }));
   mesh.castShadow = true;
   mesh.name = (json.nodes && json.nodes[0] && json.nodes[0].name) || 'gun';
   const group = new THREE.Group();
