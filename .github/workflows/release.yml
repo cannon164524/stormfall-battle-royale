@@ -36,6 +36,7 @@ jobs:
           node tools/split-modules.mjs
           node tools/build-game.mjs
           node tools/make-assets.mjs
+          node tools/make-models.mjs
 
       - name: Install the toolchain
         run: npm install --no-audit --no-fund

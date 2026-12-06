@@ -448,6 +448,23 @@ function buildWeaponModel(type) {
   const floodKey = raw.replace(/^(mythic_|exotic_)/, '');
   const floodStyle = FLOOD_GUN_3D[floodKey];
 
+  // A real model file from assets/models, when the pack has this gun: it is the
+  // gun carried in hand, not a stack of primitives. A mythic or exotic copy
+  // wears the same mesh in its own tint.
+  const real = floodStyle ? GUN_MODELS[floodKey] : null;
+  if (real) {
+    const group = real.clone(true);
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      if (gold || neon) {
+        o.material = o.material.clone();
+        o.material.color.setHex(gold ? 0xf2c14e : 0x3ff5ff);
+      }
+    });
+    return { group, tip: GUN_MODEL_TIP[floodKey] || floodStyle.tip };
+  }
+
   const g = new THREE.Group();
   const metal = mat(0x2b3038, true);
   const dark = mat(0x161c22, true);

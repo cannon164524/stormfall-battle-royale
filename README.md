@@ -53,6 +53,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
 | `assets/` | the pack: textures, the splash and menu art, the tray icon, the WAV sounds |
+| `assets/models/` | the guns: one real `.glb` per flooded gun, and a manifest that lists them |
 | `vendor/three.module.js` | three.js r160, from the app instead of a CDN |
 | `fonts/` | the woff2 files |
 | `electron/` | the window: a loopback server, the menu, the tray, profile backup and restore, deep links, updates |
@@ -61,6 +62,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
 | `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
 | `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
+| `tools/make-models.mjs` | draws `assets/models/`: one real `.glb` per flooded gun |
 | `tools/make-icon.mjs` | draws `build/icon.ico` — the lime bolt on navy |
 | `legacy/index.single-file.html` | the build exactly as it shipped, kept after the split |
 | `.github/workflows/windows.yml` | the Windows build |
@@ -87,6 +89,23 @@ The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
 is what ships. `node tools/make-assets.mjs --force` redraws the lot, and
 `assets/manifest.json` lists every file and its size.
+
+## The guns
+
+The guns used to be boxes and cylinders assembled in `js/game.js`. They are real
+model files now: `assets/models/<gun>.glb`, one binary glTF per flooded gun,
+drawn by `node tools/make-models.mjs` from the same numbers the game uses
+(`FLOOD_GUN_3D` in `src/game/11-player.js`) and carrying their own positions,
+normals and vertex colours. `34-asset-preload.js` parses them back with a small
+glTF reader and `buildWeaponModel` wears the file instead of the primitives; a
+gun whose file fails to load keeps its primitive model, so nothing goes missing.
+A mythic or exotic copy wears the same mesh in its own tint.
+
+The `.glb` is a normal glTF binary, so it opens in Blender: put your own model
+over `silt.glb`, `ranger.glb`, and so on — or add a file and a line to
+`assets/models/manifest.json`, which lists each gun and its muzzle — and the game
+wears it. A file that is already there is kept; `node tools/make-models.mjs
+--force` redraws the pack.
 
 ## Modules
 
