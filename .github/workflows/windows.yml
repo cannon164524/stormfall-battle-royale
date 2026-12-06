@@ -44,7 +44,7 @@ jobs:
             echo "already split into the desktop layout"
           else
             git commit -m "Split the single-file Season 9 build into the desktop layout"
-            git push
+            git push origin HEAD:refs/heads/season-9
           fi
 
       - name: Install the toolchain
