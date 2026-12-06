@@ -80,6 +80,10 @@ jobs:
       # release: bump "version" in package.json, push, and the copies that
       # already exist see it on their next start. A push of a version that is
       # already published leaves its release alone.
+      #
+      # The files are named the way latest.yml names them: an upload keeps a
+      # space as a dot, and electron-updater looks for the hyphen name, so a
+      # release built from dist/ had an installer its updater could not find.
       - name: Publish the release for this version
         shell: bash
         env:
@@ -90,8 +94,11 @@ jobs:
             echo "v$VERSION is already published"
             exit 0
           fi
-          FILES=(dist/*.exe)
-          if [ -f dist/latest.yml ]; then FILES+=(dist/latest.yml); fi
-          gh release create "v$VERSION" "${FILES[@]}" \
+          STAGE="dist/release-$VERSION"
+          mkdir -p "$STAGE"
+          cp "dist/Stormfall Setup $VERSION.exe" "$STAGE/Stormfall-Setup-$VERSION.exe"
+          cp "dist/Stormfall $VERSION.exe" "$STAGE/Stormfall-$VERSION.exe"
+          if [ -f dist/latest.yml ]; then cp dist/latest.yml "$STAGE/latest.yml"; fi
+          gh release create "v$VERSION" "$STAGE"/* \
             --title "Stormfall $VERSION" \
             --notes "Season 10, build $VERSION. The window checks for this on every start."
