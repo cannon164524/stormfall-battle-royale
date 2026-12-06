@@ -1,0 +1,72 @@
+name: Windows build
+
+# Builds the game as a Windows exe on GitHub's Windows machine: an installer
+# (Stormfall Setup 9.0.0.exe) and a portable one (Stormfall 9.0.0.exe), both in
+# the run's Artifacts. Nothing runs on the phone here, and nothing needs to:
+# download the exe from the run and play it on Windows.
+#
+# The first run also splits the single-file Season 9 build into the shell, the
+# stylesheet and the module, and commits the result back to this branch.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [season-9]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Stormfall.exe
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Split the single-file build
+        shell: bash
+        run: |
+          node tools/split-legacy.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "already split into the desktop layout"
+          else
+            git commit -m "Split the single-file Season 9 build into the desktop layout"
+            git push origin HEAD:refs/heads/season-9
+          fi
+
+      - name: Install the toolchain
+        run: npm install --no-audit --no-fund
+
+      - name: Draw the icon
+        shell: bash
+        run: node tools/make-icon.mjs
+
+      - name: Build the exe
+        shell: bash
+        run: |
+          if [ -f build/icon.ico ]; then
+            npx electron-builder --win --publish never -c.win.icon=build/icon.ico
+          else
+            npx electron-builder --win --publish never
+          fi
+
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: stormfall-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
