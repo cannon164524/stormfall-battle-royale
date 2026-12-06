@@ -1,5 +1,6 @@
 {
   "name": "Stormfall gun models",
+  "pack": 2,
   "note": "Binary glTF, one gun per file, drawn by tools/make-models.mjs. Put your own .glb over one and the game wears it.",
   "guns": {
     "silt": {
