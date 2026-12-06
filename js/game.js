@@ -20654,6 +20654,10 @@ function textureSpecs() {
     // The sea is a real file in assets/, drawn by tools/make-assets.mjs and
     // tiled over the water. Put your own water.png there and it is the sea.
     ripple: 'assets/textures/water.png',
+    // A bright grain over every prop, and a broad one over the island: real
+    // files, so the world is textured instead of flat colour.
+    detail: 'assets/textures/detail.png',
+    ground: 'assets/textures/ground.png',
   };
 }
 
@@ -20686,6 +20690,34 @@ function applyTextures() {
     t.colorSpace = THREE.SRGBColorSpace;
     waterMesh.material.map = t;
     waterMesh.material.needsUpdate = true;
+  }
+
+  // The island: a broad grain over the sand, grass and rock, multiplied under
+  // the palette the vertex colours paint, so the ground is a real texture file.
+  if (TEX.ground && terrainMesh && terrainMesh.material) {
+    const g = TEX.ground;
+    g.wrapS = g.wrapT = THREE.RepeatWrapping;
+    g.repeat.set(72, 72);
+    g.colorSpace = THREE.SRGBColorSpace;
+    terrainMesh.material.map = g;
+    terrainMesh.material.needsUpdate = true;
+  }
+
+  // Every house, container, crate, tree and wall is drawn from mat(), one
+  // material per colour, so one bright grain over all of them textures the
+  // whole island without touching a single colour.
+  if (TEX.detail) {
+    const d = TEX.detail;
+    d.wrapS = d.wrapT = THREE.RepeatWrapping;
+    d.repeat.set(2, 2);
+    d.colorSpace = THREE.SRGBColorSpace;
+    Object.keys(_matCache).forEach((key) => {
+      const m = _matCache[key];
+      if (m && !m.map) {
+        m.map = d;
+        m.needsUpdate = true;
+      }
+    });
   }
 }
 
