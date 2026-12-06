@@ -1,0 +1,104 @@
+name: Windows build
+
+# Builds the game as a Windows exe on GitHub's Windows machine: an installer
+# (Stormfall Setup 10.0.5.exe) and a portable one (Stormfall 10.0.5.exe), both
+# in the run's Artifacts. Nothing runs on the phone here, and nothing needs to:
+# download the exe from the run and play it on Windows.
+#
+# The first run also generates the layout and commits it back: the single-file
+# build is split into the shell, the stylesheet and the module, the module is
+# split into src/game, and the textures, art and sounds are drawn into assets/.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [season-10c]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Stormfall.exe
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate the layout
+        shell: bash
+        run: |
+          node tools/split-legacy.mjs
+          node tools/split-modules.mjs
+          node tools/build-game.mjs
+          node tools/make-assets.mjs
+          node tools/make-models.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "the layout is already generated"
+          else
+            git commit -m "Generate the Season 10 layout: split, modules and assets"
+            git push origin HEAD:refs/heads/$GITHUB_REF_NAME
+          fi
+
+      - name: Install the toolchain
+        run: npm install --no-audit --no-fund
+
+      - name: Draw the icon
+        shell: bash
+        run: node tools/make-icon.mjs
+
+      - name: Build the exe
+        shell: bash
+        run: |
+          if [ -f build/icon.ico ]; then
+            npx electron-builder --win --publish never -c.win.icon=build/icon.ico
+          else
+            npx electron-builder --win --publish never
+          fi
+
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: stormfall-windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      # Every build publishes the release for its own version, so a change is a
+      # release: bump "version" in package.json, push, and the copies that
+      # already exist see it on their next start. A push of a version that is
+      # already published leaves its release alone.
+      #
+      # The files are named the way latest.yml names them: an upload keeps a
+      # space as a dot, and electron-updater looks for the hyphen name, so a
+      # release built from dist/ had an installer its updater could not find.
+      - name: Publish the release for this version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already published"
+            exit 0
+          fi
+          STAGE="dist/release-$VERSION"
+          mkdir -p "$STAGE"
+          cp "dist/Stormfall Setup $VERSION.exe" "$STAGE/Stormfall-Setup-$VERSION.exe"
+          cp "dist/Stormfall $VERSION.exe" "$STAGE/Stormfall-$VERSION.exe"
+          if [ -f dist/latest.yml ]; then cp dist/latest.yml "$STAGE/latest.yml"; fi
+          gh release create "v$VERSION" "$STAGE"/* \
+            --title "Stormfall $VERSION" \
+            --notes "Season 10, build $VERSION. The window checks for this on every start."

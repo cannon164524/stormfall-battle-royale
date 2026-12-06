@@ -1,0 +1,3 @@
+Stormfall — the split of js/game.js into src/game
+
+result             already split — src/game exists; delete it to split again
