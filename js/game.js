@@ -11666,6 +11666,7 @@ function audioInit() {
     dly.connect(damp);
     damp.connect(masterBus || actx.destination);
   } catch (e) { actx = null; revIn = null; }
+  loadSamples();
 }
 
 /* ============================== RIFT ANOMALIES ==============================
@@ -12004,6 +12005,50 @@ function sfxBodyfall(pos) {
 
 const lastSoundAt = {};
 
+/* Real sound files, from assets/audio: a kind that has a file plays the file,
+   and a kind without one keeps the synthetic sound below. The files are drawn
+   by tools/make-assets.mjs — put your own WAV over one and it is the sound. */
+const SAMPLES = {
+  switch: 'ui-switch',
+  unlock: 'ui-open',
+  reload: 'reload',
+  hit: 'hitmarker',
+  shieldHit: 'hit-shield',
+  hurt: 'hit-flesh',
+  death: 'defeat',
+  elim: 'victory',
+  pickup: 'loot',
+};
+
+const sampleBank = {};
+
+function loadSamples() {
+  if (!actx || !window.fetch) return;
+  Object.keys(SAMPLES).forEach((kind) => {
+    if (kind in sampleBank) return;
+    sampleBank[kind] = null;
+    fetch('assets/audio/' + SAMPLES[kind] + '.wav')
+      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('missing'))))
+      .then((bytes) => actx.decodeAudioData(bytes))
+      .then((buffer) => { sampleBank[kind] = buffer; })
+      .catch(() => { /* the synthetic sound stays */ });
+  });
+}
+
+/* True when the file played: the caller then leaves the synth silent. */
+function playSample(kind, vol) {
+  const buffer = sampleBank[kind];
+  if (!buffer) return false;
+  const source = actx.createBufferSource();
+  const gain = actx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = clamp(vol, 0, 1);
+  source.connect(gain);
+  gain.connect(masterBus || actx.destination);
+  source.start();
+  return true;
+}
+
 function playSound(kind, vol) {
   if (!actx || !noiseBuf) return;
   if (actx.state === 'suspended') actx.resume();
@@ -12013,6 +12058,7 @@ function playSound(kind, vol) {
   lastSoundAt[kind] = t0;
   const outVol = clamp(vol, 0, 1) * 0.42;
   if (outVol <= 0.002) return;
+  if (playSample(kind, outVol * 1.7)) return;
 
   const master = actx.createGain();
   master.gain.value = outVol;
