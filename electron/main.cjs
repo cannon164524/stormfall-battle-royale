@@ -17,6 +17,7 @@ const {
   dialog,
   ipcMain,
   nativeImage,
+  net,
   shell,
 } = require('electron');
 const { fork } = require('node:child_process');
@@ -335,6 +336,7 @@ function buildMenu() {
       submenu: [
         { label: 'Reload', accelerator: 'F5', click: () => win && win.webContents.reload() },
         { label: 'Fullscreen', accelerator: 'F11', click: toggleFullscreen },
+        { label: 'Check for updates…', click: () => checkUpdates(true) },
         { type: 'separator' },
         { label: 'Back up profile…', click: backUpProfile },
         { label: 'Restore profile…', click: restoreProfile },
@@ -366,6 +368,7 @@ function makeTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show Stormfall', click: () => { win.show(); win.focus(); } },
     { label: 'Fullscreen', click: toggleFullscreen },
+    { label: 'Check for updates…', click: () => checkUpdates(true) },
     { type: 'separator' },
     { label: 'Back up profile…', click: backUpProfile },
     { label: 'Party relay address', click: relayAddress },
@@ -375,19 +378,38 @@ function makeTray() {
   tray.on('click', () => { win.show(); win.focus(); });
 }
 
-// ---- updates from GitHub Releases ----------------------------------------
-function checkUpdates() {
+// ---- updates, on every start ---------------------------------------------
+const RELEASES_URL = 'https://api.github.com/repos/cannon164524/stormfall-battle-royale/releases/latest';
+
+/* 10.0.10 is newer than 10.0.5; anything that is not a version is not newer. */
+function isNewer(remote, local) {
+  const parse = (text) => String(text || '').replace(/^v/i, '').split(/[.+-]/).map((part) => parseInt(part, 10) || 0);
+  const a = parse(remote);
+  const b = parse(local);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0;
+    const y = b[i] || 0;
+    if (x > y) return true;
+    if (x < y) return false;
+  }
+  return false;
+}
+
+/* An installed copy downloads and installs the release itself. A portable copy
+   has no installer, so the release check below is what reaches it. */
+function startInstaller() {
   if (!app.isPackaged) return;
   let autoUpdater = null;
   try { autoUpdater = require('electron-updater').autoUpdater; } catch (err) { return; }
   autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('update-downloaded', (info) => {
     if (!win) return;
     dialog.showMessageBox(win, {
       type: 'info',
       title: 'Stormfall ' + info.version + ' is ready',
       message: 'A new build has downloaded and is ready to play.',
-      detail: 'Restart now, or keep this build until you quit.',
+      detail: 'Restart now, or install it when you quit.',
       buttons: ['Restart now', 'Later'],
       defaultId: 0,
       cancelId: 1,
@@ -396,6 +418,51 @@ function checkUpdates() {
     });
   });
   autoUpdater.checkForUpdatesAndNotify().catch(() => { /* offline is not an error */ });
+}
+
+/* The check every start makes, on the installed and the portable copy alike:
+   ask GitHub for the newest release and compare it with this build. With the
+   menu it also says when this build is the newest one. */
+async function checkUpdates(manual) {
+  startInstaller();
+  let release = null;
+  try {
+    const res = await net.fetch(RELEASES_URL, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
+    if (res.ok) release = await res.json();
+  } catch (err) {
+    release = null; // no network, no nagging
+  }
+
+  const tag = release && release.tag_name ? String(release.tag_name) : '';
+  if (!tag || !isNewer(tag, app.getVersion())) {
+    if (manual && win) {
+      dialog.showMessageBox(win, {
+        type: 'info',
+        title: 'Stormfall',
+        message: 'This is the newest build.',
+        detail: 'Version ' + app.getVersion() + '.',
+        buttons: ['OK'],
+      });
+    }
+    return;
+  }
+
+  if (!win) return;
+  const answer = await dialog.showMessageBox(win, {
+    type: 'info',
+    title: 'Stormfall ' + tag + ' is out',
+    message: 'A newer build is on GitHub.',
+    detail: 'Version ' + tag + ' replaces ' + app.getVersion() +
+      '. An installed copy updates itself; this opens the download for the portable one.',
+    buttons: ['Download', 'Later'],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (answer.response !== 0) return;
+  shell.openExternal(release.html_url || 'https://github.com/cannon164524/stormfall-battle-royale/releases/latest');
 }
 
 // ---- the window's side ---------------------------------------------------
@@ -450,7 +517,9 @@ if (!locked) {
     makeTray();
     createSplash();
     createWindow();
-    checkUpdates();
+    // Every start asks for the newest release, a moment after the lobby paints,
+    // so the answer lands over the game and not over the splash.
+    setTimeout(() => checkUpdates(), 6000);
   });
 
   app.on('window-all-closed', () => app.quit());

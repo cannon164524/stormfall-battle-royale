@@ -96,18 +96,24 @@ anything and the game is exactly the same.
 ## The window
 
 Beyond playing the page, the app is a window: **Stormfall**, **Game** and **Help**
-menus (fullscreen, reload, `Back up profile…` and `Restore profile…` through file
-dialogs, the data folder, controls, the relay address), a tray, and
-`stormfall://room/123456` links that put the code on the clipboard. When a friend
-joins your room, Windows shows a notification. An installed copy updates itself
-from **GitHub Releases** — push a tag and it ships:
+menus (fullscreen, reload, `Check for updates…`, `Back up profile…` and
+`Restore profile…` through file dialogs, the data folder, controls, the relay
+address), a tray, and `stormfall://room/123456` links that put the code on the
+clipboard. When a friend joins your room, Windows shows a notification.
+
+**Every start checks for updates.** The window asks GitHub for the newest release
+and compares it with this build: an installed copy downloads and installs it
+itself (restart now, or on quit), and a copy that cannot install — the portable
+one — is offered the download instead. No network, no update, no nagging. To ship
+a build, tag it:
 
 ```bash
-git tag v10.0.5
-git push origin v10.0.5
+git tag v10.0.6
+git push origin v10.0.6
 ```
 
-The portable exe has no installer, so it stays a manual download.
+The tag publishes the release (`release.yml`); from the next start every copy
+sees it.
 
 
 ## Running it here
