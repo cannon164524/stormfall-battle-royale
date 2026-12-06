@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 // Bump this whenever a drawing below changes: a pack that was drawn by an older
 // one is redrawn whole. A pack of this one is left alone, so your own file in
 // assets/ stays; --force redraws the whole pack whatever it says.
-const PACK = 3;
+const PACK = 4;
 
 let previous = null;
 try { previous = JSON.parse(readFileSync(join(ROOT, 'assets', 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
@@ -479,6 +479,109 @@ const AUDIO = {
     band(white, 400, 2400) * attackOf(t, 30) * decayOf(t, 130) * 0.45 + band(white, 60, 300) * decayOf(t, 90) * 0.2),
 };
 
+// ---- every gun, its own shot ---------------------------------------------
+/* The bodies the old guns came in, and what each one's shot is made of. */
+const BODY_SHOT = {
+  pistol: { body: 120, crack: 15, decay: 55, thump: 50, tail: 150, tailLo: 300, tailHi: 2600, tailLevel: 0.3, snap: 0.55, click: 0.16, clickAt: 0.045 },
+  revolver: { body: 105, crack: 18, decay: 65, thump: 60, tail: 200, tailLo: 260, tailHi: 2400, tailLevel: 0.33, snap: 0.58, click: 0.2, clickAt: 0.06 },
+  smg: { body: 130, crack: 11, decay: 40, thump: 38, tail: 110, tailLo: 400, tailHi: 3000, tailLevel: 0.24, snap: 0.5, click: 0.1, clickAt: 0.03 },
+  doublebarrel: { body: 62, crack: 20, decay: 120, thump: 110, tail: 320, tailLo: 160, tailHi: 2000, tailLevel: 0.36, snap: 0.55, click: 0.2, clickAt: 0.1, shells: true },
+  shotgun: { body: 68, crack: 20, decay: 130, thump: 120, tail: 340, tailLo: 180, tailHi: 2200, tailLevel: 0.34, snap: 0.55, click: 0.2, clickAt: 0.12, shells: true },
+  combat: { body: 92, crack: 17, decay: 78, thump: 72, tail: 240, tailLo: 240, tailHi: 2400, tailLevel: 0.32, snap: 0.58, click: 0.16, clickAt: 0.06 },
+  tacshot: { body: 88, crack: 18, decay: 70, thump: 66, tail: 220, tailLo: 260, tailHi: 2600, tailLevel: 0.3, snap: 0.6, click: 0.18, clickAt: 0.05 },
+  ar: { body: 96, crack: 16, decay: 72, thump: 68, tail: 230, tailLo: 260, tailHi: 2400, tailLevel: 0.31, snap: 0.6, click: 0.17, clickAt: 0.05 },
+  lmg: { body: 78, crack: 18, decay: 100, thump: 95, tail: 300, tailLo: 200, tailHi: 2200, tailLevel: 0.34, snap: 0.58, click: 0.22, clickAt: 0.06 },
+  lever: { body: 100, crack: 16, decay: 85, thump: 80, tail: 260, tailLo: 220, tailHi: 2200, tailLevel: 0.3, snap: 0.55, click: 0.2, clickAt: 0.1 },
+  nova: { body: 74, crack: 22, decay: 140, thump: 130, tail: 420, tailLo: 140, tailHi: 2000, tailLevel: 0.4, snap: 0.6, click: 0.18, clickAt: 0.08 },
+  rail: { body: 66, crack: 24, decay: 120, thump: 110, tail: 520, tailLo: 140, tailHi: 2200, tailLevel: 0.42, snap: 0.62, click: 0.22, clickAt: 0.16 },
+  hunting: { body: 82, crack: 18, decay: 90, thump: 85, tail: 280, tailLo: 220, tailHi: 2200, tailLevel: 0.32, snap: 0.56, click: 0.2, clickAt: 0.09 },
+  sniper: { body: 62, crack: 22, decay: 110, thump: 110, tail: 500, tailLo: 160, tailHi: 2000, tailLevel: 0.4, snap: 0.62, click: 0.22, clickAt: 0.16 },
+  reaper: { body: 70, crack: 24, decay: 130, thump: 120, tail: 560, tailLo: 140, tailHi: 1900, tailLevel: 0.42, snap: 0.64, click: 0.24, clickAt: 0.18 },
+  heavyar: { body: 84, crack: 19, decay: 88, thump: 82, tail: 260, tailLo: 220, tailHi: 2400, tailLevel: 0.32, snap: 0.58, click: 0.18, clickAt: 0.06 },
+  pulse: { body: 100, crack: 14, decay: 60, thump: 50, tail: 180, tailLo: 500, tailHi: 4000, tailLevel: 0.22, snap: 0.45, click: 0.1, clickAt: 0.04 },
+};
+
+function hashName(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/* The gun's own numbers, moved a little by its name: two guns on one body are
+   never the same shot. */
+function jitterShot(kind, base) {
+  const h = hashName(kind);
+  const at = (shift) => (((h >>> shift) & 255) / 255) - 0.5;
+  const sh = Object.assign({}, base);
+  sh.seed = 1000 + (h % 8000);
+  sh.body = Math.max(45, Math.round(base.body * (1 + at(0) * 0.12)));
+  sh.crack = Math.max(8, Math.round(base.crack * (1 + at(4) * 0.25)));
+  sh.decay = Math.max(25, Math.round(base.decay * (1 + at(8) * 0.2)));
+  sh.tail = Math.max(90, Math.round(base.tail * (1 + at(12) * 0.25)));
+  sh.clickAt = Math.max(0.02, +(base.clickAt * (1 + at(16) * 0.3)).toFixed(3));
+  sh.len = Math.min(1.25, +(Math.max(0.28, (sh.tail / 1000) * 1.8 + 0.14)).toFixed(2));
+  return sh;
+}
+
+/* The flooded guns are built around their own bore and barrel, so the model and
+   the shot agree: a long barrel rings, a fat one is deep. */
+function floodShot(st) {
+  const bore = Number(st.br) || 0.022;
+  const barrel = Number(st.bl) || 0.3;
+  const fat = Math.min(1, bore / 0.032);
+  const long = Math.min(1, barrel / 0.52);
+  const tail = Math.round(120 + long * 320);
+  return {
+    seed: 500 + Math.round(fat * 300 + long * 500),
+    len: Math.min(1.2, +((tail / 1000) * 1.8 + 0.15).toFixed(2)),
+    body: Math.round(140 - fat * 70),
+    crack: Math.round(10 + bore * 400),
+    decay: Math.round(40 + long * 70),
+    thump: Math.round(40 + long * 90),
+    tail,
+    tailLo: 160 + Math.round((1 - fat) * 140),
+    tailHi: 2200 + Math.round((1 - fat) * 800),
+    tailLevel: 0.26 + long * 0.16,
+    snap: 0.5 + fat * 0.14,
+    click: st.stock === 'solid' ? 0.2 : 0.14,
+    clickAt: st.stock === 'solid' ? 0.06 : 0.04,
+    shells: st.mag === 'tube' || st.mag === 'boxBig',
+  };
+}
+
+function literalOf(file, name) {
+  try {
+    const text = readFileSync(join(ROOT, 'src', 'game', file), 'utf8').replace(/\r\n?/g, '\n');
+    const at = text.indexOf('const ' + name + ' = {');
+    if (at < 0) return {};
+    const end = text.indexOf('\n};', at);
+    return new Function('return ' + text.slice(at, end + 3)
+      .replace(new RegExp('^const ' + name + ' = '), '').replace(/;\s*$/, ''))();
+  } catch (e) {
+    return {};
+  }
+}
+
+const GUN_BODIES = literalOf('11-player.js', 'FLOOD_GUN_3D');
+const GUN_TYPES = literalOf('10-items-rarity-weapons.js', 'SPECIAL_BASE');
+
+const gunShots = {};
+for (const key of Object.keys(GUN_BODIES)) gunShots[key] = floodShot(GUN_BODIES[key]);
+for (const kind of Object.keys(GUN_TYPES)) {
+  gunShots[kind] = jitterShot(kind, BODY_SHOT[GUN_TYPES[kind]] || BODY_SHOT.ar);
+}
+for (const body of Object.keys(BODY_SHOT)) {
+  if (!gunShots[body]) gunShots[body] = BODY_SHOT[body];
+}
+for (const kind of Object.keys(gunShots)) {
+  const spec = Object.assign({ seed: 900, len: 0.4 }, gunShots[kind]);
+  spec.len = Math.min(1.25, Math.max(0.28, spec.len || (spec.tail / 1000) * 1.8 + 0.14));
+  AUDIO['shot-' + kind] = gunshot(spec);
+}
+
 // ---- write -----------------------------------------------------------------
 const dirs = {
   textures: join(ROOT, 'assets', 'textures'),
@@ -489,7 +592,7 @@ for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 
 const manifest = {
   name: 'Stormfall asset pack',
-  version: '10.0.5',
+  version: '10.0.13',
   pack: PACK,
   note: 'Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.',
   textures: {},

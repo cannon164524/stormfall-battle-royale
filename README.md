@@ -12,11 +12,12 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.7.exe` — the installer, with a desktop shortcut;
-   - `Stormfall 10.0.7.exe` — the portable one, no install, just play.
+   - `Stormfall Setup 10.0.13.exe` — the installer, with a desktop shortcut;
+   - `Stormfall 10.0.13.exe` — the portable one, no install, just play.
 
-The `10.0.7` is the version in `package.json`; every build names its exes,
-its release and its update check with it.
+The `10.0.13` is the version in `package.json`; every build names its exes,
+its release and its update check with it, and the game shows the same number in
+its lobby chip and in its What's New card.
 
 The window opens fullscreen. `F11` is the window's and toggles fullscreen; the
 game keeps the F row for its own keys. The profile, the saved settings and the
@@ -89,10 +90,13 @@ the muzzle (a few milliseconds), the body of the blast, the low push behind it,
 the room answering, and the action cycling after it — the pistol, the rifle, the
 shotgun (with its shells) and the sniper (with its long tail) each have their
 own. A hit is a dull thud in flesh, a metal ring on a shield; a reload is four
-mechanical ticks and a slide. `switch`, `unlock`, `reload`, `hit`, `shieldHit`,
+mechanical ticks and a slide. **Every gun has its own shot**: one file per gun,
+drawn from its own bore, barrel and stock, and the pack's manifest lists them,
+so a gun with a new body is a new file. A mythic or an exotic fires the shot of
+the gun it is made from. `switch`, `unlock`, `reload`, `hit`, `shieldHit`,
 `hurt`, `death`, `elim`, `pickup`, `throw`, `bodyfall`, `respawn`, `land`,
-`crash`, `dash`, `slide`, `mantle` and `storm` play their file, and the guns
-play theirs by body; a kind the pack has no file for keeps its synthetic sound.
+`crash`, `dash`, `slide`, `mantle` and `storm` play their file, and a kind the
+pack has no file for keeps its synthetic sound.
 
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
@@ -133,17 +137,19 @@ address), a tray, and `stormfall://room/123456` links that put the code on the
 clipboard. When a friend joins your room, Windows shows a notification.
 
 **Every start checks for updates, and every change is a release.** Each push
-builds the exe, then publishes the release for the version in `package.json`
-(`v10.0.7` today) with the exes and `latest.yml`; a push of a version that is
-already published leaves that release alone. So shipping is two lines:
+builds the exe, moves the in-game version and the What's New notes, then
+publishes the release for the version in `package.json` (`v10.0.13` today) with
+the exes and `latest.yml`; a push of a version that is already published leaves
+that release alone. So shipping is two lines:
 
 ```bash
-# bump "version" in package.json, then
-git add package.json && git commit -m "…" && git push
+# bump "version" in package.json, VERSION in src/game/27-match-flow.js and the
+# note in index.html, then
+git add -A && git commit -m "…" && git push
 ```
 
 The update is **in the game**, not a Windows dialog: a bar at the top of the
-page in the HUD's own style says `10.0.8 IS OUT · 168 MB`, and **GET downloads
+page in the HUD's own style says `10.0.14 IS OUT · 86 MB`, and **GET downloads
 it into the app** with a progress bar in the bar. `RESTART` then installs it:
 
 - an **installed copy** lets electron-updater download and run the installer;
@@ -152,7 +158,7 @@ it into the app** with a progress bar in the bar. `RESTART` then installs it:
 
 Nothing opens in a browser; if the download cannot run (no `latest.yml`, no
 network) the bar says so and offers the release page instead. A tag still works
-as a manual rebuild of its version (`git tag v10.0.8 && git push origin v10.0.8`),
+as a manual rebuild of its version (`git tag v10.0.14 && git push origin v10.0.14`),
 through `release.yml`. The version and the tag must match the build, or a copy
 keeps prompting for a release it already has.
 
