@@ -1,6 +1,7 @@
 {
   "name": "Stormfall asset pack",
   "version": "10.0.5",
+  "pack": 2,
   "note": "Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.",
   "textures": {
     "sand.png": 71851,
@@ -12,14 +13,14 @@
     "snow.png": 71951,
     "water.png": 75953,
     "hull.png": 76764,
-    "detail.png": 51362,
-    "ground.png": 56505,
-    "light-wood.png": 88817,
-    "light-metal.png": 79302,
-    "light-grass.png": 85615,
-    "light-rock.png": 64026,
-    "light-hull.png": 74192,
-    "light-snow.png": 65839
+    "detail.png": 67212,
+    "ground.png": 65466,
+    "light-wood.png": 106538,
+    "light-metal.png": 103734,
+    "light-grass.png": 120441,
+    "light-rock.png": 86881,
+    "light-hull.png": 95386,
+    "light-snow.png": 81357
   },
   "art": {
     "splash.png": 588709,
