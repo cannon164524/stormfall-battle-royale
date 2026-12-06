@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.03PT</b>
+        <b id="wnVersion">v10.04PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.02PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.03PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GULAG</b> — in battle royale your first death no longer ends the match. The screen goes black the moment you fall, you wake in a room above the island and say <b>WHAT HAPPENED?</b> out loud, with captions. Then a 1v1 against the GULAG: win and you slam back down into the same match, lose and you are eliminated as before. It happens once per match, so a second death is final.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE GULAG IS IN RANKED TOO</b> — ranked battle royale now has the room as well: your first death blacks the screen out, you wake above the island, say <b>WHAT HAPPENED?</b> and fight the GULAG 1v1. Win and you slam back into the ranked match you were in; lose and the eliminated screen and the ranked recap take it from there, exactly as before. Still once per match, so a second death is final.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -19480,10 +19480,11 @@ function updateCorpses(dt) {
 
 /* =========================================================================
    THE GULAG
-   In battle royale the first death is not the end. The screen goes black the
-   millisecond it happens, you wake in a small room above the island and fight
-   one bot called the GULAG. Win and you slam back down into the same match;
-   lose and you are eliminated as usual. It happens once per match.
+   In battle royale and ranked battle royale the first death is not the end. The
+   screen goes black the millisecond it happens, you wake in a small room above the
+   island and fight one bot called the GULAG. Win and you slam back down into the
+   same match; lose and you are eliminated as usual — in ranked, with the recap and
+   the RP it would have cost. It happens once per match.
    ========================================================================= */
 const GULAG_Y = 1200;        // the room floats far above the island, out of its sight
 const GULAG_HALF = 9;        // half the width of the room
@@ -19494,7 +19495,9 @@ const gulag = {
 let gulagSayTimer = 0;
 
 function gulagEligible() {
-  return state.mode === 'br' && !gulag.spent && !state.ended && !partyInParty();
+  // battle royale and ranked battle royale: the first death is the room
+  const m = state.mode;
+  return (m === 'br' || m === 'ranked') && !gulag.spent && !state.ended && !partyInParty();
 }
 
 function gulagSetPhase(p) {
@@ -19818,7 +19821,7 @@ function gulagHit(b, amount, attackerName, head, point) {
 
 function playerDie(killer) {
   if (!player.alive) return;
-  // a battle royale death the first time round is the GULAG, not the end
+  // a death the first time round is the GULAG, not the end
   if (gulag.active) gulagLose();
   else if (gulagStart(killer)) return;
   player.alive = false;
@@ -27523,8 +27526,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 3 };
-const VERSION_PREV = '10.02PT';
+const VERSION = { season: 10, release: 4 };
+const VERSION_PREV = '10.03PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
