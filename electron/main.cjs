@@ -440,10 +440,11 @@ async function checkUpdates(manual) {
     return;
   }
   const assets = (release && release.assets) || [];
-  const asset =
-    assets.find((a) => (portable ? /\.exe$/i : /setup.*\.exe$/i.test(a.name))) ||
-    assets.find((a) => /\.exe$/i.test(a.name)) ||
-    null;
+  // The installer for an installed copy, the portable exe for a portable copy.
+  // The setup installer is never the one a portable copy swaps itself with.
+  const asset = portable
+    ? assets.find((a) => /\.exe$/i.test(a.name) && !/setup/i.test(a.name))
+    : assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
   setUpdate({
     phase: 'available',
     version: tag.replace(/^v/i, ''),
