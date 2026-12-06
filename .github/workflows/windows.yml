@@ -1,17 +1,17 @@
 name: Windows build
 
 # Builds the game as a Windows exe on GitHub's Windows machine: an installer
-# (Stormfall Setup 9.0.0.exe) and a portable one (Stormfall 9.0.0.exe), both in
-# the run's Artifacts. Nothing runs on the phone here, and nothing needs to:
+# (Stormfall Setup 10.0.5.exe) and a portable one (Stormfall 10.0.5.exe), both
+# in the run's Artifacts. Nothing runs on the phone here, and nothing needs to:
 # download the exe from the run and play it on Windows.
 #
-# The first run also splits the single-file Season 9 build into the shell, the
+# The first run also splits the single-file Season 10 build into the shell, the
 # stylesheet and the module, and commits the result back to this branch.
 
 on:
   workflow_dispatch:
   push:
-    branches: [season-9]
+    branches: [season-10c]
 
 permissions:
   contents: write

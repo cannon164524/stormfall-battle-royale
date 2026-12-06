@@ -1,6 +1,6 @@
 {
   "name": "stormfall",
-  "version": "9.0.0",
+  "version": "10.0.5",
   "description": "Stormfall — a battle royale, shipped as a Windows game.",
   "main": "electron/main.cjs",
   "private": true,
@@ -9,6 +9,7 @@
     "start": "electron .",
     "split": "node tools/split-legacy.mjs",
     "icon": "node tools/make-icon.mjs",
+    "party": "node server/party-server.js",
     "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
@@ -29,9 +30,13 @@
       "js/**/*",
       "fonts/**/*",
       "vendor/**/*",
+      "server/party-server.js",
       "package.json"
     ],
     "asar": true,
+    "asarUnpack": [
+      "server/party-server.js"
+    ],
     "win": {
       "target": [
         { "target": "nsis", "arch": ["x64"] },

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Splits the single-file Season 9 build into the desktop layout.
+ * Splits the single-file Season 10 build into the desktop layout.
  *
  *   index.html (one file, <style> block + one module script)
  *      becomes
@@ -49,7 +49,7 @@ mkdirSync(join(root, 'legacy'), { recursive: true });
 
 function report(result, extra) {
   const head = [
-    'Stormfall — the split of the single-file Season 9 build',
+    'Stormfall — the split of the single-file Season 10 build',
     '',
     'index.html         ' + raw.length + ' bytes, ' + lines(html) + ' lines, ' + (crlf ? 'CRLF' : 'LF') + ' on disk',
     '<style>            line ' + lineOf(html.indexOf(STYLE_OPEN)),
@@ -105,14 +105,14 @@ mkdirSync(join(root, 'js'), { recursive: true });
 if (!existsSync(legacyPath)) writeFileSync(legacyPath, html);
 
 writeFileSync(join(root, 'css/game.css'),
-  '/* Stormfall — Season 9. Every rule from the single-file build. */\n' + css.trim() + '\n');
+  '/* Stormfall — Season 10. Every rule from the single-file build. */\n' + css.trim() + '\n');
 
 writeFileSync(join(root, 'js/boot.js'),
-  '/* Stormfall — Season 9. The boot watchdog: if the module has not started\n' +
+  '/* Stormfall — Season 10. The boot watchdog: if the module has not started\n' +
   '   after nine seconds the game says so instead of showing a blue void. */\n' + boot.trim() + '\n');
 
 writeFileSync(join(root, 'js/game.js'),
-  '/* Stormfall — Season 9. The game: three.js world, movement, combat, bots,\n' +
+  '/* Stormfall — Season 10. The game: three.js world, movement, combat, bots,\n' +
   '   modes, meta progression and multiplayer. It was one inline module in a\n' +
   '   single index.html; it is still one module, now a file of its own. */\n' + game.trim() + '\n');
 
@@ -125,7 +125,10 @@ const cssTags = [
 let shell = html;
 shell = swap(shell, styleBlock, cssTags);
 shell = swap(shell, bootBlock, '<script src="js/boot.js"></script>');
-shell = swap(shell, PEER_TAG, '<script src="vendor/peerjs.min.js"></script>');
+// season 9 loaded peer.js from a CDN; season 10c has no peer.js at all.
+if (shell.indexOf(PEER_TAG) >= 0) {
+  shell = swap(shell, PEER_TAG, '<script src="vendor/peerjs.min.js"></script>');
+}
 shell = swap(shell, THREE_CDN, './vendor/three.module.js');
 shell = swap(shell, moduleBlock,
   '<script src="js/desktop.js"></script>\n<script type="module" src="js/game.js"></script>');
