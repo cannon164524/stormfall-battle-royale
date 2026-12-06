@@ -12,10 +12,10 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.6.exe` — the installer, with a desktop shortcut;
-   - `Stormfall 10.0.6.exe` — the portable one, no install, just play.
+   - `Stormfall Setup 10.0.7.exe` — the installer, with a desktop shortcut;
+   - `Stormfall 10.0.7.exe` — the portable one, no install, just play.
 
-The `10.0.6` is the version in `package.json`; every build names its exes,
+The `10.0.7` is the version in `package.json`; every build names its exes,
 its release and its update check with it.
 
 The window opens fullscreen. `F11` is the window's and toggles fullscreen; the
@@ -106,7 +106,7 @@ clipboard. When a friend joins your room, Windows shows a notification.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, then publishes the release for the version in `package.json`
-(`v10.0.6` today) with the exes and `latest.yml`; a push of a version that is
+(`v10.0.7` today) with the exes and `latest.yml`; a push of a version that is
 already published leaves that release alone. So shipping is two lines:
 
 ```bash
@@ -114,11 +114,17 @@ already published leaves that release alone. So shipping is two lines:
 git add package.json && git commit -m "…" && git push
 ```
 
-The window asks GitHub for the newest release on every start and compares it
-with its own version: an installed copy downloads and installs it itself
-(restart now, or on quit), and the portable copy is offered the download
-instead. No network, no newer release, no nagging. A tag still works as a
-manual rebuild of its version (`git tag v10.0.6 && git push origin v10.0.6`),
+The update is **in the game**, not a Windows dialog: a bar at the top of the
+page in the HUD's own style says `10.0.8 IS OUT · 168 MB`, and **GET downloads
+it into the app** with a progress bar in the bar. `RESTART` then installs it:
+
+- an **installed copy** lets electron-updater download and run the installer;
+- a **portable copy** downloads the new exe itself and swaps it in once the game
+  has quit — a small `cmd` waits for the game and starts the new exe.
+
+Nothing opens in a browser; if the download cannot run (no `latest.yml`, no
+network) the bar says so and offers the release page instead. A tag still works
+as a manual rebuild of its version (`git tag v10.0.8 && git push origin v10.0.8`),
 through `release.yml`. The version and the tag must match the build, or a copy
 keeps prompting for a release it already has.
 

@@ -20,7 +20,7 @@ const {
   net,
   shell,
 } = require('electron');
-const { fork } = require('node:child_process');
+const { fork, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -378,8 +378,35 @@ function makeTray() {
   tray.on('click', () => { win.show(); win.focus(); });
 }
 
-// ---- updates, on every start ---------------------------------------------
+// ---- updates, in the game -------------------------------------------------
 const RELEASES_URL = 'https://api.github.com/repos/cannon164524/stormfall-battle-royale/releases/latest';
+
+/* What the update bar in the game shows. It is sent to the page, so the update
+   is part of the game and not a dialog: none, checking, current, available,
+   downloading, ready or failed. */
+let update = {
+  phase: 'none',
+  version: '',
+  percent: 0,
+  size: 0,
+  portable: false,
+  manual: false,
+  error: '',
+  releaseUrl: '',
+  assetUrl: '',
+};
+let updater = null;      // electron-updater, for an installed copy
+let installerFile = '';  // the downloaded exe, for a portable copy
+
+function sendUpdate() {
+  if (!win || win.isDestroyed()) return;
+  try { win.webContents.send('stormfall:update', update); } catch (err) { /* not loaded yet */ }
+}
+
+function setUpdate(patch) {
+  update = Object.assign({}, update, patch);
+  sendUpdate();
+}
 
 /* 10.0.10 is newer than 10.0.5; anything that is not a version is not newer. */
 function isNewer(remote, local) {
@@ -395,74 +422,130 @@ function isNewer(remote, local) {
   return false;
 }
 
-/* An installed copy downloads and installs the release itself. A portable copy
-   has no installer, so the release check below is what reaches it. */
-function startInstaller() {
-  if (!app.isPackaged) return;
-  let autoUpdater = null;
-  try { autoUpdater = require('electron-updater').autoUpdater; } catch (err) { return; }
-  autoUpdater.autoDownload = true;
-  autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-downloaded', (info) => {
-    if (!win) return;
-    dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'Stormfall ' + info.version + ' is ready',
-      message: 'A new build has downloaded and is ready to play.',
-      detail: 'Restart now, or install it when you quit.',
-      buttons: ['Restart now', 'Later'],
-      defaultId: 0,
-      cancelId: 1,
-    }).then((answer) => {
-      if (answer.response === 0) autoUpdater.quitAndInstall();
-    });
-  });
-  autoUpdater.checkForUpdatesAndNotify().catch(() => { /* offline is not an error */ });
-}
-
-/* The check every start makes, on the installed and the portable copy alike:
-   ask GitHub for the newest release and compare it with this build. With the
-   menu it also says when this build is the newest one. */
+/* Every start asks GitHub for the newest release. A newer one is handed to the
+   update bar: the download happens in the app, not in a browser. */
 async function checkUpdates(manual) {
-  startInstaller();
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  setUpdate({ phase: 'checking', manual: !!manual, portable, percent: 0, error: '' });
   let release = null;
   try {
-    const res = await net.fetch(RELEASES_URL, {
-      headers: { Accept: 'application/vnd.github+json' },
-      cache: 'no-store',
-    });
+    const res = await net.fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
     if (res.ok) release = await res.json();
   } catch (err) {
     release = null; // no network, no nagging
   }
-
   const tag = release && release.tag_name ? String(release.tag_name) : '';
   if (!tag || !isNewer(tag, app.getVersion())) {
-    if (manual && win) {
-      dialog.showMessageBox(win, {
-        type: 'info',
-        title: 'Stormfall',
-        message: 'This is the newest build.',
-        detail: 'Version ' + app.getVersion() + '.',
-        buttons: ['OK'],
-      });
-    }
+    setUpdate({ phase: manual ? 'current' : 'none', version: app.getVersion() });
     return;
   }
-
-  if (!win) return;
-  const answer = await dialog.showMessageBox(win, {
-    type: 'info',
-    title: 'Stormfall ' + tag + ' is out',
-    message: 'A newer build is on GitHub.',
-    detail: 'Version ' + tag + ' replaces ' + app.getVersion() +
-      '. An installed copy updates itself; this opens the download for the portable one.',
-    buttons: ['Download', 'Later'],
-    defaultId: 0,
-    cancelId: 1,
+  const assets = (release && release.assets) || [];
+  const asset =
+    assets.find((a) => (portable ? /\.exe$/i : /setup.*\.exe$/i.test(a.name))) ||
+    assets.find((a) => /\.exe$/i.test(a.name)) ||
+    null;
+  setUpdate({
+    phase: 'available',
+    version: tag.replace(/^v/i, ''),
+    size: asset ? asset.size : 0,
+    assetUrl: asset ? asset.browser_download_url : '',
+    releaseUrl: release.html_url || '',
   });
-  if (answer.response !== 0) return;
-  shell.openExternal(release.html_url || 'https://github.com/cannon164524/stormfall-battle-royale/releases/latest');
+}
+
+/* Download pressed in the game. An installed copy lets electron-updater fetch
+   and run the installer; a portable copy downloads the new exe itself and
+   swaps it in when the game quits. */
+async function downloadUpdate() {
+  if (update.phase !== 'available' || !app.isPackaged) return false;
+  setUpdate({ phase: 'downloading', percent: 0, error: '' });
+  return update.portable ? downloadPortable() : downloadInstalled();
+}
+
+function downloadInstalled() {
+  try { updater = require('electron-updater').autoUpdater; } catch (err) { updater = null; }
+  if (!updater) {
+    setUpdate({ phase: 'failed', error: 'The installer could not start.' });
+    return false;
+  }
+  updater.autoDownload = false;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('download-progress', (progress) => setUpdate({ phase: 'downloading', percent: Math.floor(progress.percent || 0) }));
+  updater.on('update-downloaded', () => setUpdate({ phase: 'ready', percent: 100 }));
+  updater.on('error', (err) => setUpdate({ phase: 'failed', error: String((err && err.message) || err) }));
+  updater.downloadUpdate().catch((err) => setUpdate({ phase: 'failed', error: String((err && err.message) || err) }));
+  return true;
+}
+
+async function downloadPortable() {
+  try {
+    if (!update.assetUrl) throw new Error('No download for this build.');
+    const res = await net.fetch(update.assetUrl, { redirect: 'follow' });
+    if (!res.ok || !res.body) throw new Error('The download did not start.');
+    const total = Number(res.headers.get('content-length') || update.size || 0);
+    const file = path.join(app.getPath('temp'), 'Stormfall-' + update.version + '.exe');
+    const out = fs.createWriteStream(file);
+    let done = 0;
+    let shown = -1;
+    for await (const chunk of res.body) {
+      done += chunk.length;
+      if (!out.write(chunk)) await new Promise((resolve) => out.once('drain', resolve));
+      const percent = total ? Math.min(100, Math.floor((done / total) * 100)) : 0;
+      if (percent !== shown) {
+        shown = percent;
+        setUpdate({ percent });
+      }
+    }
+    await new Promise((resolve) => out.end(resolve));
+    installerFile = file;
+    setUpdate({ phase: 'ready', percent: 100, size: done });
+    return true;
+  } catch (err) {
+    setUpdate({ phase: 'failed', error: String((err && err.message) || err) });
+    return false;
+  }
+}
+
+/* Restart pressed in the game: the installer runs, or the new portable exe is
+   moved over this one once the game has quit, and starts again. */
+function installNow() {
+  if (update.phase !== 'ready') return false;
+  if (updater) {
+    updater.quitAndInstall();
+    return true;
+  }
+  if (!app.isPackaged || !installerFile) return false;
+  const target = process.env.PORTABLE_EXECUTABLE_FILE || '';
+  if (!target) {
+    setUpdate({ phase: 'failed', error: 'This copy has nowhere to put the new build.' });
+    return false;
+  }
+  try {
+    const script = path.join(app.getPath('temp'), 'stormfall-update.cmd');
+    fs.writeFileSync(script, [
+      '@echo off',
+      'set "PID=' + process.pid + '"',
+      ':wait',
+      'tasklist /fi "PID eq %PID%" 2>nul | find "%PID%" >nul',
+      'if not errorlevel 1 (',
+      '  ping -n 2 127.0.0.1 >nul',
+      '  goto wait',
+      ')',
+      'move /y "' + installerFile + '" "' + target + '" >nul',
+      'start "" "' + target + '"',
+    ].join('\r\n'));
+    const child = spawn('cmd.exe', ['/c', 'start', '/min', 'cmd', '/c', script], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.unref();
+    app.quit();
+    return true;
+  } catch (err) {
+    setUpdate({ phase: 'failed', error: String((err && err.message) || err) });
+    return false;
+  }
 }
 
 // ---- the window's side ---------------------------------------------------
@@ -474,6 +557,15 @@ ipcMain.handle('stormfall:fullscreen', (_event, on) => {
 });
 
 ipcMain.handle('stormfall:party', () => ({ port: Number(PARTY_PORT), running: !!party }));
+
+// ---- the update bar's own buttons ----------------------------------------
+ipcMain.handle('stormfall:update:download', () => downloadUpdate());
+ipcMain.handle('stormfall:update:install', () => installNow());
+ipcMain.handle('stormfall:update:dismiss', () => { setUpdate({ phase: 'none' }); return true; });
+ipcMain.handle('stormfall:open', (_event, url) => {
+  if (typeof url === 'string' && /^https:\/\//i.test(url)) shell.openExternal(url);
+  return true;
+});
 
 // ---- start ---------------------------------------------------------------
 const locked = app.requestSingleInstanceLock();
@@ -517,8 +609,9 @@ if (!locked) {
     makeTray();
     createSplash();
     createWindow();
-    // Every start asks for the newest release, a moment after the lobby paints,
-    // so the answer lands over the game and not over the splash.
+    // The update bar is in the page, so the state is sent again whenever the
+    // page loads, and the check runs a moment after the lobby paints.
+    win.webContents.on('did-finish-load', sendUpdate);
     setTimeout(() => checkUpdates(), 6000);
   });
 
