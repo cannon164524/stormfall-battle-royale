@@ -30,7 +30,29 @@ function textureSpecs() {
     // files, so the world is textured instead of flat colour.
     detail: 'assets/textures/detail.png',
     ground: 'assets/textures/ground.png',
+    // What each prop is made of, picked by its colour: wood houses, steel
+    // containers, leafy trees, stone, hulls and snow.
+    'light-wood': 'assets/textures/light-wood.png',
+    'light-metal': 'assets/textures/light-metal.png',
+    'light-grass': 'assets/textures/light-grass.png',
+    'light-rock': 'assets/textures/light-rock.png',
+    'light-hull': 'assets/textures/light-hull.png',
+    'light-snow': 'assets/textures/light-snow.png',
   };
+}
+
+/* Which sheet a prop colour wears: the material's own hue picks it, so every
+   house, crate, tree and wall is textured by what it looks like. */
+function sheetFor(hex) {
+  const color = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  if (hsl.l > 0.7) return 'light-snow';
+  if (hsl.h >= 0.04 && hsl.h <= 0.13 && hsl.s > 0.12) return 'light-wood';
+  if (hsl.h >= 0.2 && hsl.h <= 0.45 && hsl.s > 0.1) return 'light-grass';
+  if (hsl.h >= 0.45 && hsl.h <= 0.72) return 'light-hull';
+  if (hsl.s < 0.12) return hsl.l > 0.35 ? 'light-metal' : 'light-rock';
+  return 'light-rock';
 }
 
 function setLoadProgress(p, status) {
@@ -76,21 +98,27 @@ function applyTextures() {
   }
 
   // Every house, container, crate, tree and wall is drawn from mat(), one
-  // material per colour, so one bright grain over all of them textures the
-  // whole island without touching a single colour.
-  if (TEX.detail) {
-    const d = TEX.detail;
-    d.wrapS = d.wrapT = THREE.RepeatWrapping;
-    d.repeat.set(2, 2);
-    d.colorSpace = THREE.SRGBColorSpace;
-    Object.keys(_matCache).forEach((key) => {
-      const m = _matCache[key];
-      if (m && !m.map) {
-        m.map = d;
-        m.needsUpdate = true;
-      }
-    });
-  }
+  // material per colour: the material's own hue picks the sheet it wears, so a
+  // brown house is planks, a grey container is steel, a green tree is leaves.
+  const sheets = {};
+  Object.keys(TEX).forEach((key) => {
+    const sheet = TEX[key];
+    if (!sheet || key.indexOf('light-') !== 0) return;
+    sheet.wrapS = sheet.wrapT = THREE.RepeatWrapping;
+    sheet.repeat.set(2, 2);
+    sheet.colorSpace = THREE.SRGBColorSpace;
+    sheets[key] = sheet;
+  });
+  Object.keys(_matCache).forEach((key) => {
+    const m = _matCache[key];
+    if (!m || m.map) return;
+    const hex = Number(key.split('|')[0]);
+    if (!isFinite(hex)) return;
+    const sheet = sheets[sheetFor(hex)] || sheets['light-rock'] || TEX.detail;
+    if (!sheet) return;
+    m.map = sheet;
+    m.needsUpdate = true;
+  });
 }
 
 /* A texture that never calls back (a decoder that stalls, a data URL the web

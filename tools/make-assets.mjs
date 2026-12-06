@@ -163,6 +163,16 @@ const TEX = {
   // island and its houses are textured without their palette shifting.
   'detail.png': { colors: ['#e4e4e4', '#f2f2f2', '#fbfbfb'], seed: 20, sx: 7, sy: 7, octaves: 6, salt: 0.06 },
   'ground.png': { colors: ['#d6d6d6', '#eeeeee', '#fafafa'], seed: 21, sx: 3, sy: 3, octaves: 5, salt: 0.08 },
+  // The prop sheets: bright and tinted by what they are, so a house gets wood,
+  // a container gets steel, a tree gets leaves — each a real file, and the
+  // prop's own colour still shows through the multiply.
+  'light-wood.png': { colors: ['#cfb79b', '#e8d8c4', '#f6ece0'], seed: 22, sx: 2, sy: 14, octaves: 5, salt: 0.05 },
+  'light-metal.png': { colors: ['#c8d0d8', '#e6ecf1', '#f8fafc'], seed: 23, sx: 5, sy: 8, octaves: 4, salt: 0.05 },
+  'light-grass.png': { colors: ['#c8e0c0', '#e2f2da', '#f4fbf0'], seed: 24, sx: 8, sy: 8, octaves: 5, salt: 0.06 },
+  'light-rock.png': { colors: ['#c6c9cc', '#e4e7ea', '#f6f8fa'], seed: 25, sx: 4, sy: 4, octaves: 6, salt: 0.1 },
+  'light-hull.png': { colors: ['#bcd0dc', '#deeaf2', '#f4fafc'], seed: 26, sx: 6, sy: 3, octaves: 4, salt: 0.04,
+    bands: (u, v) => (Math.abs(((v * 4) % 1) - 0.5) < 0.06 ? 0.4 : 0.75) },
+  'light-snow.png': { colors: ['#e6eef5', '#f6fafd', '#ffffff'], seed: 27, sx: 5, sy: 5, octaves: 4, salt: 0.03 },
 };
 
 function draw(texture, size) {
