@@ -9791,13 +9791,16 @@ body:not(.playtest) .ptTag { display:none !important; }
    scrolls and the way out is pinned to the bottom instead of hanging below the
    fold. */
 #safetyNotice {
-  position:fixed; inset:0; z-index:300; display:block;
+  position:fixed; inset:0; z-index:300; display:flex;
+  align-items:flex-start; justify-content:center;
   overflow-y:auto; -webkit-overflow-scrolling:touch;
   background:#080d13;
 }
 #safetyNotice.hide { display:none; }
 .snCard {
-  width:min(46rem, 100%); margin:0 auto; padding:20px 20px 0;
+  /* the notice sits in the middle of the screen; auto margins keep the top of
+     the card reachable when it is taller than the window on a phone */
+  width:min(46rem, 100%); margin:auto; padding:20px 20px 0;
   background:none; border:0; box-shadow:none;
 }
 .snTop { border-bottom:2px solid #ffc448; padding-bottom:14px; }
