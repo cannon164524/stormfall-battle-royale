@@ -40,6 +40,7 @@ jobs:
           node tools/split-legacy.mjs
           node tools/split-modules.mjs
           node tools/build-game.mjs
+          node tools/fetch-sounds.mjs
           node tools/make-assets.mjs
           node tools/make-models.mjs
           git config user.name "github-actions[bot]"

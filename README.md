@@ -84,19 +84,15 @@ sheet its own hue picks: `light-wood`, `light-metal`, `light-grass`,
 `light-rock`, `light-hull` or `light-snow`. So the world is textured by what it
 is made of, not flat colour.
 
-The sounds are real sounds, not beeps: each one is layers of *noise* shaped by
-band filters and envelopes, and nothing is a bare tone. A gunshot is the crack of
-the muzzle (a few milliseconds), the body of the blast, the low push behind it,
-the room answering, and the action cycling after it — the pistol, the rifle, the
-shotgun (with its shells) and the sniper (with its long tail) each have their
-own. A hit is a dull thud in flesh, a metal ring on a shield; a reload is four
-mechanical ticks and a slide. **Every gun has its own shot**: one file per gun,
-drawn from its own bore, barrel and stock, and the pack's manifest lists them,
-so a gun with a new body is a new file. A mythic or an exotic fires the shot of
-the gun it is made from. `switch`, `unlock`, `reload`, `hit`, `shieldHit`,
-`hurt`, `death`, `elim`, `pickup`, `throw`, `bodyfall`, `respawn`, `land`,
-`crash`, `dash`, `slide`, `mantle` and `storm` play their file, and a kind the
-pack has no file for keeps its synthetic sound.
+The sounds are real sounds: the four gun bodies are **real recordings** — a .22
+pistol, a .22 magnum rifle, a black-powder shotgun and a heavy rifle — plus a
+real reload, a real shield hit and a real UI click, fetched once into
+`assets/audio/` by `node tools/fetch-sounds.mjs` (their licences are in
+`CREDITS.md`). Every gun plays the recording of its body at its own pitch and
+weight, so no two guns sound the same, and a mythic or an exotic fires the shot
+of the gun it is made from. Hits, footsteps, the storm, throws, the match end
+and the other buttons are drawn by the tool; a kind the pack has no file for
+keeps its drawn sound.
 
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it

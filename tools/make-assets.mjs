@@ -592,7 +592,7 @@ for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 
 const manifest = {
   name: 'Stormfall asset pack',
-  version: '10.0.13',
+  version: '10.0.14',
   pack: PACK,
   note: 'Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.',
   textures: {},

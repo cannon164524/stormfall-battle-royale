@@ -1150,8 +1150,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 13 };
-const VERSION_PREV = '10.0.12PT';
+const VERSION = { season: 10, release: 14 };
+const VERSION_PREV = '10.0.13PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
