@@ -11,7 +11,9 @@
     "metal.png": 75794,
     "snow.png": 71951,
     "water.png": 75953,
-    "hull.png": 76764
+    "hull.png": 76764,
+    "detail.png": 51362,
+    "ground.png": 56505
   },
   "art": {
     "splash.png": 588709,
