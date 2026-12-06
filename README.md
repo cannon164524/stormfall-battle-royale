@@ -12,8 +12,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.5.exe` — the installer, with a desktop shortcut;
-   - `Stormfall 10.0.5.exe` — the portable one, no install, just play.
+   - `Stormfall Setup 10.0.6.exe` — the installer, with a desktop shortcut;
+   - `Stormfall 10.0.6.exe` — the portable one, no install, just play.
+
+The `10.0.6` is the version in `package.json`; every build names its exes,
+its release and its update check with it.
 
 The window opens fullscreen. `F11` is the window's and toggles fullscreen; the
 game keeps the F row for its own keys. The profile, the saved settings and the
@@ -101,19 +104,23 @@ menus (fullscreen, reload, `Check for updates…`, `Back up profile…` and
 address), a tray, and `stormfall://room/123456` links that put the code on the
 clipboard. When a friend joins your room, Windows shows a notification.
 
-**Every start checks for updates.** The window asks GitHub for the newest release
-and compares it with this build: an installed copy downloads and installs it
-itself (restart now, or on quit), and a copy that cannot install — the portable
-one — is offered the download instead. No network, no update, no nagging. To ship
-a build, tag it:
+**Every start checks for updates, and every change is a release.** Each push
+builds the exe, then publishes the release for the version in `package.json`
+(`v10.0.6` today) with the exes and `latest.yml`; a push of a version that is
+already published leaves that release alone. So shipping is two lines:
 
 ```bash
-git tag v10.0.6
-git push origin v10.0.6
+# bump "version" in package.json, then
+git add package.json && git commit -m "…" && git push
 ```
 
-The tag publishes the release (`release.yml`); from the next start every copy
-sees it.
+The window asks GitHub for the newest release on every start and compares it
+with its own version: an installed copy downloads and installs it itself
+(restart now, or on quit), and the portable copy is offered the download
+instead. No network, no newer release, no nagging. A tag still works as a
+manual rebuild of its version (`git tag v10.0.6 && git push origin v10.0.6`),
+through `release.yml`. The version and the tag must match the build, or a copy
+keeps prompting for a release it already has.
 
 
 ## Running it here

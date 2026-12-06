@@ -74,3 +74,23 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 30
+
+      # Every build publishes the release for its own version, so a change is a
+      # release: bump "version" in package.json, push, and the copies that
+      # already exist see it on their next start. A push of a version that is
+      # already published leaves its release alone.
+      - name: Publish the release for this version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already published"
+            exit 0
+          fi
+          FILES=(dist/*.exe)
+          if [ -f dist/latest.yml ]; then FILES+=(dist/latest.yml); fi
+          gh release create "v$VERSION" "${FILES[@]}" \
+            --title "Stormfall $VERSION" \
+            --notes "Season 10, build $VERSION. The window checks for this on every start."
