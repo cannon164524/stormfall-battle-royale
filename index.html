@@ -11088,14 +11088,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.01PT</b>
+        <b id="wnVersion">v10.02PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.99PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.01PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE RELIC IS ON THE MAP</b> — Relic Run now marks the relic on the minimap for everyone: a gold stone where it is lying, and the same stone over the carrier once it has been picked up. It is drawn wherever it has got to, and off the edge of the zoomed view it is pinned to the rim with a ring, so the map says which way to swim.</div></li>
+      <li><span class="wnTag">01</span><div><b>CONTINUE RUN KEEPS THE QUEUE</b> — a win in a tournament used to continue into a plain match. The run now remembers the event and its queue, so <b>CONTINUE RUN</b> plays the next game of the same tournament (the run menu says which), and once the event has no game left the button is off and the run ends with it. A ranked or ranked reload win continues into another ranked match, with the run menu naming the RP and rank.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -11190,6 +11190,7 @@ const state = {
   matchSeed: 0,        // one world seed, so both screens build the same match
   netSetup: null,      // the host's setup, carried in the start message
   tourneyId: null,
+  tourneyRunId: null,  // the event the run is in, so CONTINUE RUN plays its next game
   timeScale: 1,
   killCam: null,
   tourPoints: 0,
@@ -26612,7 +26613,13 @@ function endMatch(win, killerName) {
   if (state.tourneyId) {
     syncTourPlacement(placement);
     tourRes = recordTourneyGame(!!win, placement, state.tourPoints);
+    // The run remembers which event it was in: a win with a game left asks
+    // CONTINUE RUN for the next game of that same tournament, and a win with
+    // none left ends the run rather than dropping into a plain match.
+    state.tourneyRunId = state.tourneyId;
     state.tourneyId = null;
+  } else {
+    state.tourneyRunId = null;
   }
 
   const endEl = document.getElementById('end');
@@ -26906,6 +26913,7 @@ function backToMenu() {
   state.ended = false;
   state.time = 0;
   state.tourneyId = null;
+  state.tourneyRunId = null;
 
   clearWorld();
   populateWorld();
@@ -27146,8 +27154,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 1 };
-const VERSION_PREV = '10.99PT';
+const VERSION = { season: 10, release: 2 };
+const VERSION_PREV = '10.01PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32684,10 +32692,19 @@ function startSpaceCine(level) {
     const note = document.getElementById('runNote');
     if (!canContinueRun()) {
       cont.disabled = true;
-      note.textContent = 'A PARTY RUN CANNOT CONTINUE ALONE · END THE RUN';
+      note.textContent = (state.tourneyRunId && !tourneyRunOpen())
+        ? 'THAT TOURNAMENT IS FINISHED · END THE RUN'
+        : 'A PARTY RUN CANNOT CONTINUE ALONE · END THE RUN';
     } else if (isOG()) {
       cont.disabled = true;
       note.textContent = 'OG ENDS ON ITS OWN SCREEN · END THE RUN';
+    } else if (tourneyRunOpen()) {
+      cont.disabled = false;
+      note.textContent = 'CONTINUE RUN · TOURNAMENT GAME ' + tourneyRunNextGame() + '/' + TOURNEY_GAMES;
+    } else if (isRanked()) {
+      cont.disabled = false;
+      note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
+        rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
     } else {
       cont.disabled = false;
       note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
@@ -32715,9 +32732,28 @@ function continueInfiniteRun() {
   if (spaceWorld.stars) spaceWorld.stars.visible = false;
 }
 
+/* A tournament run only continues into the next game of the same event: once
+   the event is over, or it has been withdrawn, the run ends with it. */
+function tourneyRunOpen(id) {
+  const tid = id === undefined ? state.tourneyRunId : id;
+  if (!tid) return false;
+  const t = profile.tourney;
+  const def = tourneyDef(tid);
+  return !!(t && def && t.id === tid && !t.done);
+}
+
+function tourneyRunNextGame() {
+  const t = profile.tourney;
+  if (!t) return 1;
+  return Math.min(TOURNEY_GAMES, t.games + 1);
+}
+
 function canContinueRun() {
   // a party match belongs to two screens: one side cannot re-enter it alone
-  return !net.connected && !partyInParty() && !isSandbox() && !isAimTest();
+  if (net.connected || partyInParty() || isSandbox() || isAimTest()) return false;
+  // a tournament with no game left cannot be continued either
+  if (state.tourneyRunId && !tourneyRunOpen()) return false;
+  return true;
 }
 
 function endInfiniteRun() {
@@ -32732,6 +32768,23 @@ function startInfiniteRunMatch() {
   state.netSetup = null;
   state.partyDuo = false;
   state.partyTeam = false;
+  /* A run does not quietly drop the queue it was in: a tournament continues
+     into the next game of that same event, and a ranked match continues into
+     another ranked match, because the mode is the one the last match ended in
+     and nothing here changes it. When the event is over, the run ends. */
+  const tourId = state.tourneyRunId;
+  state.tourneyRunId = null;
+  if (tourId && !tourneyRunOpen(tourId)) {
+    toast('THAT TOURNAMENT IS FINISHED · END THE RUN', 'sub');
+    endInfiniteRun();
+    return;
+  }
+  if (tourId) {
+    const t = profile.tourney;
+    const def = tourneyDef(tourId);
+    state.tourneyId = tourId;
+    setMode(t.mode || (def && (def.mode || def.modes[0])) || 'br');
+  }
   startMatch();
   // where the slam was aimed: the same point the descent fell into
   const ax = spaceWorld.slamX || 0;
