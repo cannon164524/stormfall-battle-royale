@@ -43,8 +43,8 @@ jobs:
           if git diff --cached --quiet; then
             echo "already split into the desktop layout"
           else
-            git commit -m "Split the single-file Season 9 build into the desktop layout"
-            git push origin HEAD:refs/heads/season-9
+            git commit -m "Split the single-file Season 10 build into the desktop layout"
+            git push origin HEAD:refs/heads/$GITHUB_REF_NAME
           fi
 
       - name: Install the toolchain
