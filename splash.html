@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#050b14">
+<title>Stormfall</title>
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #050b14; }
+body {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end;
+  padding: 22px 26px; color: #eaf3ff;
+  background: #050b14 url(assets/splash.png) center / cover no-repeat;
+  font-family: 'Barlow Semi Condensed', 'Helvetica Neue', Arial, sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+.brand {
+  font-family: 'Anton', Impact, sans-serif; font-style: italic; font-size: 46px;
+  letter-spacing: -1px; line-height: .9;
+  background: linear-gradient(180deg, #fff, #8fd8ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.tag {
+  font-family: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  font-size: 10px; font-weight: 700; letter-spacing: .5em; color: rgba(234, 243, 255, .6);
+  margin-top: 6px;
+}
+.bar { margin-top: 12px; width: 190px; height: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.bar i {
+  display: block; width: 40%; height: 100%;
+  background: linear-gradient(90deg, #7fe3ff, #4b9cff);
+  animation: load 1.2s ease-in-out infinite;
+}
+@keyframes load { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+</style>
+</head>
+<body>
+  <div class="brand">STORMFALL</div>
+  <div class="tag">SEASON 10 · OPENING THE ISLAND</div>
+  <div class="bar"><i></i></div>
+</body>
+</html>

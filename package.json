@@ -6,19 +6,32 @@
   "private": true,
   "author": "cannon164524",
   "scripts": {
-    "start": "electron .",
+    "start": "npm run build && electron .",
     "split": "node tools/split-legacy.mjs",
+    "modules": "node tools/split-modules.mjs",
+    "assets": "node tools/make-assets.mjs",
+    "build": "node tools/build-game.mjs && node tools/make-assets.mjs",
     "icon": "node tools/make-icon.mjs",
     "party": "node server/party-server.js",
-    "dist:win": "electron-builder --win --publish never"
+    "dist:win": "npm run build && electron-builder --win --publish never"
   },
   "devDependencies": {
     "electron": "32.2.7",
     "electron-builder": "25.1.8"
   },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
   "build": {
     "appId": "com.cannon.stormfall",
     "productName": "Stormfall",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "cannon164524",
+        "repo": "stormfall-battle-royale"
+      }
+    ],
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -26,16 +39,24 @@
     "files": [
       "electron/**/*",
       "index.html",
+      "splash.html",
       "css/**/*",
       "js/**/*",
       "fonts/**/*",
       "vendor/**/*",
+      "assets/**/*",
       "server/party-server.js",
       "package.json"
     ],
     "asar": true,
     "asarUnpack": [
       "server/party-server.js"
+    ],
+    "protocols": [
+      {
+        "name": "Stormfall room",
+        "schemes": ["stormfall"]
+      }
     ],
     "win": {
       "target": [

@@ -5,8 +5,9 @@ name: Windows build
 # in the run's Artifacts. Nothing runs on the phone here, and nothing needs to:
 # download the exe from the run and play it on Windows.
 #
-# The first run also splits the single-file Season 10 build into the shell, the
-# stylesheet and the module, and commits the result back to this branch.
+# The first run also generates the layout and commits it back: the single-file
+# build is split into the shell, the stylesheet and the module, the module is
+# split into src/game, and the textures, art and sounds are drawn into assets/.
 
 on:
   workflow_dispatch:
@@ -33,17 +34,20 @@ jobs:
         with:
           node-version: 20
 
-      - name: Split the single-file build
+      - name: Generate the layout
         shell: bash
         run: |
           node tools/split-legacy.mjs
+          node tools/split-modules.mjs
+          node tools/build-game.mjs
+          node tools/make-assets.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "already split into the desktop layout"
+            echo "the layout is already generated"
           else
-            git commit -m "Split the single-file Season 10 build into the desktop layout"
+            git commit -m "Generate the Season 10 layout: split, modules and assets"
             git push origin HEAD:refs/heads/$GITHUB_REF_NAME
           fi
 
