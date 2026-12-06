@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.08PT</b>
+        <b id="wnVersion">v10.09PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.07PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.08PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ASCENT GLIDES OFF THE ISLAND</b> — your body no longer hangs straight above the island, where the lens could only look down at it. Once the climb is done it turns to face the island and glides about 620 m out and 24 m up, with the lens close behind it. The body is read large in the upper half of the shot and the island in the lower half, with the stars above — and the slam still drops you back into a match.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE TUBE BENDS OUT AT THE TOP</b> — the tube used to end straight up and the body was phased sideways out of it, and the lens rode its spin, which whipped the whole shot around the island. The tube now curves out of the vertical at 900 m and ends about 620 m out, with rings following the bend, and the body flies up the straight and along the elbow and out of its mouth. The lens keeps a heading of its own — turned back toward the island — so the body is read large from the front with the island beyond it.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27539,8 +27539,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 8 };
-const VERSION_PREV = '10.07PT';
+const VERSION = { season: 10, release: 9 };
+const VERSION_PREV = '10.08PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32841,8 +32841,17 @@ let spaceLevelShown = 0;
 const spaceWorld = {
   active: false, t: 0, group: null, rig: null, start: null, startY: 0,
   level: 1, phase: 'lift', planet: null, stars: null, oldFogNear: 0, oldFogFar: 0,
-  camPos: null, lookPos: null, slamX: 0, slamY: 0, slamZ: 0,
+  camPos: null, lookPos: null, camYaw: null, path: null,
+  slamX: 0, slamY: 0, slamZ: 0,
 };
+
+/* The tube bends out of the vertical once the body is above the island: the
+   elbow runs along SPACE_DIR and ends SPACE_GLIDE metres out, so the character
+   flies up the straight and along the curve instead of being phased out of a
+   tube that only goes up. */
+const SPACE_ELBOW = 900;
+const SPACE_GLIDE = 620;
+const SPACE_DIR = new THREE.Vector3(0.94, 0, 0.34).normalize();
 
 function clearSpaceTimers() {
   for (let i = 0; i < spaceTimers.length; i++) clearTimeout(spaceTimers[i]);
@@ -32877,6 +32886,8 @@ function endSpaceWorld() {
   // the next shot starts from wherever the lens is then, not from the last one
   spaceWorld.camPos = null;
   spaceWorld.lookPos = null;
+  spaceWorld.camYaw = null;
+  spaceWorld.path = null;
   scene.fog.near = spaceWorld.oldFogNear || 260;
   scene.fog.far = spaceWorld.oldFogFar || 800;
   if (skyMat) {
@@ -32901,19 +32912,43 @@ function buildSpaceWorld() {
   ];
   for (let i = 0; i < tubeMats.length; i++) {
     const r = 3.4 - i * 0.85;
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 1450, 24, 1, true), tubeMats[i]);
-    cyl.position.set(base.x, base.y + 700, base.z);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, SPACE_ELBOW, 24, 1, true), tubeMats[i]);
+    cyl.position.set(base.x, base.y + SPACE_ELBOW / 2, base.z);
     g.add(cyl);
+  }
+  // the elbow: the tube curves out of the vertical at the top, so the body can
+  // fly out of it along the bend instead of stopping dead at the top
+  const elbow = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, SPACE_ELBOW, 0),
+    new THREE.Vector3(0, SPACE_ELBOW + 120, 0),
+    new THREE.Vector3(SPACE_DIR.x * SPACE_GLIDE * 0.5, SPACE_ELBOW + 172, SPACE_DIR.z * SPACE_GLIDE * 0.5),
+    new THREE.Vector3(SPACE_DIR.x * SPACE_GLIDE, SPACE_ELBOW + 176, SPACE_DIR.z * SPACE_GLIDE),
+  ]);
+  spaceWorld.path = elbow;
+  for (let i = 0; i < tubeMats.length; i++) {
+    const r = 3.4 - i * 0.85;
+    const curved = new THREE.Mesh(new THREE.TubeGeometry(elbow, 44, r, 12, false), tubeMats[i]);
+    curved.position.copy(base);
+    g.add(curved);
   }
   // rings climbing the tube, so the lift has motion in the world too
   const ringCols = [0x37f6ff, 0xb45cff, 0xff5bd6, 0xffe066];
-  for (let i = 0; i < 40; i++) {
-    const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(3.1, 0.055, 6, 28),
-      new THREE.MeshBasicMaterial({ color: ringCols[i % ringCols.length], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
-    );
+  const ringMat = (i) => new THREE.MeshBasicMaterial({ color: ringCols[i % ringCols.length], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  for (let i = 0; i < 26; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.055, 6, 28), ringMat(i));
     ring.rotation.x = Math.PI / 2;
     ring.position.set(base.x, base.y + 5 + i * 34, base.z);
+    g.add(ring);
+  }
+  // the elbow's rings follow the curve, so the bend reads as the same tube
+  const ringAxis = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i < 10; i++) {
+    const p = i / 9;
+    const at = elbow.getPointAt(p);
+    const tan = elbow.getTangentAt(p).normalize();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.055, 6, 28), ringMat(i + 2));
+    ring.position.set(base.x + at.x, base.y + at.y, base.z + at.z);
+    ring.quaternion.setFromUnitVectors(ringAxis, tan);
     g.add(ring);
   }
   // a pool of starlight around the top, seen once the camera leaves the island
@@ -32961,13 +32996,12 @@ function updateSpaceCine(dt) {
   const rig = spaceWorld.rig;
   if (!rig) return;
   rig.group.visible = true;
-  // Once the body is up it stops spinning and turns to face the island, so the
-  // shot has the island in the frame beyond it. It then glides out from over
-  // the island rather than hanging straight above it, which is what lets one
-  // lens hold the body and the island together.
+  // The body climbs the straight and then flies along the elbow and out of it:
+  // the yaw follows the travel direction, so it never swings around the island.
   const out = clamp((t - 5.2) / 2.4, 0, 1);
   const glide = out * out * (3 - 2 * out);
-  const yaw = lerp(player.yaw + t * 0.35, Math.PI, glide);
+  const travelYaw = Math.atan2(SPACE_DIR.x, SPACE_DIR.z);
+  const yaw = lerp(player.yaw + t * 0.35, travelYaw, glide);
   rig.group.rotation.y = yaw;
 
   // the way down: from space into the island, at a fall that keeps growing,
@@ -33003,12 +33037,16 @@ function updateSpaceCine(dt) {
   // ground in the first frame and never snaps into place at the top
   const rise = clamp(t / 5.2, 0, 1);
   const ease = rise * rise * (3 - 2 * rise);
-  const y = spaceWorld.startY + ease * 900 + glide * 24;
-  const drift = glide * 620;   // metres it glides out from over the island
+  // up the straight, then along the curve: the body travels the tube it is in
+  let x = 0, y = spaceWorld.startY + ease * SPACE_ELBOW, z = 0;
+  if (glide > 0 && spaceWorld.path) {
+    const at = spaceWorld.path.getPointAt(glide);
+    x = at.x; y = spaceWorld.startY + at.y; z = at.z;
+  }
   rig.group.position.set(
-    spaceWorld.start.x - Math.sin(yaw) * drift,
+    spaceWorld.start.x + x,
     y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0),
-    spaceWorld.start.z - Math.cos(yaw) * drift
+    spaceWorld.start.z + z
   );
   rig.group.rotation.x = 0;
   // a slow arms-out float: shoulders open, legs trail
@@ -33032,11 +33070,19 @@ function updateSpaceCamera(dt) {
   const t = spaceWorld.t;
   const rigPos = rig.group.position;
   const slam = spaceWorld.phase === 'slam';
-  const yaw = rig.group.rotation.y;   // the lens stays behind the body it follows
-  // The climb is a chase up the tube. Once the body is up in space the lens
-  // pulls back and high above it and tilts down past it, so STORM CLEARED is
-  // read with the character in the tube and the island far below at once.
-  const float = slam ? 0 : clamp((t - 5.2) / 1.6, 0, 1);
+  // The lens has a heading of its own: while the body flies out of the elbow it
+  // turns to face back at the island, so the shot holds the island beyond the
+  // body — and it never rides the body's slow spin, which whipped the whole
+  // shot around the island.
+  const float = slam ? 0 : clamp((t - 5.2) / 2.4, 0, 1);
+  const floatYaw = Math.atan2(-SPACE_DIR.x, -SPACE_DIR.z);
+  const fromYaw = rig.group.rotation.y;
+  const dYaw = ((floatYaw - fromYaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  const targetYaw = fromYaw + dYaw * float;
+  if (spaceWorld.camYaw === null) spaceWorld.camYaw = targetYaw;
+  const dCam = ((targetYaw - spaceWorld.camYaw + Math.PI) % TAU + TAU) % TAU - Math.PI;
+  spaceWorld.camYaw += dCam * (1 - Math.exp(-6 * dt));
+  const yaw = spaceWorld.camYaw;
   const back = slam ? 11 : lerp(12, 5.0, float);
   const high = slam ? 4.2 : lerp(5, 4.4, float);
   const want = new THREE.Vector3(
