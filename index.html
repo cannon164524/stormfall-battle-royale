@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.04PT</b>
+        <b id="wnVersion">v10.05PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.03PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.04PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GULAG IS IN RANKED TOO</b> — ranked battle royale now has the room as well: your first death blacks the screen out, you wake above the island, say <b>WHAT HAPPENED?</b> and fight the GULAG 1v1. Win and you slam back into the ranked match you were in; lose and the eliminated screen and the ranked recap take it from there, exactly as before. Still once per match, so a second death is final.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE GULAG IS ALWAYS IN THE ROOM</b> — the opponent was not being drawn. Its body is now shown explicitly every frame, put in the room before it fires, so nothing can leave it off the screen, and it stands on a red ring on the floor. The room is also a little tighter: you wake 4 m from the middle and the GULAG 4 m the other side, so the chase camera stays inside the walls instead of being pinned against the back one.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -19597,10 +19597,20 @@ function gulagSpawnFoe() {
   const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'gulag');
   const w = makeWeapon(botWeaponType(1), 0);
   setRigWeapon(rig, w.type);
+  // The opponent is drawn from the first frame in the room: the rig is shown
+  // explicitly, and it stands on a ring so a dark room cannot hide it.
+  rig.group.visible = true;
+  const mark = new THREE.Mesh(
+    new THREE.RingGeometry(0.7, 0.94, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+  );
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.y = 0.03;
+  rig.group.add(mark);
   const b = {
     name: 'GULAG', gulag: true, skill: 0.55, rig, role: '', team: 1, mate: false, remote: false,
     boss: false, out: false, alive: true, dropping: false, knocked: false,
-    pos: new THREE.Vector3(0, GULAG_Y + 0.12, -6), vel: new THREE.Vector3(),
+    pos: new THREE.Vector3(0, GULAG_Y + 0.12, -4), vel: new THREE.Vector3(),
     yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
     weapon: w, mag: WEAPONS[w.type].mag, loadout: [w], activeSlot: 0,
     heat: 0, heatLock: 0, nextFire: 0, reloadEnd: 0, swapUntil: 0, swapCd: 0,
@@ -19741,7 +19751,7 @@ function updateGulag(dt) {
   const rig = player.rig;
   if (gulag.phase === 'black') {
     // the body is held in the room while the screen is still black
-    player.pos.set(0, GULAG_Y + 0.12, 6);
+    player.pos.set(0, GULAG_Y + 0.12, 4);
     player.vel.set(0, 0, 0);
     if (t >= 0.9) gulagSetPhase('fade');
   } else if (gulag.phase === 'fade') {
@@ -19790,11 +19800,14 @@ function updateGulagFoe(b, dt) {
     const lim = GULAG_HALF - 1.2;
     b.pos.x = clamp(b.pos.x + mx * sp * dt, -lim, lim);
     b.pos.z = clamp(b.pos.z + mz * sp * dt, -lim, lim);
-    botFire(b, player);
   }
+  // the body is put in the room before it fires: the opponent is shown every
+  // frame whatever the weapon does, so nothing can leave it off the screen
   b.pos.y = GULAG_Y + 0.12;
+  b.rig.group.visible = true;
   b.rig.group.position.copy(b.pos);
   b.rig.group.rotation.y = b.yaw;
+  if (gulag.phase === 'fight' && b.alive) botFire(b, player);
 }
 
 /* The GULAG takes damage straight away: the room has no shield to chew through. */
@@ -27526,8 +27539,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 4 };
-const VERSION_PREV = '10.03PT';
+const VERSION = { season: 10, release: 5 };
+const VERSION_PREV = '10.04PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
