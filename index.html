@@ -386,12 +386,17 @@ kbd{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em
 
 #hurtVig {
   position:absolute; inset:0; pointer-events:none; opacity:0;
-  background:radial-gradient(115% 100% at 50% 50%, transparent 42%, rgba(255,40,70,.55) 100%);
-  transition:opacity .1s linear;
+  background:
+    radial-gradient(115% 105% at 50% 50%, rgba(255,34,52,0) 6%, rgba(225,8,32,.42) 40%,
+      rgba(255,10,30,.9) 76%, rgba(196,0,18,1) 100%),
+    linear-gradient(rgba(170,0,18,.34), rgba(170,0,18,.34));
+  box-shadow:inset 0 0 150px 46px rgba(210,0,24,.7);
+  transition:opacity .07s linear;
 }
 #hurtVig.on { opacity:1; }
 #hurtVig.shield {
   background:radial-gradient(115% 100% at 50% 50%, transparent 42%, rgba(70,195,255,.5) 100%);
+  box-shadow:none;
 }
 
 .dmg {
@@ -4729,7 +4734,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   .tabs { margin-left:2px; }
   .tab { padding:5px 8px; font-size:8.5px; letter-spacing:.08em; }
   .cashTag, .vbTag { padding:2px 7px; font-size:8.5px; }
-  .verTag, #adminEntry { display:none; }
+  .verTag, .ptTag, #adminEntry { display:none; }
   .lobby { inset:40px 0 0 0; }
   .modeRow { height:84px; padding:6px 8px; }
   .modeBtn { flex:0 0 142px; padding:6px 8px 7px; }
@@ -5040,6 +5045,31 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
 }
 .cashCoin, .vbCoin { border-radius:0; background:var(--teal); color:#04211c; }
 .verTag { display:block; font-size:8px; color:var(--ink-dim); }
+/* the playtest build sits beside the version, flat and quiet: one hairline,
+   no fill, no corner radius, small caps type like every other plate */
+.ptTag {
+  display:inline-flex; align-items:center; gap:5px; padding:2px 5px;
+  border:1px solid var(--line); border-radius:0; background:none;
+  font-family:var(--body); font-size:8px; font-weight:800; letter-spacing:.12em;
+  line-height:1.2; color:var(--ink-dim); white-space:nowrap; vertical-align:2px;
+}
+/* the mark is a hairline diamond, drawn rather than imported */
+.ptTag::before {
+  content:''; flex:none; width:5px; height:5px;
+  border:1px solid var(--coral); transform:rotate(45deg);
+}
+/* ---- the mark through the menu chrome: one per surface, never a badge wall ---- */
+.mpKicker .ptTag { margin-left:7px; }
+.mpkTitle .ptTag { margin-left:8px; }
+.playRow .ptTag { margin:8px 12px 0; align-self:flex-start; }
+/* every mode card carries it in the corner, so the whole grid reads as the
+   playtest build at a glance */
+.modeBtn::after {
+  content:''; position:absolute; right:9px; bottom:9px; pointer-events:none;
+  width:5px; height:5px; border:1px solid var(--coral); opacity:.5;
+  transform:rotate(45deg);
+}
+.modeBtn.active::after { opacity:1; }
 #adminEntry { display:block; font-size:8px; color:var(--ink-dim); }
 /* the season clock over the deploy button, and the closed notice */
 .seasonTimer {
@@ -5377,7 +5407,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   .tagline { display:none; }
   .tab, .tab.active { padding:5px 8px; font-size:7px; letter-spacing:.08em; }
   .cashTag, .vbTag { font-size:7px; padding:2px 6px; }
-  .verTag, #adminEntry { display:none; }
+  .verTag, .ptTag, #adminEntry { display:none; }
   .lobby { top:42px; }
   .modeRow, #menu.modesOpen .modeRow { inset:0; padding:10px 8px; gap:6px; }
   #lobbyHero { left:50%; bottom:250px; }
@@ -5486,7 +5516,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   background:var(--hudLime);
 }
 #modeBadge::after {
-  content:var(--seasonTag, 'SX'); margin-left:2px; padding-left:9px;
+  content:var(--seasonTag, 'S10'); margin-left:2px; padding-left:9px;
   border-left:1px solid var(--hudLine);
   color:var(--hudDim); letter-spacing:.16em;
 }
@@ -5861,7 +5891,7 @@ img.gunIc {
   color:rgba(231,245,236,.62); white-space:nowrap;
 }
 
-/* ============================== OG · THE DAY-ONE BUILD ==============================
+/* ============================== OG PLAYTEST BUILD ==============================
    The OG mode dresses the whole interface in the navy day-one look: the
    original palette, the Anton and Barlow type, gradient accents on the logo,
    the play button and the storm, and the scanlines over the menu. */
@@ -6223,6 +6253,7 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 .tab.active { background:var(--lime); color:#041824; }
 .cashTag, .vbTag { background:#051a26; border-color:rgba(126,226,255,.2); }
 .verTag { color:rgba(198,230,244,.6); }
+.ptTag { border-color:rgba(126,226,255,.24); color:rgba(198,230,244,.7); }
 
 /* ---- the mode rail: plates with a cut corner and a waterline ---- */
 .modeRow { background:#030c14; }
@@ -6340,7 +6371,7 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 .rcHead b, .endTitle, .annTitle { font-family:var(--display); font-weight:800; }
 .modeName { letter-spacing:.02em; text-transform:uppercase; }
 .mpTitle { letter-spacing:.04em; text-transform:uppercase; }
-.mpKicker, .seatLabel, .mpkTitle, .wnLevel, .verTag, .seasonTimer { font-family:var(--label); }
+.mpKicker, .seatLabel, .mpkTitle, .wnLevel, .verTag, .ptTag, .seasonTimer { font-family:var(--label); }
 
 @media (min-width: 760px) {
   /* the roster: one row per mode, numbered, down the left side */
@@ -6805,6 +6836,15 @@ body.ui9 .verTag {
   font-size:9px; font-weight:600; letter-spacing:.1em;
   color:var(--ui-ink-3);
 }
+body.ui9 .ptTag {
+  padding:3px 9px;
+  border:1px solid rgba(104,226,255,.32);
+  border-radius:var(--ui-rp);
+  background:rgba(104,226,255,.10);
+  font-family:'Inter',sans-serif;
+  font-size:7.5px; font-weight:700; letter-spacing:.16em;
+  color:var(--ui-accent);
+}
 
 /* ---------------- the lobby: hero | modes | brief ------------------------ */
 body.ui9 .lobby {
@@ -7162,6 +7202,7 @@ body.ui9 .playRow {
   background:var(--ui-glass);
   box-shadow:var(--ui-top), var(--ui-lift);
 }
+body.ui9 .playRow > .ptTag { display:none; }
 body.ui9 .playerCard {
   display:flex; align-items:center; gap:9px;
   padding:4px 14px 4px 4px;
@@ -8125,6 +8166,7 @@ body.ui9 #mapMeta {
     padding:3px;
   }
   body.ui9 .verTag { display:none; }
+  body.ui9 .ptTag#ptTag { display:none; }
 
   body.ui9 .lobby {
     display:flex; flex-direction:column;
@@ -8329,7 +8371,7 @@ body.ui9 #mapMeta { position:static; inset:auto; transform:none; }
   body.ui9 #ammoBox b { font-size:18px; }
 }
 /* =========================================================================
-   SEASON X · REDESIGN
+   PLAYTEST 9.22 · REDESIGN
    A new visual layer over ui9. Rounded surfaces, a new display face (Sora),
    one accent colour, solid fills only: no backdrop-filter, no gradients, no
    glow, no animated shadows, so it draws as cheaply on an older PC as the
@@ -8399,7 +8441,8 @@ body.ui10 #menu #adminEntry {
   border-radius:999px; clip-path:none; background:#161d2a;
   border:1px solid var(--ui-line); color:var(--ui-ink);
 }
-body.ui10 #menu .verTag { border-radius:999px; clip-path:none; }
+body.ui10 #menu .verTag,
+body.ui10 #menu .ptTag { border-radius:999px; clip-path:none; }
 
 /* ---------------- menu: hero ---------------- */
 body.ui10 #menu #lobbyHero {
@@ -8568,7 +8611,7 @@ body.ui10 #hud #eventBanner { border-radius:18px; clip-path:none; }
 body.ui10 #hud #feed > * { border-radius:12px; clip-path:none; }
 
 /* =========================================================================
-   SEASON X · THE FINISHING PASS
+   PLAYTEST 9.23 · THE FINISHING PASS
    The rest of the redesign, on top of ui9/ui10:
      · the touch pad becomes an icon pad — a big fire circle plus six labelled
        icon tiles, no text-only buttons left;
@@ -8807,7 +8850,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
    the end of the sheet so it wins over every pass that hid it. */
 #ammoGauge { display:block !important; }
 
-/* Season X · the bus lines, picked in the lobby. Flat, hairline, no radius:
+/* Season 10 · the bus lines, picked in the lobby. Flat, hairline, no radius:
    one chip per authored crossing, and ANY keeps the old random one. */
 #routeRow {
   display:flex; align-items:center; flex-wrap:wrap; gap:6px;
@@ -8824,7 +8867,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
 }
 #routeRow .routeChip.on { color:#fff; border-color:var(--coral); }
 
-/* Season X · the day's three contracts, in the lobby column. One row each:
+/* Season 10 · the day's three contracts, in the lobby column. One row each:
    the name, the count, and a hairline progress bar. */
 #contractList { display:flex; flex-direction:column; gap:6px; margin-top:7px; }
 #contractList:empty { display:none; }
@@ -8838,7 +8881,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
 #contractList .ctBar { flex:none; width:46px; height:3px; background:rgba(255,255,255,.12); }
 #contractList .ctBar i { display:block; height:100%; background:var(--coral); }
 
-/* Season X · the breath meter. It only shows while you are in the sea or
+/* Season 10 · the breath meter. It only shows while you are in the sea or
    still getting your wind back: a thin hairline bar under the health, cooling
    blue that turns coral as it empties. Flat, no radius, like every plate. */
 #vitals .bar.breath {
@@ -8858,7 +8901,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
    event banner is the one piece that is absolutely placed over the title */
 body.death-ui #eventBanner { display:none !important; }
 
-/* Season X · the item shop line: five outfits a day and the clock to the
+/* Season 10 · the item shop line: five outfits a day and the clock to the
    12:55 refresh. One flat hairline strip under the panel head. */
 .mpRot {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
@@ -8869,7 +8912,7 @@ body.death-ui #eventBanner { display:none !important; }
 }
 .mpRot b { color:#fff; font-weight:700; letter-spacing:.1em; }
 
-/* Season X · the wallet holds three thousand: the chip reads CAP at the top */
+/* Season 10 · the wallet holds three thousand: the chip reads CAP at the top */
 .topRight .vbTag .capTag {
   margin-left:5px; padding-left:5px;
   border-left:1px solid var(--line);
@@ -8877,7 +8920,7 @@ body.death-ui #eventBanner { display:none !important; }
   color:var(--coral);
 }
 
-/* Season X · Gun Game's roll: the clock is one flat line in the storm plate,
+/* Season 10 · Gun Game's roll: the clock is one flat line in the storm plate,
    and the die is a card at the centre the whole match reads when it settles.
    No radius beyond the hairline frame, no glow — the pips are the only colour. */
 #stormInfo #rollNext {
@@ -8946,7 +8989,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 #playBtn:disabled { opacity:.5; cursor:default; }
 #menu.modesOpen .partyBar { display:none; }
 
-/* Season X · a party's pick says what it makes: one team, or two rivals */
+/* Season 10 · a party's pick says what it makes: one team, or two rivals */
 #partyRule {
   display:block; margin-top:3px;
   font-family:var(--body); font-size:6.5px; font-weight:700;
@@ -9725,7 +9768,8 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 /* the map takes a tap: pull back to the island and in again */
 #minimap { pointer-events:auto; cursor:pointer; }
 
-/* a launch build carries no extra chips */
+/* a launch build carries no playtest chips */
+body:not(.playtest) .ptTag { display:none !important; }
 
 /* ============================== HOLD ==============================
    The hold card sits inside a HUD that takes no pointer events, so it opts back
@@ -9733,6 +9777,168 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
    exactly as it was — the slot boxes stay in the cluster's bottom-right row. */
 #holdCard { pointer-events:auto; }
 .holdBtns button { pointer-events:auto; cursor:pointer; }
+
+/* inventory plates wear the item: --rarBg is set per slot from its rarity or
+   item colour, so the grid reads without needing the label. Empty slots keep
+   the dark plate. */
+.invSlot { background:var(--rarBg, linear-gradient(180deg, rgba(22,36,58,.9), rgba(8,14,26,.96))); }
+.invSlot.empty { background:linear-gradient(180deg, rgba(22,36,58,.9), rgba(8,14,26,.96)); }
+
+/* ============================== SAFETY NOTICE ==============================
+   Shown on every cold start, above everything else, and it cannot be dismissed
+   for five seconds. One column of plain text on the page's own paper: the card,
+   its border and the two-column grid are gone, so on a phone the notice itself
+   scrolls and the way out is pinned to the bottom instead of hanging below the
+   fold. */
+#safetyNotice {
+  position:fixed; inset:0; z-index:300; display:flex;
+  align-items:flex-start; justify-content:center;
+  overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:#080d13;
+}
+#safetyNotice.hide { display:none; }
+.snCard {
+  /* the notice sits in the middle of the screen; auto margins keep the top of
+     the card reachable when it is taller than the window on a phone */
+  width:min(46rem, 100%); margin:auto; padding:20px 20px 0;
+  background:none; border:0; box-shadow:none;
+}
+.snTop { border-bottom:2px solid #ffc448; padding-bottom:14px; }
+.snIcon { display:none; }
+.snKicker { font-family:var(--label); font-size:11px; font-weight:700; letter-spacing:.2em; color:#ffc448; }
+.snTitle { font-family:var(--display); font-weight:800; font-size:clamp(25px, 6vw, 38px); line-height:1.02; color:#fff; margin:8px 0 0; }
+.snLead { font-family:var(--body); font-size:15.5px; line-height:1.55; color:rgba(238,244,252,.88); margin:16px 0 0; }
+.snLead b { color:#fff; font-weight:700; }
+.snCols { padding-top:18px; }
+.snBlock { margin-bottom:20px; }
+.snHead { font-family:var(--label); font-size:10.5px; font-weight:700; letter-spacing:.16em; color:#ffc448; margin:0 0 8px; }
+.snBlock ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.snBlock li { font-family:var(--body); font-size:15px; line-height:1.45; color:rgba(232,240,250,.8); }
+.snFoot { font-family:var(--body); font-size:13.5px; line-height:1.55; color:rgba(232,240,250,.6); border-top:1px solid rgba(255,255,255,.12); padding:14px 0 12px; margin:0; }
+.snFoot b { color:#ffd98a; }
+.snDock {
+  position:sticky; bottom:0; margin:0 -20px; padding:12px 20px 14px;
+  background:#080d13; border-top:1px solid rgba(255,255,255,.12);
+}
+#snContinue {
+  display:block; width:100%; padding:15px 16px;
+  font-family:var(--display); font-weight:800; font-size:17px; letter-spacing:.04em;
+  color:#0a0f16; background:#ffc448; border:0; cursor:pointer;
+}
+#snContinue:disabled { opacity:.45; cursor:default; }
+.snCount { margin-top:8px; text-align:center; font-family:var(--label); font-size:10px; font-weight:700; letter-spacing:.12em; color:rgba(232,240,250,.5); }
+@media (max-width:560px) {
+  .snCard { padding:16px 16px 0; }
+  .snLead { font-size:14.5px; }
+  .snBlock li { font-size:14px; }
+  .snDock { margin:0 -16px; padding:10px 16px 12px; }
+}
+
+/* ============================== INFINITE RUN · ASCENT ==============================
+   Ten seconds of the island falling away: a starfield rushing past, the planet
+   shrinking below, then the run menu lands on top of it. */
+#spaceCine {
+  position:fixed; inset:0; z-index:290; overflow:hidden; background:transparent; pointer-events:none;
+}
+#spaceCine.hide { display:none; }
+/* THE GULAG: the screen goes black the moment a battle royale death happens,
+   the HUD is put away, and the veil lifts as the player wakes up. Flat, no glow. */
+#gulagVeil {
+  position:fixed; inset:0; z-index:280; background:#000; opacity:0; pointer-events:none;
+}
+body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
+  visibility:hidden !important;
+}
+#gulagCap {
+  position:fixed; left:50%; bottom:13%; transform:translateX(-50%); z-index:285;
+  max-width:min(88vw,560px); padding:10px 16px; background:rgba(0,0,0,.72);
+  border-left:3px solid #ff5c6b; color:#f2f2f2; font-family:var(--display, sans-serif);
+  font-size:clamp(16px,3.6vw,22px); letter-spacing:.02em; text-align:left; pointer-events:none;
+}
+#gulagCap.hide { display:none; }
+#gulagCap b { display:block; font-size:.72em; letter-spacing:.14em; color:#ff8a96; margin-bottom:3px; }
+#spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
+#spaceCine .scRun { pointer-events:auto; }
+/* The win's word effect: it sits over the top of the ascent, and it leaves as
+   soon as the run menu takes the screen. */
+.scCleared {
+  position:absolute; left:50%; top:5.5%; transform:translateX(-50%);
+  font-family:var(--display); font-style:italic; font-weight:800;
+  font-size:clamp(24px,6.4vw,58px); letter-spacing:.04em; line-height:1;
+  color:#eaf6ff; white-space:nowrap; text-align:center; pointer-events:none;
+  text-shadow:0 3px 18px rgba(0,0,0,.9), 0 0 40px rgba(0,0,0,.7);
+  animation:scClearedIn .85s cubic-bezier(.2,.8,.2,1) both;
+}
+.scCleared::after {
+  content:''; display:block; height:2px; width:64%; margin:10px auto 0;
+  background:#8fe8ff; opacity:.55;
+}
+.scCleared.out { animation:scClearedOut .8s ease both; }
+@keyframes scClearedIn { from { opacity:0; transform:translate(-50%,-18px) scale(.93); } }
+@keyframes scClearedOut { to { opacity:0; transform:translate(-50%,-24px) scale(1.07); } }
+.scStars, .scWarp { position:absolute; inset:0; pointer-events:none; }
+.scStars i {
+  position:absolute; display:block; border-radius:50%; background:#eaf6ff;
+  animation:scStar linear infinite;
+}
+@keyframes scStar {
+  0% { transform:translateY(30vh) scale(.5); opacity:0; }
+  12% { opacity:.9; }
+  100% { transform:translateY(-130vh) scale(1.7); opacity:0; }
+}
+.scWarp i {
+  position:absolute; width:1px; background:linear-gradient(180deg, transparent, rgba(160,235,255,.85), transparent);
+  animation:scWarp linear infinite;
+}
+@keyframes scWarp {
+  0% { transform:translateY(24vh) scaleY(.35); opacity:0; }
+  18% { opacity:.8; }
+  100% { transform:translateY(-120vh) scaleY(2.2); opacity:0; }
+}
+.scPlanet {
+  position:absolute; left:50%; bottom:-34vh; width:96vmin; height:96vmin; margin-left:-48vmin;
+  border-radius:50%;
+  background:radial-gradient(circle at 36% 30%, #6ee7ff 0%, #2a91bc 24%, #11506f 52%, #06263c 78%, #020a14 100%);
+  box-shadow:0 0 100px rgba(80,215,255,.32), inset -40px -50px 120px rgba(0,0,0,.85);
+  animation:scPlanet 10s cubic-bezier(.35,0,.65,1) forwards;
+}
+.scPlanet::after {
+  content:''; position:absolute; inset:9%; border-radius:50%;
+  border:1px solid rgba(150,240,255,.22); transform:rotate(-18deg) scaleY(.42);
+}
+@keyframes scPlanet {
+  0% { transform:translateY(0) scale(1.08); opacity:1; }
+  55% { opacity:.9; }
+  100% { transform:translateY(120vh) scale(.16); opacity:0; }
+}
+.scRun {
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-46%);
+  width:min(520px,92vw); padding:22px 24px 20px;
+  background:rgba(4,9,16,.94); border:1px solid rgba(120,220,255,.42); border-top:3px solid #8fe8ff;
+  box-shadow:0 26px 80px rgba(0,0,0,.8), 0 0 50px rgba(80,210,255,.12);
+  animation:scRunIn .55s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes scRunIn { from { opacity:0; transform:translate(-50%,-40%) scale(.97); } }
+.scRun.hide { display:none; }
+.scRunTop { font-family:var(--label); font-size:9.5px; font-weight:700; letter-spacing:.24em; color:#8fe8ff; }
+.scRunTop b { color:#fff; }
+.scRunTitle { font-family:var(--display); font-weight:800; font-size:32px; letter-spacing:-.03em; color:#fff; margin-top:5px; }
+.scRunBody { font-family:var(--body); font-size:13px; line-height:1.55; color:rgba(232,242,252,.76); margin:10px 0 16px; }
+.scRunBtns { display:flex; gap:8px; }
+.scRunBtns button {
+  flex:1; padding:14px 12px; border:0; cursor:pointer;
+  font-family:var(--display); font-weight:800; font-size:14px; letter-spacing:.1em;
+  clip-path:polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+.scContinue { background:#8fe8ff; color:#041018; }
+.scContinue:disabled { opacity:.4; cursor:default; }
+.scEnd { background:rgba(255,255,255,.1); color:#fff; }
+.scRunNote { margin-top:10px; font-family:var(--label); font-size:9px; font-weight:700; letter-spacing:.16em; color:rgba(232,242,252,.5); text-align:center; }
+@media (max-width:560px) {
+  .scRun { padding:16px 16px 14px; }
+  .scRunTitle { font-size:24px; }
+  .scRunBtns { flex-direction:column; }
+}
 </style>
 </head>
 <body class="ui9 ui10">
@@ -9986,7 +10192,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
   <div class="menuTop">
     <div class="brand">
       <div class="logo">STORMFALL</div>
-      <div class="tagline">SEASON <b>X</b></div>
+      <div class="tagline">SEASON <b>10</b></div>
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="play">PLAY</button>
@@ -10003,7 +10209,8 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
       <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
-      <div class="verTag" id="verTag">v10.0.0</div>
+      <div class="ptTag" id="ptTag">PLAYTEST</div>
+      <div class="verTag" id="verTag">v10.42PT</div>
     </div>
   </div>
 
@@ -10012,9 +10219,10 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
       <div class="heroGlow"></div>
       <div class="heroFig" id="lobbyHeroFig"></div>
       <div class="heroMeta">
-        <span class="heroKicker" id="heroKicker">SEASON X</span>
+        <span class="heroKicker" id="heroKicker">SEASON 10 PLAYTEST</span>
         <div class="heroName" id="lobbyHeroName">SPRITE RUNNER</div>
         <span class="heroTag">DROWNED COAST</span>
+        <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
       </div>
     </div>
 
@@ -10029,7 +10237,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
     </div>
     <div class="modeRow" id="modeRowEl">
       <div class="mpkHead">
-        <span class="mpkTitle">ALL GAME MODES</span>
+        <span class="mpkTitle">ALL GAME MODES<span class="ptTag">PLAYTEST</span></span>
         <button id="modesClose" type="button">CLOSE</button>
       </div>
       <div class="modeGroup">
@@ -10115,7 +10323,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
           <span class="modeTick"></span>
         </button>
         <button class="modeBtn" data-mode="og">
-          <span class="modeKicker new">DAY ONE</span>
+          <span class="modeKicker new">PLAYTEST</span>
           <span class="modeName">OG</span>
           <span class="modeFoot"><b>13</b> OG GUNS · NAVY BUILD</span>
           <span class="modeTick"></span>
@@ -10123,7 +10331,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
       </div>
 
       <div class="modeGroup">
-        <div class="modeGroupLabel">SEASON X · THE SEA MOVES</div>
+        <div class="modeGroupLabel">SEASON 10 · THE SEA MOVES</div>
         <button class="modeBtn" data-mode="tiderace">
           <span class="modeKicker new">NO STORM</span>
           <span class="modeName">TIDE RACE</span>
@@ -10273,17 +10481,17 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
       <div class="queueMode" id="queueMode">SOLO — <span id="queueBots">24</span> OPPONENTS</div>
       <div class="queueSub" id="queueSub">Survive the storm. Take the crown.</div>
     </div>
-    <div class="seasonTimer" id="seasonTimer">SEASON X</div>
+    <div class="seasonTimer" id="seasonTimer">SEASON 10 PLAYTEST</div>
     <button id="playBtn">DEPLOY</button>
   </div>
 
   <section id="panelShop" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">STORE</div>
+        <div class="mpKicker">STORE<span class="ptTag">PLAYTEST</span></div>
         <div class="mpTitle">ITEM SHOP</div>
       </div>
-      <div class="mpMeta">SEASON X · DROWNED COAST</div>
+      <div class="mpMeta">SEASON 10 · DROWNED COAST</div>
     </div>
     <div class="mpRot"><span>NEW LINE IN</span><b id="shopTimer">—</b></div>
     <div class="mpScroll"><div class="cardGrid" id="shopGrid"></div></div>
@@ -10305,7 +10513,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
   <section id="panelPass" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">SEASON X</div>
+        <div class="mpKicker">SEASON 10<span class="ptTag">PLAYTEST</span></div>
         <div class="mpTitle">BATTLE PASS</div>
       </div>
       <div class="passState" id="passState">NOT OWNED</div>
@@ -10834,28 +11042,83 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
   </div>
 </div>
 
+<!-- ============================== SAFETY NOTICE ============================== -->
+<div id="safetyNotice" class="hide" role="dialog" aria-modal="true" aria-labelledby="snTitle">
+  <div class="snCard">
+    <div class="snTop">
+      <div class="snKicker">BEFORE YOU PLAY</div>
+      <h1 class="snTitle" id="snTitle">PHOTOSENSITIVITY &amp; EPILEPSY WARNING</h1>
+    </div>
+    <p class="snLead">Stormfall has <b>flashing lights, sudden colour changes, high-contrast patterns and screen shake</b>. Most people are fine with it. For some it can bring on a seizure, even with no history of one.</p>
+    <div class="snCols">
+      <div class="snBlock">
+        <h2 class="snHead">STOP AND REST IF YOU NOTICE</h2>
+        <ul>
+          <li>Dizziness, light-headedness or nausea</li>
+          <li>Blurred or altered vision, or eye strain</li>
+          <li>Eye or muscle twitching, or movements you cannot control</li>
+          <li>Confusion, or losing awareness of what is around you</li>
+          <li>A convulsion or a seizure</li>
+        </ul>
+      </div>
+      <div class="snBlock">
+        <h2 class="snHead">WHAT TO DO</h2>
+        <ul>
+          <li>Stop playing and look away from the screen</li>
+          <li>Rest in a lit room, not in the dark, and let your eyes settle</li>
+          <li>Wait until you feel completely normal before starting again</li>
+          <li>If it happens again, see a doctor</li>
+          <li>For a seizure, call emergency services</li>
+        </ul>
+      </div>
+    </div>
+    <p class="snFoot">Play in a well-lit room, take a break every so often, and turn on <b>REDUCE MOTION</b> in Settings if effects bother you. Anyone with epilepsy, or a family history of it, should ask a doctor before playing. Parents should watch young players.</p>
+    <div class="snDock">
+      <button id="snContinue" disabled>CONTINUE IN 5</button>
+      <div class="snCount">THE BUTTON OPENS IN 5 SECONDS</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== THE GULAG ============================== -->
+<div id="gulagVeil"></div>
+<div id="gulagCap" class="hide"><b>YOU</b><span id="gulagLine"></span></div>
+
+<!-- ============================== INFINITE RUN · ASCENT ============================== -->
+<div id="spaceCine" class="hide" role="dialog" aria-modal="true" aria-labelledby="scRunTitle">
+  <div class="scStars" id="scStars"></div>
+  <div class="scWarp" id="scWarp"></div>
+  <div class="scPlanet"></div>
+  <div class="scCleared" id="scCleared">STORM CLEARED</div>
+  <div class="scRun hide" id="runMenu">
+    <div class="scRunTop">RUN AT LEVEL <b id="scRunLevel">1</b></div>
+    <div class="scRunTitle" id="scRunTitle">CONTINUE THE RUN?</div>
+    <div class="scRunBody">Drop back into an island already at war: the storm is closing, the loot has been picked over and the survivors are dug in. Win again to climb another level. End the run to return to the lobby.</div>
+    <div class="scRunBtns">
+      <button id="runContinue" class="scContinue">CONTINUE RUN</button>
+      <button id="runEnd" class="scEnd">END RUN</button>
+    </div>
+    <div class="scRunNote" id="runNote"></div>
+  </div>
+</div>
+
 <!-- ============================== WHAT'S NEW ============================== -->
 <div id="whatsNew" class="hide">
   <div class="wnCard">
     <div class="wnTop">
       <div>
-        <div class="wnTitle">WHAT'S NEW</div>
-        <div class="wnSub">STORMFALL · SEASON X</div>
+        <div class="wnTitle">PLAYTEST UPDATES</div>
+        <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.0</b>
-        <span id="wnLevel">SEASON LAUNCH</span>
-        <div class="wnHist" id="wnHist">FROM v10.2.0</div>
+        <b id="wnVersion">v10.05PT</b>
+        <span id="wnLevel">PLAYTEST UPDATE</span>
+        <div class="wnHist" id="wnHist">FROM v10.04PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>SEASON X IS OPEN</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The flooded arsenal is the coast's own.</div></li>
-      <li><span class="wnTag">02</span><div><b>EVERY OPPONENT FIGHTS ITS OWN WAY</b> — five archetypes now: a <b>rusher</b> closes, a <b>sniper</b> holds the horizon, a <b>builder</b> walls up, a <b>flanker</b> arcs in and a <b>scout</b> breaks off. Each carries its own pair of guns, and a harder lobby raises rarity, never the class.</div></li>
-      <li><span class="wnTag">03</span><div><b>MOVE LIKE THE COAST TAUGHT YOU</b> — a <b>dash</b> bursts where you are moving, a <b>slide</b> keeps its momentum low, and a <b>mantle</b> climbs a chest-high wall instead of stopping you. A headshot staggers a bot, and a downed enemy can be finished where they lie.</div></li>
-      <li><span class="wnTag">04</span><div><b>READY TO PLAY</b> — the match HUD fits a phone, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, a dry gun hands you an <b>ammo synth</b>, and <b>OG</b> plays the day-one build.</div></li>
-      <li><span class="wnTag">05</span><div><b>THE FLOODED ARSENAL</b> — twelve Season X guns no longer borrow an old shape: each is built from its own primitives in hand and on the ground, and every gun's inventory, slot, shop and card art is a side-on snapshot of that model.</div></li>
-      <li><span class="wnTag">06</span><div><b>AND THE LOOSE ENDS</b> — no ammo drains with nobody on the trigger when the window loses focus, a reload stays with the gun it started on, a death is heard only where it fell, and the bounty card goes to the player who cashed it.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE GULAG IS ALWAYS IN THE ROOM</b> — the opponent was not being drawn. Its body is now shown explicitly every frame, put in the room before it fires, so nothing can leave it off the screen, and it stands on a red ring on the floor. The room is also a little tighter: you wake 4 m from the middle and the GULAG 4 m the other side, so the chase camera stays inside the walls instead of being pinned against the back one.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -10865,7 +11128,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 <div id="seasonClosed" class="hide" role="dialog" aria-modal="true">
   <div class="scCard">
     <div class="scWord">STORMFALL</div>
-    <div class="scKicker" id="scKicker">SEASON X</div>
+    <div class="scKicker" id="scKicker">SEASON 10</div>
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
     <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>
@@ -10950,6 +11213,7 @@ const state = {
   matchSeed: 0,        // one world seed, so both screens build the same match
   netSetup: null,      // the host's setup, carried in the start message
   tourneyId: null,
+  tourneyRunId: null,  // the event the run is in, so CONTINUE RUN plays its next game
   timeScale: 1,
   killCam: null,
   tourPoints: 0,
@@ -11058,14 +11322,14 @@ const MODE_DEFS = {
     queue: (n) => n + ' TARGETS · EVERY ROUND TRAVELS',
   },
   og: {
-    name: 'OG', short: 'OG', kicker: 'DAY ONE',
+    name: 'OG', short: 'OG', kicker: 'PLAYTEST',
     desc: 'The game as it first shipped: the navy day-one build, the original thirteen guns on the green island, hitscan marksman rifles and all. No sprites, boons, vending machines or boats. Drop, loot, outlast.',
     rules: ['<b>13</b> OG GUNS', 'STORM', 'NAVY BUILD'],
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · OG RULES',
   },
   tiderace: {
-    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON X',
+    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON 10',
     desc: 'No storm at all: the sea comes in for nine metres and does not stop. Take the high ground, hold it, and outlast everyone who did not.',
     rules: ['NO STORM', 'THE TIDE TO <b>9</b> M', 'LAST ONE STANDING'],
     adjustable: true,
@@ -11331,7 +11595,7 @@ function terrainHeight(x, z) {
 }
 
 /* =========================================================================
-   SEASON X · THE SEA MOVES
+   SEASON 10 · THE SEA MOVES
    The water is a level now, not a constant: it climbs through the match and the
    low roads go under. One offset drives the surface, the water mesh and every
    depth test, so the physics and the map agree.
@@ -11339,7 +11603,7 @@ function terrainHeight(x, z) {
 const TIDE_MAX = 5.4;              // metres above the old waterline
 const TIDE_RATE = 0.02;             // m/s: about four and a half minutes to the top
 
-/* Season X · breath. The sea is cold: you can stay in it for BREATH_MAX
+/* Season 10 · breath. The sea is cold: you can stay in it for BREATH_MAX
    seconds before you start to drown, and it comes back at BREATH_REFILL a
    second once you are out of the water. */
 const BREATH_MAX = 18;
@@ -11393,7 +11657,7 @@ function updateTide(dt) {
 function waterDepthAt(x, z) { return waterSurfaceAt(x, z) - terrainHeight(x, z); }
 
 /* =========================================================================
-   SEASON X · THE SEA HAS CURRENTS
+   SEASON 10 · THE SEA HAS CURRENTS
    The tide is one thing; the water under it moves. Three bands of current
    carry a swimmer and drift an unmanned hull, three undertows hold you under
    and bill you every half second, and a levee raised on a spit holds the tide
@@ -13453,7 +13717,7 @@ function poiNamesForTheme(theme) {
   return POI_NAMES[theme] || POI_NAMES.pirate;
 }
 
-/* Season X · THE DROWNED QUARTER
+/* Season 10 · THE DROWNED QUARTER
    The one place on the coast built at the waterline. At the start of a match
    the tide is out and its three chests open; as the sea climbs over the floor
    they refuse until it drops again. It is named on the minimap like the towns,
@@ -13878,7 +14142,7 @@ const VEHICLE_RAM_MIN = 6.5;   // under this the nose only bumps
 const VEHICLE_HP = 900;        // the sloop's hull: the skiff and the barge carry their own
 const VEHICLE_SEATS = 6;       // how many are parked for a match
 /* =========================================================================
-   SEASON X · THREE HULLS
+   SEASON 10 · THREE HULLS
    A light skiff, the sloop everything used to be, and a barge: the faster a
    hull goes the less it takes, so which one you find where you land matters.
    ========================================================================= */
@@ -14936,11 +15200,15 @@ const RARITY = [
   { name: 'Ascendant', color: '#e879f9', mult: 1.30 },
   { name: 'Mythic', color: '#ffd23f', mult: 1.36 },
   { name: 'Exotic', color: '#3ff5ff', mult: 1.24 },
+  /* The infinite run's own tier: nothing else in the game can roll it, so it
+     only ever comes out of a run that has climbed far enough. */
+  { name: 'Infinite', color: '#ff2d55', mult: 1.50 },
 ];
 const R_LEGENDARY = 4;
 const R_ASCENDANT = 5;
 const R_MYTHIC = 6;
 const R_EXOTIC = 7;
+const R_INFINITE = 8;
 
 /* Season 7 vaulted the old arsenal. This table is kept only as data history —
    every id in it is deleted at boot, and the live table is built below. */
@@ -15057,7 +15325,7 @@ const WEAPONS = {
   floodlance: { name: 'Flood Lance', ammo: 'medium', dmg: 105, rpm: 62, mag: 5, reload: 2.6, spread: 0.016, ads: 0.0001, pellets: 1, hs: 2.0, range: 320, auto: false, sfx: 'hunting', pierce: true, bulletSpeed: 340 },
   squall: { name: 'Squall Marksman', ammo: 'medium', dmg: 46, rpm: 150, mag: 12, reload: 3.0, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.0, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
   deepwater: { name: 'Deepwater Rifle', ammo: 'heavy', dmg: 135, rpm: 48, mag: 3, reload: 2.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 440, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 26, scope: 'sniper', bulletSpeed: 560 },
-  /* Season X — the coast went under, and the flooded arsenal is its own set:
+  /* Season 10 — the coast went under, and the flooded arsenal is its own set:
      silt and wreck guns dragged up out of the water. The ranger's shotgun is
      the season's odd one out: a buck that stays tight all the way out and holds
      its full damage at any range, so it is a full-damage gun on the horizon and
@@ -15074,7 +15342,7 @@ const WEAPONS = {
   spillway: { name: 'Spillway Shotgun', ammo: 'shells', dmg: 13, rpm: 165, mag: 10, reload: 2.7, spread: 0.046, ads: 0.030, pellets: 11, hs: 1.7, range: 88, auto: true, sfx: 'tacshot' },
   sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 96, rpm: 45, mag: 4, reload: 3.0, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.3, range: 365, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 470 },
   beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 45, rpm: 160, mag: 12, reload: 2.9, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.0, range: 352, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
-  /* Season X · forged by the flood, rolled by its own set. */
+  /* Season 10 · forged by the flood, rolled by its own set. */
   mythic_ranger: { name: 'Floodgate Shotgun', ammo: 'shells', dmg: 12, rpm: 88, mag: 8, reload: 2.8, spread: 0.022, ads: 0.010, pellets: 12, hs: 1.8, range: 280, auto: false, sfx: 'shotgun', noFalloff: true },
   mythic_sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 140, rpm: 48, mag: 4, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.7, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 520 },
   mythic_silt: { name: 'Siltstorm SMG', ammo: 'light', dmg: 24, rpm: 840, mag: 40, reload: 1.6, spread: 0.046, ads: 0.022, pellets: 1, hs: 1.6, range: 150, auto: true, sfx: 'smg' },
@@ -15091,6 +15359,9 @@ const WEAPONS = {
   exotic_coralgun: { name: 'Chaining Coral', ammo: 'shells', dmg: 23, rpm: 165, mag: 12, reload: 2.6, spread: 0.060, ads: 0.041, pellets: 12, hs: 1.6, range: 116, auto: true, sfx: 'tacshot', onHit: 'chain', chainR: 8, chainMul: 0.5 },
   exotic_geyser: { name: 'Overflowing Geyser', ammo: 'medium', dmg: 86, rpm: 60, mag: 5, reload: 2.9, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.6, range: 265, auto: false, sfx: 'ar', onHit: 'explode', blastR: 5.0, blastDmg: 72, bulletSpeed: 280 },
   exotic_squall: { name: 'Freezing Squall', ammo: 'medium', dmg: 48, rpm: 155, mag: 12, reload: 2.8, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.1, range: 390, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', onHit: 'freeze', freezeTime: 2.8, bulletSpeed: 520 },
+  /* The infinite run's own hardware: it belongs to no pool, so it only ever
+     comes out of a run that has climbed to the Infinite tier. */
+  infinite: { name: 'Infinite Lance', ammo: 'heavy', dmg: 170, rpm: 44, mag: 4, reload: 2.5, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.8, range: 470, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper', pierce: true, bulletSpeed: 600 },
   /* OG ARSENAL — the original thirteen, exactly as the first build shipped them.
      Only the OG mode loots them (unless a power hour releases one). */
   pistol: { name: 'Pistol', ammo: 'light', dmg: 25, rpm: 380, mag: 16, reload: 1.6, spread: 0.016, ads: 0.006, pellets: 1, hs: 1.9, range: 160, auto: true, sfx: 'pistol' },
@@ -15118,7 +15389,7 @@ const WEAPONS = {
 /* Season 9's forged set: still defined, but out of every pool since the flood. */
 const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
 const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
-/* Season X rolls its own flooded set instead. */
+/* Season 10 rolls its own flooded set instead. */
 const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
 
@@ -15157,7 +15428,7 @@ const SPECIAL_BASE = {
   exotic_coralgun: 'combat',
   exotic_geyser: 'nova',
   exotic_squall: 'hunting',
-  /* Season X flooded guns ride the bodies they came up in */
+  /* Season 10 flooded guns ride the bodies they came up in */
   silt: 'smg',
   maelstrom: 'smg',
   jetsam: 'pistol',
@@ -15170,6 +15441,7 @@ const SPECIAL_BASE = {
   spillway: 'tacshot',
   sluice: 'sniper',
   beacon: 'hunting',
+  infinite: 'rail',
   mythic_ranger: 'shotgun',
   mythic_sluice: 'sniper',
   mythic_silt: 'smg',
@@ -15204,7 +15476,7 @@ const WATER_WEAPON_POOL = [
   'deepwater', 'deepwater',
 ];
 
-/* Season X loot table: it went under, so the flooded guns are the whole of
+/* Season 10 loot table: it went under, so the flooded guns are the whole of
    it. Silt and the maelstrom up close, the pumps and the ranger's shotgun next,
    then the rifles, and the long guns dragged up for the horizon. */
 const FLOOD_WEAPON_POOL = [
@@ -15396,7 +15668,7 @@ GUN_ICONS.mythic_hunting = GUN_ICONS.sniper;
 GUN_ICONS.exotic_holo = GUN_ICONS.tactical;
 GUN_ICONS.exotic_tacshot = GUN_ICONS.shotgun;
 GUN_ICONS.exotic_hunting = GUN_ICONS.sniper;
-/* Season X flooded guns reuse the day-one bodies they came up in */
+/* Season 10 flooded guns reuse the day-one bodies they came up in */
 GUN_ICONS.silt = GUN_ICONS.smg;
 GUN_ICONS.maelstrom = GUN_ICONS.smg;
 GUN_ICONS.jetsam = GUN_ICONS.pistol;
@@ -15409,6 +15681,7 @@ GUN_ICONS.wreck = GUN_ICONS.ar;
 GUN_ICONS.seawall = GUN_ICONS.ar;
 GUN_ICONS.sluice = GUN_ICONS.sniper;
 GUN_ICONS.beacon = GUN_ICONS.sniper;
+GUN_ICONS.infinite = GUN_ICONS.sniper;
 GUN_ICONS.mythic_ranger = GUN_ICONS.shotgun;
 GUN_ICONS.mythic_sluice = GUN_ICONS.sniper;
 GUN_ICONS.mythic_silt = GUN_ICONS.smg;
@@ -16169,6 +16442,13 @@ function makeGrappler() {
 /* A chest in a hundred holds the deep pearl. Picking it up claims it there and
    then: no win needed, so the reward is never lost to a bad game. */
 const DEEP_PEARL_CHANCE = 0.01;
+/* One pearl per shop refresh. The cycle is the shop's own local-12:55 day, the
+   same key the line uses, so a pearl found this cycle blocks another until the
+   next rollover. The last cycle it was found in rides in the profile, so it
+   holds across matches and machines. */
+function pearlFoundThisCycle() {
+  return !!profile && profile.pearlCycle === shopCycle(Date.now());
+}
 function makeToken() {
   return { kind: 'token', name: 'Deep Pearl' };
 }
@@ -16416,6 +16696,16 @@ function itemIconHTML(item) {
   if (item.kind === 'token') return GUN_ICONS.token;
   return GUN_ICONS.ammo;
 }
+/* '#rrggbb' to rgba(). Item colours are always hex, but accept the short form
+   too so a hand-written colour cannot silently fail. */
+function rgbaOf(hex, alpha) {
+  const h = String(hex || '').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  if (!isFinite(n)) return 'rgba(10,16,26,' + alpha + ')';
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+
 function itemColor(item) {
   if (!item) return '#8a97a5';
   if (item.kind === 'weapon') return RARITY[item.rarity].color;
@@ -16556,7 +16846,7 @@ function buildArm(sleeve, skin, accent, side) {
   return { root, elbow, hand };
 }
 
-/* Season X · every outfit is drawn as a person, and no two read the same
+/* Season 10 · every outfit is drawn as a person, and no two read the same
    from the neck up: the skin's id seeds its own build, hair, headwear, face,
    coat and kit. Two screens hash the same id the same way, so a friend is
    drawn as who they are, not as a recolour of the same block. */
@@ -16881,7 +17171,7 @@ function makeRig(shirt, pants, skin, accent, id) {
 /* --- one blocky 3D model per gun, built from primitives. Everything is
    modelled around the bore line (y = 0, z = 0 sits in the grip) and the
    returned tip is the muzzle, which is where the flash and tracer start. --- */
-/* The flooded Season X arsenal gets its own bodies instead of borrowing the
+/* The flooded Season 10 arsenal gets its own bodies instead of borrowing the
    old ones. Each entry drives the same primitive builder below with its own
    receiver, barrel, stock, magazine, sight and hardware, so a Silt and a
    Maelstrom are not the same gun in two colours. */
@@ -18020,8 +18310,40 @@ function ammoTypeForPlayer() {
   return best;
 }
 
+/* The infinite run pays out. Every level above the first tilts the rarity roll
+   up, and at INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
+   pool at all, so nothing but a run that has climbed that far can hand it over. */
+const INFINITE_LEVEL = 10;
+
+function infiniteLevel() {
+  return Math.max(1, Math.floor(profile.infiniteLevel || 1));
+}
+
+function infiniteLootBonus() {
+  return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
+}
+
+function infiniteTierOpen() {
+  return !isOG() && infiniteLevel() >= INFINITE_LEVEL;
+}
+
+function infiniteWeaponPool() {
+  const pool = mythicPoolForMode();
+  return pool.length ? pool : lootPoolForMode();
+}
+
+function rollInfiniteGun(base) {
+  if (!infiniteTierOpen()) return null;
+  // the further the run has climbed past the unlock, the more often it pays
+  const chance = base + Math.min(0.05, (infiniteLevel() - INFINITE_LEVEL) * 0.005);
+  if (Math.random() >= chance) return null;
+  return makeWeapon(pick(infiniteWeaponPool()), R_INFINITE);
+}
+
 function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
+  const inf = rollInfiniteGun(0.03);
+  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
@@ -18032,7 +18354,7 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
   const r = (rng ? rng() : Math.random()) + (bonus || 0);
   if (r < 0.40) {
-    return makeWeapon(lootWeaponType(), rarityRoll(bonus));
+    return makeWeapon(lootWeaponType(), rarityRoll((bonus || 0) + infiniteLootBonus()));
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
   if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield']), 1);
@@ -18262,10 +18584,12 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  const inf = rollInfiniteGun(0.05);
+  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
-  return makeWeapon(lootWeaponType(), rarityRoll(0.18));
+  return makeWeapon(lootWeaponType(), rarityRoll(0.18 + infiniteLootBonus()));
 }
 
 /* A chest holding something rare does not just pop open: the lid grinds up
@@ -18305,8 +18629,9 @@ function openChest(c, extra) {
   }
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
-  // One chest in a hundred hides the season's deep pearl.
-  if (!isOG() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
+  // One chest in a hundred hides the season's deep pearl — but only if one has
+  // not already been found since the last shop refresh.
+  if (!isOG() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
   if (extra) for (let i = 0; i < extra.length; i++) drops.push(extra[i]);
 
   let rare = false;
@@ -19153,8 +19478,365 @@ function updateCorpses(dt) {
   }
 }
 
+/* =========================================================================
+   THE GULAG
+   In battle royale and ranked battle royale the first death is not the end. The
+   screen goes black the millisecond it happens, you wake in a small room above the
+   island and fight one bot called the GULAG. Win and you slam back down into the
+   same match; lose and you are eliminated as usual — in ranked, with the recap and
+   the RP it would have cost. It happens once per match.
+   ========================================================================= */
+const GULAG_Y = 1200;        // the room floats far above the island, out of its sight
+const GULAG_HALF = 9;        // half the width of the room
+const gulag = {
+  active: false, spent: false, phase: '', t: 0, said: false,
+  saved: null, foe: null, group: null, cols: [], deathPos: null,
+};
+let gulagSayTimer = 0;
+
+function gulagEligible() {
+  // battle royale and ranked battle royale: the first death is the room
+  const m = state.mode;
+  return (m === 'br' || m === 'ranked') && !gulag.spent && !state.ended && !partyInParty();
+}
+
+function gulagSetPhase(p) {
+  gulag.phase = p;
+  gulag.t = 0;
+}
+
+function gulagBlackout(on) {
+  document.body.classList.toggle('gulag-black', !!on);
+  const veil = document.getElementById('gulagVeil');
+  if (veil) veil.style.opacity = on ? '1' : '0';
+  if (!on) {
+    const cap = document.getElementById('gulagCap');
+    if (cap) cap.classList.add('hide');
+  }
+}
+
+/* The line is spoken and captioned. The voice is the device's own, so on a phone
+   without one the caption still carries the line. */
+function gulagSay(line) {
+  const cap = document.getElementById('gulagCap');
+  const txt = document.getElementById('gulagLine');
+  if (cap && txt) {
+    txt.textContent = line;
+    cap.classList.remove('hide');
+  }
+  clearTimeout(gulagSayTimer);
+  gulagSayTimer = setTimeout(() => { if (cap) cap.classList.add('hide'); }, 3200);
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(line);
+    u.rate = 0.95;
+    u.pitch = 0.85;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((x) => /^en/i.test(x.lang) && !/female/i.test(x.name) &&
+      /daniel|aaron|fred|alex|david|tom|male/i.test(x.name)) ||
+      voices.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* no speech here: the caption carries the line */ }
+}
+
+/* iOS only speaks after a tap: the Play tap that starts every match unlocks it. */
+function gulagPrime() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch (e) { /* ignore */ }
+}
+
+function gulagReset() {
+  if (gulag.saved) gulagRestore();
+  else gulagBlackout(false);
+  gulag.active = false;
+  gulag.spent = false;
+  gulagPrime();
+}
+
+/* The room is built above the island, with its own floor, walls and ceiling. */
+function buildGulagRoom() {
+  const g = new THREE.Group();
+  dynGroup.add(g);
+  gulag.group = g;
+  const H = GULAG_HALF;
+  const floorMat = mat(0x2d3138, true);
+  const wallMat = mat(0x4a4f57, true);
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
+  const piece = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+  };
+  piece(H * 2, 1, H * 2, 0, GULAG_Y - 0.5, 0, floorMat);
+  piece(H * 2, 0.6, H * 2, 0, GULAG_Y + 5.5, 0, wallMat);
+  piece(4, 0.1, 4, 0, GULAG_Y + 5.2, 0, lampMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, -H, wallMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, H, wallMat);
+  piece(0.6, 5, H * 2, -H, GULAG_Y + 2.5, 0, wallMat);
+  piece(0.6, 5, H * 2, H, GULAG_Y + 2.5, 0, wallMat);
+  // the same room as colliders: the floor stands, the walls and ceiling hold
+  const cols = [
+    addBox(0, GULAG_Y - 0.5, 0, H, 0.5, H, null),
+    addBox(0, GULAG_Y + 5.5, 0, H, 0.3, H, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, -H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(-H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+    addBox(H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+  ];
+  for (let i = 0; i < cols.length; i++) gridInsert(cols[i]);
+  gulag.cols = cols;
+}
+
+function gulagSpawnFoe() {
+  const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'gulag');
+  const w = makeWeapon(botWeaponType(1), 0);
+  setRigWeapon(rig, w.type);
+  // The opponent is drawn from the first frame in the room: the rig is shown
+  // explicitly, and it stands on a ring so a dark room cannot hide it.
+  rig.group.visible = true;
+  const mark = new THREE.Mesh(
+    new THREE.RingGeometry(0.7, 0.94, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+  );
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.y = 0.03;
+  rig.group.add(mark);
+  const b = {
+    name: 'GULAG', gulag: true, skill: 0.55, rig, role: '', team: 1, mate: false, remote: false,
+    boss: false, out: false, alive: true, dropping: false, knocked: false,
+    pos: new THREE.Vector3(0, GULAG_Y + 0.12, -4), vel: new THREE.Vector3(),
+    yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
+    weapon: w, mag: WEAPONS[w.type].mag, loadout: [w], activeSlot: 0,
+    heat: 0, heatLock: 0, nextFire: 0, reloadEnd: 0, swapUntil: 0, swapCd: 0,
+    comboUntil: 0, flinchUntil: 0, strafe: 1, strafeT: 0,
+  };
+  rig.group.position.copy(b.pos);
+  gulag.group.add(rig.group);
+  gulag.foe = b;
+  bots.push(b);
+}
+
+/* Puts the island aside, and the room in its place: the match's bots, storm,
+   sky, fog and draw distance are saved and come back exactly as they were. */
+function gulagStart(killer) {
+  if (!gulagEligible()) return false;
+  gulag.spent = true;
+  gulag.active = true;
+  gulag.said = false;
+  gulag.deathPos = player.pos.clone();
+  toggleInventory(false);
+  hideVending();
+  closeReport();
+  if (player.driving) {
+    player.driving.driver = null;
+    player.driving.speed = 0;
+    player.driving = null;
+  }
+  player.rider = false;
+  player.inBus = false;
+  player.using = null;
+  player.channel = null;
+  player.reloading = false;
+  player.knocked = false;
+  gulag.saved = {
+    bots: bots.splice(0),
+    storm: storm.active,
+    fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far],
+    sky: skyMat ? [skyMat.uniforms.uTop.value.clone(), skyMat.uniforms.uHor.value.clone(),
+      skyMat.uniforms.uLow.value.clone()] : null,
+  };
+  storm.active = false;
+  if (storm.visual) storm.visual.visible = false;
+  if (storm.ring) storm.ring.visible = false;
+  scene.fog.color.setHex(0x05060a);
+  scene.fog.near = 14;
+  scene.fog.far = 42;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x010203);
+    skyMat.uniforms.uHor.value.setHex(0x040507);
+    skyMat.uniforms.uLow.value.setHex(0x020304);
+  }
+  buildGulagRoom();
+  gulagSpawnFoe();
+  // the body comes back at full health with nothing to lose but the fight
+  player.alive = true;
+  player.hp = player.maxHp;
+  player.shield = 0;
+  player.overshield = 0;
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.dropping = false;
+  player.yaw = Math.PI;
+  player.pitch = -0.1;
+  if (player.rig) {
+    player.rig.group.visible = true;
+    player.rig.group.rotation.x = 1.45;   // lying on the floor until it wakes
+  }
+  camRig.ready = false;
+  gulagBlackout(true);
+  gulagSetPhase('black');
+  return true;
+}
+
+/* Puts the island back exactly as it was. */
+function gulagRestore() {
+  const s = gulag.saved;
+  for (let i = 0; i < gulag.cols.length; i++) removeCollider(gulag.cols[i], true);
+  gulag.cols = [];
+  if (gulag.group && gulag.group.parent) gulag.group.parent.remove(gulag.group);
+  gulag.group = null;
+  gulag.foe = null;
+  gulag.phase = '';
+  if (s) {
+    bots.length = 0;
+    for (let i = 0; i < s.bots.length; i++) bots.push(s.bots[i]);
+    storm.active = s.storm;
+    scene.fog.color.copy(s.fog[0]);
+    scene.fog.near = s.fog[1];
+    scene.fog.far = s.fog[2];
+    if (s.sky && skyMat) {
+      skyMat.uniforms.uTop.value.copy(s.sky[0]);
+      skyMat.uniforms.uHor.value.copy(s.sky[1]);
+      skyMat.uniforms.uLow.value.copy(s.sky[2]);
+    }
+    gulag.saved = null;
+  }
+  gulagBlackout(false);
+}
+
+/* The player lost the room: the match goes on to its ordinary end. */
+function gulagLose() {
+  const spot = gulag.deathPos;
+  gulagRestore();
+  gulag.active = false;
+  if (spot) player.pos.copy(spot);
+}
+
+/* The player won the room: slam back down onto the spot they fell from. */
+function gulagReturn() {
+  const spot = gulag.deathPos || player.pos;
+  gulagRestore();
+  gulag.active = false;
+  const ground = Math.max(terrainHeight(spot.x, spot.z), TERRAIN_FLOOR);
+  player.pos.set(spot.x, ground + 170, spot.z);
+  player.vel.set(0, 0, 0);
+  player.onGround = false;
+  player.dropping = false;
+  player.gulagDrop = true;   // the slam is not a fall: no damage for it
+  if (player.rig) player.rig.group.rotation.x = 0;
+  camRig.ready = false;
+  toast('BACK IN THE MATCH', 'sub');
+}
+
+function gulagLanded() {
+  player.gulagDrop = false;
+  groundBurst(player.pos.clone(), 1.2);
+  shockwaveFX(player.pos.clone(), 4.2);
+  impactFX(player.pos.clone());
+  shake(0.5);
+  camRig.landDip = Math.max(camRig.landDip || 0, 0.55);
+  sfx('crash');
+}
+
+/* The room's clock: black, the fade in, the wake-up line, the fight, the win. */
+function updateGulag(dt) {
+  gulag.t += dt;
+  const t = gulag.t;
+  const rig = player.rig;
+  if (gulag.phase === 'black') {
+    // the body is held in the room while the screen is still black
+    player.pos.set(0, GULAG_Y + 0.12, 4);
+    player.vel.set(0, 0, 0);
+    if (t >= 0.9) gulagSetPhase('fade');
+  } else if (gulag.phase === 'fade') {
+    const k = clamp(t / 2.6, 0, 1);
+    const veil = document.getElementById('gulagVeil');
+    if (veil) veil.style.opacity = String(1 - k);
+    if (k >= 1) {
+      gulagBlackout(false);
+      gulagSetPhase('wake');
+    }
+  } else if (gulag.phase === 'wake') {
+    if (!gulag.said && t >= 0.5) {
+      gulag.said = true;
+      gulagSay('What happened?');
+    }
+    if (rig) rig.group.rotation.x = 1.45 * (1 - clamp(t / 1.8, 0, 1));
+    if (t >= 2.8) {
+      if (rig) rig.group.rotation.x = 0;
+      gulagSetPhase('fight');
+      toast('GULAG · 1V1 · WIN TO GET OUT', 'sub');
+    }
+  } else if (gulag.phase === 'won') {
+    if (t >= 1.4) {
+      gulagReturn();
+      return;
+    }
+  }
+  if (gulag.foe) updateGulagFoe(gulag.foe, dt);
+  if (rig) rig.group.position.copy(player.pos);
+}
+
+/* The GULAG holds its ground in the room, closes to a fighting range and fires. */
+function updateGulagFoe(b, dt) {
+  const dx = player.pos.x - b.pos.x, dz = player.pos.z - b.pos.z;
+  const d = Math.hypot(dx, dz) || 1;
+  b.yaw = Math.atan2(dx, dz);
+  if (gulag.phase === 'fight' && b.alive) {
+    b.strafeT -= dt;
+    if (b.strafeT <= 0) {
+      b.strafeT = 0.9 + Math.random() * 1.2;
+      b.strafe = Math.random() < 0.5 ? 1 : -1;
+    }
+    let mx = (-dz / d) * b.strafe, mz = (dx / d) * b.strafe, sp = 3.4;
+    if (d > 11) { mx = dx / d; mz = dz / d; sp = 4.6; }
+    else if (d < 6) { mx = -dx / d; mz = -dz / d; sp = 3.0; }
+    const lim = GULAG_HALF - 1.2;
+    b.pos.x = clamp(b.pos.x + mx * sp * dt, -lim, lim);
+    b.pos.z = clamp(b.pos.z + mz * sp * dt, -lim, lim);
+  }
+  // the body is put in the room before it fires: the opponent is shown every
+  // frame whatever the weapon does, so nothing can leave it off the screen
+  b.pos.y = GULAG_Y + 0.12;
+  b.rig.group.visible = true;
+  b.rig.group.position.copy(b.pos);
+  b.rig.group.rotation.y = b.yaw;
+  if (gulag.phase === 'fight' && b.alive) botFire(b, player);
+}
+
+/* The GULAG takes damage straight away: the room has no shield to chew through. */
+function gulagHit(b, amount, attackerName, head, point) {
+  if (gulag.phase !== 'fight' || !b.alive) return;
+  b.hp -= amount;
+  b.lastHit = state.time;
+  if (attackerName === 'You') {
+    damageNumber(point || b.pos, amount, { head: !!head, ref: b });
+    hitmarker(b.hp <= 0);
+    sfx(b.hp <= 0 ? 'elim' : 'hit');
+  }
+  if (b.hp > 0) return;
+  b.hp = 0;
+  b.alive = false;
+  spawnCorpse(b.rig);
+  b.rig.group.visible = false;
+  player.kills++;
+  addFeed('You', b.name, true);
+  sfx('elim');
+  gulagSetPhase('won');
+  toast('GULAG CLEARED · BACK TO THE MAP', 'sub');
+}
+
 function playerDie(killer) {
   if (!player.alive) return;
+  // a death the first time round is the GULAG, not the end
+  if (gulag.active) gulagLose();
+  else if (gulagStart(killer)) return;
   player.alive = false;
   player.knocked = false;
   // The host keeps the match: tell it the mate slot is out, and the match
@@ -20099,6 +20781,7 @@ function killWeaponTypeFor(attackerName, attacker) {
 }
 
 function damageBot(b, amount, attackerName, head, point, attacker) {
+  if (b.gulag) { gulagHit(b, amount, attackerName, head, point); return; }
   if (!b.alive) return;
   // A party friend's own screen owns their health: the hit goes over the relay
   // and their hp, shield and knock state come back in their next input. The
@@ -21837,9 +22520,13 @@ function nextStormPhase() {
   const p = STORM_PHASES[storm.phase];
   if (!p) { storm.state = 'done'; return; }
   const nr = storm.radius * p.radius;
-  const maxMove = Math.max(0, (storm.radius - nr) * 0.8);
+  // A truly random circle: uniform over the whole area of the old one, not the
+  // line to its middle, and clipped by nothing. The next eye can sit anywhere
+  // inside the ring — over open water, off a coast, far from the island's heart
+  // — as long as the circle itself stays inside the one it is closing from.
+  const room = Math.max(0, storm.radius - nr);
   const ang = Math.random() * TAU;
-  const mv = Math.random() * maxMove;
+  const mv = room * Math.sqrt(Math.random());
   storm.startRadius = storm.radius;
   storm.startCenter = { x: storm.center.x, z: storm.center.z };
   storm.targetRadius = nr;
@@ -22794,6 +23481,41 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
   bullets.push({ mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0, travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle });
 }
 
+/* A landing burst for the infinite run: light, dust and a ring, no damage. */
+function groundBurst(pos, scale) {
+  const p = pos.clone();
+  p.y = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR) + 0.18;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 1.2, 40),
+    new THREE.MeshBasicMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(p);
+  fxGroup.add(ring);
+  fx.push({ mesh: ring, life: 0.7, max: 0.7, grow: 14 * (scale || 1), flat: true });
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.6 * (scale || 1), 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xeafcff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  core.position.copy(p).setY(p.y + 0.35);
+  fxGroup.add(core);
+  fx.push({ mesh: core, life: 0.3, max: 0.3, grow: 3.2 });
+  for (let i = 0; i < 14; i++) {
+    const dust = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18 + Math.random() * 0.22, 6, 4),
+      new THREE.MeshBasicMaterial({ color: 0xdcefff, transparent: true, opacity: 0.65, depthWrite: false })
+    );
+    const a = Math.random() * TAU;
+    const rr = 1.2 + Math.random() * 5.2 * (scale || 1);
+    dust.position.set(p.x + Math.cos(a) * rr, p.y + 0.2 + Math.random() * 1.2, p.z + Math.sin(a) * rr);
+    dust.scale.setScalar(Math.max(0.9, 2.6 * (scale || 1)));
+    fxGroup.add(dust);
+    fx.push({ mesh: dust, life: 0.55 + Math.random() * 0.4, max: 0.95, rise: 1.4 });
+  }
+  shake(0.18 * (scale || 1));
+  sfx('crash');
+}
+
 function impactFX(p) {
   if (fx.length > 90) return;
   const m = new THREE.Mesh(
@@ -22847,6 +23569,7 @@ function updateFX(dt) {
         const s = 1 + (f.grow - 1) * t;
         f.mesh.scale.set(s, f.flat ? 1 : s, s);
       }
+      if (f.rise) f.mesh.position.y += f.rise * dt;
     }
   }
 }
@@ -23015,15 +23738,16 @@ function hurtFeedback(shieldPart, healthPart, fromPos, attackerRole) {
   }
 
   /* Red wash and shake scale with both numbers: how much of the bar this shot
-     took, and how little health is left after it. A graze at full health is a
-     thin flash; a big hit at 20 hp almost fills the screen and rocks the view. */
+     took, and how little health is left after it. Low health dominates — a hit
+     at 20 hp goes almost fully red — while even a graze at full health stays
+     clearly visible. */
   const max = Math.max(1, player.maxHp || 100);
   const dmgFrac = clamp((shieldPart + healthPart) / max, 0, 1);
   const low = clamp(1 - player.hp / max, 0, 1);
-  const severity = clamp(dmgFrac * 0.85 + low * 0.55, 0, 1.25);
+  const severity = clamp(dmgFrac * 0.75 + low * 0.9, 0, 1.25);
   // every hit turns the screen red, shield or health: the wash is the hurt
-  flashHurt(false, 0.2 + severity * 0.8, 130 + severity * 380);
-  shake(clamp(0.03 + dmgFrac * 0.38 + low * 0.22, 0.03, 0.7));
+  flashHurt(false, clamp(0.45 + severity * 0.65, 0.45, 1), 200 + severity * 450);
+  shake(clamp(0.03 + dmgFrac * 0.38 + low * 0.28, 0.03, 0.7));
   if (fromPos) damageDirection(fromPos, !tookHealth && tookShield, attackerRole);
 }
 
@@ -23427,7 +24151,10 @@ function tryMantle() {
 
 
 function updatePlayer(dt) {
+  if (spaceWorld.active) return;
   if (!player.alive) return;
+  // the room holds the body still until it is awake and the fight has begun
+  if (gulag.active && gulag.phase !== 'fight') return;
 
   if (input.lookDX || input.lookDY) {
     player.yaw -= input.lookDX * LOOK_SENS * lookScale();
@@ -23576,7 +24303,7 @@ function updatePlayer(dt) {
     }
     // fall damage: anything past a jump's own landing speed is a bill, and a
     // long one is most of a health bar
-    if (!player.onGround && player.vel.y < -14) {
+    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop) {
       const fall = Math.min(80, (-player.vel.y - 14) * 3.4);
       if (fall > 1) {
         camRig.landDip = clamp(-player.vel.y * 0.05, 0, 0.8);
@@ -23832,6 +24559,7 @@ function updateSpectateCam(dt, m) {
 }
 
 function updateCamera(dt) {
+  if (spaceWorld.active) { updateSpaceCamera(dt); return; }
   if (state.killCam) {
     // the death card gets its beat first, then the lens lets go of whoever got
     // you and follows the one still in it instead
@@ -24126,11 +24854,17 @@ function refreshHotbar() {
       ic.innerHTML = '';
       cnt.textContent = '';
       rar.style.background = 'transparent';
+      el.style.background = '';
     } else {
       el.classList.remove('empty');
       ic.innerHTML = itemIconHTML(it);
-      ic.style.color = itemColor(it);
-      rar.style.background = itemColor(it);
+      const col = itemColor(it);
+      ic.style.color = col;
+      rar.style.background = col;
+      // the in-match slot wears the item too: a gun its rarity, anything else
+      // its own colour, fading to the dark plate at the bottom
+      el.style.background = 'linear-gradient(180deg, ' + rgbaOf(col, 0.44) + ', ' +
+        rgbaOf(col, 0.16) + ' 58%, rgba(6,11,18,.92))';
       if (it.kind === 'weapon') cnt.textContent = weaponUsesAmmo(it) ? String(it.mag || 0) : '∞';
       else if (it.count !== undefined) cnt.textContent = 'x' + it.count;
       else cnt.textContent = '';
@@ -25153,6 +25887,61 @@ function drawMinimap() {
     ctx.strokeRect(vx - 2.4, vy - 2.4, 4.8, 4.8);
   }
 
+  /* Relic Run: the relic is on the map for everyone, wherever it is and
+     whoever is holding it — a gold stone on the ground, and the same stone on
+     the carrier once it has been picked up. Off this zoomed view it is pinned
+     to the rim with a ring, so the map still says which way it is. */
+  if (state.mode === 'relic') {
+    let rx = 0, rz = 0, have = false;
+    if (player.relic) {
+      rx = player.pos.x; rz = player.pos.z; have = true;
+    } else {
+      for (let i = 0; i < loot.length; i++) {
+        const l = loot[i];
+        if (l.dead || !l.item || l.item.kind !== 'relic') continue;
+        rx = l.x; rz = l.z; have = true;
+        break;
+      }
+    }
+    if (have) {
+      const at = w2m(rx, rz);
+      const pad = 9;
+      const mx = clamp(at[0], pad, MAP_SIZE - pad);
+      const my = clamp(at[1], pad, MAP_SIZE - pad);
+      const pinned = mx !== at[0] || my !== at[1];
+      ctx.save();
+      ctx.translate(mx, my);
+      if (pinned) {
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.6, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,212,81,.85)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, -6.4);
+      ctx.lineTo(5.4, 0);
+      ctx.lineTo(0, 6.4);
+      ctx.lineTo(-5.4, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#ffd451';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20,12,3,.85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      // the heart of the stone is pale on the ground, dark in a carrier's fist
+      ctx.beginPath();
+      ctx.moveTo(0, -2.7);
+      ctx.lineTo(2.3, 0);
+      ctx.lineTo(0, 2.7);
+      ctx.lineTo(-2.3, 0);
+      ctx.closePath();
+      ctx.fillStyle = player.relic ? '#10243a' : '#fff6c4';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // the arrow, in the middle of its own map: white, with the nose on your yaw
   const [px, py] = w2m(arrowX, arrowZ);
   ctx.save();
@@ -25868,6 +26657,7 @@ function blitzAddXp(n) {
 function startMatch() {
   if (seasonIsClosed()) { showSeasonClosed(); return; }
   audioInit();
+  gulagReset();
   state.ended = false;
   state.time = 0;
   state.paused = false;
@@ -26207,7 +26997,13 @@ function endMatch(win, killerName) {
   if (state.tourneyId) {
     syncTourPlacement(placement);
     tourRes = recordTourneyGame(!!win, placement, state.tourPoints);
+    // The run remembers which event it was in: a win with a game left asks
+    // CONTINUE RUN for the next game of that same tournament, and a win with
+    // none left ends the run rather than dropping into a plain match.
+    state.tourneyRunId = state.tourneyId;
     state.tourneyId = null;
+  } else {
+    state.tourneyRunId = null;
   }
 
   const endEl = document.getElementById('end');
@@ -26261,13 +27057,18 @@ function endMatch(win, killerName) {
   document.getElementById('statTime').textContent = fmtTime(state.time);
 
   if (win) {
-    state.timeScale = 0.3;
+    // A win is a level: the infinite run climbs once per victory and is kept on
+    // the profile, so it follows the account rather than the session.
+    profile.infiniteLevel = Math.max(0, Math.floor(profile.infiniteLevel || 0)) + 1;
+    saveProfile();
+    state.timeScale = 0.35;
     announce({
       kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
-      sub: 'LAST ONE STANDING', icon: CREST_CROWN, dur: 3200,
+      sub: 'INFINITE LEVEL ' + profile.infiniteLevel, icon: CREST_CROWN, dur: 3200,
     });
-    if (isOG()) showEndScreen(true);
-    else setTimeout(() => startVictoryCine(sub, placement, matchTotal(), rankRecap), 950);
+    // The old victory card is replaced by the ascent: ten seconds into space,
+    // then the run menu asks whether to continue.
+    setTimeout(() => startSpaceCine(profile.infiniteLevel), 900);
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -26447,9 +27248,13 @@ function paintCineRank(d) {
   banner.classList.toggle('hide', !banner.textContent);
 }
 document.getElementById('dcMenu').addEventListener('click', () => { audioInit(); backToMenu(); });
+document.getElementById('runContinue').addEventListener('click', continueInfiniteRun);
+document.getElementById('runEnd').addEventListener('click', endInfiniteRun);
 
 function backToMenu() {
+  gulagReset();
   resetDeathCine();
+  hideSpaceCine();
   // The guest flag belongs to the finished match: cleared here, the next start
   // message from the host is accepted instead of ignored as a duplicate.
   state.netGuest = false;
@@ -26481,16 +27286,19 @@ function backToMenu() {
   if (quit) quit.classList.add('hide');
   toggleInventory(false);
   hideVending();
+  hideSpaceCine();
   switchTab('play');
   if (state.tourneyReturn) {
     state.tourneyReturn = false;
     switchTab('comp');
   }
   refreshWallet();
+  setVersionUI();
   state.phase = 'menu';
   state.ended = false;
   state.time = 0;
   state.tourneyId = null;
+  state.tourneyRunId = null;
 
   clearWorld();
   populateWorld();
@@ -26690,7 +27498,7 @@ function setMode(m) {
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
-  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + SEASON_NAME + '</b>';
+  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + VERSION.season + '</b>';
   const def = modeDef();
   document.querySelectorAll('.modeBtn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === state.mode);
@@ -26722,25 +27530,27 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE . 0 — every build on main is a launch build.
-   - season is the build number: everything Season X ships reads 10.x
-   - release moves on the launch line, and counts past nine rather than
-     rolling over: 10.9.0 is followed by 10.10.0.
-   - the season's name is X; the number only lives inside the version
-     string, so no screen ever prints the number as a season name.
+   SEASON . RELEASE PT — this is a playtest build, not the official one.
+   - season is the season number: everything Season 10 ships reads 10.x
+   - release moves on EVERY change, major or minor, padded to two digits, and
+     counts past 9.99 rather than rolling over: 10.09PT is followed by 10.10PT.
+   A build carrying the PT suffix is never gated: seasonIsClosed() returns
+   false for it, so the playtest is playable while the official build waits.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const SEASON_NAME = 'X';
-const VERSION = { season: 10, release: 0 };
-const VERSION_PREV = '10.2.0';
+const VERSION = { season: 10, release: 5 };
+const VERSION_PREV = '10.04PT';
+const IS_PLAYTEST = false;  // main is the launch build: it waits for the gate
 
-function versionString() {
-  return VERSION.season + '.' + VERSION.release + '.0';
+function releaseString() {
+  return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
 }
 
-function seasonLabel() {
-  return 'SEASON ' + SEASON_NAME;
+function versionString() {
+  // a playtest build is season.release PT; a launch build is season.release.0
+  if (!IS_PLAYTEST) return VERSION.season + '.' + VERSION.release + '.0';
+  return VERSION.season + '.' + releaseString() + 'PT';
 }
 
 function setVersionUI() {
@@ -26751,11 +27561,25 @@ function setVersionUI() {
   const hist = document.getElementById('wnHist');
   if (hist) hist.textContent = 'FROM v' + VERSION_PREV;
   const lvl = document.getElementById('wnLevel');
-  if (lvl) lvl.textContent = 'SEASON LAUNCH';
+  if (lvl) {
+    lvl.textContent = IS_PLAYTEST
+      ? (VERSION.release === 1 ? 'PLAYTEST OPEN' : 'PLAYTEST UPDATE')
+      : 'SEASON LAUNCH';
+  }
   const kicker = document.getElementById('heroKicker');
-  if (kicker) kicker.textContent = seasonLabel();
-  // the season tag on the in-game mode badge reads the season's name
-  document.body.style.setProperty('--seasonTag', '"S' + SEASON_NAME + '"');
+  if (kicker) {
+    kicker.textContent = 'SEASON ' + VERSION.season + (IS_PLAYTEST ? ' PLAYTEST' : '');
+  }
+  // the playtest chips only belong on a playtest build
+  document.body.classList.toggle('playtest', IS_PLAYTEST);
+  // the season tag on the in-game mode badge reads the same number
+  document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
+  // the infinite run level is a life-time count of wins
+  const inf = document.getElementById('infLevelTag');
+  if (inf) {
+    inf.textContent = 'INFINITE LVL ' + Math.max(0, Math.floor(profile.infiniteLevel || 0));
+    inf.classList.toggle('hide', !(profile.infiniteLevel > 0));
+  }
 }
 
 /* ---------------- tester accounts ----------------
@@ -26772,12 +27596,13 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season X opens at 08:30 PST on Monday 7 December 2026 — launch day. The
-   close stands far out — the next season's date — so the gate never takes the
-   game down again in the middle of a running season. Both are fixed instants,
-   so every clock agrees. Before the open the gate is the only thing on screen
-   and lifts by itself; after the close it comes back for good. */
-const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();
+   Season 10 opens at 08:30 PST on Monday 7 December 2026. The close stands
+   far out — the next season's date — so the gate never takes the game down
+   again in the middle of a running season. Both are fixed instants, so every
+   clock agrees. Before the open the gate is the only thing on screen and lifts
+   by itself; after the close it comes back for good. The playtest branch runs
+   the same build with IS_PLAYTEST on, so it is never gated. */
+const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();   // Monday, 8:30 AM PST
 const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
@@ -26785,7 +27610,7 @@ function closeMsLeft() { return CLOSE_AT - Date.now(); }
 function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the close
 /* A tester account is never shut out of the season: the gate is for everyone
    else, so the panels behind it can be tested while it is up. */
-function seasonIsClosed() { return !adminAccountActive && (launchMsLeft() > 0 || seasonEnded()); }
+function seasonIsClosed() { return !adminAccountActive && !IS_PLAYTEST && (launchMsLeft() > 0 || seasonEnded()); }
 
 function fmtCountdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -26808,6 +27633,19 @@ function fmtShort(ms) {
 }
 
 function updateSeasonTimer() {
+  // A playtest build is never gated, so the line over DEPLOY names the build
+  // rather than counting down to a launch that has already happened.
+  if (IS_PLAYTEST) {
+    const line = document.getElementById('seasonTimer');
+    if (line) {
+      const text = 'SEASON ' + VERSION.season + ' PLAYTEST · <b>v' + versionString() + '</b>';
+      if (line.dataset.t !== text) {
+        line.dataset.t = text;
+        line.innerHTML = text;
+      }
+    }
+    return;
+  }
   const opens = launchMsLeft();
   const closes = closeMsLeft();
   const ended = closes <= 0;
@@ -26821,12 +27659,12 @@ function updateSeasonTimer() {
   if (!el) return;
   let text;
   if (ended) {
-    text = seasonLabel() + ' · CLOSED';
+    text = 'SEASON ' + VERSION.season + ' · CLOSED';
   } else if (opens > 0) {
     const totalH = Math.floor(opens / 3600000);
-    text = seasonLabel() + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
+    text = 'SEASON ' + VERSION.season + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
   } else {
-    text = seasonLabel() + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
+    text = 'SEASON ' + VERSION.season + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
   }
   if (el.dataset.t !== text) {
     el.dataset.t = text;
@@ -26837,7 +27675,7 @@ function updateSeasonTimer() {
 function showSeasonClosed() {
   const ended = seasonEnded();
   const kicker = document.getElementById('scKicker');
-  if (kicker) kicker.textContent = ended ? seasonLabel() + ' · CLOSED' : seasonLabel();
+  if (kicker) kicker.textContent = ended ? 'SEASON ' + VERSION.season + ' · CLOSED' : 'SEASON ' + VERSION.season;
   const title = document.getElementById('scTitle');
   if (title) {
     title.textContent = ended ? 'THE SEASON IS OVER.' : "IT'S TIME FOR A NEW ERA OF STORMFALL.";
@@ -26946,7 +27784,7 @@ const SKINS = [
   { id: 'shop_ice', name: 'Ice Monarch', shirt: 0xcfefff, pants: 0x2a4a5a, skin: 0xf0c9a0, accent: 0x1a3040, rarity: 4, price: 1500 },
   { id: 'shop_cyber', name: 'Cyber Wraith', shirt: 0x9b5cff, pants: 0x18122a, skin: 0xb07a4a, accent: 0x2a1a4a, rarity: 4, price: 1500 },
   { id: 'shop_ronin', name: 'Ash Ronin', shirt: 0x6f7787, pants: 0x22262e, skin: 0xd8a878, accent: 0x3a3f4a, rarity: 2, price: 800 },
-  // Season X · DROWNED COAST — seventy-five new outfits, sold five at a time
+  // Season 10 · DROWNED COAST — seventy-five new outfits, sold five at a time
   { id: 's10_01', name: 'Wreck Diver', shirt: 0x2b4a5e, pants: 0x101c24, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_02', name: 'Tide Warden', shirt: 0x2f8f9a, pants: 0x123236, skin: 0xf0c9a0, accent: 0x5ce1ff, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_03', name: 'Salt Ranger', shirt: 0x9fd8f0, pants: 0x1d3a4a, skin: 0xe8b98a, accent: 0x2a5a6a, rarity: 2, price: 800, newDrop: true },
@@ -27024,7 +27862,7 @@ const SKINS = [
   { id: 's10_73', name: 'Gale Watch', shirt: 0x5b7cff, pants: 0x141a2e, skin: 0xf0c9a0, accent: 0xd8f4ff, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_74', name: 'Sinker', shirt: 0x2a3a3a, pants: 0x0e1414, skin: 0x9fd8c0, accent: 0x6dffd8, rarity: 2, price: 800, newDrop: true },
   { id: 's10_75', name: 'Final Depth', shirt: 0x121820, pants: 0x080a0e, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 4, price: 1500, newDrop: true },
-  /* the Season X pass: five outfits with no price, so the only way to hold
+  /* the Season 10 pass: five outfits with no price, so the only way to hold
      one is to earn its tier — they never reach the item shop */
   { id: 's10b1', name: 'Castaway', shirt: 0x8a7a5a, pants: 0x2a2418, skin: 0xe8b98a, accent: 0xd8ff7a, rarity: 4 },
   { id: 's10b2', name: 'Tar Hand', shirt: 0x4a3a2a, pants: 0x1a1410, skin: 0xb07a4a, accent: 0xffb06a, rarity: 4 },
@@ -27036,41 +27874,38 @@ const SKINS = [
 /* ---- the item shop line ----
    Only five outfits are on sale at a time. The seventy-five new ones come up in
    order, five a day for fifteen days; once they are out the older ones return in
-   a mix that is reshuffled every day. The line changes at 12:55 PM Pacific, not at
-   the device's local midnight. */
+   a mix that is reshuffled every day. The line changes at 12:55 on the device's
+   own clock — local time, never UTC and never a fixed Pacific hour. */
 const SHOP_SLOTS = 5;
 const SHOP_REFRESH_HOUR = 12;
 const SHOP_REFRESH_MIN = 55;
 
+/* The next local 12:55 as a real instant. Built from local calendar fields, so
+   the browser applies the device's timezone and its daylight-saving rules; a
+   device with no timezone is simply treated as UTC by the platform, which is
+   still its own local time. */
 function shopRefreshAt(now) {
-  /* 12:55 PM Pacific at the real instant, not the device's clock. During daylight
-     time that is 12:55 PDT (UTC−7), which is what a calendar showing 12:55 PM PST
-     means in summer as well. Writing -08:00 instead would deal the new line at
-     1:55 PM on summer clocks. */
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Los_Angeles',
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit',
-    minute: '2-digit', second: '2-digit', hour12: false
-  }).formatToParts(now);
-  const p = {};
-  for (let i = 0; i < parts.length; i++) p[parts[i].type] = Number(parts[i].value);
-  // Midnight can format as hour 24 with a -12 offset: the next day at 00:00.
-  const hour = p.hour === 24 ? 0 : p.hour;
-  const minute = p.minute + hour * 60;
-  const target = SHOP_REFRESH_HOUR * 60 + SHOP_REFRESH_MIN;
-  let dayMs = Date.UTC(p.year, p.month - 1, p.day);
-  if (hour === 24) dayMs += 86400000;
-  const delta = minute < target ? target - minute : target + 1440 - minute;
-  return now + delta * 60000 - p.second * 1000 - (now % 1000);
+  const d = new Date(now);
+  const target = new Date(
+    d.getFullYear(), d.getMonth(), d.getDate(),
+    SHOP_REFRESH_HOUR, SHOP_REFRESH_MIN, 0, 0
+  ).getTime();
+  if (now < target) return target;
+  return new Date(
+    d.getFullYear(), d.getMonth(), d.getDate() + 1,
+    SHOP_REFRESH_HOUR, SHOP_REFRESH_MIN, 0, 0
+  ).getTime();
 }
 
-/* The day of the last 12:55 that passed: one line per day, never a reroll. */
-/* A stable day from a UTC instant, so the line holds across the daylight-saving
-   change instead of skipping a row when a Pacific day is 23 or 25 hours long. */
+/* The local calendar day of an instant, as a stable integer. Using local year,
+   month and day means one line per local day regardless of timezone offset or a
+   23/25-hour daylight-saving day. */
 function shopDayIndex(now) {
-  return Math.round(now / 86400000);
+  const d = new Date(now);
+  return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
 }
 
+/* The line in force now: the local day of the most recent 12:55 that passed. */
 function shopCycle(now) {
   return shopDayIndex(shopRefreshAt(now - 86400000));
 }
@@ -27114,7 +27949,7 @@ function shopLine(now) {
   return pool.slice(0, SHOP_SLOTS);
 }
 
-/* The Season X pass: ten tiers, five of them V-Bucks and five of them the
+/* The Season 10 pass: ten tiers, five of them V-Bucks and five of them the
    season's own outfits. It pays back the 1000 it costs across the V-Bucks
    tiers, under the same 3000 ceiling as the wallet. */
 const BP_TIERS = [
@@ -27188,6 +28023,8 @@ function defaultProfile() {
     vbucks: 0, vbReset: VB_RESET_ID, owned: ['default'], equipped: 'default',
     battlePass: false, bpXp: 0, claimed: [], deepPearl: false,
     tokenPending: false, tokenOfferMin: false,
+    pearlCycle: 0,
+    infiniteLevel: 0,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -27240,6 +28077,11 @@ function loadProfileFrom(p) {
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
         base.spritePicked = !!p.spritePicked;
         base.deepPearl = !!(p.deepPearl || p.pirateToken);
+        // which shop cycle the last pearl was found in: one pearl per refresh,
+        // and the record follows the account
+        base.pearlCycle = Math.max(0, Math.floor(p.pearlCycle || 0));
+        // wins in the infinite run: it only ever climbs, and it follows the account
+        base.infiniteLevel = Math.max(0, Math.floor(p.infiniteLevel || 0));
         // a pearl held on the account waits on every machine, not just this one
         base.tokenPending = !!p.tokenPending;
         base.tokenOfferMin = !!p.tokenOfferMin;
@@ -28685,7 +29527,7 @@ function buyBattlePass() {
   renderLocker();
   sfx('bpBuy');
   playReveal({
-    kicker: seasonLabel(),
+    kicker: 'SEASON ' + VERSION.season,
     title: 'BATTLE PASS',
     name: 'UNLOCKED',
     sub: 'ALL REWARDS ARE NOW YOURS TO EARN',
@@ -28788,6 +29630,9 @@ function claimDeepPearl() {
   profile.deepPearl = true;
   profile.tokenPending = true;
   profile.tokenOfferMin = false;
+  // stamp the shop cycle this pearl belongs to, so the next chest in this cycle
+  // cannot hide a second one
+  profile.pearlCycle = shopCycle(Date.now());
   saveProfile();
   refreshWallet();
   renderShop();
@@ -28971,7 +29816,15 @@ function renderInventory() {
     const it = player.inv[i];
     const d = document.createElement('div');
     d.className = 'invSlot' + (!it ? ' empty' : '') + (i === player.slot ? ' active' : '') + (invHeld === i ? ' held' : '');
-    d.style.setProperty('--rar', it ? itemColor(it) : 'transparent');
+    const col = it ? itemColor(it) : 'transparent';
+    d.style.setProperty('--rar', col);
+    if (it) {
+      // the plate is the item's own colour: a gun wears its rarity, a heal or
+      // a grenade its tint, so the grid reads before a single label does
+      d.style.setProperty('--rarBg',
+        'linear-gradient(180deg, ' + rgbaOf(col, 0.42) + ', ' + rgbaOf(col, 0.16) +
+        ' 58%, rgba(6,11,18,.94))');
+    }
     if (it) {
       d.innerHTML = '<div class="invIcon" style="color:' + itemColor(it) + '">' + itemIconHTML(it) + '</div>' +
         '<div class="invName">' + itemLabel(it) + '</div>' +
@@ -29065,6 +29918,41 @@ if (vendListEl) {
     if (!row || !vendOpen) return;
     buyVending(vendOpen, parseInt(row.dataset.i, 10));
   });
+}
+
+/* ---------------- safety notice ----------------
+   Every cold start opens on this before the gate or the lobby. The button is
+   dead for five full seconds, so the notice cannot be skipped unseen. */
+function showSafetyNotice(done) {
+  const el = document.getElementById('safetyNotice');
+  const btn = document.getElementById('snContinue');
+  if (!el || !btn) { if (done) done(); return; }
+  el.classList.remove('hide');
+  el.scrollTop = 0;
+  btn.disabled = true;
+  let t = 5;
+  btn.textContent = 'CONTINUE IN ' + t;
+  const note = el.querySelector('.snCount');
+  if (note) note.textContent = 'THE BUTTON OPENS IN 5 SECONDS';
+  const iv = setInterval(() => {
+    t--;
+    if (t <= 0) {
+      clearInterval(iv);
+      btn.disabled = false;
+      btn.textContent = 'CONTINUE — I UNDERSTAND';
+      // the count is over: the line under the button says what is true now
+      if (note) note.textContent = 'THIS NOTICE CANNOT BE SKIPPED';
+    } else {
+      btn.textContent = 'CONTINUE IN ' + t;
+      if (note) note.textContent = 'THE BUTTON OPENS IN ' + t + ' SECOND' + (t === 1 ? '' : 'S');
+    }
+  }, 1000);
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    clearInterval(iv);
+    el.classList.add('hide');
+    if (done) done();
+  };
 }
 
 /* ---------------- What's new ---------------- */
@@ -29281,7 +30169,7 @@ window.addEventListener('keydown', (e) => {
   if (!holdInMatch() || state.deathCine || state.ended) return;
   if (showing('inv') || showing('vend') || showing('report') || showing('rankRecap') ||
       showing('accountGate') || showing('adminGate') || showing('whatsNew') ||
-      showing('seasonClosed') || showing('rareFind')) return;
+      showing('seasonClosed') || showing('safetyNotice') || showing('rareFind')) return;
   openHold();
 });
 
@@ -29473,11 +30361,32 @@ function animate(now) {
 
   state.time += dt;
 
+  // THE GULAG: the room is its own small fight, so the island's own updates sit
+  // this frame out while it runs
+  if (gulag.active) {
+    updateGulag(dt);
+    updatePlayer(dt);
+    if (gulag.phase === 'fight') handleCombatInput();
+    else input.fireJust = false;
+    updateCamera(dt);
+    updateNameplates();
+    updateFX(dt);
+    updateDamageNumbers();
+    updateCorpses(dt);
+    updateCrosshair(dt);
+    updateSun();
+    updateHUD();
+    renderer.render(scene, camera);
+    return;
+  }
+
   if (state.phase === 'staging' && state.time >= state.stageEnd) startBus();
   if (bus) updateBus(dt);
   if (state.phase === 'drop' && !player.dropping) state.phase = 'play';
 
   updatePlayer(dt);
+  if (player.gulagDrop && player.onGround) gulagLanded();
+  updateSpaceCine(dt);
   updateKnock(dt);
   updateCamera(dt);
   updateNameplates();
@@ -31197,6 +32106,7 @@ function adminShopNext() {
   let e = (profile.shopEpoch || shopCycle(now)) - 1;
   if (e === 0) e = -1;   // 0 is the "never anchored" value
   profile.shopEpoch = e;
+  profile.pearlCycle = 0;   // the simulated refresh also frees the pearl again
   saveProfile();
   shopCycleShown = shopCycle(now);
   renderShop();
@@ -31918,6 +32828,482 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 /* =========================================================================
+   INFINITE RUN
+   A win is a level. The victory card was a card; a win now takes the camera up
+   with the island falling away for ten seconds, then asks whether to continue
+   the run. Continuing drops you into an island already half-way through its
+   match: storm closing, loot picked over, survivors dug in.
+   ========================================================================= */
+let spaceTimers = [];
+let spaceLevelShown = 0;
+/* The ascent runs in the 3D world, not on the DOM: this holds the tube, the
+   lifted rig and the camera it follows. */
+const spaceWorld = {
+  active: false, t: 0, group: null, rig: null, start: null, startY: 0,
+  level: 1, phase: 'lift', planet: null, stars: null, oldFogNear: 0, oldFogFar: 0,
+  camPos: null, lookPos: null, slamX: 0, slamY: 0, slamZ: 0,
+};
+
+function clearSpaceTimers() {
+  for (let i = 0; i < spaceTimers.length; i++) clearTimeout(spaceTimers[i]);
+  spaceTimers = [];
+}
+
+function hideSpaceCine() {
+  clearSpaceTimers();
+  const el = document.getElementById('spaceCine');
+  if (el) el.classList.add('hide');
+  const menu = document.getElementById('runMenu');
+  if (menu) menu.classList.add('hide');
+  const cleared = document.getElementById('scCleared');
+  if (cleared) cleared.classList.remove('out');
+  endSpaceWorld();
+}
+
+/* Strip every 3D piece the ascent added and put the sky back. */
+function endSpaceWorld() {
+  if (!spaceWorld.active) return;
+  spaceWorld.active = false;
+  spaceWorld.phase = 'lift';
+  if (spaceWorld.group) {
+    if (spaceWorld.group.parent) spaceWorld.group.parent.remove(spaceWorld.group);
+    spaceWorld.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && !_matCache[o.material.__matKey]) o.material.dispose();
+    });
+  }
+  spaceWorld.group = null;
+  spaceWorld.rig = null;
+  // the next shot starts from wherever the lens is then, not from the last one
+  spaceWorld.camPos = null;
+  spaceWorld.lookPos = null;
+  scene.fog.near = spaceWorld.oldFogNear || 260;
+  scene.fog.far = spaceWorld.oldFogFar || 800;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x2f8ad0);
+    skyMat.uniforms.uHor.value.setHex(0xd2e8ef);
+    skyMat.uniforms.uLow.value.setHex(0x9dc6cf);
+  }
+  camRig.ready = false;
+}
+
+/* The colourful tube, the stars around it and the planet below. */
+function buildSpaceWorld() {
+  const g = new THREE.Group();
+  const base = new THREE.Vector3(player.pos.x, player.pos.y + 0.1, player.pos.z);
+  spaceWorld.start = base.clone();
+  spaceWorld.startY = base.y;
+
+  const tubeMats = [
+    new THREE.MeshBasicMaterial({ color: 0x37f6ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color: 0xb45cff, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color: 0xff5bd6, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  ];
+  for (let i = 0; i < tubeMats.length; i++) {
+    const r = 3.4 - i * 0.85;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, 1450, 24, 1, true), tubeMats[i]);
+    cyl.position.set(base.x, base.y + 700, base.z);
+    g.add(cyl);
+  }
+  // rings climbing the tube, so the lift has motion in the world too
+  const ringCols = [0x37f6ff, 0xb45cff, 0xff5bd6, 0xffe066];
+  for (let i = 0; i < 40; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(3.1, 0.055, 6, 28),
+      new THREE.MeshBasicMaterial({ color: ringCols[i % ringCols.length], transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(base.x, base.y + 5 + i * 34, base.z);
+    g.add(ring);
+  }
+  // a pool of starlight around the top, seen once the camera leaves the island
+  const starGeo = new THREE.BufferGeometry();
+  const starPos = new Float32Array(420 * 3);
+  for (let i = 0; i < 420; i++) {
+    const a = Math.random() * TAU;
+    const rr = 70 + Math.random() * 560;
+    starPos[i * 3] = base.x + Math.cos(a) * rr;
+    starPos[i * 3 + 1] = base.y + 80 + Math.random() * 1250;
+    starPos[i * 3 + 2] = base.z + Math.sin(a) * rr;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xeaf6ff, size: 2.2, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  g.add(stars);
+  spaceWorld.stars = stars;
+
+  // a planet far below, so the island is visibly falling away
+  const planet = new THREE.Mesh(
+    new THREE.SphereGeometry(260, 24, 18),
+    new THREE.MeshBasicMaterial({ color: 0x1d6c8f })
+  );
+  planet.position.set(base.x + 90, base.y - 900, base.z + 130);
+  g.add(planet);
+  spaceWorld.planet = planet;
+
+  dynGroup.add(g);
+  spaceWorld.group = g;
+  spaceWorld.oldFogNear = scene.fog.near;
+  spaceWorld.oldFogFar = scene.fog.far;
+  scene.fog.near = 380;
+  scene.fog.far = 1900;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x01020a);
+    skyMat.uniforms.uHor.value.setHex(0x071427);
+    skyMat.uniforms.uLow.value.setHex(0x030611);
+  }
+}
+
+/* Called every frame while the ascent, the float or the slam is on screen. */
+function updateSpaceCine(dt) {
+  if (!spaceWorld.active) return;
+  spaceWorld.t += dt;
+  const t = spaceWorld.t;
+  const rig = spaceWorld.rig;
+  if (!rig) return;
+  rig.group.visible = true;
+  rig.group.rotation.y = player.yaw + t * 0.35;
+
+  // the way down: from space into the island, at a fall that keeps growing,
+  // so the hand-off to the match has no cut in it
+  if (spaceWorld.phase === 'slam') {
+    // the way down starts from a standstill as well: the body hangs for a beat,
+    // then the fall takes hold and keeps picking up speed, so it arrives fast
+    // and lands hard instead of dropping the whole height in one frame
+    const s = clamp(t / 2.6, 0, 1);
+    const fall = clamp((s - 0.16) / 0.84, 0, 1);
+    const pose = fall;
+    const y = spaceWorld.slamY * (1 - fall * fall);
+    rig.group.position.set(spaceWorld.slamX, y, spaceWorld.slamZ);
+    rig.group.rotation.x = -pose * 0.5;
+    rig.body.rotation.x = -0.12 - pose * 0.3;
+    rig.armGun.rotation.x = -0.35 - pose * 0.9;
+    rig.elbowGun.rotation.x = 0;
+    rig.armOff.rotation.x = -0.25 - pose * 0.9;
+    rig.elbowOff.rotation.x = 0;
+    rig.legL.rotation.x = 0.16 + pose * 0.4;
+    rig.legR.rotation.x = -0.12 + pose * 0.4;
+    if (spaceWorld.group) spaceWorld.group.position.y = 0;
+    if (s >= 1) {
+      hideSpaceCine();
+      startInfiniteRunMatch();
+    }
+    return;
+  }
+
+  // the climb has to be felt: the tube takes the weight first, so the lift starts
+  // at a standstill, opens up through the middle and settles as it reaches space.
+  // A smoothstep has no speed at either end, so the body never shoots off the
+  // ground in the first frame and never snaps into place at the top
+  const rise = clamp(t / 5.2, 0, 1);
+  const ease = rise * rise * (3 - 2 * rise);
+  const y = spaceWorld.startY + ease * 900;
+  rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0), spaceWorld.start.z);
+  rig.group.rotation.x = 0;
+  // a slow arms-out float: shoulders open, legs trail
+  rig.body.rotation.x = -0.12;
+  rig.armGun.rotation.x = -0.35;
+  rig.elbowGun.rotation.x = 0;
+  rig.armOff.rotation.x = -0.25;
+  rig.elbowOff.rotation.x = 0;
+  rig.legL.rotation.x = 0.16;
+  rig.legR.rotation.x = -0.12;
+  if (spaceWorld.planet) spaceWorld.planet.position.y = spaceWorld.startY - 900 - ease * 260;
+  if (spaceWorld.group) spaceWorld.group.position.y = Math.sin(t * 0.4) * 0.4;
+}
+
+/* The lens follows the character up the tube and back down: it sits just above
+   and behind the body, easing after it rather than being pinned to it, so the shot
+   reads as a camera keeping up with someone instead of snapping into place. */
+function updateSpaceCamera(dt) {
+  const rig = spaceWorld.rig;
+  if (!rig) return;
+  const t = spaceWorld.t;
+  const rigPos = rig.group.position;
+  const slam = spaceWorld.phase === 'slam';
+  const yaw = rig.group.rotation.y;   // the lens stays behind the body it follows
+  // it sits a little further back and higher than the body, so the character is
+  // always in the frame: the body is never under the lens or behind it
+  const back = slam ? 11 : 12;
+  const high = slam ? 4.2 : 5;
+  const want = new THREE.Vector3(
+    rigPos.x - Math.sin(yaw) * back,
+    rigPos.y + high,
+    rigPos.z - Math.cos(yaw) * back
+  );
+  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2, rigPos.z);
+  if (!spaceWorld.camPos) spaceWorld.camPos = camera.position.clone();
+  if (!spaceWorld.lookPos) spaceWorld.lookPos = head.clone();
+  // one smoothing for the position, one for what it is looking at: both start
+  // from where the shot already was, so nothing jumps at the hand-off. If the
+  // lens is a long way off, it covers that gap quickly, so the character is
+  // never left a speck far below it.
+  const k = 1 - Math.exp(-10 * dt);
+  const gap = spaceWorld.camPos.distanceTo(want);
+  const a = gap > 60 ? Math.max(k, 0.22) : k;
+  spaceWorld.camPos.lerp(want, a);
+  spaceWorld.lookPos.lerp(head, Math.max(a, 0.35));
+  camera.position.copy(spaceWorld.camPos);
+  camera.lookAt(spaceWorld.lookPos.x, spaceWorld.lookPos.y, spaceWorld.lookPos.z);
+  camRig.pos.copy(spaceWorld.camPos);
+  camRig.ready = true;
+  const fov = slam ? 72 : 66;
+  if (Math.abs(camera.fov - fov) > 0.2) {
+    camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+    camera.updateProjectionMatrix();
+  }
+}
+
+function startSpaceCine(level) {
+  const el = document.getElementById('spaceCine');
+  if (!el) return;
+  clearSpaceTimers();
+  endSpaceWorld();
+  spaceLevelShown = Math.max(1, Math.floor(level || profile.infiniteLevel || 1));
+  document.getElementById('scRunLevel').textContent = String(spaceLevelShown);
+  document.getElementById('runMenu').classList.add('hide');
+  el.classList.remove('hide', 'launch');
+  el.classList.add('on');
+  // the win's word effect: STORM CLEARED sits over the top of the whole climb
+  const cleared = document.getElementById('scCleared');
+  if (cleared) {
+    cleared.classList.remove('out');
+    cleared.style.animation = 'none';
+    void cleared.offsetWidth;
+    cleared.style.animation = '';
+  }
+
+  // the world ascent
+  spaceWorld.active = true;
+  spaceWorld.t = 0;
+  spaceWorld.rig = player.rig;
+  spaceWorld.level = spaceLevelShown;
+  buildSpaceWorld();
+  if (player.rig) {
+    player.rig.group.visible = true;
+    player.rig.group.rotation.x = 0;
+  }
+
+  // the tube's colours are already in 3D; the DOM keeps only the level readout
+  const stars = document.getElementById('scStars');
+  const warp = document.getElementById('scWarp');
+  if (stars) stars.innerHTML = '';
+  if (warp) warp.innerHTML = '';
+
+  spaceTimers.push(setTimeout(() => {
+    const menu = document.getElementById('runMenu');
+    if (!menu) return;
+    menu.classList.remove('hide');
+    const cont = document.getElementById('runContinue');
+    const note = document.getElementById('runNote');
+    if (!canContinueRun()) {
+      cont.disabled = true;
+      note.textContent = (state.tourneyRunId && !tourneyRunOpen())
+        ? 'THAT TOURNAMENT IS FINISHED · END THE RUN'
+        : 'A PARTY RUN CANNOT CONTINUE ALONE · END THE RUN';
+    } else if (isOG()) {
+      cont.disabled = true;
+      note.textContent = 'OG ENDS ON ITS OWN SCREEN · END THE RUN';
+    } else if (tourneyRunOpen()) {
+      cont.disabled = false;
+      note.textContent = 'CONTINUE RUN · TOURNAMENT GAME ' + tourneyRunNextGame() + '/' + TOURNEY_GAMES;
+    } else if (isRanked()) {
+      cont.disabled = false;
+      note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
+        rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
+    } else {
+      cont.disabled = false;
+      note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
+    }
+  }, 10000));
+}
+
+function continueInfiniteRun() {
+  if (!canContinueRun() || isOG()) return;
+  const menu = document.getElementById('runMenu');
+  if (menu) menu.classList.add('hide');
+  // the word effect has had its moment: it fades out as the slam starts
+  const cleared = document.getElementById('scCleared');
+  if (cleared) cleared.classList.add('out');
+  // the way down runs in the world: the body falls out of space into the island
+  // and the match takes over exactly where it lands, with no cut in between
+  const a = Math.random() * TAU;
+  const r = 52;
+  spaceWorld.phase = 'slam';
+  spaceWorld.t = 0;
+  spaceWorld.slamX = Math.cos(a) * r;
+  spaceWorld.slamZ = Math.sin(a) * r;
+  spaceWorld.slamY = spaceWorld.rig ? Math.max(120, spaceWorld.rig.group.position.y) : 900;
+  if (spaceWorld.planet) spaceWorld.planet.visible = false;
+  if (spaceWorld.stars) spaceWorld.stars.visible = false;
+}
+
+/* A tournament run only continues into the next game of the same event: once
+   the event is over, or it has been withdrawn, the run ends with it. */
+function tourneyRunOpen(id) {
+  const tid = id === undefined ? state.tourneyRunId : id;
+  if (!tid) return false;
+  const t = profile.tourney;
+  const def = tourneyDef(tid);
+  return !!(t && def && t.id === tid && !t.done);
+}
+
+function tourneyRunNextGame() {
+  const t = profile.tourney;
+  if (!t) return 1;
+  return Math.min(TOURNEY_GAMES, t.games + 1);
+}
+
+function canContinueRun() {
+  // a party match belongs to two screens: one side cannot re-enter it alone
+  if (net.connected || partyInParty() || isSandbox() || isAimTest()) return false;
+  // a tournament with no game left cannot be continued either
+  if (state.tourneyRunId && !tourneyRunOpen()) return false;
+  return true;
+}
+
+function endInfiniteRun() {
+  hideSpaceCine();
+  backToMenu();
+}
+
+/* Drop into a match that has been running: storm in its middle phase, most of
+   the lobby already gone, the survivors on the ground and the player arriving
+   from the sky with a workable kit rather than a fresh spawn. */
+function startInfiniteRunMatch() {
+  state.netSetup = null;
+  state.partyDuo = false;
+  state.partyTeam = false;
+  /* A run does not quietly drop the queue it was in: a tournament continues
+     into the next game of that same event, and a ranked match continues into
+     another ranked match, because the mode is the one the last match ended in
+     and nothing here changes it. When the event is over, the run ends. */
+  const tourId = state.tourneyRunId;
+  state.tourneyRunId = null;
+  if (tourId && !tourneyRunOpen(tourId)) {
+    toast('THAT TOURNAMENT IS FINISHED · END THE RUN', 'sub');
+    endInfiniteRun();
+    return;
+  }
+  if (tourId) {
+    const t = profile.tourney;
+    const def = tourneyDef(tourId);
+    state.tourneyId = tourId;
+    setMode(t.mode || (def && (def.mode || def.modes[0])) || 'br');
+  }
+  startMatch();
+  // where the slam was aimed: the same point the descent fell into
+  const ax = spaceWorld.slamX || 0;
+  const az = spaceWorld.slamZ || 0;
+  state.phase = 'play';
+  state.time = 92;
+  player.inBus = false;
+  // the body is already on the ground: the slam is not a fall and never bills
+  player.dropping = false;
+  player.glider = false;
+  player.alive = true;
+  player.out = false;
+  player.knocked = false;
+  player.onGround = true;
+  player.vel.set(0, 0, 0);
+  player.pos.set(ax, Math.max(terrainHeight(ax, az), TERRAIN_FLOOR) + 0.12, az);
+  // the slam: light, dust and a shockwave, no damage to anyone
+  groundBurst(player.pos.clone(), 1.2);
+  shockwaveFX(player.pos.clone(), 4.2);
+  impactFX(player.pos.clone());
+  shake(0.4);
+  camRig.landDip = Math.max(camRig.landDip || 0, 0.55);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.7), 140);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.45), 290);
+
+  // the storm is half spent: circle 4, closing soon, over the landing point
+  if (!noStorm()) {
+    storm.active = true;
+    storm.phase = 4;
+    storm.state = 'waiting';
+    storm.radius = 120;
+    storm.startRadius = 120;
+    storm.targetRadius = 120;
+    storm.center = { x: ax, z: az };
+    storm.startCenter = { x: ax, z: az };
+    storm.targetCenter = { x: ax, z: az };
+    storm.timer = 9;
+    storm.shrinkTotal = 18;
+    storm.dps = 5;
+    storm.pulled = false;
+  }
+
+  // survivors already on the ground: a random share of the lobby is still up,
+  // scattered inside the circle, and the rest are out. It is a random share,
+  // not the ones nearest you — that left the island nearly empty.
+  const live = bots.filter((b) => b && !b.boss);
+  const keep = Math.max(3, Math.round(live.length * 0.42));
+  let placed = 0;
+  for (let i = 0; i < live.length; i++) {
+    const b = live[i];
+    if (placed < keep) {
+      placed++;
+      b.dropping = false;
+      b.out = false;
+      b.alive = true;
+      b.knocked = false;
+      b.hp = 60 + Math.random() * 40;
+      b.shield = Math.random() < 0.5 ? 50 : 0;
+      b.overshield = 25;
+      // dug in around the landing point, inside the storm circle
+      const ba = Math.random() * TAU;
+      const br = Math.sqrt(Math.random()) * Math.max(8, storm.active ? storm.radius * 0.8 : 90);
+      const bx = ax + Math.cos(ba) * br;
+      const bz = az + Math.sin(ba) * br;
+      b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
+      b.vel.set(0, 0, 0);
+      b.goal = null;
+      b.target = null;
+      if (b.rig) {
+        b.rig.group.visible = true;
+        b.rig.group.position.copy(b.pos);
+      }
+    } else {
+      b.alive = false;
+      b.out = true;
+      b.dropping = false;
+      b.knocked = false;
+      if (b.rig) b.rig.group.visible = false;
+    }
+  }
+  state.alive = bots.filter((b) => !b.boss && b.alive && !b.out).length + 1;
+
+  // a run kit: two usable guns, ammo and heals, not a bare spawn
+  const pool = lootPoolForMode();
+  const g1 = pick(pool);
+  const rest = pool.filter((t) => t !== g1);
+  const g2 = rest.length ? pick(rest) : g1;
+  player.inv = [
+    makeWeapon(g1, 2), makeWeapon(g2, 1),
+    makeHeal('shield', 2), makeHeal('mini', 3), makeHeal('bandage', 2),
+  ];
+  player.slot = 0;
+  player.ammo = ammoKit(g1);
+  player.ammo[WEAPONS[g1].ammo] = 150;
+  player.ammo[WEAPONS[g2].ammo] = Math.max(player.ammo[WEAPONS[g2].ammo] || 0, 120);
+  player.hp = player.maxHp;
+  player.shield = 50;
+  player.overshield = player.maxOvershield;
+  player.pocketCd = 0;
+  refreshHotbar();
+  // the rig is rebuilt by startMatch, so the slam has to be aimed at the new
+  // body's landing point again
+  if (player.rig) {
+    player.rig.group.visible = true;
+    setRigWeapon(player.rig, g1);
+  }
+  groundBurst(player.pos.clone(), 1.15);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
+  toast('INFINITE RUN · LEVEL ' + profile.infiniteLevel, '');
+  setTimeout(() => toast('THE ISLAND IS ALREADY AT WAR · LAND RUNNING', 'sub'), 1200);
+}
+
+/* =========================================================================
    BOOT
    ========================================================================= */
 /* quick test hook: load the page with ?test in the URL and it skips the lobby
@@ -31971,28 +33357,33 @@ function boot() {
     booted = true;
     try { applyTextures(); } catch (e) { /* ignore */ }
     assets.ready = true;
-    hideLoading();
-    // Shader compile used to block the loading screen. Let the menu appear
-    // first and compile behind it.
+    // Shader compile used to block the loading screen. Let it compile behind it.
     setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { /* ignore */ } }, 40);
-    if (seasonIsClosed()) {
-      showSeasonClosed();
-    } else if (pendingStart) {
-      pendingStart = false;
-      startMatch();
-    } else if (TEST_QUICK_START) {
-      startMatch();
-    } else if (!profile.spritePicked) {
-      openSpritePick(() => showWhatsNew());
-    } else {
-      showWhatsNew();
-    }
+    // The notice goes up over the loading screen itself, so the lobby is never
+    // painted first and then covered by it. It comes before the gate, the sprite
+    // pick or the lobby on every cold start, and holds the screen for five
+    // seconds.
+    showSafetyNotice(() => {
+      hideLoading();
+      if (seasonIsClosed()) {
+        showSeasonClosed();
+      } else if (pendingStart) {
+        pendingStart = false;
+        startMatch();
+      } else if (TEST_QUICK_START) {
+        startMatch();
+      } else if (!profile.spritePicked) {
+        openSpritePick(() => showWhatsNew());
+      } else {
+        showWhatsNew();
+      }
+    });
     accountBoot();
     // a load that finds the old season's profile renewed the pass and the
     // ranks: say it once, and only on that load
     if (passRenewedThisLoad) {
       passRenewedThisLoad = false;
-      toast(seasonLabel() + ' BEGINS · THE PASS HAS RENEWED', 'sub');
+      toast('SEASON ' + VERSION.season + ' BEGINS · THE PASS HAS RENEWED', 'sub');
     }
     lastT = performance.now();
     requestAnimationFrame(animate);
@@ -32009,18 +33400,18 @@ function boot() {
    Schema: { id, tag, title, body, link, linkText, minVersion, maxVersion }. */
 const MOTD_URL = 'https://gist.githubusercontent.com/cannon164524/53e30ebd0b724394a72dd6729b454936/raw/announcement.json';
 const MOTD_DEFAULT = {
-  id: 'sx-the-sea-moves',
+  id: 's10-the-sea-moves',
   tag: 'MESSAGE OF THE DAY',
-  title: 'SEASON X · THE SEA MOVES',
-  body: 'The water is a level now. It climbs through a match, the causeways go under, and the low road becomes a swim. Season X is live: the flooded arsenal is all its own, every opponent fights its own way, and the notes card at boot lists what changed.',
+  title: 'SEASON 10 · THE SEA MOVES',
+  body: 'The water is a level now. It climbs through a match, the causeways go under, and the low road becomes a swim. This is the Season 10 playtest build: nothing here is final, and every release is listed on the notes card at boot.',
   link: ''
 };
 const MOTD_CACHE_KEY = 'stormfall.motd.last';
 const MOTD_DISMISS_KEY = 'stormfall.motd.dismissed';
 
 function motdVersionCmp(a, b) {
-  // read the leading digits of each segment, so a padded or missing part of a
-  // version string never turns the compare into NaN
+  // the playtest build signs itself "9.01PT": read the leading digits of each
+  // segment so the PT suffix never turns a number into NaN
   const parts = (v) => String(v || '0').split('.').map((s) => parseInt(s, 10) || 0);
   const pa = parts(a);
   const pb = parts(b);
@@ -32039,6 +33430,13 @@ function motdShow(data) {
   const body = String(data.body || '').slice(0, 600);
   if (!title && !body) { card.classList.add('hide'); return; }
   const running = versionString();
+  // A playtest build only shows a message that belongs to its own season: the
+  // shared Gist still carries the official build's announcement until it is
+  // rewritten, and a cached copy of it would outlive the launch.
+  if (IS_PLAYTEST) {
+    const m = /^s(\d+)-/i.exec(String(data.id || ''));
+    if (m && parseInt(m[1], 10) < VERSION.season) { card.classList.add('hide'); return; }
+  }
   if (data.minVersion && motdVersionCmp(running, data.minVersion) < 0) { card.classList.add('hide'); return; }
   if (data.maxVersion && motdVersionCmp(running, data.maxVersion) > 0) { card.classList.add('hide'); return; }
   const id = data.id === undefined || data.id === null ? '' : String(data.id);
