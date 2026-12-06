@@ -17,7 +17,13 @@ import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'assets', 'models');
-const FORCE = process.argv.includes('--force');
+// Bump this whenever a drawing below changes: a pack from an older one is
+// redrawn whole. A pack of this one is left alone, so your own .glb stays.
+const PACK = 2;
+
+let previous = null;
+try { previous = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
+const FORCE = process.argv.includes('--force') || !previous || previous.pack !== PACK;
 
 // ---- the gun spec, straight out of the game ------------------------------
 const source = readFileSync(join(ROOT, 'src', 'game', '11-player.js'), 'utf8').replace(/\r\n?/g, '\n');
@@ -308,6 +314,7 @@ function put(file, data) {
 
 const manifest = {
   name: 'Stormfall gun models',
+  pack: PACK,
   note: 'Binary glTF, one gun per file, drawn by tools/make-models.mjs. Put your own .glb over one and the game wears it.',
   guns: {},
 };
