@@ -9,16 +9,23 @@
  * redraws the whole pack.
  */
 import { deflateSync } from 'node:zlib';
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const RATE = 44100;
 const TAU = Math.PI * 2;
-const FORCE = process.argv.includes('--force');
+// Bump this whenever a drawing below changes: a pack that was drawn by an older
+// one is redrawn whole. A pack of this one is left alone, so your own file in
+// assets/ stays; --force redraws the whole pack whatever it says.
+const PACK = 2;
+
+let previous = null;
+try { previous = JSON.parse(readFileSync(join(ROOT, 'assets', 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
+const FORCE = process.argv.includes('--force') || !previous || previous.pack !== PACK;
 
 /* A file that is already there is kept, so your own art or sound stays: only a
-   --force run draws the whole pack again. */
+   --force run (or a new PACK) draws the whole pack again. */
 function put(file, data) {
   if (FORCE || !existsSync(file)) writeFileSync(file, data);
   return statSync(file).size;
@@ -161,18 +168,29 @@ const TEX = {
     bands: (u, v) => (Math.abs(((u * 8) % 1) - 0.5) < 0.03 || Math.abs(((v * 4) % 1) - 0.5) < 0.06) ? 0.2 : 0.6 },
   // Bright grain, multiplied over the vertex colours and every prop colour: the
   // island and its houses are textured without their palette shifting.
-  'detail.png': { colors: ['#e4e4e4', '#f2f2f2', '#fbfbfb'], seed: 20, sx: 7, sy: 7, octaves: 6, salt: 0.06 },
-  'ground.png': { colors: ['#d6d6d6', '#eeeeee', '#fafafa'], seed: 21, sx: 3, sy: 3, octaves: 5, salt: 0.08 },
+  'detail.png': { colors: ['#b8b8b8', '#dcdcdc', '#f7f7f7'], seed: 20, sx: 7, sy: 7, octaves: 6, salt: 0.16 },
+  'ground.png': { colors: ['#a8a8a8', '#d8d8d8', '#fbfbfb'], seed: 21, sx: 3, sy: 3, octaves: 5, salt: 0.14,
+    bands: (u, v) => {
+      const patch = Math.sin(TAU * u * 2 + 1.7 * Math.sin(TAU * v)) * 0.5 + 0.5;
+      return 0.25 + patch * 0.5;
+    } },
   // The prop sheets: bright and tinted by what they are, so a house gets wood,
   // a container gets steel, a tree gets leaves — each a real file, and the
-  // prop's own colour still shows through the multiply.
-  'light-wood.png': { colors: ['#cfb79b', '#e8d8c4', '#f6ece0'], seed: 22, sx: 2, sy: 14, octaves: 5, salt: 0.05 },
-  'light-metal.png': { colors: ['#c8d0d8', '#e6ecf1', '#f8fafc'], seed: 23, sx: 5, sy: 8, octaves: 4, salt: 0.05 },
-  'light-grass.png': { colors: ['#c8e0c0', '#e2f2da', '#f4fbf0'], seed: 24, sx: 8, sy: 8, octaves: 5, salt: 0.06 },
-  'light-rock.png': { colors: ['#c6c9cc', '#e4e7ea', '#f6f8fa'], seed: 25, sx: 4, sy: 4, octaves: 6, salt: 0.1 },
-  'light-hull.png': { colors: ['#bcd0dc', '#deeaf2', '#f4fafc'], seed: 26, sx: 6, sy: 3, octaves: 4, salt: 0.04,
-    bands: (u, v) => (Math.abs(((v * 4) % 1) - 0.5) < 0.06 ? 0.4 : 0.75) },
-  'light-snow.png': { colors: ['#e6eef5', '#f6fafd', '#ffffff'], seed: 27, sx: 5, sy: 5, octaves: 4, salt: 0.03 },
+  // prop's own colour still shows through the multiply. Each carries the
+  // pattern of its material, not just noise: planks, scratches, blades, cracks,
+  // plates and snow drift.
+  'light-wood.png': { colors: ['#8f6f52', '#c8ab88', '#f0e2cd'], seed: 22, sx: 2, sy: 12, octaves: 4, salt: 0.09,
+    bands: (u, v) => (Math.abs(((u * 6) % 1) - 0.5) < 0.05 ? 0.15 : 0.78) },
+  'light-metal.png': { colors: ['#93a1ad', '#c6d2dc', '#f4f9fc'], seed: 23, sx: 4, sy: 8, octaves: 3, salt: 0.1,
+    bands: (u, v) => (Math.abs(((v * 18) % 1) - 0.5) < 0.04 ? 0.2 : 0.8) },
+  'light-grass.png': { colors: ['#8fb488', '#c6e0b8', '#eefae4'], seed: 24, sx: 9, sy: 9, octaves: 5, salt: 0.16,
+    bands: (u, v) => 0.45 + 0.4 * Math.abs(Math.sin(TAU * (u * 7 + v * 3))) },
+  'light-rock.png': { colors: ['#8e949a', '#c2c9cf', '#f2f6f9'], seed: 25, sx: 4, sy: 4, octaves: 6, salt: 0.18,
+    bands: (u, v) => (Math.abs(((u * 3) % 1) - 0.5) < 0.04 ? 0.12 : 0.72) },
+  'light-hull.png': { colors: ['#7f97a6', '#b8cdda', '#eef7fb'], seed: 26, sx: 5, sy: 3, octaves: 4, salt: 0.07,
+    bands: (u, v) => (Math.abs(((u * 4) % 1) - 0.5) < 0.035 || Math.abs(((v * 3) % 1) - 0.5) < 0.05 ? 0.18 : 0.78) },
+  'light-snow.png': { colors: ['#c9dbe8', '#edf5fa', '#ffffff'], seed: 27, sx: 4, sy: 4, octaves: 3, salt: 0.05,
+    bands: (u, v) => 0.55 + 0.3 * Math.sin(TAU * (u * 2 + v * 0.6)) },
 };
 
 function draw(texture, size) {
@@ -402,6 +420,7 @@ for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 const manifest = {
   name: 'Stormfall asset pack',
   version: '10.0.5',
+  pack: PACK,
   note: 'Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.',
   textures: {},
   art: {},
