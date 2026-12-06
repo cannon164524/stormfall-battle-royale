@@ -1,0 +1,1633 @@
+/* =========================================================================
+   COMBAT
+   ========================================================================= */
+function hitTest(o, d, maxDist, shooter, shooterTeam) {
+  const best = { dist: maxDist, kind: 'none', col: null, bot: null, head: false, point: null, vehicle: null };
+
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (c.dead) continue;
+    const t = rayBox(o, d, c);
+    if (t > 0.1 && t < best.dist) {
+      best.dist = t; best.kind = 'world'; best.col = c; best.bot = null; best.head = false;
+    }
+  }
+  for (let i = 0; i < bubbles.length; i++) {
+    const b = bubbles[i];
+    const ox = o.x - b.pos.x, oy = o.y - b.pos.y, oz = o.z - b.pos.z;
+    if (ox * ox + oy * oy + oz * oz <= b.r * b.r) continue;
+    const bt = raySphere(o, d, b.pos.x, b.pos.y, b.pos.z, b.r);
+    if (bt > 0 && bt < best.dist) {
+      best.dist = bt;
+      best.kind = 'bubble';
+      best.col = null;
+      best.bot = null;
+      best.head = false;
+    }
+  }
+
+  const tt = rayTerrain(o, d, best.dist);
+  if (tt < best.dist) {
+    best.dist = tt; best.kind = 'terrain'; best.col = null; best.bot = null; best.head = false;
+  }
+
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b === shooter || b.dropping) continue;
+    if (state.teamMode && shooterTeam !== undefined && shooterTeam !== null && b.team === shooterTeam) continue;
+    // a boss is half again the size, so body and head scale with the rig
+    const bs = b.boss ? 1.5 : 1;
+    const tb = rayCapsule(o, d, b.pos.x, b.pos.y + 0.22 * bs, b.pos.y + 1.35 * bs, b.pos.z, 0.36 * bs);
+    const th = raySphere(o, d, b.pos.x, b.pos.y + 1.8 * bs, b.pos.z, 0.27 * bs);
+    if (th >= 0 && (tb < 0 || th <= tb + 0.18)) {
+      if (th < best.dist) {
+        best.dist = th; best.kind = 'bot'; best.bot = b; best.head = true; best.col = null;
+      }
+    } else if (tb >= 0 && tb < best.dist) {
+      best.dist = tb; best.kind = 'bot'; best.bot = b; best.head = false; best.col = null;
+    }
+  }
+
+  if (shooter && player.alive && !player.dropping && !player.inBus &&
+      !(state.teamMode && shooterTeam !== undefined && shooterTeam !== null && player.team === shooterTeam)) {
+    const tp = rayCapsule(o, d, player.pos.x, player.pos.y + 0.22, player.pos.y + 1.35, player.pos.z, 0.4);
+    const thp = raySphere(o, d, player.pos.x, player.pos.y + 1.8, player.pos.z, 0.28);
+    if (thp >= 0 && (tp < 0 || thp <= tp + 0.18)) {
+      if (thp < best.dist) {
+        best.dist = thp; best.kind = 'player'; best.bot = null; best.head = true; best.col = null;
+      }
+    } else if (tp >= 0 && tp < best.dist) {
+      best.dist = tp; best.kind = 'player'; best.bot = null; best.head = false; best.col = null;
+    }
+  }
+
+  // A car is a body, not scenery: two hull spheres along its length stop the
+  // round. That is what makes it cover, and what covers the driver inside it.
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i];
+    const p = v.group.position;
+    const ax = Math.sin(v.yaw), az = Math.cos(v.yaw);
+    for (let s = -1; s <= 1; s += 2) {
+      const tv = raySphere(o, d, p.x + ax * 1.25 * s, p.y + 1.05, p.z + az * 1.25 * s, 1.35);
+      if (tv >= 0 && tv < best.dist) {
+        best.dist = tv; best.kind = 'vehicle'; best.vehicle = v;
+        best.bot = null; best.head = false; best.col = null;
+      }
+    }
+  }
+
+  best.point = o.clone().addScaledVector(d, best.dist);
+  return best;
+}
+
+/* How far a travelling round actually has to fly.
+   The obvious answer is "to whatever the line hits", but that breaks as soon
+   as you lead: aiming into the space ahead of a strafing target finds open air
+   or a hillside far behind them, and the round would spend the whole trip out
+   there. So an enemy within a body's width of the line counts for its own
+   distance, and an enemy the line merely passes close to still pulls the flight
+   in to where they are. Walls and ground keep their own, nearer distance. */
+function travelDistanceFor(origin, dir, maxDist, shooter, shooterTeam, rayDist) {
+  let best = Math.min(rayDist, maxDist);
+  let nearAlong = Infinity;
+  let nearPerp = Infinity;
+
+  function consider(px, py, pz, radius) {
+    const ax = px - origin.x, ay = py - origin.y, az = pz - origin.z;
+    const along = ax * dir.x + ay * dir.y + az * dir.z;
+    if (along <= 1 || along >= maxDist) return;
+    const perp2 = ax * ax + ay * ay + az * az - along * along;
+    if (perp2 <= radius * radius) {
+      if (along < best) best = along;
+    } else if (perp2 <= 16) {
+      const perp = Math.sqrt(perp2);
+      if (perp < nearPerp) { nearPerp = perp; nearAlong = along; }
+    }
+  }
+
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b === shooter || b.dropping) continue;
+    if (state.teamMode && shooterTeam !== undefined && shooterTeam !== null && b.team === shooterTeam) continue;
+    consider(b.pos.x, b.pos.y + 1.0, b.pos.z, b.boss ? 1.7 : 1.15);
+  }
+  if (shooter && player.alive && !player.dropping) {
+    consider(player.pos.x, player.pos.y + 1.0, player.pos.z, 1.25);
+  }
+
+  if (nearAlong < best) best = nearAlong;
+  return best;
+}
+
+function applyShotDamage(hit, baseDmg, hsMult, shooterName, dist, falloff) {
+  let dmg = baseDmg * anomalyDamageMul();
+  if (falloff) dmg *= clamp(1 - (dist - 10) / 90, 0.62, 1);
+  if (hit.kind === 'bot' && hit.bot) {
+    const m = hit.head ? hsMult : 1;
+    damageBot(hit.bot, dmg * m, shooterName, hit.head, hit.point);
+  } else if (hit.kind === 'player') {
+    hurtPlayer(dmg * (hit.head ? hsMult * 0.85 : 1), shooterName, false, hit.point);
+  } else if (hit.kind === 'world' && hit.col) {
+    damageCollider(hit.col, dmg * 0.7);
+    impactFX(hit.point);
+  } else if (hit.kind === 'terrain') {
+    impactFX(hit.point);
+  } else if (hit.kind === 'vehicle') {
+    damageVehicle(hit.vehicle, dmg * (hit.head ? hsMult : 1), shooterName, hit.point);
+  }
+}
+
+function blastDamage(pos, r, dmg, skip, sourceName) {
+  dmg *= anomalyDamageMul();
+  const who = sourceName || 'You';
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b === skip) continue;
+    const d = Math.hypot(b.pos.x - pos.x, b.pos.z - pos.z);
+    if (d > r) continue;
+    damageBot(b, dmg * (1 - d / r), who, false, b.pos.clone());
+  }
+  if (player.alive) {
+    const d = Math.hypot(player.pos.x - pos.x, player.pos.z - pos.z);
+    if (d > 0.6 && d < r) hurtPlayer(dmg * 0.3 * (1 - d / r), 'Explosion', false, pos.clone());
+  }
+  shockwaveFX(pos, r);
+  impactFX(pos);
+}
+
+/* A ricochet round never punches through geometry: the second target has to be
+   in the open from the impact point. */
+function ricochetBlocked(from, to) {
+  const d = to.clone().sub(from);
+  const dist = d.length();
+  if (dist < 0.05) return false;
+  d.normalize();
+  for (let i = 0; i < colliders.length; i++) {
+    const c = colliders[i];
+    if (c.dead) continue;
+    const t = rayBox(from, d, c);
+    if (t > 0.1 && t < dist) return true;
+  }
+  for (let i = 0; i < bubbles.length; i++) {
+    const b = bubbles[i];
+    const t = raySphere(from, d, b.pos.x, b.pos.y, b.pos.z, b.r);
+    if (t > 0.1 && t < dist) return true;
+  }
+  return rayTerrain(from, d, dist) < dist;
+}
+
+/* Mythic and exotic on-hit quirks. */
+function weaponSpecial(w, hit, dir, dmg) {
+  if (!w || !hit) return;
+  if (w.onHit === 'siphon') {
+    if (hit.kind === 'bot') {
+      const heal = w.siphon || 6;
+      player.hp = Math.min(player.maxHp, player.hp + heal);
+      player.shield = Math.min(player.maxShield, player.shield + heal * 0.5);
+      sfx('heal');
+    }
+  } else if (w.onHit === 'knock') {
+    if (hit.kind === 'bot' && hit.bot) {
+      const b = hit.bot;
+      if (!b.knock) b.knock = new THREE.Vector3();
+      b.knock.x += dir.x * (w.knockForce || 16);
+      b.knock.z += dir.z * (w.knockForce || 16);
+      b.hop = Math.max(b.hop || 0, 3);
+    }
+  } else if (w.onHit === 'explode' && hit.point) {
+    blastDamage(hit.point, w.blastR || 3.2, w.blastDmg || 34, hit.bot);
+  } else if (w.onHit === 'freeze') {
+    if (hit.kind === 'bot' && hit.bot) {
+      hit.bot.frozenUntil = Math.max(hit.bot.frozenUntil || 0, state.time + (w.freezeTime || 2.5));
+      if (hit.point) tracerFX(hit.point, hit.point.clone().setY(hit.point.y + 1.2), 0x9ff4ff);
+    }
+  } else if (w.onHit === 'chain') {
+    if (hit.kind === 'bot' && hit.bot) {
+      const src = hit.bot;
+      const reach = w.chainR || 9;
+      let nearest = null, nd = reach;
+      for (let i = 0; i < bots.length; i++) {
+        const o = bots[i];
+        if (!o.alive || o === src) continue;
+        const d = Math.hypot(o.pos.x - src.pos.x, o.pos.z - src.pos.z);
+        if (d < nd) { nd = d; nearest = o; }
+      }
+      if (nearest) {
+        damageBot(nearest, dmg * (w.chainMul || 0.5), 'You', false, nearest.pos.clone());
+        tracerFX(hit.point, nearest.pos.clone().setY(nearest.pos.y + 1.2), 0x8ff6ff);
+      }
+    }
+  } else if (w.onHit === 'annihilate' && hit.point) {
+    // Zero Hour: the round detonates wide, freezing and throwing everyone
+    // caught in it, and the shooter drinks the damage back.
+    const src = hit.point;
+    const r = w.blastR || 8;
+    blastDamage(src, r, w.blastDmg || 110, hit.bot);
+    for (let i = 0; i < bots.length; i++) {
+      const o = bots[i];
+      if (!o.alive || o.out || o.dropping) continue;
+      if (state.teamMode && o.team === player.team) continue;
+      const d = Math.hypot(o.pos.x - src.x, o.pos.z - src.z);
+      if (d > r) continue;
+      o.frozenUntil = Math.max(o.frozenUntil || 0, state.time + (w.freezeTime || 2.6));
+      if (!o.knock) o.knock = new THREE.Vector3();
+      const len = Math.max(0.6, d);
+      o.knock.x += ((o.pos.x - src.x) / len) * (w.knockForce || 26);
+      o.knock.z += ((o.pos.z - src.z) / len) * (w.knockForce || 26);
+      o.hop = Math.max(o.hop || 0, 4.5);
+      tracerFX(src, o.pos.clone().setY(o.pos.y + 1.1), 0xffe070);
+    }
+    const heal = w.siphon || 12;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    player.shield = Math.min(player.maxShield, player.shield + heal);
+    sfx('heal');
+  }
+  if (w.ricochet && hit.kind === 'bot' && hit.point) {
+    const radius = w.ricochetR || 4.5;
+    const mul = w.ricochetMul || 0.25;
+    const from = hit.point.clone().addScaledVector(dir, 0.08);
+    for (let i = 0; i < bots.length; i++) {
+      const b = bots[i];
+      if (!b.alive || b.out || b === hit.bot || b.dropping) continue;
+      if (state.teamMode && b.team === player.team) continue;
+      const target = b.pos.clone().setY(b.pos.y + 1.0);
+      if (from.distanceTo(target) > radius) continue;
+      if (ricochetBlocked(from, target)) continue;
+      damageBot(b, dmg * mul, 'You', false, target);
+      tracerFX(from, target, 0x8ff6ff);
+    }
+  }
+  if (w.pierce && hit.kind === 'bot' && hit.point) {
+    const start = hit.point.clone().addScaledVector(dir, 0.6);
+    const h2 = hitTest(start, dir, Math.max(20, (w.range || 200) - hit.dist), hit.bot, player.team);
+    if (h2.kind === 'bot' && h2.bot) {
+      applyShotDamage(h2, dmg * 0.6, w.hs, 'You', h2.dist, false);
+      tracerFX(start, h2.point, 0x8ff6ff);
+    }
+  }
+}
+
+/* The shotguns, by the body they wear (SPECIAL_BASE maps a gun to one of these).
+   They share a bloom model, a recoil kick and a damage falloff, so none of them
+   can quietly fall behind the others. */
+const SHOTGUN_FAMILY = ['saltburst', 'coralgun', 'saltwind', 'driftwood', 'doublebarrel', 'whirlpool', 'shotgun', 'sump', 'ranger', 'spillway'];
+
+/* Season 6 runs on cells, not cartridges. Every shot pushes the emitter closer
+   to a lockout, and the sink only starts after you actually stop firing: a
+   sniper's heat has to survive the two seconds between its shots, and a
+   scattergun heats hard enough per pull that it cannot be spammed forever. */
+function heatPerShot(w) {
+  const perShot = 12 / Math.max(20, w.rpm || 100);
+  return Math.max(perShot, (w.pellets || 1) > 1 ? 0.20 : 0);
+}
+
+/* Seconds after a shot before the emitter begins to cool at all. Tied to the
+   weapon's cadence so slow, heavy guns do not cool down between their shots. */
+function heatDelayFor(w) {
+  return Math.max(1.15, 51 / Math.max(20, w.rpm || 100));
+}
+
+/* One beam colour per role, so a shotgun reads pink and a sniper green. */
+function laserTint(type) {
+  const wt = SPECIAL_BASE[type] || type;
+  if (SHOTGUN_FAMILY.indexOf(wt) >= 0) return 0xff7ae0;
+  if (wt === 'sniper' || wt === 'specter' || wt === 'gauss' || wt === 'rail' || wt === 'reaper') return 0x7dff9a;
+  if (wt === 'smg' || wt === 'ion' || wt === 'pulsepistol') return 0x8fe8ff;
+  return 0xa8ffdc;
+}
+
+/* Spray bloom is what a held trigger looks like on the reticle. A fast
+   automatic earns a much smaller window than a slow rifle, and no gun ever
+   adds more than BLOOM_ADD_MAX to its cone, or the reticle stops reading as
+   a gun. A shell barely blooms at all: buck already spreads on its own, and
+   stacking bloom on it made the second shot of a fight miss far more than
+   the first. */
+const BLOOM_ADD_MAX = 0.020;
+function rapidFire(w) { return !!w.auto && (w.rpm || 0) >= 450; }
+function bloomGain(w) {
+  if (isAimTest()) return 0;
+  if (w.pellets > 1) return w.spread * 0.22;
+  return w.spread * (rapidFire(w) ? 0.55 : 0.8);
+}
+function bloomCap(w) {
+  if (w.pellets > 1) return Math.min(0.008, w.spread * 0.35);
+  return Math.min(BLOOM_ADD_MAX, w.spread * (rapidFire(w) ? 1.1 : 1.6));
+}
+
+function playerFire() {
+  if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
+  if (!player.alive || player.dropping || player.knocked) return;
+  if (player.using || player.reloading) return;
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') return;
+  if (state.time < player.nextFire) return;
+  const w = WEAPONS[it.type];
+  const wt = SPECIAL_BASE[it.type] || it.type;
+  const usesAmmo = weaponUsesAmmo(it);
+  if (usesAmmo) {
+    if ((it.mag || 0) <= 0) { startReload(); return; }
+  } else {
+    // Infinite cells: the only thing that can stop the trigger is heat.
+    if (player.ventEnd && state.time < player.ventEnd) return;
+    if (player.overheated) return;
+    if (!adminOn('infAmmo')) {
+      it.heat = Math.min(1, itemHeat(it) + heatPerShot(w) * (w.burst || 1));
+      player.heat = it.heat;
+      if (it.heat >= 1) {
+        it.overheated = true;
+        player.overheated = true;
+        player.overheatWarnAt = state.time;
+        sfx('overheat');
+        toast('OVERHEATED · R TO VENT', 'sub');
+      }
+    }
+  }
+  if (usesAmmo && !adminOn('infAmmo')) it.mag = Math.max(0, (it.mag || 0) - 1);
+  player.nextFire = state.time + 60 / (w.rpm * (hasSpritePower('rpm') ? 1.15 : 1));
+
+  const origin = camera.position.clone();
+  const base = new THREE.Vector3();
+  camera.getWorldDirection(base);
+  // Admin aimbot: snap the shot onto the closest enemy your crosshair is near.
+  const aimDir = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
+  const scopedAds = aimDown && !!w.scoped;
+  // The crosshair and the bullets now read from this same number.
+  const spread = aimDir ? 0 : currentSpread(w);
+  player.lastShotAt = state.time;
+  it.lastShotAt = state.time;
+  player.bloom = Math.min(bloomCap(w), (player.bloom || 0) + bloomGain(w));
+  // Tracers leave the barrel in your hands, not the middle of the chest.
+  const muzzle = new THREE.Vector3();
+  if (player.rig && player.rig.flash) player.rig.flash.getWorldPosition(muzzle);
+  else { muzzle.copy(player.pos); muzzle.y += 1.35; }
+  flashMuzzle(player.rig);
+
+  const shots = Math.max(1, w.pellets * (w.burst || 1));
+  // The pellet cone is jittered on both screen axes at once, so its diagonal
+  // reaches up to sqrt(2) x the nominal spread. Scale shots down a touch so the
+  // worst-case bullet still lands inside the ring the crosshair draws.
+  const shotSpread = spread * 0.62;
+  // Buck is laid out as an even, area-weighted cone instead of independent
+  // random pellets: the pattern turns a little shot to shot, but the number
+  // that lands stays roughly the same, which is what makes a shotgun feel
+  // reliable rather than lucky.
+  const pelletCone = w.pellets > 1;
+  let coneRight = null;
+  let coneUp = null;
+  let coneTurn = 0;
+  if (pelletCone) {
+    const ref = Math.abs(base.y) > 0.95 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+    coneRight = new THREE.Vector3().crossVectors(ref, base).normalize();
+    coneUp = new THREE.Vector3().crossVectors(base, coneRight).normalize();
+    coneTurn = Math.random() * TAU;
+  }
+  const spriteMul = (hasSpritePower('dmg') ? 1.12 : 1) * (player.lumenReady ? 2 : 1);
+  player.lumenReady = false;
+  for (let p = 0; p < shots; p++) {
+    const dir = (aimDir || base).clone();
+    if (pelletCone) {
+      const ang = coneTurn + (p / shots) * TAU;
+      const ring = Math.sqrt((p + 0.55) / shots);
+      const rad = shotSpread * ring * (0.94 + Math.random() * 0.12);
+      dir.addScaledVector(coneRight, Math.cos(ang) * rad);
+      dir.addScaledVector(coneUp, Math.sin(ang) * rad);
+    } else {
+      dir.x += rand(-1, 1) * shotSpread;
+      dir.y += rand(-1, 1) * shotSpread;
+      dir.z += rand(-1, 1) * shotSpread;
+    }
+    dir.normalize();
+    const hit = hitTest(origin, dir, w.range, null, player.team);
+    const dmg = w.dmg * RARITY[it.rarity].mult * (adminOn('oneShot') ? 100 : 1) * spriteMul;
+    const land = (resolved) => {
+      // A travelling round re-traces the line on arrival; a hitscan shot uses
+      // the hit it already had.
+      const h = resolved || hit;
+      if (net.connected && !net.isHost) {
+        netSend({
+          t: 'shot',
+          o: [origin.x, origin.y, origin.z],
+          d: [dir.x, dir.y, dir.z],
+          dmg: dmg,
+          range: w.range,
+          at: net.lastSnapAt,
+        });
+        if (h.kind === 'bot' && h.bot) hitmarker(false, true);
+      } else {
+        applyShotDamage(h, dmg, w.hs, 'You', h.dist, SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff);
+        weaponSpecial(w, h, dir, dmg);
+        // Feeling Unstoppable: any hit shoves the target flying.
+        if (anomalyUnstoppable() && h.kind === 'bot' && h.bot) {
+          const b = h.bot;
+          if (!b.knock) b.knock = new THREE.Vector3();
+          b.knock.x += dir.x * 9;
+          b.knock.z += dir.z * 9;
+          b.hop = Math.max(b.hop || 0, 2.5);
+        }
+      }
+    };
+    const speed = w.bulletSpeed || (isAimTest() ? AIM_TEST_SPEED : 0);
+    if (speed) {
+      // The round flies to where the lead says it should, and only lands when
+      // it gets there — re-tracing the line against everyone's position then.
+      const flight = travelDistanceFor(origin, dir, w.range, null, player.team, hit.dist);
+      const end = origin.clone().addScaledVector(dir, flight);
+      spawnTravelBullet(
+        muzzle, end, speed, land, laserTint(it.type),
+        () => hitTest(origin, dir, w.range, null, player.team)
+      );
+    } else {
+      tracerFX(muzzle, hit.point, laserTint(it.type));
+      land();
+    }
+  }
+
+  const kick = SHOTGUN_FAMILY.indexOf(wt) >= 0 ? 0.045
+    : w.scoped ? (w.auto ? 0.032 : 0.085)
+    : wt === 'smg' ? 0.013 : 0.021;
+  camRig.recoil += scopedAds ? kick * 0.15 : kick;
+  sfx(w.sfx);
+  updateAmmoReadout();
+}
+
+/* Out of reserve ammo: the first dry gun hands you an ammo synth — unless you
+   already carry one, in which case its refill is already running. Nothing is
+   granted twice, and the card only shows for the one you did not have. */
+function dryWeapon() {
+  const it = currentItem();
+  const need = (it && it.kind === 'weapon') ? WEAPONS[it.type].ammo : 'ammo';
+  if (!hasBoon('synth') && addBoon('synth')) {
+    player.ammo[need] = Math.min(300, (player.ammo[need] || 0) + 60);
+    updateAmmoReadout();
+    sfx('unlock');
+    // It has to be a card of the match itself: the unlock reveal defers until
+    // the match is over, so the synth only ever arrived at the end screen.
+    announce({
+      kind: 'good', kicker: 'OUT OF AMMO', title: 'AMMO SYNTH',
+      sub: 'THE RESERVE REFILLS FROM HERE', icon: GUN_ICONS.synth, dur: 2800,
+    });
+    if (it && it.kind === 'weapon') startReload();
+    return;
+  }
+  for (let i = 0; i < player.inv.length; i++) {
+    if (i === player.slot) continue;
+    const o = player.inv[i];
+    if (!o || o.kind !== 'weapon') continue;
+    if (o.mag > 0 || player.ammo[WEAPONS[o.type].ammo] > 0) {
+      selectSlot(i);
+      toast('OUT OF ' + String(need).toUpperCase() + ' AMMO', 'sub');
+      sfx('switch');
+      return;
+    }
+  }
+  toast('OUT OF ' + String(need).toUpperCase() + ' AMMO', 'sub');
+  sfx('reload');
+}
+
+function startReload() {
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') return;
+  if (!player.alive || player.knocked) return;
+  if (player.reloading) return;
+  if (weaponUsesAmmo(it)) {
+    const def = WEAPONS[it.type];
+    if ((it.mag || 0) >= def.mag) return;
+    const at = def.ammo;
+    // a noAmmo gun (the Endless Pistol) tops itself up for free: it must never
+    // quietly eat the reserve of the ammo type it happens to name
+    if (!def.noAmmo && (player.ammo[at] || 0) <= 0) {
+      toast('NO ' + at.toUpperCase() + ' AMMO', 'sub');
+      dryWeapon();
+      return;
+    }
+    player.reloading = true;
+    player.ventEnd = 0;
+    player.reloadItem = it;    // the gun this reload belongs to
+    player.reloadStart = state.time;
+    player.reloadEnd = state.time + (def.reload || 2);
+    player.bloom = 0;
+    sfx('reload');
+    updateAmmoReadout();
+    refreshHotbar();
+    return;
+  }
+  if (itemHeat(it) < 0.02 && !it.overheated) return;
+  // R is a vent now: one second of forced cooling clears the whole cell bank.
+  player.reloading = true;
+  player.ventEnd = state.time + 1.1;
+  player.reloadStart = state.time;
+  player.reloadEnd = player.ventEnd;
+  player.bloom = 0;
+  sfx('vent');
+  refreshHotbar();
+}
+
+function finishReload() {
+  player.reloading = false;
+  player.ventEnd = 0;
+  const it = currentItem();
+  // A gun picked up or swapped into the held slot mid-reload must not have its
+  // reserve spent finishing someone else's reload.
+  if (player.reloadItem && it !== player.reloadItem) { player.reloadItem = null; return; }
+  player.reloadItem = null;
+  if (it && it.kind === 'weapon' && weaponUsesAmmo(it)) {
+    const def = WEAPONS[it.type];
+    const at = def.ammo;
+    const need = Math.max(0, def.mag - (it.mag || 0));
+    if (def.noAmmo) {
+      it.mag = def.mag;                 // its own supply: the reserve is untouched
+    } else {
+      const take = Math.min(need, player.ammo[at] || 0);
+      it.mag = (it.mag || 0) + take;
+      player.ammo[at] = Math.max(0, (player.ammo[at] || 0) - take);
+    }
+    player.heat = 0;
+    player.overheated = false;
+    refreshHotbar();
+    updateAmmoReadout();
+    updateAmmoDial();
+    return;
+  }
+  if (it && it.kind === 'weapon') { it.heat = 0; it.overheated = false; }
+  player.heat = 0;
+  player.overheated = false;
+  refreshHotbar();
+  updateAmmoReadout();
+  updateAmmoDial();
+}
+
+function startUse() {
+  const it = currentItem();
+  if (!it || it.kind !== 'heal' || player.using) return;
+  if (!player.alive || player.knocked || player.dropping) return;
+  const h = HEALS[it.type];
+  if (!h) return;
+  const wantsHp = h.hp > 0 && player.hp < player.maxHp;
+  const wantsShield = h.shield > 0 && player.shield < player.maxShield;
+  if (!wantsHp && !wantsShield) {
+    toast(h.hp > 0 ? 'HEALTH FULL' : 'SHIELD FULL', 'sub');
+    return;
+  }
+  player.using = it.type;
+  player.useStart = state.time;
+  player.useEnd = state.time + h.time;
+  sfx('heal');
+}
+
+function finishUse() {
+  const it = currentItem();
+  player.using = null;
+  if (!it || it.kind !== 'heal') return;
+  const h = HEALS[it.type];
+  if (!h) return;
+  if (h.hp) player.hp = Math.min(player.maxHp, player.hp + h.hp);
+  if (h.shield) player.shield = Math.min(player.maxShield, player.shield + h.shield);
+  it.count--;
+  if (it.count <= 0) player.inv[player.slot] = null;
+  sfx('pickup');
+  refreshHotbar();
+}
+
+/* Siphon: ranked and tournament eliminations restore 100 health, then shield. */
+function applySiphon() {
+  if (!player.alive) return;
+  let left = SIPHON_AMOUNT;
+  const hpGain = Math.min(left, Math.max(0, player.maxHp - player.hp));
+  player.hp += hpGain;
+  left -= hpGain;
+  let shGain = 0;
+  if (left > 0) {
+    shGain = Math.min(left, Math.max(0, player.maxShield - player.shield));
+    player.shield += shGain;
+  }
+  const total = hpGain + shGain;
+  if (total < 0.5) return;
+  const vit = document.getElementById('vitals');
+  if (vit) {
+    vit.classList.remove('siphon');
+    void vit.offsetWidth;
+    vit.classList.add('siphon');
+    setTimeout(() => vit.classList.remove('siphon'), 640);
+  }
+  sfx('heal');
+  toast('SIPHON +' + Math.round(total), 'sub');
+}
+
+function hurtPlayer(dmg, sourceName, fromStorm, fromPos) {
+  if (!player.alive) return;
+  if (player.inBus) return;   // on the bus you are out of the fight, and it cannot be shot down
+  if (adminOn('god')) return;
+  let d = dmg;
+  if (!fromStorm && hasBoon('plate')) d *= 0.85;
+  if (!fromStorm && hasBoon('med_shell')) d *= 0.75;
+  // both halves of the hunt pay together on top of each medallion alone
+  if (!fromStorm && hasSet('hunt')) d *= 0.9;
+  if (fromStorm && hasBoon('med_storm')) d *= 0.5;
+  // a hit taken while a deep chest is coming open loses it
+  if (player.channel && player.channel.type === 'deep') {
+    player.channel = null;
+    toast('DEEP CHEST LOST', 'sub');
+  }
+  let shieldPart = 0;
+  let healthPart = 0;
+  // A fall is the ground, not a bullet: it takes health only and never shield,
+  // so a full shield bar does not save you from a long drop.
+  const fall = sourceName === 'The Fall';
+  player.lastDamage = state.time;
+  if (!fromStorm && !fall) {
+    if (player.overshield > 0) {
+      const o = Math.min(player.overshield, d);
+      player.overshield -= o;
+      d -= o;
+      shieldPart += o;
+    }
+    if (d > 0 && player.shield > 0) {
+      const s = Math.min(player.shield, d);
+      player.shield -= s;
+      d -= s;
+      shieldPart += s;
+    }
+  }
+  player.hp -= d;
+  healthPart = Math.max(0, d);
+  player.lastHitBy = sourceName;
+  if (!fromStorm) {
+    // the archetype of whoever hit you, so the incoming-hit arc names it
+    let atkRole = '';
+    const sn = String(sourceName || '');
+    if (sn && sn !== 'Storm' && sn !== 'The Fall') {
+      for (let i = 0; i < bots.length; i++) {
+        if (bots[i].name === sn) { atkRole = roleName(bots[i]); break; }
+      }
+    }
+    hurtFeedback(shieldPart, healthPart, fromPos, atkRole);
+  }
+  if (player.hp <= 0) {
+    player.hp = 0;
+    if (!fromStorm && canKnockPlayer()) knockPlayer(sourceName || 'Storm');
+    else playerDie(sourceName || 'Storm');
+  }
+}
+
+/* ---------------- death animation ---------------- */
+const corpses = [];
+
+function spawnCorpse(rig, mode) {
+  if (!rig || !rig.group) return;
+  const g = rig.group.clone(true);
+  g.position.copy(rig.group.position);
+  g.rotation.copy(rig.group.rotation);
+  g.visible = true;
+  dynGroup.add(g);
+  corpses.push({
+    g,
+    t: 0,
+    mode: mode || 'topple',
+    dir: Math.random() < 0.5 ? 1 : -1,
+    twist: rand(-0.45, 0.45),
+    baseY: g.position.y,
+    baseScale: g.scale.clone(),
+  });
+}
+
+function updateCorpses(dt) {
+  for (let i = corpses.length - 1; i >= 0; i--) {
+    const c = corpses[i];
+    c.t += dt;
+    const t = c.t;
+    // a fall is not a topple: the body hits face down, spreads out flat, and
+    // goes through the ground in half the time a shot body takes
+    if (c.mode === 'fall') {
+      if (t < 0.16) {
+        const p = t / 0.16;
+        const e = 1 - Math.pow(1 - p, 3);
+        c.g.rotation.x = c.dir * e * 1.57;
+        c.g.rotation.z = c.twist * e * 0.35;
+        c.g.position.y = c.baseY - e * 0.44;
+        c.g.scale.set(
+          c.baseScale.x * (1 + e * 0.6),
+          c.baseScale.y * (1 - e * 0.82),
+          c.baseScale.z * (1 + e * 0.6)
+        );
+      } else {
+        const p = clamp((t - 0.16) / 0.62, 0, 1);
+        c.g.position.y = c.baseY - 0.44 - p * 0.7;
+        if (p >= 1) {
+          if (c.g.parent) c.g.parent.remove(c.g);
+          corpses.splice(i, 1);
+        }
+      }
+      continue;
+    }
+    if (t < 0.45) {
+      const p = t / 0.45;
+      const e = 1 - Math.pow(1 - p, 3);
+      c.g.rotation.x = c.dir * e * 1.45;
+      c.g.rotation.z = c.twist * e;
+      c.g.position.y = c.baseY + Math.sin(p * Math.PI) * 0.12;
+    } else if (t < 1.15) {
+      const p = (t - 0.45) / 0.7;
+      c.g.rotation.x = c.dir * (1.45 + p * 0.12);
+      c.g.position.y = c.baseY;
+    } else {
+      const p = clamp((t - 1.15) / 0.7, 0, 1);
+      c.g.position.y = c.baseY - p * 1.6;
+      c.g.rotation.x = c.dir * (1.57 + p * 0.3);
+      if (p >= 1) {
+        if (c.g.parent) c.g.parent.remove(c.g);
+        corpses.splice(i, 1);
+      }
+    }
+  }
+}
+
+/* =========================================================================
+   THE GULAG
+   In battle royale and ranked battle royale the first death is not the end. The
+   screen goes black the millisecond it happens, you wake in a small room above the
+   island and fight one bot called the GULAG. Win and you slam back down into the
+   same match; lose and you are eliminated as usual — in ranked, with the recap and
+   the RP it would have cost. It happens once per match.
+   ========================================================================= */
+const GULAG_Y = 1200;        // the room floats far above the island, out of its sight
+const GULAG_HALF = 9;        // half the width of the room
+const gulag = {
+  active: false, spent: false, phase: '', t: 0, said: false,
+  saved: null, foe: null, group: null, cols: [], deathPos: null,
+};
+let gulagSayTimer = 0;
+
+function gulagEligible() {
+  // battle royale and ranked battle royale: the first death is the room
+  const m = state.mode;
+  return (m === 'br' || m === 'ranked') && !gulag.spent && !state.ended && !partyInParty();
+}
+
+function gulagSetPhase(p) {
+  gulag.phase = p;
+  gulag.t = 0;
+}
+
+function gulagBlackout(on) {
+  document.body.classList.toggle('gulag-black', !!on);
+  const veil = document.getElementById('gulagVeil');
+  if (veil) veil.style.opacity = on ? '1' : '0';
+  if (!on) {
+    const cap = document.getElementById('gulagCap');
+    if (cap) cap.classList.add('hide');
+  }
+}
+
+/* The line is spoken and captioned. The voice is the device's own, so on a phone
+   without one the caption still carries the line. */
+function gulagSay(line) {
+  const cap = document.getElementById('gulagCap');
+  const txt = document.getElementById('gulagLine');
+  if (cap && txt) {
+    txt.textContent = line;
+    cap.classList.remove('hide');
+  }
+  clearTimeout(gulagSayTimer);
+  gulagSayTimer = setTimeout(() => { if (cap) cap.classList.add('hide'); }, 3200);
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(line);
+    u.rate = 0.95;
+    u.pitch = 0.85;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((x) => /^en/i.test(x.lang) && !/female/i.test(x.name) &&
+      /daniel|aaron|fred|alex|david|tom|male/i.test(x.name)) ||
+      voices.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* no speech here: the caption carries the line */ }
+}
+
+/* iOS only speaks after a tap: the Play tap that starts every match unlocks it. */
+function gulagPrime() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch (e) { /* ignore */ }
+}
+
+function gulagReset() {
+  if (gulag.saved) gulagRestore();
+  else gulagBlackout(false);
+  gulag.active = false;
+  gulag.spent = false;
+  gulagPrime();
+}
+
+/* The room is built above the island, with its own floor, walls and ceiling. */
+function buildGulagRoom() {
+  const g = new THREE.Group();
+  dynGroup.add(g);
+  gulag.group = g;
+  const H = GULAG_HALF;
+  const floorMat = mat(0x2d3138, true);
+  const wallMat = mat(0x4a4f57, true);
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
+  const piece = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+  };
+  piece(H * 2, 1, H * 2, 0, GULAG_Y - 0.5, 0, floorMat);
+  piece(H * 2, 0.6, H * 2, 0, GULAG_Y + 5.5, 0, wallMat);
+  piece(4, 0.1, 4, 0, GULAG_Y + 5.2, 0, lampMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, -H, wallMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, H, wallMat);
+  piece(0.6, 5, H * 2, -H, GULAG_Y + 2.5, 0, wallMat);
+  piece(0.6, 5, H * 2, H, GULAG_Y + 2.5, 0, wallMat);
+  // the same room as colliders: the floor stands, the walls and ceiling hold
+  const cols = [
+    addBox(0, GULAG_Y - 0.5, 0, H, 0.5, H, null),
+    addBox(0, GULAG_Y + 5.5, 0, H, 0.3, H, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, -H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(-H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+    addBox(H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+  ];
+  for (let i = 0; i < cols.length; i++) gridInsert(cols[i]);
+  gulag.cols = cols;
+}
+
+function gulagSpawnFoe() {
+  const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'gulag');
+  const w = makeWeapon(botWeaponType(1), 0);
+  setRigWeapon(rig, w.type);
+  // The opponent is drawn from the first frame in the room: the rig is shown
+  // explicitly, and it stands on a ring so a dark room cannot hide it.
+  rig.group.visible = true;
+  const mark = new THREE.Mesh(
+    new THREE.RingGeometry(0.7, 0.94, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff4d5e, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+  );
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.y = 0.03;
+  rig.group.add(mark);
+  const b = {
+    name: 'GULAG', gulag: true, skill: 0.55, rig, role: '', team: 1, mate: false, remote: false,
+    boss: false, out: false, alive: true, dropping: false, knocked: false,
+    pos: new THREE.Vector3(0, GULAG_Y + 0.12, -4), vel: new THREE.Vector3(),
+    yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
+    weapon: w, mag: WEAPONS[w.type].mag, loadout: [w], activeSlot: 0,
+    heat: 0, heatLock: 0, nextFire: 0, reloadEnd: 0, swapUntil: 0, swapCd: 0,
+    comboUntil: 0, flinchUntil: 0, strafe: 1, strafeT: 0,
+  };
+  rig.group.position.copy(b.pos);
+  gulag.group.add(rig.group);
+  gulag.foe = b;
+  bots.push(b);
+}
+
+/* Puts the island aside, and the room in its place: the match's bots, storm,
+   sky, fog and draw distance are saved and come back exactly as they were. */
+function gulagStart(killer) {
+  if (!gulagEligible()) return false;
+  gulag.spent = true;
+  gulag.active = true;
+  gulag.said = false;
+  gulag.deathPos = player.pos.clone();
+  toggleInventory(false);
+  hideVending();
+  closeReport();
+  if (player.driving) {
+    player.driving.driver = null;
+    player.driving.speed = 0;
+    player.driving = null;
+  }
+  player.rider = false;
+  player.inBus = false;
+  player.using = null;
+  player.channel = null;
+  player.reloading = false;
+  player.knocked = false;
+  gulag.saved = {
+    bots: bots.splice(0),
+    storm: storm.active,
+    fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far],
+    sky: skyMat ? [skyMat.uniforms.uTop.value.clone(), skyMat.uniforms.uHor.value.clone(),
+      skyMat.uniforms.uLow.value.clone()] : null,
+  };
+  storm.active = false;
+  if (storm.visual) storm.visual.visible = false;
+  if (storm.ring) storm.ring.visible = false;
+  scene.fog.color.setHex(0x05060a);
+  scene.fog.near = 14;
+  scene.fog.far = 42;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x010203);
+    skyMat.uniforms.uHor.value.setHex(0x040507);
+    skyMat.uniforms.uLow.value.setHex(0x020304);
+  }
+  buildGulagRoom();
+  gulagSpawnFoe();
+  // the body comes back at full health with nothing to lose but the fight
+  player.alive = true;
+  player.hp = player.maxHp;
+  player.shield = 0;
+  player.overshield = 0;
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.dropping = false;
+  player.yaw = Math.PI;
+  player.pitch = -0.1;
+  if (player.rig) {
+    player.rig.group.visible = true;
+    player.rig.group.rotation.x = 1.45;   // lying on the floor until it wakes
+  }
+  camRig.ready = false;
+  gulagBlackout(true);
+  gulagSetPhase('black');
+  return true;
+}
+
+/* Puts the island back exactly as it was. */
+function gulagRestore() {
+  const s = gulag.saved;
+  for (let i = 0; i < gulag.cols.length; i++) removeCollider(gulag.cols[i], true);
+  gulag.cols = [];
+  if (gulag.group && gulag.group.parent) gulag.group.parent.remove(gulag.group);
+  gulag.group = null;
+  gulag.foe = null;
+  gulag.phase = '';
+  if (s) {
+    bots.length = 0;
+    for (let i = 0; i < s.bots.length; i++) bots.push(s.bots[i]);
+    storm.active = s.storm;
+    scene.fog.color.copy(s.fog[0]);
+    scene.fog.near = s.fog[1];
+    scene.fog.far = s.fog[2];
+    if (s.sky && skyMat) {
+      skyMat.uniforms.uTop.value.copy(s.sky[0]);
+      skyMat.uniforms.uHor.value.copy(s.sky[1]);
+      skyMat.uniforms.uLow.value.copy(s.sky[2]);
+    }
+    gulag.saved = null;
+  }
+  gulagBlackout(false);
+}
+
+/* The player lost the room: the match goes on to its ordinary end. */
+function gulagLose() {
+  const spot = gulag.deathPos;
+  gulagRestore();
+  gulag.active = false;
+  if (spot) player.pos.copy(spot);
+}
+
+/* The player won the room: slam back down onto the spot they fell from. */
+function gulagReturn() {
+  const spot = gulag.deathPos || player.pos;
+  gulagRestore();
+  gulag.active = false;
+  const ground = Math.max(terrainHeight(spot.x, spot.z), TERRAIN_FLOOR);
+  player.pos.set(spot.x, ground + 170, spot.z);
+  player.vel.set(0, 0, 0);
+  player.onGround = false;
+  player.dropping = false;
+  player.gulagDrop = true;   // the slam is not a fall: no damage for it
+  if (player.rig) player.rig.group.rotation.x = 0;
+  camRig.ready = false;
+  toast('BACK IN THE MATCH', 'sub');
+}
+
+function gulagLanded() {
+  player.gulagDrop = false;
+  groundBurst(player.pos.clone(), 1.2);
+  shockwaveFX(player.pos.clone(), 4.2);
+  impactFX(player.pos.clone());
+  shake(0.5);
+  camRig.landDip = Math.max(camRig.landDip || 0, 0.55);
+  sfx('crash');
+}
+
+/* The room's clock: black, the fade in, the wake-up line, the fight, the win. */
+function updateGulag(dt) {
+  gulag.t += dt;
+  const t = gulag.t;
+  const rig = player.rig;
+  if (gulag.phase === 'black') {
+    // the body is held in the room while the screen is still black
+    player.pos.set(0, GULAG_Y + 0.12, 4);
+    player.vel.set(0, 0, 0);
+    if (t >= 0.9) gulagSetPhase('fade');
+  } else if (gulag.phase === 'fade') {
+    const k = clamp(t / 2.6, 0, 1);
+    const veil = document.getElementById('gulagVeil');
+    if (veil) veil.style.opacity = String(1 - k);
+    if (k >= 1) {
+      gulagBlackout(false);
+      gulagSetPhase('wake');
+    }
+  } else if (gulag.phase === 'wake') {
+    if (!gulag.said && t >= 0.5) {
+      gulag.said = true;
+      gulagSay('What happened?');
+    }
+    if (rig) rig.group.rotation.x = 1.45 * (1 - clamp(t / 1.8, 0, 1));
+    if (t >= 2.8) {
+      if (rig) rig.group.rotation.x = 0;
+      gulagSetPhase('fight');
+      toast('GULAG · 1V1 · WIN TO GET OUT', 'sub');
+    }
+  } else if (gulag.phase === 'won') {
+    if (t >= 1.4) {
+      gulagReturn();
+      return;
+    }
+  }
+  if (gulag.foe) updateGulagFoe(gulag.foe, dt);
+  if (rig) rig.group.position.copy(player.pos);
+}
+
+/* The GULAG holds its ground in the room, closes to a fighting range and fires. */
+function updateGulagFoe(b, dt) {
+  const dx = player.pos.x - b.pos.x, dz = player.pos.z - b.pos.z;
+  const d = Math.hypot(dx, dz) || 1;
+  b.yaw = Math.atan2(dx, dz);
+  if (gulag.phase === 'fight' && b.alive) {
+    b.strafeT -= dt;
+    if (b.strafeT <= 0) {
+      b.strafeT = 0.9 + Math.random() * 1.2;
+      b.strafe = Math.random() < 0.5 ? 1 : -1;
+    }
+    let mx = (-dz / d) * b.strafe, mz = (dx / d) * b.strafe, sp = 3.4;
+    if (d > 11) { mx = dx / d; mz = dz / d; sp = 4.6; }
+    else if (d < 6) { mx = -dx / d; mz = -dz / d; sp = 3.0; }
+    const lim = GULAG_HALF - 1.2;
+    b.pos.x = clamp(b.pos.x + mx * sp * dt, -lim, lim);
+    b.pos.z = clamp(b.pos.z + mz * sp * dt, -lim, lim);
+  }
+  // the body is put in the room before it fires: the opponent is shown every
+  // frame whatever the weapon does, so nothing can leave it off the screen
+  b.pos.y = GULAG_Y + 0.12;
+  b.rig.group.visible = true;
+  b.rig.group.position.copy(b.pos);
+  b.rig.group.rotation.y = b.yaw;
+  if (gulag.phase === 'fight' && b.alive) botFire(b, player);
+}
+
+/* The GULAG takes damage straight away: the room has no shield to chew through. */
+function gulagHit(b, amount, attackerName, head, point) {
+  if (gulag.phase !== 'fight' || !b.alive) return;
+  b.hp -= amount;
+  b.lastHit = state.time;
+  if (attackerName === 'You') {
+    damageNumber(point || b.pos, amount, { head: !!head, ref: b });
+    hitmarker(b.hp <= 0);
+    sfx(b.hp <= 0 ? 'elim' : 'hit');
+  }
+  if (b.hp > 0) return;
+  b.hp = 0;
+  b.alive = false;
+  spawnCorpse(b.rig);
+  b.rig.group.visible = false;
+  player.kills++;
+  addFeed('You', b.name, true);
+  sfx('elim');
+  gulagSetPhase('won');
+  toast('GULAG CLEARED · BACK TO THE MAP', 'sub');
+}
+
+function playerDie(killer) {
+  if (!player.alive) return;
+  // a death the first time round is the GULAG, not the end
+  if (gulag.active) gulagLose();
+  else if (gulagStart(killer)) return;
+  player.alive = false;
+  player.knocked = false;
+  // The host keeps the match: tell it the mate slot is out, and the match
+  // carries on for whoever is still standing on the team.
+  if (state.netGuest && net.connected) netSend({ t: 'mdead', by: String(killer || 'Storm') });
+  // dying at the wheel leaves the car parked and the body on the ground
+  if (player.driving) {
+    player.driving.driver = null;
+    player.driving.speed = 0;
+    player.driving = null;
+    if (player.rig) player.rig.group.visible = true;
+  }
+  player.reviveT = 0;
+  player.channel = null;
+  player.using = null;
+  // The relic is carried, not banked: it drops where the carrier does.
+  if (player.relic) {
+    player.relic = false;
+    const hudEl = document.getElementById('hud');
+    if (hudEl) hudEl.classList.remove('relic');
+    dropLoot([makeRelic()], player.pos.x, player.pos.y + 0.6, player.pos.z);
+  }
+  // A Sprite you never banked falls out of your bag where you died.
+  if (player.spriteId && !player.spriteExtracted) {
+    dropLoot([makeSpritePod(player.spriteId)], player.pos.x, player.pos.y + 0.6, player.pos.z);
+    player.spriteId = '';
+    player.spriteExtracted = false;
+  }
+  player.reloading = false;
+  const fell = killer === 'The Fall';
+  player.glider = false;
+  hideGliderCanopy();
+  if (player.rig) {
+    player.rig.group.rotation.x = 0;
+    spawnCorpse(player.rig, fell ? 'fall' : 'topple');
+    player.rig.group.visible = false;
+  }
+  addFeed(killer, 'You', false);
+  if (fell) {
+    // a fall reads as a landing, not as a shot: dust off the ground, a thud
+    // instead of the death sting, and the body left flat behind it
+    impactFX(new THREE.Vector3(player.pos.x, player.pos.y + 0.15, player.pos.z));
+    shockwaveFX(player.pos.clone(), 2.4);
+    sfx('crash');
+  } else {
+    sfx('death');
+  }
+  hideDownOverlay();
+
+  if (isGunGame()) {
+    player.respawnAt = state.time + 3;
+    player.gunLevel = Math.max(0, player.gunLevel - 1);
+    const gun = GUN_ORDER[player.gunLevel];
+    player.inv[0] = makeWeapon(gun, 0);
+    player.ammo = ammoKit(gun);
+    player.ammo[WEAPONS[gun].ammo] = 240;
+    player.slot = 0;
+    const badge = document.getElementById('modeBadge');
+    if (badge) badge.innerHTML = 'GUN GAME · <b>' + (player.gunLevel + 1) + '/' + GUN_ORDER.length + '</b>';
+    showRespawnOverlay('DEMOTED', 'RESPAWNING · ' + WEAPONS[gun].name.toUpperCase());
+    refreshHotbar();
+    return;
+  }
+  if (isReload() && player.respawnsLeft > 0) {
+    player.respawnsLeft--;
+    player.respawnAt = state.time + 5;
+    // a waiting player is not standing there dead: the lens can follow the one
+    // still in it while the reboot counts down
+    player.rebooting = true;
+    showRespawnOverlay('ELIMINATED', 'RESPAWNING IN THE SAFE ZONE');
+    refreshHotbar();
+    return;
+  }
+  if (isRumble()) {
+    player.respawnAt = state.time + 3;
+    showRespawnOverlay('ELIMINATED', 'RESPAWNING');
+    refreshHotbar();
+    return;
+  }
+  if (isReloadDuos() && player.respawnsLeft > 0 && mateAlive()) {
+    player.respawnsLeft--;
+    player.out = true;
+    player.respawnAt = state.time + SURVIVE_TIME;
+    document.getElementById('respawn').classList.add('hide');
+    toast('SPECTATING · MATE MUST SURVIVE ' + SURVIVE_TIME + 's', 'sub');
+    refreshHotbar();
+    return;
+  }
+  // out and watching, in any party: whoever is left on your side stays in view
+  if ((isDuos() || state.partyDuo) && mateAlive()) {
+    player.out = true;
+    player.respawnAt = 0;
+    document.getElementById('respawn').classList.add('hide');
+    toast(state.netGuest ? 'SPECTATING THE HOST' : 'SPECTATING YOUR FRIEND', 'sub');
+    refreshHotbar();
+    return;
+  }
+  endMatch(false, killer);
+}
+
+function killBot(b, killerName, weaponType) {
+  if (!b.alive) return;
+  // BOUNTY MARK: the marked bot pays out wherever it falls, then a new
+  // bounty is marked while the event runs.
+  if (anomaly.type === 'bounty' && b === bountyBot) {
+    spawnLoot(b.pos.x, b.pos.y + 0.6, b.pos.z, makeWeapon(pick(mythicPoolForMode()), R_MYTHIC));
+    spawnLoot(b.pos.x + rand(-0.8, 0.8), b.pos.y + 0.5, b.pos.z + rand(-0.8, 0.8), makeGold(200));
+    bountyBot = null;
+    // the card and the toast belong to the player who cashed it, not to whoever
+    // else on the island happened to put the marked bot down
+    if (killerName === 'You') {
+      toast('BOUNTY CASHED · MYTHIC + GOLD', 'sub');
+      showEventBanner('BOUNTY CASHED', 'THE VAULT-GRADE DROP IS ON THE GROUND', GUN_ICONS.token);
+    }
+    pickBounty();
+  }
+  b.alive = false;
+  b.knocked = false;
+  if (b.rig) {
+    b.rig.group.rotation.x = 0;
+    spawnCorpse(b.rig);
+    b.rig.group.visible = false;
+  }
+  sfxBodyfall(b.pos);
+  addFeed(killerName, b.name, killerName === 'You', weaponType);
+  // The friend's screen cannot see a bot fall here: the row goes over the
+  // relay as well, so the guest's feed carries every kill. Its own kills come
+  // back through 'mkill', so those are never sent twice.
+  if (net.isHost && net.connected) {
+    const kb = bots.find((o) => o.name === killerName);
+    if (!(kb && kb.remote)) {
+      netSend({ t: 'feed', k: killerName, v: b.name, w: weaponType || '' });
+    }
+  }
+  if (killerName === 'You') {
+    player.kills++;
+    hitmarker(true);
+    // the winning kill goes straight to the victory screen: no elimination
+    // card and no jackpot card coming up over the top of it
+    const lastOpponent = state.teamMode
+      ? !bots.some((x) => x.team !== player.team && !x.out && !x.boss)
+      : !bots.some((x) => x.alive && !x.boss);
+    if (!lastOpponent) showResultCard('kill', b.name.toUpperCase());
+    killPulse();
+    sfx('elim');
+    awardBpXp(100);
+    awardTourPoints(3, 'ELIMINATION', b.name);
+    if (hasSpritePower('siphon')) player.shield = Math.min(player.maxShield, player.shield + 30);
+    if (hasSpritePower('grim')) player.shield = Math.min(player.maxShield, player.shield + 50);
+    awardRankPoints(isRankedReload() ? 10 : 12, 'ELIMINATION', b.name);
+    blitzAddXp(1);
+    if (siphonActive()) applySiphon();
+    advanceGunGame();
+  }
+
+  if (isGunGame() && killerName !== 'You' && killerName !== 'Storm') {
+    const killer = bots.find((o) => o.name === killerName);
+    if (killer) {
+      killer.gunLevel = (killer.gunLevel || 0) + 1;
+      if (killer.gunLevel >= GUN_ORDER.length) { endMatch(false, killer.name); return; }
+      const gt = GUN_ORDER[killer.gunLevel];
+      killer.weapon = makeWeapon(gt, 0);
+      killer.mag = WEAPONS[gt].mag;
+      if (killer.rig && !state.remoteJoin) setRigWeapon(killer.rig, gt);
+    }
+  }
+
+  if (state.teamMode) addTeamScore(1 - b.team);
+  dropBotLoot(b, killerName === 'You');
+
+  if (isRumble()) {
+    b.out = false;
+    b.respawnAt = state.time + 3;
+    checkMatchEnd();
+    return;
+  }
+  if (isGunGame()) {
+    b.out = false;
+    b.respawnAt = state.time + 3;
+    b.gunLevel = Math.max(0, (b.gunLevel || 0) - 1);
+    b.weapon = makeWeapon(GUN_ORDER[Math.min(GUN_ORDER.length - 1, b.gunLevel)], 0);
+    b.mag = WEAPONS[b.weapon.type].mag;
+    checkMatchEnd();
+    return;
+  }
+  if (isReloadDuos()) {
+    // The player counts as a mate for the bot on their team — that partner has
+    // no bot team-mate, so without this it would never be brought back.
+    let mateOk;
+    if (b.team === player.team) {
+      mateOk = player.alive && !player.out;
+    } else {
+      const bm = bots.filter((o) => o.team === b.team && o !== b)[0];
+      mateOk = !!(bm && bm.alive && !bm.out);
+    }
+    if (b.respawnsLeft > 0 && mateOk) {
+      b.respawnsLeft--;
+      b.respawnAt = state.time + SURVIVE_TIME;
+    } else {
+      b.out = true;
+      if (killerName === 'You') wipeBanner(b.name);
+    }
+  } else if (isReload()) {
+    if (b.respawnsLeft > 0) {
+      b.respawnAt = state.time + 5;
+    } else {
+      b.out = true;
+      if (killerName === 'You') wipeBanner(b.name);
+    }
+    b.respawnsLeft = Math.max(0, b.respawnsLeft - 1);
+  } else {
+    b.out = true;
+  }
+  checkMatchEnd();
+}
+
+function checkMatchEnd() {
+  if (state.ended) return;
+  if (isRumble() || isSandbox() || isGunGame()) return;
+  if (isReload()) {
+    const anyLeft = bots.some((x) => !x.out && !x.boss);
+    if (!anyLeft && (player.alive || player.respawnAt > 0)) endMatch(true);
+    return;
+  }
+  if (isReloadDuos()) {
+    const foes = bots.filter((b) => b.team !== player.team && !b.boss);
+    if (foes.length && foes.every((b) => b.out)) { endMatch(true); return; }
+    if (!player.alive && player.respawnAt <= 0 && !mateAlive()) endMatch(false, player.lastHitBy || 'The Storm');
+    return;
+  }
+  if (isDuos()) {
+    const foes = bots.filter((b) => b.team !== player.team && !b.boss);
+    if (foes.length && foes.every((b) => b.out)) { endMatch(true); return; }
+    if (!player.alive && player.out && mateGone()) endMatch(false, player.lastHitBy || 'The Storm');
+    return;
+  }
+  if (state.partyDuo && !state.partyTeam) {
+    // A free-for-all party: this screen wins once every bot AND the other player
+    // are out. Before this the block returned before the win, so a party in a
+    // solo mode could never end — the last one left got no card at all.
+    const others = bots.filter((x) => x.alive && !x.boss);
+    if (others.length === 0 && (net.isHost || !net.hostAlive)) {
+      endMatch(player.alive);
+      return;
+    }
+    return;
+  }
+  if (state.partyDuo) {
+    // whoever is out keeps watching until the last of them is out: their own
+    // match only ends then, not when the one they are watching falls
+    const others = bots.filter((x) => x.alive && !x.boss);
+    if (others.length === 0 && (net.isHost || !net.hostAlive)) {
+      endMatch(player.alive);
+      return;
+    }
+    return;
+  }
+  if (player.alive && bots.filter((x) => x.alive && !x.boss).length === 0) endMatch(true);
+}
+
+function addTeamScore(team) {
+  if (!state.teamMode) return;
+  const t = team === 0 ? 0 : 1;
+  state.score[t] = (state.score[t] || 0) + 1;
+  updateScoreHUD();
+  if (state.score[t] >= RUMBLE_TARGET && !state.ended) endMatch(t === player.team);
+}
+
+function updateScoreHUD() {
+  const blue = document.getElementById('scoreBlue');
+  const red = document.getElementById('scoreRed');
+  const goal = document.getElementById('scoreGoal');
+  if (blue) blue.textContent = String(state.score[0] || 0);
+  if (red) red.textContent = String(state.score[1] || 0);
+  if (goal) goal.textContent = String(RUMBLE_TARGET);
+}
+
+function advanceGunGame() {
+  if (!isGunGame()) return;
+  player.gunLevel++;
+  if (player.gunLevel >= GUN_ORDER.length) {
+    endMatch(true);
+    return;
+  }
+  const type = GUN_ORDER[player.gunLevel];
+  const w = makeWeapon(type, 0);
+  player.inv[player.slot] = w;
+  player.reloading = false;
+  player.ammo = ammoKit(type);
+  player.ammo[WEAPONS[type].ammo] = 240;
+  setRigWeapon(player.rig, type);
+  refreshHotbar();
+  const badge = document.getElementById('modeBadge');
+  if (badge) badge.innerHTML = 'GUN GAME · <b>' + (player.gunLevel + 1) + '/' + GUN_ORDER.length + '</b>';
+  toast('UPGRADED · ' + WEAPONS[type].name.toUpperCase(), 'sub');
+  sfx('unlock');
+}
+
+/* ---------------- respawns (Reload · Rumble · Duos) ---------------- */
+/* Reload respawns land inside the safe zone, around the middle of the new circle. */
+function safeSpawnPoint() {
+  let cx = storm.center.x, cz = storm.center.z;
+  let R = storm.radius;
+  if (storm.state === 'closing') {
+    cx = storm.targetCenter.x;
+    cz = storm.targetCenter.z;
+    R = Math.min(storm.radius, storm.targetRadius);
+  }
+  R = Math.max(4, R * 0.55);
+  let best = null;
+  for (let i = 0; i < 16; i++) {
+    const ang = Math.random() * TAU;
+    const rad = Math.sqrt(Math.random()) * R;
+    const x = cx + Math.cos(ang) * rad;
+    const z = cz + Math.sin(ang) * rad;
+    const h = terrainHeight(x, z);
+    if (!best) best = { x, z };
+    if (h > 2.5) return { x, z };
+  }
+  return best;
+}
+
+function respawnPlayer() {
+  let x = 0, z = 0;
+  if (isRumble()) {
+    const p = teamSpawnPoint(player.team);
+    x = p.x; z = p.z;
+  } else if (storm.active) {
+    const p = safeSpawnPoint();
+    x = p.x; z = p.z;
+  } else {
+    const ang = Math.random() * TAU;
+    const rad = Math.sqrt(Math.random()) * 170;
+    x = Math.cos(ang) * rad; z = Math.sin(ang) * rad;
+  }
+  player.pos.set(x, Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 38, z);
+  player.vel.set(0, -10, 0);
+  if (groundStart()) {
+    player.pos.y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.12;
+    player.vel.set(0, 0, 0);
+  }
+  player.hp = player.maxHp;
+  player.shield = 0;
+  player.overshield = player.maxOvershield;
+  player.lastDamage = -99;
+  player.pocketCd = 0;
+  player.grappleTo = null;
+  player.grappleUntil = 0;
+  player.nextGrapple = 0;
+  player.alive = true;
+  player.dropping = true;
+  player.glider = false;
+  // Reload drops you back in from the sky: the glider is already open, so a
+  // respawn is not a fall to your death
+  if (isReload()) player.glider = true;
+  player.onGround = false;
+  player.respawnAt = 0;
+  player.rebooting = false;
+  player.heat = 0;
+  player.overheated = false;
+  player.ventEnd = 0;
+  player.lastShotAt = -99;
+  for (const gi of player.inv) {
+    if (gi && gi.kind === 'weapon') { gi.heat = 0; gi.overheated = false; gi.lastShotAt = -99; }
+  }
+  player.using = null;
+  player.reloading = false;
+  player.lastHitBy = '';
+  player.nextFire = 0;
+  player.knocked = false;
+  player.bleed = 0;
+  player.reviveT = 0;
+  player.out = false;
+  player.rebooting = false;
+  if (player.rig) {
+    player.rig.group.rotation.x = 0;
+    player.rig.group.visible = true;
+    dynGroup.add(player.rig.group);
+    player.rig.group.position.copy(player.pos);
+  }
+  camRig.ready = false;
+  aimDown = false;
+  document.getElementById('respawn').classList.add('hide');
+  hideDownOverlay();
+  toast('BACK IN THE FIGHT', 'sub');
+  announce({
+    kind: 'good', kicker: 'RESPAWNED', title: 'BACK IN THE FIGHT',
+    sub: isReloadDuos() ? 'LIVES LEFT ' + Math.max(0, player.respawnsLeft + 1) : 'GO GET THEM',
+    icon: ANN_ICONS.up, dur: 1800,
+  });
+  sfx('respawn');
+}
+
+function respawnBot(b) {
+  let x = 0, z = 0;
+  if (isRumble()) {
+    const p = teamSpawnPoint(b.team);
+    x = p.x; z = p.z;
+  } else if (storm.active) {
+    const p = safeSpawnPoint();
+    x = p.x; z = p.z;
+  } else {
+    const ang = Math.random() * TAU;
+    const rad = Math.sqrt(Math.random()) * 185;
+    x = Math.cos(ang) * rad; z = Math.sin(ang) * rad;
+  }
+  b.pos.set(x, Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 45, z);
+  b.vel.set(0, -8, 0);
+  b.hp = mod('glass') ? 55 : 100;
+  b.shield = 0;
+  b.overshield = 50;
+  b.pocketCd = 0;
+  b.alive = true;
+  b.knocked = false;
+  b.bleed = 0;
+  b.reviveT = 0;
+  b.dropping = true;
+  b.respawnAt = 0;
+  b.target = null;
+  b.goal = null;
+  b.rebootT = 0;
+  b.activeSlot = 0;
+  b.swapUntil = 0;
+  b.swapCd = 0;
+  b.comboUntil = 0;
+  b.flinchUntil = 0;
+  b.flinchYaw = 0;
+  b.weapon = b.loadout && b.loadout.length ? b.loadout[0] : b.weapon;
+  b.mag = WEAPONS[b.weapon.type].mag;
+  b.nextFire = 0;
+  b.reloadEnd = 0;
+  b.knock = null;
+  b.hop = 0;
+  b.stuckT = 0;
+  b.avoidT = 0;
+  if (b.rig) {
+    b.rig.group.rotation.x = 0;
+    b.rig.group.visible = true;
+    dynGroup.add(b.rig.group);
+    b.rig.group.position.copy(b.pos);
+    if (!state.remoteJoin) setRigWeapon(b.rig, b.weapon.type);
+  }
+}
+
+const respawnEl = document.getElementById('respawn');
+const respCountEl = document.getElementById('respCount');
+const respLivesEl = document.getElementById('respLives');
+const respRingEl = document.getElementById('respRing');
+
+function showRespawnOverlay(title, sub) {
+  if (!respawnEl) return;
+  respawnEl.classList.remove('hide');
+  // A solo reboot dims the screen behind the ring; with a friend to watch the
+  // match stays in view, and the ring alone carries the clock.
+  respawnEl.classList.toggle('watching', !!spectateTarget());
+  const t = document.getElementById('respTitle');
+  if (t) t.textContent = title || 'ELIMINATED';
+  const s = respawnEl.querySelector('.respSub');
+  if (s) s.textContent = sub || 'GET READY';
+  respLivesEl.innerHTML = '';
+  // in a party the one waiting to reboot is watching the other player: say so,
+  // so the countdown is not mistaken for a dead body standing still
+  const watch = document.getElementById('respWatch');
+  if (watch) {
+    const shown = state.partyDuo && (isReload() || isReloadDuos());
+    watch.classList.toggle('hide', !shown);
+    if (shown) watch.textContent = state.netGuest
+      ? 'SPECTATING THE HOST · YOU REBOOT AFTER'
+      : 'SPECTATING YOUR FRIEND · YOU REBOOT AFTER';
+  }
+  if (!isReload()) {
+    respLivesEl.classList.add('hide');
+    if (respCountEl) respCountEl.textContent = isRumble() ? '3' : '';
+    return;
+  }
+  respLivesEl.classList.remove('hide');
+  const livesLeft = 1 + Math.max(0, player.respawnsLeft);
+  for (let i = 0; i < RELOAD_LIVES; i++) {
+    const pip = document.createElement('i');
+    if (i >= livesLeft) pip.className = 'off';
+    respLivesEl.appendChild(pip);
+  }
+}
+
+function updateRespawns() {
+  if (!respawnMode()) return;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (b.alive || b.respawnAt <= 0) continue;
+    if (isReloadDuos()) {
+      // Same rule everywhere: the downed one only comes back if their partner
+      // is still standing. For the player's team that partner is the player.
+      let mateOk;
+      if (b.team === player.team) {
+        mateOk = player.alive && !player.out;
+      } else {
+        const mateB = bots.find((o) => o !== b && o.team === b.team);
+        mateOk = !!(mateB && mateB.alive && !mateB.out);
+      }
+      if (!mateOk) { b.out = true; b.respawnAt = 0; continue; }
+    }
+    if (state.time >= b.respawnAt) respawnBot(b);
+  }
+  if (!player.alive && player.respawnAt > 0) {
+    // whenever a reboot is counting down the clock shows itself: one path that
+    // forgot the overlay left no clock at all, so it is raised here as well
+    if (respawnEl && respawnEl.classList.contains('hide')) {
+      showRespawnOverlay('ELIMINATED', 'RESPAWNING IN THE SAFE ZONE');
+    }
+    const left = Math.max(0, player.respawnAt - state.time);
+    const secs = String(Math.ceil(left));
+    // the number beats once a second, so the countdown reads at a glance
+    if (respCountEl && respCountEl.textContent !== secs) {
+      respCountEl.textContent = secs;
+      respCountEl.classList.remove('beat');
+      void respCountEl.offsetWidth;
+      respCountEl.classList.add('beat');
+    }
+    if (respRingEl) {
+      const total = isRumble() ? 3 : 5;
+      respRingEl.style.setProperty('--p', clamp(left / total, 0, 1).toFixed(3));
+    }
+    if (isReloadDuos() && !mateAlive()) {
+      player.respawnAt = 0;
+      player.out = true;
+    } else if (left <= 0) {
+      respawnPlayer();
+    }
+  }
+}
+

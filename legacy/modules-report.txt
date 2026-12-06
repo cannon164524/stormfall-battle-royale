@@ -1,0 +1,43 @@
+Stormfall — the split of js/game.js into src/game
+
+js/game.js         22471 lines, 38 sections
+result             split, and the pieces join back byte for byte
+
+00-preamble.js                     6 lines
+01-config.js                     299 lines
+02-small-utilities.js            410 lines
+03-renderer-scene-camera-lights.js    83 lines
+04-groups.js                      19 lines
+05-terrain-water.js              201 lines
+06-collision-world.js            175 lines
+07-ray-helpers.js                 68 lines
+08-world-props.js               2702 lines
+09-minimap-base-image.js          54 lines
+10-items-rarity-weapons.js      1561 lines
+11-player.js                    1271 lines
+12-loot.js                       718 lines
+13-combat.js                    1634 lines
+14-knockout-revive-reboot.js     540 lines
+15-grenades.js                   349 lines
+16-bots.js                      1007 lines
+17-building.js                   165 lines
+18-storm.js                      372 lines
+19-audio.js                      608 lines
+20-effects.js                    276 lines
+21-take-damage-feedback-sound-direction-of-.js   226 lines
+22-player-drop-update.js         466 lines
+23-camera.js                      84 lines
+24-camera-over-the-shoulder-rig-that-pins-t.js   310 lines
+25-hud.js                       1201 lines
+26-input.js                      428 lines
+27-match-flow.js                1335 lines
+28-profile-v-bucks-cosmetics.js   753 lines
+29-competitive-tournaments-cash.js   502 lines
+30-ranked-recap-rp-swing-progress-animation.js  1201 lines
+31-loop.js                         8 lines
+32-render-distance.js            292 lines
+33-multiplayer-peerjs-6-digit-rooms-direct-.js  1287 lines
+34-asset-preload.js              120 lines
+35-admin-panel.js                334 lines
+36-reports-anti-cheat.js        1094 lines
+37-boot.js                       312 lines

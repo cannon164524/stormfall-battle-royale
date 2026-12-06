@@ -1,0 +1,1560 @@
+/* =========================================================================
+   ITEMS / RARITY / WEAPONS
+   ========================================================================= */
+const RARITY = [
+  { name: 'Common', color: '#a8b2bd', mult: 1.00 },
+  { name: 'Uncommon', color: '#5ad63a', mult: 1.05 },
+  { name: 'Rare', color: '#3fa9f5', mult: 1.10 },
+  { name: 'Epic', color: '#b45cf0', mult: 1.17 },
+  { name: 'Legendary', color: '#f2a72b', mult: 1.25 },
+  { name: 'Ascendant', color: '#e879f9', mult: 1.30 },
+  { name: 'Mythic', color: '#ffd23f', mult: 1.36 },
+  { name: 'Exotic', color: '#3ff5ff', mult: 1.24 },
+  /* The infinite run's own tier: nothing else in the game can roll it, so it
+     only ever comes out of a run that has climbed far enough. */
+  { name: 'Infinite', color: '#ff2d55', mult: 1.50 },
+];
+const R_LEGENDARY = 4;
+const R_ASCENDANT = 5;
+const R_MYTHIC = 6;
+const R_EXOTIC = 7;
+const R_INFINITE = 8;
+
+/* Season 7 vaulted the old arsenal. This table is kept only as data history —
+   every id in it is deleted at boot, and the live table is built below. */
+const VAULTED_WEAPONS = {
+  pistol: { name: 'Pistol', ammo: 'light', dmg: 25, rpm: 380, mag: 16, reload: 1.6, spread: 0.016, ads: 0.006, pellets: 1, hs: 1.9, range: 160, auto: true, sfx: 'pistol' },
+  smg: { name: 'SMG', ammo: 'light', dmg: 19, rpm: 750, mag: 30, reload: 2.0, spread: 0.015, ads: 0.008, pellets: 1, hs: 1.5, range: 155, auto: true, sfx: 'smg' },
+  drum: { name: 'Drum Gun', ammo: 'light', dmg: 19, rpm: 780, mag: 50, reload: 3.4, spread: 0.020, ads: 0.013, pellets: 1, hs: 1.4, range: 145, auto: true, sfx: 'smg' },
+  tacsmg: { name: 'Tactical SMG', ammo: 'light', dmg: 17, rpm: 800, mag: 30, reload: 1.9, spread: 0.013, ads: 0.007, pellets: 1, hs: 1.6, range: 155, auto: true, sfx: 'smg' },
+  silenced: { name: 'Suppressed Pistol', ammo: 'light', dmg: 24, rpm: 400, mag: 16, reload: 1.5, spread: 0.012, ads: 0.006, pellets: 1, hs: 2.1, range: 175, auto: true, sfx: 'pistol' },
+  lmg: { name: 'Light Machine Gun', ammo: 'medium', dmg: 28, rpm: 470, mag: 60, reload: 3.4, spread: 0.024, ads: 0.013, pellets: 1, hs: 1.6, range: 210, auto: true, sfx: 'ar' },
+  lever: { name: 'Lever Action Rifle', ammo: 'medium', dmg: 88, rpm: 60, mag: 6, reload: 3.0, spread: 0.015, ads: 0.0001, pellets: 1, hs: 2.2, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '3X', scopedFov: 36, scope: 'marksman', bulletSpeed: 380 },
+  tacshot: { name: 'Tactical Shotgun', ammo: 'shells', dmg: 14, rpm: 120, mag: 6, reload: 2.8, spread: 0.038, ads: 0.026, pellets: 8, hs: 1.75, range: 80, auto: false, sfx: 'shotgun' },
+  minigun: { name: 'Minigun', ammo: 'light', dmg: 17, rpm: 1000, mag: 80, reload: 4.0, spread: 0.038, ads: 0.026, pellets: 1, hs: 1.4, range: 150, auto: true, sfx: 'smg' },
+  shotgun: { name: 'Pump Shotgun', ammo: 'shells', dmg: 15, rpm: 80, mag: 5, reload: 3.1, spread: 0.044, ads: 0.030, pellets: 12, hs: 1.75, range: 90, auto: false, sfx: 'shotgun' },
+  doublebarrel: { name: 'Double Barrel', ammo: 'shells', dmg: 15, rpm: 150, mag: 2, reload: 2.6, spread: 0.050, ads: 0.036, pellets: 10, hs: 1.7, range: 64, auto: false, sfx: 'shotgun' },
+  combat: { name: 'Combat Shotgun', ammo: 'shells', dmg: 13, rpm: 170, mag: 8, reload: 2.9, spread: 0.050, ads: 0.032, pellets: 10, hs: 1.7, range: 80, auto: true, sfx: 'shotgun' },
+  ar: { name: 'Assault Rifle', ammo: 'medium', dmg: 31, rpm: 360, mag: 30, reload: 2.4, spread: 0.042, ads: 0.015, pellets: 1, hs: 1.6, range: 240, auto: true, sfx: 'ar' },
+  heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 38, rpm: 260, mag: 25, reload: 2.9, spread: 0.050, ads: 0.018, pellets: 1, hs: 1.7, range: 270, auto: true, sfx: 'ar' },
+  burst: { name: 'Burst Rifle', ammo: 'medium', dmg: 30, rpm: 200, mag: 27, reload: 2.6, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.75, range: 250, auto: false, sfx: 'ar' },
+  holo: { name: 'Holo Rifle', ammo: 'medium', dmg: 33, rpm: 320, mag: 24, reload: 2.5, spread: 0.034, ads: 0.0001, pellets: 1, hs: 1.75, range: 250, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 620 },
+  hunting: { name: 'Hunting Rifle', ammo: 'medium', dmg: 78, rpm: 55, mag: 5, reload: 2.9, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.1, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 420 },
+  sniper: { name: 'Bolt Sniper', ammo: 'heavy', dmg: 105, rpm: 40, mag: 1, reload: 2.8, spread: 0.052, ads: 0.0001, pellets: 1, hs: 2.5, range: 400, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper', bulletSpeed: 470 },
+  thermal: { name: 'Thermal Sniper', ammo: 'heavy', dmg: 118, rpm: 34, mag: 1, reload: 3.2, spread: 0.045, ads: 0.0001, pellets: 1, hs: 2.6, range: 430, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper', bulletSpeed: 490 },
+  // Mythic — stronger versions of guns already in the pool.
+  mythic_ar: { name: 'Assault Rifle', ammo: 'medium', dmg: 46, rpm: 400, mag: 35, reload: 2.0, spread: 0.030, ads: 0.010, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar' },
+  mythic_shotgun: { name: 'Pump Shotgun', ammo: 'shells', dmg: 20, rpm: 95, mag: 6, reload: 2.5, spread: 0.040, ads: 0.028, pellets: 12, hs: 1.9, range: 100, auto: false, sfx: 'shotgun' },
+  mythic_smg: { name: 'SMG', ammo: 'light', dmg: 24, rpm: 820, mag: 36, reload: 1.8, spread: 0.016, ads: 0.008, pellets: 1, hs: 1.6, range: 160, auto: true, sfx: 'smg' },
+  mythic_tacsmg: { name: 'Tactical SMG', ammo: 'light', dmg: 21, rpm: 860, mag: 36, reload: 1.7, spread: 0.014, ads: 0.007, pellets: 1, hs: 1.7, range: 160, auto: true, sfx: 'smg' },
+  mythic_sniper: { name: 'Bolt Sniper', ammo: 'heavy', dmg: 145, rpm: 46, mag: 1, reload: 2.4, spread: 0.040, ads: 0.0001, pellets: 1, hs: 2.8, range: 460, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 21, scope: 'sniper', bulletSpeed: 500 },
+  mythic_pistol: { name: 'Pistol', ammo: 'light', dmg: 34, rpm: 420, mag: 20, reload: 1.3, spread: 0.012, ads: 0.005, pellets: 1, hs: 2.0, range: 180, auto: true, sfx: 'pistol' },
+  mythic_doublebarrel: { name: 'Double Barrel', ammo: 'shells', dmg: 19, rpm: 170, mag: 3, reload: 2.2, spread: 0.046, ads: 0.034, pellets: 12, hs: 1.8, range: 70, auto: false, sfx: 'shotgun' },
+  mythic_heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 46, rpm: 280, mag: 30, reload: 2.6, spread: 0.042, ads: 0.014, pellets: 1, hs: 1.8, range: 300, auto: true, sfx: 'ar' },
+  mythic_lmg: { name: 'Light Machine Gun', ammo: 'medium', dmg: 34, rpm: 500, mag: 70, reload: 3.0, spread: 0.021, ads: 0.011, pellets: 1, hs: 1.7, range: 230, auto: true, sfx: 'ar' },
+  mythic_lever: { name: 'Lever Action Rifle', ammo: 'medium', dmg: 104, rpm: 66, mag: 7, reload: 2.7, spread: 0.012, ads: 0.0001, pellets: 1, hs: 2.3, range: 360, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 34, scope: 'marksman', bulletSpeed: 400 },
+  mythic_hunting: { name: 'Hunting Rifle', ammo: 'medium', dmg: 96, rpm: 60, mag: 6, reload: 2.5, spread: 0.016, ads: 0.0001, pellets: 1, hs: 2.3, range: 370, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 450 },
+  // Exotic — ordinary guns with a twist.
+  exotic_holo: { name: 'Leeching Holo Rifle', ammo: 'medium', dmg: 33, rpm: 330, mag: 26, reload: 2.2, spread: 0.032, ads: 0.0001, pellets: 1, hs: 1.75, range: 260, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', onHit: 'siphon', siphon: 6, bulletSpeed: 620 },
+  exotic_tacshot: { name: 'Shoving Tactical Shotgun', ammo: 'shells', dmg: 14, rpm: 130, mag: 7, reload: 2.7, spread: 0.036, ads: 0.026, pellets: 10, hs: 1.75, range: 80, auto: false, sfx: 'shotgun', onHit: 'knock', knockForce: 16 },
+  exotic_hunting: { name: 'Explosive Hunting Rifle', ammo: 'medium', dmg: 70, rpm: 60, mag: 5, reload: 2.7, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.0, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', onHit: 'explode', blastR: 3.4, blastDmg: 38, bulletSpeed: 420 },
+  exotic_pistol: { name: 'Endless Pistol', ammo: 'light', dmg: 24, rpm: 320, mag: 18, reload: 1.2, spread: 0.014, ads: 0.006, pellets: 1, burst: 2, hs: 2.0, range: 170, auto: true, sfx: 'pistol', noAmmo: true },
+  exotic_burst: { name: 'Ricochet Burst Rifle', ammo: 'medium', dmg: 28, rpm: 210, mag: 27, reload: 2.4, spread: 0.024, ads: 0.010, pellets: 1, burst: 3, hs: 1.8, range: 260, auto: false, sfx: 'ar', ricochet: true, ricochetR: 4.2, ricochetMul: 0.25 },
+  exotic_minigun: { name: 'Shredding Minigun', ammo: 'light', dmg: 17, rpm: 1050, mag: 90, reload: 3.8, spread: 0.036, ads: 0.024, pellets: 1, hs: 1.5, range: 160, auto: true, sfx: 'smg', onHit: 'knock', knockForce: 4 },
+  exotic_sniper: { name: 'Freezing Bolt Sniper', ammo: 'heavy', dmg: 100, rpm: 42, mag: 1, reload: 2.8, spread: 0.050, ads: 0.0001, pellets: 1, hs: 2.5, range: 400, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper', onHit: 'freeze', freezeTime: 2.6, bulletSpeed: 470 },
+  exotic_chain: { name: 'Chaining Holo Rifle', ammo: 'medium', dmg: 30, rpm: 330, mag: 26, reload: 2.3, spread: 0.032, ads: 0.0001, pellets: 1, hs: 1.7, range: 250, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', onHit: 'chain', chainR: 9, chainMul: 0.5, bulletSpeed: 620 },
+  exotic_siphonhunt: { name: 'Siphoning Hunting Rifle', ammo: 'medium', dmg: 70, rpm: 55, mag: 5, reload: 2.7, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.2, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', onHit: 'siphon', siphon: 12, bulletSpeed: 420 },
+  exotic_lever: { name: 'Ricochet Lever Rifle', ammo: 'medium', dmg: 92, rpm: 66, mag: 6, reload: 2.8, spread: 0.011, ads: 0.0001, pellets: 1, hs: 2.3, range: 360, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 32, scope: 'marksman', ricochet: true, ricochetR: 4.6, ricochetMul: 0.25, bulletSpeed: 400 },
+  // Futuristic — energy, coil and rail hardware.
+  pulse: { name: 'Pulse Carbine', ammo: 'medium', dmg: 23, rpm: 620, mag: 30, reload: 2.1, spread: 0.026, ads: 0.012, pellets: 1, hs: 1.7, range: 230, auto: true, sfx: 'ar' },
+  ion: { name: 'Ion Repeater', ammo: 'light', dmg: 15, rpm: 900, mag: 40, reload: 1.8, spread: 0.018, ads: 0.010, pellets: 1, hs: 1.6, range: 165, auto: true, sfx: 'smg' },
+  tesla: { name: 'Tesla Arc', ammo: 'medium', dmg: 22, rpm: 300, mag: 24, reload: 2.3, spread: 0.030, ads: 0.014, pellets: 1, hs: 1.7, range: 190, auto: true, sfx: 'ar', onHit: 'chain', chainR: 8, chainMul: 0.45 },
+  nova: { name: 'Nova Burster', ammo: 'medium', dmg: 26, rpm: 180, mag: 21, reload: 2.4, spread: 0.028, ads: 0.012, pellets: 1, burst: 3, hs: 1.8, range: 210, auto: false, sfx: 'ar' },
+  cryo: { name: 'Cryo Projector', ammo: 'light', dmg: 20, rpm: 260, mag: 20, reload: 2.2, spread: 0.024, ads: 0.012, pellets: 1, hs: 1.6, range: 175, auto: true, sfx: 'smg', onHit: 'freeze', freezeTime: 2.2 },
+  gauss: { name: 'Gauss Rifle', ammo: 'medium', dmg: 78, rpm: 70, mag: 8, reload: 2.7, spread: 0.014, ads: 0.0001, pellets: 1, hs: 2.2, range: 360, auto: false, sfx: 'sniper', scoped: true, zoom: '3X', scopedFov: 34, scope: 'marksman', pierce: true, bulletSpeed: 660 },
+  rail: { name: 'Rail Lance', ammo: 'heavy', dmg: 95, rpm: 48, mag: 3, reload: 3.0, spread: 0.010, ads: 0.0001, pellets: 1, hs: 2.4, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 28, scope: 'sniper', pierce: true, bulletSpeed: 460 },
+  reaper: { name: 'Reaper Sniper', ammo: 'heavy', dmg: 150, rpm: 30, mag: 3, reload: 3.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 480, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper', pierce: true, bulletSpeed: 430 },
+  /* Season 6 — the vault is shut. Every role has an energy or coil answer,
+     and the rounds tell you what range a gun is for: snipers lob slowly,
+     marksman and scoped rifles get there fast, everything hip-fired is
+     still instant. */
+  pulsepistol: { name: 'Pulse Sidearm', ammo: 'light', dmg: 26, rpm: 420, mag: 18, reload: 1.4, spread: 0.012, ads: 0.005, pellets: 1, hs: 2.0, range: 175, auto: true, sfx: 'pistol' },
+  scatter: { name: 'Shard Scattergun', ammo: 'shells', dmg: 15, rpm: 85, mag: 5, reload: 2.9, spread: 0.042, ads: 0.030, pellets: 11, hs: 1.75, range: 88, auto: false, sfx: 'shotgun' },
+  prism: { name: 'Prism Shotgun', ammo: 'shells', dmg: 13, rpm: 165, mag: 8, reload: 2.7, spread: 0.048, ads: 0.032, pellets: 9, hs: 1.7, range: 82, auto: true, sfx: 'tacshot' },
+  cycler: { name: 'Cycler LMG', ammo: 'medium', dmg: 26, rpm: 500, mag: 60, reload: 3.2, spread: 0.022, ads: 0.012, pellets: 1, hs: 1.55, range: 215, auto: true, sfx: 'lmg' },
+  beam: { name: 'Helix Beam Rifle', ammo: 'medium', dmg: 30, rpm: 330, mag: 24, reload: 2.4, spread: 0.028, ads: 0.0001, pellets: 1, hs: 1.75, range: 280, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 700 },
+  specter: { name: 'Specter Marksman', ammo: 'medium', dmg: 60, rpm: 100, mag: 8, reload: 2.6, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.1, range: 340, auto: false, sfx: 'hunting', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 680 },
+  mythic_pulse: { name: 'Pulse Carbine', ammo: 'medium', dmg: 32, rpm: 700, mag: 36, reload: 1.9, spread: 0.021, ads: 0.010, pellets: 1, hs: 1.8, range: 250, auto: true, sfx: 'ar' },
+  mythic_rail: { name: 'Rail Lance', ammo: 'heavy', dmg: 130, rpm: 52, mag: 4, reload: 2.6, spread: 0.008, ads: 0.0001, pellets: 1, hs: 2.5, range: 460, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 27, scope: 'sniper', pierce: true, bulletSpeed: 480 },
+  mythic_tesla: { name: 'Tesla Arc', ammo: 'medium', dmg: 30, rpm: 340, mag: 30, reload: 2.0, spread: 0.024, ads: 0.012, pellets: 1, hs: 1.8, range: 210, auto: true, sfx: 'ar', onHit: 'chain', chainR: 10, chainMul: 0.55 },
+  mythic_pulsepistol: { name: 'Pulse Sidearm', ammo: 'light', dmg: 34, rpm: 460, mag: 22, reload: 1.2, spread: 0.010, ads: 0.004, pellets: 1, hs: 2.1, range: 190, auto: true, sfx: 'pistol' },
+  mythic_scatter: { name: 'Shard Scattergun', ammo: 'shells', dmg: 19, rpm: 105, mag: 6, reload: 2.5, spread: 0.040, ads: 0.028, pellets: 13, hs: 1.9, range: 96, auto: false, sfx: 'shotgun' },
+  mythic_cycler: { name: 'Cycler LMG', ammo: 'medium', dmg: 32, rpm: 540, mag: 70, reload: 2.9, spread: 0.019, ads: 0.010, pellets: 1, hs: 1.7, range: 230, auto: true, sfx: 'lmg' },
+  mythic_beam: { name: 'Helix Beam Rifle', ammo: 'medium', dmg: 38, rpm: 360, mag: 28, reload: 2.1, spread: 0.024, ads: 0.0001, pellets: 1, hs: 1.8, range: 300, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot', bulletSpeed: 740 },
+  mythic_gauss: { name: 'Gauss Rifle', ammo: 'medium', dmg: 96, rpm: 78, mag: 10, reload: 2.4, spread: 0.011, ads: 0.0001, pellets: 1, hs: 2.3, range: 390, auto: false, sfx: 'sniper', scoped: true, zoom: '3X', scopedFov: 32, scope: 'marksman', pierce: true, bulletSpeed: 700 },
+  mythic_specter: { name: 'Specter Marksman', ammo: 'medium', dmg: 78, rpm: 108, mag: 10, reload: 2.3, spread: 0.022, ads: 0.0001, pellets: 1, hs: 2.2, range: 370, auto: false, sfx: 'hunting', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', bulletSpeed: 720 },
+  exotic_nova: { name: 'Detonating Nova Burster', ammo: 'medium', dmg: 30, rpm: 190, mag: 24, reload: 2.2, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.8, range: 220, auto: false, sfx: 'ar', onHit: 'explode', blastR: 2.6, blastDmg: 22 },
+  exotic_cryo: { name: 'Deep Freeze Projector', ammo: 'light', dmg: 24, rpm: 280, mag: 24, reload: 2.0, spread: 0.020, ads: 0.010, pellets: 1, hs: 1.7, range: 185, auto: true, sfx: 'smg', onHit: 'freeze', freezeTime: 3.0 },
+  exotic_ion: { name: 'Siphoning Ion Repeater', ammo: 'light', dmg: 18, rpm: 1000, mag: 50, reload: 1.6, spread: 0.016, ads: 0.009, pellets: 1, hs: 1.7, range: 175, auto: true, sfx: 'smg', onHit: 'siphon', siphon: 4 },
+  exotic_scatter: { name: 'Shoving Shard Scattergun', ammo: 'shells', dmg: 15, rpm: 95, mag: 6, reload: 2.6, spread: 0.040, ads: 0.028, pellets: 11, hs: 1.8, range: 90, auto: false, sfx: 'shotgun', onHit: 'knock', knockForce: 11 },
+  exotic_prism: { name: 'Detonating Prism Shotgun', ammo: 'shells', dmg: 13, rpm: 175, mag: 9, reload: 2.4, spread: 0.044, ads: 0.030, pellets: 9, hs: 1.75, range: 84, auto: true, sfx: 'tacshot', onHit: 'explode', blastR: 1.8, blastDmg: 11 },
+  exotic_cycler: { name: 'Ricochet Cycler LMG', ammo: 'medium', dmg: 30, rpm: 520, mag: 64, reload: 3.0, spread: 0.020, ads: 0.011, pellets: 1, hs: 1.6, range: 225, auto: true, sfx: 'lmg', ricochet: true, ricochetR: 4.2, ricochetMul: 0.25 },
+  exotic_beam: { name: 'Siphoning Helix Rifle', ammo: 'medium', dmg: 32, rpm: 340, mag: 26, reload: 2.2, spread: 0.026, ads: 0.0001, pellets: 1, hs: 1.8, range: 290, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', onHit: 'siphon', siphon: 5, bulletSpeed: 720 },
+  exotic_specter: { name: 'Explosive Specter Marksman', ammo: 'medium', dmg: 62, rpm: 100, mag: 8, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.1, range: 340, auto: false, sfx: 'hunting', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', onHit: 'explode', blastR: 2.4, blastDmg: 26, bulletSpeed: 700 },
+  /* Held back for power hours: not in any pool, so it can only be switched on
+     from weapons.json with "disabled": false. */
+  exotic_zero: { name: 'Zero Hour', ammo: 'medium', dmg: 52, rpm: 400, mag: 40, reload: 1.2, spread: 0.008, ads: 0.003, pellets: 1, hs: 3.0, range: 460, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 44, scope: 'reddot', bulletSpeed: 950, onHit: 'annihilate', blastR: 8, blastDmg: 110, freezeTime: 2.6, knockForce: 26, siphon: 12, pierce: true, ricochet: true, ricochetR: 7, ricochetMul: 0.5 },
+};
+
+/* =========================================================================
+   SEASON 9 ARSENAL — the drowned coast's own hardware. Everything here fires
+   from water: pressure lances, salt charges, reef scatterguns and the long
+   rifles that read a target across open sea. The black-powder set is vaulted.
+   ========================================================================= */
+const WEAPONS = {
+  // sidearms
+  tidepistol: { name: 'Tide Pistol', ammo: 'light', dmg: 34, rpm: 300, mag: 14, reload: 1.6, spread: 0.016, ads: 0.006, pellets: 1, hs: 2.0, range: 170, auto: false, sfx: 'pistol' },
+  whirlpool: { name: 'Whirlpool Revolver', ammo: 'light', dmg: 62, rpm: 110, mag: 6, reload: 2.4, spread: 0.016, ads: 0.0001, pellets: 1, hs: 1.9, range: 220, auto: true, sfx: 'pistol', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot' },
+  // close range
+  riptide: { name: 'Riptide SMG', ammo: 'light', dmg: 17, rpm: 720, mag: 30, reload: 1.9, spread: 0.058, ads: 0.030, pellets: 1, hs: 1.5, range: 120, auto: true, sfx: 'smg' },
+  driftwood: { name: 'Driftwood Double', ammo: 'shells', dmg: 12, rpm: 150, mag: 2, reload: 2.4, spread: 0.070, ads: 0.055, pellets: 8, hs: 1.7, range: 48, auto: false, sfx: 'doublebarrel' },
+  saltburst: { name: 'Saltburst Pump', ammo: 'shells', dmg: 13, rpm: 80, mag: 5, reload: 2.9, spread: 0.062, ads: 0.048, pellets: 10, hs: 1.75, range: 62, auto: false, sfx: 'shotgun' },
+  coralgun: { name: 'Coral Scatter', ammo: 'shells', dmg: 18, rpm: 170, mag: 12, reload: 2.6, spread: 0.045, ads: 0.030, pellets: 9, hs: 1.7, range: 84, auto: true, sfx: 'tacshot' },
+  // mid range
+  saltwind: { name: 'Saltwind Flak', ammo: 'medium', dmg: 21, rpm: 150, mag: 10, reload: 2.8, spread: 0.064, ads: 0.044, pellets: 10, hs: 1.55, range: 108, auto: true, sfx: 'tacshot' },
+  undertow: { name: 'Undertow Rifle', ammo: 'medium', dmg: 31, rpm: 360, mag: 30, reload: 2.3, spread: 0.046, ads: 0.016, pellets: 1, hs: 1.6, range: 240, auto: true, sfx: 'ar' },
+  brine: { name: 'Brine Repeater', ammo: 'medium', dmg: 38, rpm: 450, mag: 60, reload: 3.3, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.7, range: 225, auto: true, sfx: 'lmg' },
+  tideshot: { name: 'Tideshot', ammo: 'medium', dmg: 58, rpm: 165, mag: 12, reload: 2.5, spread: 0.026, ads: 0.011, pellets: 1, hs: 1.8, range: 275, auto: false, sfx: 'lever', ricochet: true, ricochetR: 5, ricochetMul: 0.4 },
+  /* Deliberately broken, and deliberately Common: eleven hundred rounds a
+     minute with no magazine at all — the cells heat until they lock and R
+     vents them, so the belt never runs dry. fixedRarity 0 means the roll can
+     never turn it into anything but a Common Minigun. */
+  minigun: { name: 'Minigun', ammo: 'light', dmg: 28, rpm: 1100, mag: 150, reload: 4.4, spread: 0.036, ads: 0.020, pellets: 1, hs: 1.9, range: 210, auto: true, sfx: 'lmg', fixedRarity: 0 },
+  geyser: { name: 'Geyser Launcher', ammo: 'medium', dmg: 80, rpm: 55, mag: 4, reload: 3.0, spread: 0.030, ads: 0.014, pellets: 1, hs: 1.5, range: 255, auto: false, sfx: 'ar', onHit: 'explode', blastR: 4.2, blastDmg: 58, bulletSpeed: 260 },
+  // long range
+  floodlance: { name: 'Flood Lance', ammo: 'medium', dmg: 105, rpm: 62, mag: 5, reload: 2.6, spread: 0.016, ads: 0.0001, pellets: 1, hs: 2.0, range: 320, auto: false, sfx: 'hunting', pierce: true, bulletSpeed: 340 },
+  squall: { name: 'Squall Marksman', ammo: 'medium', dmg: 46, rpm: 150, mag: 12, reload: 3.0, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.0, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
+  deepwater: { name: 'Deepwater Rifle', ammo: 'heavy', dmg: 135, rpm: 48, mag: 3, reload: 2.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 440, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 26, scope: 'sniper', bulletSpeed: 560 },
+  /* Season 10 — the coast went under, and the flooded arsenal is its own set:
+     silt and wreck guns dragged up out of the water. The ranger's shotgun is
+     the season's odd one out: a buck that stays tight all the way out and holds
+     its full damage at any range, so it is a full-damage gun on the horizon and
+     only the pattern decides whether it gets there. */
+  silt: { name: 'Silt SMG', ammo: 'light', dmg: 18, rpm: 760, mag: 32, reload: 1.9, spread: 0.052, ads: 0.026, pellets: 1, hs: 1.5, range: 132, auto: true, sfx: 'smg' },
+  maelstrom: { name: 'Maelstrom SMG', ammo: 'light', dmg: 16, rpm: 880, mag: 36, reload: 2.1, spread: 0.048, ads: 0.024, pellets: 1, hs: 1.4, range: 112, auto: true, sfx: 'smg' },
+  jetsam: { name: 'Jetsam Pistol', ammo: 'light', dmg: 33, rpm: 320, mag: 15, reload: 1.5, spread: 0.015, ads: 0.006, pellets: 1, hs: 2.0, range: 178, auto: false, sfx: 'pistol' },
+  gutter: { name: 'Gutter Revolver', ammo: 'light', dmg: 57, rpm: 125, mag: 6, reload: 2.4, spread: 0.016, ads: 0.0001, pellets: 1, hs: 1.9, range: 215, auto: true, sfx: 'pistol', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot' },
+  sump: { name: 'Sump Shotgun', ammo: 'shells', dmg: 14, rpm: 85, mag: 5, reload: 3.0, spread: 0.056, ads: 0.040, pellets: 10, hs: 1.7, range: 72, auto: false, sfx: 'shotgun' },
+  ranger: { name: 'Ranger Shotgun', ammo: 'shells', dmg: 9, rpm: 78, mag: 6, reload: 3.2, spread: 0.026, ads: 0.012, pellets: 10, hs: 1.7, range: 250, auto: false, sfx: 'shotgun', noFalloff: true },
+  flotsam: { name: 'Flotsam Rifle', ammo: 'medium', dmg: 32, rpm: 370, mag: 30, reload: 2.4, spread: 0.042, ads: 0.014, pellets: 1, hs: 1.6, range: 252, auto: true, sfx: 'ar' },
+  wreck: { name: 'Wreck Assault Rifle', ammo: 'medium', dmg: 35, rpm: 340, mag: 28, reload: 2.6, spread: 0.044, ads: 0.015, pellets: 1, hs: 1.65, range: 262, auto: true, sfx: 'ar' },
+  seawall: { name: 'Seawall LMG', ammo: 'medium', dmg: 30, rpm: 470, mag: 60, reload: 3.2, spread: 0.026, ads: 0.014, pellets: 1, hs: 1.65, range: 224, auto: true, sfx: 'lmg' },
+  spillway: { name: 'Spillway Shotgun', ammo: 'shells', dmg: 13, rpm: 165, mag: 10, reload: 2.7, spread: 0.046, ads: 0.030, pellets: 11, hs: 1.7, range: 88, auto: true, sfx: 'tacshot' },
+  sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 96, rpm: 45, mag: 4, reload: 3.0, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.3, range: 365, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 470 },
+  beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 45, rpm: 160, mag: 12, reload: 2.9, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.0, range: 352, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
+  /* Season 10 · forged by the flood, rolled by its own set. */
+  mythic_ranger: { name: 'Floodgate Shotgun', ammo: 'shells', dmg: 12, rpm: 88, mag: 8, reload: 2.8, spread: 0.022, ads: 0.010, pellets: 12, hs: 1.8, range: 280, auto: false, sfx: 'shotgun', noFalloff: true },
+  mythic_sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 140, rpm: 48, mag: 4, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.7, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 520 },
+  mythic_silt: { name: 'Siltstorm SMG', ammo: 'light', dmg: 24, rpm: 840, mag: 40, reload: 1.6, spread: 0.046, ads: 0.022, pellets: 1, hs: 1.6, range: 150, auto: true, sfx: 'smg' },
+  exotic_maelstrom: { name: 'Maelstrom SMG', ammo: 'light', dmg: 21, rpm: 900, mag: 44, reload: 1.8, spread: 0.044, ads: 0.020, pellets: 1, hs: 1.6, range: 132, auto: true, sfx: 'smg', onHit: 'siphon', siphon: 7 },
+  exotic_beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 46, rpm: 165, mag: 14, reload: 2.7, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.1, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', onHit: 'freeze', freezeTime: 2.6, bulletSpeed: 520 },
+  exotic_seawall: { name: 'Seawall LMG', ammo: 'medium', dmg: 34, rpm: 500, mag: 80, reload: 3.4, spread: 0.024, ads: 0.012, pellets: 1, hs: 1.7, range: 240, auto: true, sfx: 'lmg', onHit: 'chain', chainR: 9, chainMul: 0.45 },
+  // Mythic — pressure-forged versions of the coast's own guns.
+  mythic_tidepistol: { name: 'Tide Pistol', ammo: 'light', dmg: 46, rpm: 320, mag: 16, reload: 1.2, spread: 0.013, ads: 0.005, pellets: 1, hs: 2.2, range: 190, auto: false, sfx: 'pistol' },
+  mythic_saltburst: { name: 'Saltburst Pump', ammo: 'shells', dmg: 16, rpm: 86, mag: 8, reload: 2.2, spread: 0.058, ads: 0.044, pellets: 12, hs: 1.8, range: 70, auto: false, sfx: 'shotgun' },
+  mythic_brine: { name: 'Brine Repeater', ammo: 'medium', dmg: 46, rpm: 480, mag: 70, reload: 3.1, spread: 0.024, ads: 0.012, pellets: 1, hs: 1.75, range: 245, auto: true, sfx: 'lmg' },
+  mythic_deepwater: { name: 'Deepwater Rifle', ammo: 'heavy', dmg: 180, rpm: 52, mag: 4, reload: 2.3, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.7, range: 470, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 580 },
+  // Exotic — the current's own tricks, mostly.
+  exotic_undertow: { name: 'Siphoning Undertow', ammo: 'medium', dmg: 33, rpm: 380, mag: 32, reload: 2.1, spread: 0.042, ads: 0.014, pellets: 1, hs: 1.7, range: 250, auto: true, sfx: 'ar', onHit: 'siphon', siphon: 9 },
+  exotic_coralgun: { name: 'Chaining Coral', ammo: 'shells', dmg: 23, rpm: 165, mag: 12, reload: 2.6, spread: 0.060, ads: 0.041, pellets: 12, hs: 1.6, range: 116, auto: true, sfx: 'tacshot', onHit: 'chain', chainR: 8, chainMul: 0.5 },
+  exotic_geyser: { name: 'Overflowing Geyser', ammo: 'medium', dmg: 86, rpm: 60, mag: 5, reload: 2.9, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.6, range: 265, auto: false, sfx: 'ar', onHit: 'explode', blastR: 5.0, blastDmg: 72, bulletSpeed: 280 },
+  exotic_squall: { name: 'Freezing Squall', ammo: 'medium', dmg: 48, rpm: 155, mag: 12, reload: 2.8, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.1, range: 390, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 28, scope: 'marksman', onHit: 'freeze', freezeTime: 2.8, bulletSpeed: 520 },
+  /* The infinite run's own hardware: it belongs to no pool, so it only ever
+     comes out of a run that has climbed to the Infinite tier. */
+  infinite: { name: 'Infinite Lance', ammo: 'heavy', dmg: 170, rpm: 44, mag: 4, reload: 2.5, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.8, range: 470, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper', pierce: true, bulletSpeed: 600 },
+  /* OG ARSENAL — the original thirteen, exactly as the first build shipped them.
+     Only the OG mode loots them (unless a power hour releases one). */
+  pistol: { name: 'Pistol', ammo: 'light', dmg: 25, rpm: 380, mag: 16, reload: 1.6, spread: 0.016, ads: 0.006, pellets: 1, hs: 1.9, range: 160, auto: true, sfx: 'pistol' },
+  ar: { name: 'Assault Rifle', ammo: 'medium', dmg: 31, rpm: 360, mag: 30, reload: 2.4, spread: 0.046, ads: 0.016, pellets: 1, hs: 1.6, range: 240, auto: true, sfx: 'ar' },
+  scopedar: { name: 'Scoped Assault Rifle', ammo: 'medium', dmg: 29, rpm: 300, mag: 20, reload: 2.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 1.7, range: 320, auto: true, sfx: 'ar', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman' },
+  redeye: { name: 'Red-Eye Rifle', ammo: 'medium', dmg: 34, rpm: 420, mag: 25, reload: 2.5, spread: 0.040, ads: 0.0001, pellets: 1, hs: 1.7, range: 260, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot' },
+  tactical: { name: 'Tactical Scoped Rifle', ammo: 'medium', dmg: 30, rpm: 220, mag: 20, reload: 2.8, spread: 0.026, ads: 0.0001, pellets: 1, hs: 1.8, range: 330, auto: false, sfx: 'ar', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman' },
+  marksman: { name: 'Marksman Rifle', ammo: 'medium', dmg: 46, rpm: 150, mag: 12, reload: 3.0, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.0, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 26, scope: 'marksman' },
+  revolver: { name: 'Scoped Revolver', ammo: 'light', dmg: 62, rpm: 110, mag: 6, reload: 2.6, spread: 0.016, ads: 0.0001, pellets: 1, hs: 1.9, range: 220, auto: true, sfx: 'pistol', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot' },
+  smg: { name: 'SMG', ammo: 'light', dmg: 17, rpm: 750, mag: 30, reload: 2.0, spread: 0.058, ads: 0.030, pellets: 1, hs: 1.5, range: 120, auto: true, sfx: 'smg' },
+  shotgun: { name: 'Pump Shotgun', ammo: 'shells', dmg: 13, rpm: 80, mag: 5, reload: 3.1, spread: 0.062, ads: 0.048, pellets: 10, hs: 1.75, range: 62, auto: false, sfx: 'shotgun' },
+  sniper: { name: 'Bolt Sniper', ammo: 'heavy', dmg: 105, rpm: 40, mag: 1, reload: 2.8, spread: 0.052, ads: 0.0001, pellets: 1, hs: 2.5, range: 400, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 22, scope: 'sniper' },
+  heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 38, rpm: 260, mag: 25, reload: 2.9, spread: 0.050, ads: 0.018, pellets: 1, hs: 1.7, range: 270, auto: true, sfx: 'ar' },
+  doublebarrel: { name: 'Double Barrel', ammo: 'shells', dmg: 12, rpm: 150, mag: 2, reload: 2.6, spread: 0.070, ads: 0.055, pellets: 8, hs: 1.7, range: 48, auto: false, sfx: 'shotgun' },
+  railgun: { name: 'Railgun', ammo: 'heavy', dmg: 150, rpm: 22, mag: 1, reload: 3.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 1.5, range: 520, auto: false, sfx: 'rail', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper' },
+  /* Rift vault re-issues — the super broken hardware from earlier seasons.
+     They belong to no pool, so the only way to hold one is to stabilise a
+     rift vault... unless a power hour releases them through weapons.json. */
+  mythic_reaper: { name: 'Reaper Sniper', ammo: 'heavy', dmg: 150, rpm: 30, mag: 3, reload: 3.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 480, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper', pierce: true, bulletSpeed: 430 },
+  mythic_heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 46, rpm: 400, mag: 30, reload: 2.2, spread: 0.038, ads: 0.012, pellets: 1, hs: 1.8, range: 300, auto: true, sfx: 'ar' },
+  exotic_zero: { name: 'Zero Hour', ammo: 'medium', dmg: 52, rpm: 400, mag: 40, reload: 1.2, spread: 0.008, ads: 0.003, pellets: 1, hs: 3.0, range: 460, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 44, scope: 'reddot', bulletSpeed: 950, onHit: 'annihilate', blastR: 8, blastDmg: 110, freezeTime: 2.6, knockForce: 26, siphon: 12, pierce: true, ricochet: true, ricochetR: 7, ricochetMul: 0.5 },
+};
+
+/* No emitters survived the vault: every gun uses cartridges again. */
+/* Season 9's forged set: still defined, but out of every pool since the flood. */
+const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
+const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
+/* Season 10 rolls its own flooded set instead. */
+const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
+const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
+
+/* Which blocky gun body each water weapon wears. */
+const SPECIAL_BASE = {
+  tidepistol: 'pistol',
+  whirlpool: 'revolver',
+  riptide: 'smg',
+  driftwood: 'doublebarrel',
+  saltburst: 'shotgun',
+  coralgun: 'combat',
+  saltwind: 'tacshot',
+  undertow: 'ar',
+  brine: 'lmg',
+  tideshot: 'lever',
+  geyser: 'nova',
+  floodlance: 'rail',
+  minigun: 'lmg',
+  squall: 'hunting',
+  deepwater: 'sniper',
+  /* the vault relics ride the Season 6 bodies they came in on */
+  mythic_reaper: 'reaper',
+  mythic_heavyar: 'heavyar',
+  exotic_zero: 'pulse',
+  /* the OG scoped guns reuse the day-one bodies their scopes sat on */
+  scopedar: 'ar',
+  redeye: 'ar',
+  tactical: 'ar',
+  marksman: 'sniper',
+  railgun: 'rail',
+  mythic_tidepistol: 'pistol',
+  mythic_saltburst: 'shotgun',
+  mythic_brine: 'lmg',
+  mythic_deepwater: 'sniper',
+  exotic_undertow: 'ar',
+  exotic_coralgun: 'combat',
+  exotic_geyser: 'nova',
+  exotic_squall: 'hunting',
+  /* Season 10 flooded guns ride the bodies they came up in */
+  silt: 'smg',
+  maelstrom: 'smg',
+  jetsam: 'pistol',
+  gutter: 'revolver',
+  sump: 'shotgun',
+  ranger: 'shotgun',
+  flotsam: 'ar',
+  wreck: 'ar',
+  seawall: 'lmg',
+  spillway: 'tacshot',
+  sluice: 'sniper',
+  beacon: 'hunting',
+  infinite: 'rail',
+  mythic_ranger: 'shotgun',
+  mythic_sluice: 'sniper',
+  mythic_silt: 'smg',
+  exotic_maelstrom: 'smg',
+  exotic_beacon: 'hunting',
+  exotic_seawall: 'lmg',
+};
+
+/* Anything still sitting in the vaulted table is gone for good. */
+for (const id of Object.keys(VAULTED_WEAPONS)) delete VAULTED_WEAPONS[id];
+
+/* Season 9 loot table: sidearms and salt charges up close, repeaters and flak
+   through the middle, lances and long rifles for the horizon. */
+const WATER_WEAPON_POOL = [
+  // sidearms and close range
+  'tidepistol', 'tidepistol',
+  'whirlpool',
+  'riptide', 'riptide', 'riptide',
+  'coralgun', 'coralgun',
+  'saltburst', 'saltburst', 'saltburst',
+  'driftwood', 'driftwood',
+  // mid range
+  'saltwind', 'saltwind',
+  'undertow', 'undertow', 'undertow',
+  'brine', 'brine',
+  'tideshot', 'tideshot',
+  'minigun', 'minigun',
+  'geyser',
+  // long range
+  'squall', 'squall',
+  'floodlance',
+  'deepwater', 'deepwater',
+];
+
+/* Season 10 loot table: it went under, so the flooded guns are the whole of
+   it. Silt and the maelstrom up close, the pumps and the ranger's shotgun next,
+   then the rifles, and the long guns dragged up for the horizon. */
+const FLOOD_WEAPON_POOL = [
+  // sidearms and close range
+  'jetsam', 'jetsam',
+  'silt', 'silt', 'silt',
+  'maelstrom', 'maelstrom',
+  'gutter',
+  'sump', 'sump', 'sump',
+  'spillway', 'spillway',
+  'ranger', 'ranger',
+  // mid range
+  'flotsam', 'flotsam',
+  'wreck', 'wreck',
+  'seawall', 'seawall',
+  // long range
+  'beacon',
+  'sluice', 'sluice',
+];
+
+const LOOT_WEAPON_POOL = FLOOD_WEAPON_POOL;
+
+/* Reload and Blitz both run the mixed pool: the whole arsenal blended
+   together, plus anything released through weapons.json. */
+const CLASSIC_WEAPON_POOL = WATER_WEAPON_POOL.slice();
+
+const BLITZ_WEAPON_POOL = LOOT_WEAPON_POOL.concat(CLASSIC_WEAPON_POOL);
+
+const CLASSIC_MYTHIC_WEAPONS = WATER_MYTHIC_WEAPONS.slice();
+const CLASSIC_EXOTIC_WEAPONS = WATER_EXOTIC_WEAPONS.slice();
+
+/* OG mode: the original thirteen guns from day one. Hitscan, scoped rifles
+   weighted up in the loot, and nothing above Legendary rarity. */
+const OG_SCOPED = ['scopedar', 'redeye', 'tactical', 'marksman', 'revolver', 'sniper', 'railgun'];
+const OG_FLAT = ['pistol', 'ar', 'smg', 'shotgun', 'heavyar', 'doublebarrel'];
+
+/* Remote switches from weapons.json: disable any gun everywhere, add an
+   unreleased one to the pools, or change the spawn loadout. */
+const WEAPON_FLAGS = {
+  disabled: new Set(),
+  extra: [],
+  starting: [],
+};
+
+function weaponAllowed(type) {
+  return !!(type && WEAPONS[type] && !WEAPON_FLAGS.disabled.has(type));
+}
+
+/* Keep a pool usable: if every entry is switched off, fall back to whatever
+   guns are still allowed so loot never becomes a crash. */
+function allowedOnly(list) {
+  const out = list.filter((t) => weaponAllowed(t));
+  if (out.length) return out;
+  const any = Object.keys(WEAPONS).filter((t) => weaponAllowed(t) && knownWeaponIds().has(t));
+  return any.length ? any : list.slice();
+}
+
+function weaponExtras() {
+  return WEAPON_FLAGS.extra.filter((t) => weaponAllowed(t));
+}
+
+/* Every weapon that belongs to a mode pool or a fixed list. A weapon with
+   "disabled": false that is not in here is treated as a new release and is
+   added to the loot pools, which is how a power-hour gun is switched on. */
+let KNOWN_WEAPON_IDS = null;
+function knownWeaponIds() {
+  if (KNOWN_WEAPON_IDS) return KNOWN_WEAPON_IDS;
+  const set = new Set();
+  const add = (arr) => { for (const id of arr) set.add(id); };
+  add(LOOT_WEAPON_POOL); add(CLASSIC_WEAPON_POOL);
+  add(MYTHIC_WEAPONS); add(EXOTIC_WEAPONS);
+  add(CLASSIC_MYTHIC_WEAPONS); add(CLASSIC_EXOTIC_WEAPONS);
+  add(VEND_TYPES); add(VEND_TYPES_CLASSIC); add(GUN_ORDER);
+  KNOWN_WEAPON_IDS = set;
+  return set;
+}
+
+function lootPoolForMode() {
+  // OG mode loots the original thirteen: scoped rifles weighted up.
+  if (isOG()) return allowedOnly(OG_FLAT.concat(OG_SCOPED, OG_SCOPED));
+  const t = mapTheme();
+  // Reload runs the mixed pool, same as Blitz: the whole arsenal blended
+  // together, plus anything released through weapons.json.
+  const base = t === 'mix' || t === 'classic' ? BLITZ_WEAPON_POOL : LOOT_WEAPON_POOL;
+  const pool = allowedOnly(base);
+  for (const id of weaponExtras()) {
+    if (id.indexOf('mythic_') === 0 || id.indexOf('exotic_') === 0) continue;
+    if (pool.indexOf(id) < 0) pool.push(id);
+  }
+  return pool;
+}
+function mythicPoolForMode() {
+  if (isOG()) return [];   // Season 1 had no mythics
+  const t = mapTheme();
+  const base = t === 'classic' ? CLASSIC_MYTHIC_WEAPONS : t === 'mix' ? MYTHIC_WEAPONS.concat(CLASSIC_MYTHIC_WEAPONS) : MYTHIC_WEAPONS;
+  const pool = allowedOnly(base);
+  for (const id of weaponExtras()) if (id.indexOf('mythic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
+  return pool;
+}
+function exoticPoolForMode() {
+  if (isOG()) return [];   // Season 1 had no exotics
+  const t = mapTheme();
+  const base = t === 'classic' ? CLASSIC_EXOTIC_WEAPONS : t === 'mix' ? EXOTIC_WEAPONS.concat(CLASSIC_EXOTIC_WEAPONS) : EXOTIC_WEAPONS;
+  const pool = allowedOnly(base);
+  for (const id of weaponExtras()) if (id.indexOf('exotic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
+  return pool;
+}
+
+const GUN_ICONS = {
+  ar: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="26" width="38" height="7" rx="1"/><rect x="40" y="23" width="20" height="4" rx="1"/><rect x="19" y="33" width="9" height="14" rx="1"/><rect x="7" y="19" width="13" height="7" rx="1"/><rect x="9" y="33" width="8" height="8" rx="1"/></svg>',
+  smg: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="10" y="27" width="30" height="8" rx="1"/><rect x="38" y="25" width="14" height="4" rx="1"/><rect x="22" y="34" width="9" height="16" rx="1"/><rect x="8" y="22" width="10" height="6" rx="1"/></svg>',
+  shotgun: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="27" width="46" height="7" rx="1"/><rect x="50" y="27" width="10" height="7" rx="1"/><rect x="20" y="33" width="12" height="6" rx="1"/><rect x="6" y="21" width="16" height="7" rx="1"/><rect x="26" y="36" width="10" height="10" rx="1"/></svg>',
+  sniper: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="30" width="52" height="5" rx="1"/><rect x="52" y="30" width="10" height="5" rx="1"/><rect x="20" y="22" width="18" height="5" rx="1"/><rect x="24" y="26" width="4" height="4"/><rect x="34" y="26" width="4" height="4"/><rect x="25" y="35" width="7" height="10" rx="1"/></svg>',
+  pistol: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="18" y="24" width="28" height="7" rx="1"/><rect x="14" y="30" width="12" height="18" rx="1"/><rect x="26" y="31" width="8" height="6" rx="1"/></svg>',
+  scopedar: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="28" width="36" height="6" rx="1"/><rect x="38" y="25" width="22" height="4" rx="1"/><rect x="19" y="28" width="6" height="4"/><rect x="30" y="28" width="6" height="4"/><rect x="22" y="18" width="14" height="5" rx="2"/><rect x="19" y="34" width="9" height="13" rx="1"/><rect x="7" y="21" width="12" height="7" rx="1"/></svg>',
+  redeye: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="28" width="38" height="6" rx="1"/><rect x="40" y="25" width="18" height="5" rx="1"/><rect x="2" y="34" width="12" height="8" rx="2" opacity=".75"/><rect x="17" y="19" width="18" height="7" rx="2"/><circle cx="26" cy="22.5" r="2" fill="#0b0f14"/><rect x="24" y="26" width="6" height="4"/><rect x="31" y="34" width="7" height="10" rx="1"/></svg>',
+  tactical: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="28" width="44" height="6" rx="1"/><rect x="48" y="27" width="12" height="4" rx="1"/><rect x="17" y="19" width="20" height="7" rx="2"/><circle cx="27" cy="22.5" r="2.2" fill="#0b0f14"/><rect x="24" y="26" width="6" height="4"/><rect x="12" y="34" width="9" height="12" rx="1"/><rect x="34" y="34" width="10" height="5" rx="1"/></svg>',
+  marksman: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="29" width="52" height="5" rx="1"/><rect x="50" y="29" width="12" height="4" rx="1"/><rect x="14" y="18" width="24" height="7" rx="2"/><circle cx="26" cy="21.5" r="2.4" fill="#0b0f14"/><rect x="22" y="25" width="8" height="4"/><rect x="18" y="34" width="8" height="12" rx="1"/><rect x="6" y="34" width="12" height="5" rx="1"/></svg>',
+  revolver: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="20" y="26" width="28" height="6" rx="1"/><rect x="14" y="32" width="11" height="16" rx="2"/><circle cx="33" cy="36" r="6"/><rect x="22" y="18" width="14" height="6" rx="2"/><circle cx="29" cy="21" r="1.8" fill="#0b0f14"/></svg>',
+  shield: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="26" y="8" width="12" height="7" rx="2"/><path d="M22 15h20l4 20-14 22-14-22z"/><rect x="24" y="30" width="16" height="4" opacity=".45"/></svg>',
+  medkit: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="10" y="18" width="44" height="34" rx="3"/><rect x="28" y="24" width="8" height="22" fill="#0b1a2b"/><rect x="21" y="31" width="22" height="8" fill="#0b1a2b"/><rect x="24" y="12" width="16" height="7" rx="2"/></svg>',
+  bandage: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="24" width="48" height="16" rx="8" transform="rotate(-24 32 32)"/><rect x="26" y="24" width="12" height="16" fill="#0b1a2b" transform="rotate(-24 32 32)"/></svg>',
+  minishield: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="27" y="12" width="10" height="6" rx="2"/><path d="M24 18h16l3 14-11 20-11-20z"/><rect x="26" y="28" width="12" height="3" opacity=".5"/></svg>',
+  chugjug: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="26" y="8" width="12" height="6" rx="2"/><rect x="22" y="14" width="20" height="8" rx="2"/><path d="M20 22h24l3 30H17z"/><rect x="24" y="34" width="16" height="4" fill="#0b1a2b"/><rect x="30" y="28" width="4" height="16" fill="#0b1a2b"/></svg>',
+  impulse: '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="38" r="14"/><rect x="27" y="14" width="10" height="8" rx="2"/><rect x="30" y="9" width="4" height="6" rx="2"/><path d="M32 20l-6-8h12z" transform="translate(0 4)"/><circle cx="26" cy="36" r="3" fill="#0b1a2b"/><circle cx="38" cy="36" r="3" fill="#0b1a2b"/></svg>',
+  ammo: '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="14" y="20" width="12" height="26" rx="3"/><rect x="30" y="20" width="12" height="26" rx="3"/><rect x="46" y="20" width="6" height="26" rx="2"/></svg>',
+  shockwave: '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="39" r="15"/><rect x="27" y="14" width="10" height="8" rx="2"/><rect x="30" y="9" width="4" height="6" rx="2"/><path d="M16 24l5 4M48 24l-5 4" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="26" cy="36" r="3" fill="#0b1a2b"/><circle cx="38" cy="36" r="3" fill="#0b1a2b"/></svg>',
+  bubble: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 8c13 0 22 10 22 22 0 14-10 26-22 26S10 44 10 30C10 18 19 8 32 8z" opacity=".85"/><path d="M22 26c2-6 7-9 13-9" stroke="#08121e" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+  mist: '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="24" cy="34" r="11" opacity=".8"/><circle cx="39" cy="30" r="13" opacity=".7"/><circle cx="45" cy="40" r="9" opacity=".6"/><rect x="28" y="10" width="8" height="10" rx="2"/><circle cx="42" cy="16" r="3" opacity=".7"/></svg>',
+};
+GUN_ICONS.pulse = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="26" width="34" height="8" rx="1"/><rect x="40" y="28" width="18" height="4" rx="1"/><rect x="18" y="18" width="16" height="5" rx="1"/><rect x="20" y="34" width="9" height="14" rx="1"/><path d="M48 22h6l4 4-4 4h-6z" opacity=".8"/></svg>';
+GUN_ICONS.ion = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="10" y="27" width="26" height="8" rx="1"/><rect x="36" y="25" width="8" height="4" rx="1"/><rect x="36" y="33" width="8" height="4" rx="1"/><rect x="20" y="35" width="8" height="15" rx="1"/><rect x="12" y="20" width="10" height="6" rx="1"/><rect x="48" y="28" width="8" height="6" rx="2" opacity=".7"/></svg>';
+GUN_ICONS.tesla = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="27" width="30" height="9" rx="1"/><circle cx="22" cy="31" r="5" fill="#0b0f14"/><circle cx="34" cy="31" r="5" fill="#0b0f14"/><path d="M44 22l10 6-10 6 10 6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><rect x="16" y="36" width="8" height="14" rx="1"/></svg>';
+GUN_ICONS.nova = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="26" width="32" height="11" rx="1"/><circle cx="44" cy="31" r="8"/><circle cx="44" cy="31" r="3" fill="#0b0f14"/><rect x="18" y="37" width="9" height="13" rx="1"/><path d="M28 20l6 5-6 5z" opacity=".8"/></svg>';
+GUN_ICONS.cryo = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="26" width="30" height="9" rx="1"/><rect x="38" y="28" width="14" height="5" rx="2"/><rect x="18" y="35" width="8" height="15" rx="1"/><path d="M50 22l6 9h-9z" opacity=".8"/><rect x="12" y="20" width="8" height="5" rx="1" opacity=".7"/></svg>';
+GUN_ICONS.gauss = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="29" width="46" height="6" rx="1"/><rect x="48" y="30" width="14" height="4" rx="1"/><rect x="14" y="22" width="20" height="6" rx="1"/><rect x="20" y="36" width="8" height="12" rx="1"/><rect x="34" y="27" width="3" height="10" opacity=".6"/><rect x="40" y="27" width="3" height="10" opacity=".6"/></svg>';
+GUN_ICONS.rail = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="28" width="56" height="3" rx="1"/><rect x="2" y="35" width="56" height="3" rx="1"/><rect x="10" y="31" width="18" height="3"/><rect x="16" y="40" width="8" height="10" rx="1"/><rect x="30" y="22" width="16" height="5" rx="1"/></svg>';
+GUN_ICONS.reaper = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="30" width="54" height="4" rx="1"/><rect x="50" y="28" width="12" height="8" rx="1"/><rect x="18" y="20" width="26" height="8" rx="2"/><circle cx="26" cy="24" r="2.6" fill="#0b0f14"/><circle cx="36" cy="24" r="2.6" fill="#0b0f14"/><rect x="22" y="34" width="8" height="14" rx="1"/><rect x="34" y="34" width="12" height="4" rx="1"/><rect x="6" y="34" width="12" height="6" rx="1" opacity=".7"/></svg>';
+GUN_ICONS.pulsepistol = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="24" width="30" height="8" rx="1"/><rect x="14" y="31" width="12" height="18" rx="1"/><rect x="24" y="16" width="14" height="5" rx="1" opacity=".8"/><rect x="46" y="26" width="6" height="4" rx="1"/><rect x="20" y="34" width="6" height="3" rx="1" opacity=".5"/></svg>';
+GUN_ICONS.scatter = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="26" width="44" height="9" rx="1"/><rect x="46" y="24" width="14" height="13" rx="2"/><rect x="18" y="35" width="12" height="7" rx="1"/><rect x="8" y="20" width="18" height="6" rx="1"/><path d="M52 20l4-6 2 7z" opacity=".7"/></svg>';
+GUN_ICONS.prism = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="27" width="38" height="10" rx="1"/><rect x="42" y="24" width="8" height="16" rx="2"/><rect x="50" y="24" width="8" height="16" rx="2"/><rect x="4" y="22" width="12" height="5" rx="1" opacity=".7"/><rect x="18" y="37" width="10" height="12" rx="1"/></svg>';
+GUN_ICONS.cycler = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="24" width="38" height="12" rx="1"/><rect x="42" y="27" width="18" height="5" rx="1"/><circle cx="21" cy="30" r="6" fill="#0b0f14"/><circle cx="21" cy="30" r="2.4"/><rect x="18" y="36" width="10" height="14" rx="1"/><rect x="8" y="18" width="14" height="6" rx="1"/><rect x="34" y="18" width="8" height="6" rx="1" opacity=".7"/></svg>';
+GUN_ICONS.beam = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="4" y="28" width="38" height="7" rx="1"/><rect x="40" y="30" width="20" height="3" rx="1"/><rect x="13" y="18" width="22" height="7" rx="2"/><circle cx="24" cy="21.5" r="2.4" fill="#0b0f14"/><rect x="20" y="25" width="7" height="4"/><rect x="16" y="35" width="9" height="13" rx="1"/><rect x="8" y="20" width="4" height="8" rx="1" opacity=".6"/></svg>';
+GUN_ICONS.specter = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="2" y="29" width="50" height="5" rx="1"/><rect x="50" y="28" width="12" height="7" rx="1"/><rect x="12" y="17" width="26" height="7" rx="2"/><rect x="18" y="24" width="4" height="5"/><rect x="30" y="24" width="4" height="5"/><rect x="20" y="34" width="8" height="13" rx="1"/><rect x="34" y="34" width="12" height="4" rx="1"/><path d="M52 20l6 0 0 6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+GUN_ICONS.mythic_pulsepistol = GUN_ICONS.pulsepistol;
+GUN_ICONS.mythic_scatter = GUN_ICONS.scatter;
+GUN_ICONS.mythic_cycler = GUN_ICONS.cycler;
+GUN_ICONS.mythic_beam = GUN_ICONS.beam;
+GUN_ICONS.mythic_gauss = GUN_ICONS.gauss;
+GUN_ICONS.mythic_specter = GUN_ICONS.specter;
+GUN_ICONS.exotic_scatter = GUN_ICONS.scatter;
+GUN_ICONS.exotic_prism = GUN_ICONS.prism;
+GUN_ICONS.exotic_cycler = GUN_ICONS.cycler;
+GUN_ICONS.exotic_beam = GUN_ICONS.beam;
+GUN_ICONS.exotic_specter = GUN_ICONS.specter;
+GUN_ICONS.mythic_pulse = GUN_ICONS.pulse;
+GUN_ICONS.mythic_rail = GUN_ICONS.rail;
+GUN_ICONS.mythic_tesla = GUN_ICONS.tesla;
+GUN_ICONS.exotic_nova = GUN_ICONS.nova;
+GUN_ICONS.exotic_cryo = GUN_ICONS.cryo;
+GUN_ICONS.exotic_ion = GUN_ICONS.ion;
+GUN_ICONS.token = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="18" fill="#0b1a2b"/><circle cx="32" cy="27" r="8.5"/><rect x="28.4" y="34" width="7.2" height="6" rx="2"/><circle cx="28.6" cy="26.4" r="2.4" fill="#0b1a2b"/><circle cx="35.4" cy="26.4" r="2.4" fill="#0b1a2b"/><rect x="30.6" y="45" width="2.8" height="4.4"/></svg>';
+
+GUN_ICONS.heavyar = GUN_ICONS.ar;
+GUN_ICONS.burst = GUN_ICONS.ar;
+GUN_ICONS.lmg = GUN_ICONS.ar;
+GUN_ICONS.minigun = GUN_ICONS.ar;
+GUN_ICONS.drum = GUN_ICONS.smg;
+GUN_ICONS.tacsmg = GUN_ICONS.smg;
+GUN_ICONS.silenced = GUN_ICONS.pistol;
+GUN_ICONS.doublebarrel = GUN_ICONS.shotgun;
+GUN_ICONS.combat = GUN_ICONS.shotgun;
+GUN_ICONS.tacshot = GUN_ICONS.shotgun;
+GUN_ICONS.holo = GUN_ICONS.tactical;
+GUN_ICONS.thermal = GUN_ICONS.sniper;
+GUN_ICONS.hunting = GUN_ICONS.sniper;
+GUN_ICONS.lever = GUN_ICONS.marksman;
+GUN_ICONS.mythic_ar = GUN_ICONS.ar;
+GUN_ICONS.mythic_shotgun = GUN_ICONS.shotgun;
+GUN_ICONS.mythic_smg = GUN_ICONS.smg;
+GUN_ICONS.mythic_tacsmg = GUN_ICONS.smg;
+GUN_ICONS.mythic_sniper = GUN_ICONS.sniper;
+GUN_ICONS.mythic_pistol = GUN_ICONS.pistol;
+GUN_ICONS.mythic_doublebarrel = GUN_ICONS.shotgun;
+GUN_ICONS.mythic_heavyar = GUN_ICONS.ar;
+GUN_ICONS.mythic_lmg = GUN_ICONS.ar;
+GUN_ICONS.mythic_lever = GUN_ICONS.marksman;
+GUN_ICONS.mythic_hunting = GUN_ICONS.sniper;
+GUN_ICONS.exotic_holo = GUN_ICONS.tactical;
+GUN_ICONS.exotic_tacshot = GUN_ICONS.shotgun;
+GUN_ICONS.exotic_hunting = GUN_ICONS.sniper;
+/* Season 10 flooded guns reuse the day-one bodies they came up in */
+GUN_ICONS.silt = GUN_ICONS.smg;
+GUN_ICONS.maelstrom = GUN_ICONS.smg;
+GUN_ICONS.jetsam = GUN_ICONS.pistol;
+GUN_ICONS.gutter = GUN_ICONS.pistol;
+GUN_ICONS.sump = GUN_ICONS.shotgun;
+GUN_ICONS.ranger = GUN_ICONS.shotgun;
+GUN_ICONS.spillway = GUN_ICONS.shotgun;
+GUN_ICONS.flotsam = GUN_ICONS.ar;
+GUN_ICONS.wreck = GUN_ICONS.ar;
+GUN_ICONS.seawall = GUN_ICONS.ar;
+GUN_ICONS.sluice = GUN_ICONS.sniper;
+GUN_ICONS.beacon = GUN_ICONS.sniper;
+GUN_ICONS.infinite = GUN_ICONS.sniper;
+GUN_ICONS.mythic_ranger = GUN_ICONS.shotgun;
+GUN_ICONS.mythic_sluice = GUN_ICONS.sniper;
+GUN_ICONS.mythic_silt = GUN_ICONS.smg;
+GUN_ICONS.exotic_maelstrom = GUN_ICONS.smg;
+GUN_ICONS.exotic_beacon = GUN_ICONS.sniper;
+GUN_ICONS.exotic_seawall = GUN_ICONS.ar;
+GUN_ICONS.exotic_pistol = GUN_ICONS.pistol;
+GUN_ICONS.exotic_burst = GUN_ICONS.ar;
+GUN_ICONS.exotic_sniper = GUN_ICONS.sniper;
+GUN_ICONS.exotic_chain = GUN_ICONS.tactical;
+GUN_ICONS.exotic_siphonhunt = GUN_ICONS.sniper;
+GUN_ICONS.exotic_minigun = GUN_ICONS.ar;
+GUN_ICONS.exotic_lever = GUN_ICONS.marksman;
+
+/* Season 7 pirate hardware — every gun gets a drawn silhouette instead of a
+   stand-in: curved stock, hammer, muzzle flare, drum or tube, and the small
+   details that make it read as the weapon it is. Mythic and Exotic versions
+   share the base art further down. */
+GUN_ICONS.flintlock = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="22" y="26.5" width="33" height="5" rx="2.5"/><rect x="52" y="24.5" width="8" height="8" rx="3.5"/><path d="M24 24.5h-4.5c-2.5 9-8 16.5-14 22-1.3 1.2-1.1 3 .5 3.9l2.8 1.5c1.4.8 3.1.4 4.1-.8C18.5 44.6 23 35.6 25.8 27.2c.6-1.9-.3-2.7-1.8-2.7z"/><circle cx="28" cy="21" r="3.2"/><rect x="32.5" y="18.5" width="6" height="6" rx="2"/><path d="M27.5 32.5c5 .6 7.5 3.6 7.5 8.2" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></svg>';
+GUN_ICONS.blunderbuss = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="10" y="26.5" width="33" height="6" rx="3"/><path d="M42 22.5c6 1.2 12.5 3 17.5 5.5v8c-5 2.5-11.5 4.3-17.5 5.5z"/><path d="M15 25.5h-4c-1.8 7.5-6 13.8-10.5 18.3-.9 1-.7 2.4.5 3.1l2.6 1.4c1.2.7 2.6.4 3.5-.6C12 41.5 15.5 33.6 17 26.8c.3-1-.6-1.3-2-1.3z"/><circle cx="20" cy="21" r="3"/><path d="M19.5 33c4.6.6 7 3.4 7 7.8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="32.5" r="2.2" fill="#0b1a2b"/></g></svg>';
+GUN_ICONS.handcannon = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="17" y="23" width="37" height="9" rx="4"/><rect x="52" y="20.5" width="7" height="14" rx="3.5"/><path d="M19 23h-6.5c-2 9-6.5 15.8-11 20.5-.9 1-.7 2.5.5 3.2l2.8 1.5c1.3.7 2.9.3 3.8-.8C14 41.5 18 33 20 25c.4-1.4-.2-2-1-2z"/><circle cx="25" cy="18.5" r="3.2"/><path d="M21.5 32.5c5 .6 7.5 3.6 7.5 8.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="27.5" r="2.4" fill="#0b1a2b"/></g></svg>';
+GUN_ICONS.repeater = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="7" y="26" width="41" height="6" rx="3"/><rect x="47" y="27" width="13" height="4" rx="2"/><rect x="11" y="31.5" width="31" height="3.5" rx="1.75"/><path d="M11 24.5H6c-.6 7-2.4 12-4.8 15.8-.8 1.2-.5 2.7.8 3.4l2.6 1.4c1.3.7 2.9.2 3.7-1C10.8 39.3 12.6 32.5 13 26.5c.1-1.2-.8-2-2-2z"/><path d="M31 34.5c6.5 1.2 9.5 5.6 9.5 12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><rect x="17" y="33.5" width="7.5" height="13" rx="3.5"/></g></svg>';
+GUN_ICONS.grapeshot = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="12" y="26" width="32" height="8" rx="4"/><path d="M44 24.5c4.7 1.3 9.3 3 13.5 5v5c-4.2 2-8.8 3.7-13.5 5z"/><rect x="19" y="17" width="15" height="7" rx="3"/><rect x="24" y="24" width="4.5" height="3" rx="1.5"/><path d="M17 34h15l-2 5.5H19z"/><rect x="22" y="39.5" width="7" height="12" rx="3"/><rect x="10" y="51.5" width="40" height="4.5" rx="2.25" opacity=".7"/></g></svg>';
+GUN_ICONS.musketoon = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="9" y="26.5" width="43" height="5" rx="2.5"/><rect x="51" y="25" width="9" height="8" rx="3.5"/><rect x="21" y="23" width="4.5" height="12" rx="2"/><rect x="35" y="23" width="4.5" height="12" rx="2"/><path d="M14 25h-4.5c-1.5 7-4.8 12.8-8.5 17-.9 1-.7 2.4.5 3.1l2.7 1.5c1.2.7 2.8.4 3.7-.7C12 40.5 15.5 33 17 26.5c.3-1.2-.5-1.5-3-1.5z"/><rect x="16" y="31" width="21" height="5" rx="2.5"/><rect x="39" y="31" width="8" height="12" rx="3.5"/><path d="M46 33.5c4.2 1 6.3 3.8 6.3 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></svg>';
+GUN_ICONS.swivelgun = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="10" y="24.5" width="42" height="7" rx="3.5"/><path d="M51 23.5c3 .8 5.8 1.8 8.5 3v7c-2.7 1.2-5.5 2.2-8.5 3z"/><circle cx="9" cy="28" r="4.5"/><circle cx="29" cy="28" r="2.2" fill="#0b1a2b"/><circle cx="41" cy="17" r="5.5"/><circle cx="41" cy="17" r="2.2" fill="#0b1a2b"/><path d="M21 31.5h20l-2.2 5.5H23.2z"/><rect x="27.5" y="37" width="7" height="13" rx="3"/><rect x="15" y="50" width="30" height="4.5" rx="2.25" opacity=".75"/></g></svg>';
+GUN_ICONS.chainshot = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="9" y="22.5" width="35" height="5" rx="2.5"/><rect x="9" y="30.5" width="35" height="5" rx="2.5"/><circle cx="50" cy="25" r="4.5"/><circle cx="56.5" cy="34" r="4.5"/><path d="M48.5 29.5c1.8 1.3 3.6 2.3 5.8 3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M14 35.5h-4.5c-1.5 7-4.8 12.8-8.5 17-.9 1-.7 2.4.5 3.1l2.7 1.5c1.2.7 2.8.4 3.7-.7C12 50.5 15 43 16.5 37c.3-1.2-.5-1.5-3-1.5z"/><rect x="26" y="35.5" width="8" height="3.5" rx="1.75"/><rect x="18" y="35.5" width="7.5" height="12.5" rx="3.5"/></g></svg>';
+GUN_ICONS.mortar = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><g transform="rotate(-34 26 40)"><rect x="14" y="35" width="30" height="9" rx="4.5"/><rect x="6" y="33" width="10" height="13" rx="4"/><circle cx="49" cy="39.5" r="6"/><path d="M52.5 34l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></g><rect x="34" y="54" width="18" height="4.5" rx="2.25" opacity=".7"/></g></svg>';
+GUN_ICONS.longrifle = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="3" y="27" width="49" height="4.5" rx="2.25"/><rect x="49" y="25.5" width="9" height="7.5" rx="3"/><rect x="12" y="22.5" width="4" height="4" rx="1.5"/><path d="M10 31H5.5c-.6 6.5-2.3 11-4.4 14.6-.7 1.2-.3 2.7 1 3.3l2.7 1.3c1.3.6 2.8.2 3.6-1C11 43.6 12.8 37 13.5 32.5c.2-1.2-.6-1.5-3.5-1.5z"/><rect x="13" y="31" width="23" height="5" rx="2.5"/><rect x="37" y="31" width="8" height="12" rx="3.5"/><path d="M44 33.5c4.2 1 6.3 3.8 6.3 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></g></svg>';
+GUN_ICONS.harpoon = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="7" y="26.5" width="37" height="6" rx="3"/><path d="M44 25.5c4.5 1 9 2.3 13.5 4-1.8.8-3.6 1.5-5.5 2.2 1.9.7 3.7 1.4 5.5 2.2-4.5 1.7-9 3-13.5 4z"/><path d="M13 26.5H8.5c-1.5 7-4.8 12.8-8.5 17-.9 1-.7 2.4.5 3.1l2.7 1.5c1.2.7 2.8.4 3.7-.7C11.5 41.5 15 34 16.5 27.5c.3-1.2-.5-1-3.5-1z"/><rect x="17" y="32.5" width="8" height="12.5" rx="3.5"/><path d="M28 33c7.5 2.2 11.5 6.4 11.5 13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="39.5" cy="47.5" r="3.5"/><circle cx="39.5" cy="47.5" r="1.4" fill="#0b1a2b"/></g></svg>';
+GUN_ICONS.musket = '<svg viewBox="0 0 64 64" fill="currentColor"><g transform="translate(0 -4)"><rect x="2" y="28" width="55" height="4.5" rx="2.25"/><rect x="53" y="26.5" width="8" height="7.5" rx="3"/><rect x="14" y="19.5" width="21" height="5" rx="2.5"/><circle cx="18" cy="22" r="2" fill="#0b1a2b"/><rect x="20" y="24" width="4.5" height="4.5" rx="1.5"/><rect x="30" y="24" width="4.5" height="4.5" rx="1.5"/><path d="M10 32H5.5c-.6 6.5-2.3 11-4.4 14.6-.7 1.2-.3 2.7 1 3.3l2.7 1.3c1.3.6 2.8.2 3.6-1C11 44.6 12.8 38 13.5 33.5c.2-1.2-.6-1.5-3.5-1.5z"/><rect x="13" y="32" width="21" height="5" rx="2.5"/><rect x="36" y="32" width="8" height="12" rx="3.5"/></g></svg>';
+GUN_ICONS.mythic_flintlock = GUN_ICONS.flintlock;
+GUN_ICONS.mythic_blunderbuss = GUN_ICONS.blunderbuss;
+GUN_ICONS.mythic_swivelgun = GUN_ICONS.swivelgun;
+GUN_ICONS.mythic_longrifle = GUN_ICONS.longrifle;
+GUN_ICONS.mythic_musket = GUN_ICONS.musket;
+/* the vault relics keep their old art */
+GUN_ICONS.mythic_reaper = GUN_ICONS.reaper;
+GUN_ICONS.exotic_zero = GUN_ICONS.pulse;
+GUN_ICONS.exotic_flintlock = GUN_ICONS.flintlock;
+GUN_ICONS.exotic_blunderbuss = GUN_ICONS.blunderbuss;
+GUN_ICONS.exotic_mortar = GUN_ICONS.mortar;
+GUN_ICONS.exotic_musket = GUN_ICONS.musket;
+GUN_ICONS.exotic_swivelgun = GUN_ICONS.swivelgun;
+GUN_ICONS.exotic_longrifle = GUN_ICONS.longrifle;
+
+/* =========================================================================
+   WEAPON ICON IMAGES
+   Every gun is drawn once, at boot, onto a canvas and handed to the UI as a
+   PNG data URL — so the hotbar, inventory, vending and the rare-find card show
+   a picture of the weapon rather than a flat vector silhouette. Each gun has
+   its own illustration; Mythics are gilded and Exotics carry a cold tint.
+   Drawing happens in a 64-unit square, scaled up to the bitmap.
+   ========================================================================= */
+const GUN_ICON_PX = 160;
+const GUN_ICON_URL = Object.create(null);
+
+/* Rounded-rect path in 64-unit space. */
+function icPath(c, x, y, w, h, r) {
+  const rr = Math.min(r === undefined ? 2 : r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.lineTo(x + w - rr, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + rr);
+  c.lineTo(x + w, y + h - rr);
+  c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  c.lineTo(x + rr, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - rr);
+  c.lineTo(x, y + rr);
+  c.quadraticCurveTo(x, y, x + rr, y);
+  c.closePath();
+}
+
+function icBox(c, x, y, w, h, r, fill) {
+  icPath(c, x, y, w, h, r);
+  c.fillStyle = fill;
+  c.fill();
+}
+
+function icWoodGrad(c, x0, y0, x1, y1) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, '#c08c4e');
+  g.addColorStop(0.42, '#8d5c2c');
+  g.addColorStop(1, '#4a2a12');
+  return g;
+}
+
+function icSteelGrad(c, x0, y0, x1, y1) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, '#eaf1f8');
+  g.addColorStop(0.3, '#a3aeba');
+  g.addColorStop(0.58, '#5e6a76');
+  g.addColorStop(1, '#272f37');
+  return g;
+}
+
+function icBrassGrad(c, x0, y0, x1, y1) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, '#ffedb4');
+  g.addColorStop(0.38, '#dcb355');
+  g.addColorStop(0.72, '#a37c22');
+  g.addColorStop(1, '#6b4d0f');
+  return g;
+}
+
+/* A wooden shape from a path callback, filled with a warm grain gradient. */
+function icWoodShape(c, build, x0, y0, x1, y1) {
+  c.beginPath();
+  build(c);
+  c.fillStyle = icWoodGrad(c, x0, y0, x1, y1);
+  c.fill();
+  c.save();
+  c.clip();
+  c.strokeStyle = 'rgba(58,30,12,.32)';
+  c.lineWidth = 0.5;
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5;
+    c.beginPath();
+    c.moveTo(x0 - 4, y0 + (y1 - y0) * t);
+    c.quadraticCurveTo((x0 + x1) / 2, y0 + (y1 - y0) * t - 1.6, x1 + 4, y0 + (y1 - y0) * t + 0.8);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/* A barrel: steel body with a specular band and a dark underside. */
+function icBarrel(c, x, y, w, h, r) {
+  icBox(c, x, y, w, h, r, icSteelGrad(c, 0, y, 0, y + h));
+  c.save();
+  icPath(c, x, y, w, h, r);
+  c.clip();
+  c.fillStyle = 'rgba(255,255,255,.42)';
+  c.fillRect(x, y + h * 0.16, w, Math.max(0.7, h * 0.13));
+  c.fillStyle = 'rgba(0,0,0,.30)';
+  c.fillRect(x, y + h * 0.78, w, h * 0.22);
+  c.restore();
+}
+
+/* A brass band clamped round a barrel. */
+function icBand(c, x, y, w, h) {
+  icBox(c, x, y, w, h, Math.min(1.4, w / 2), icBrassGrad(c, 0, y, 0, y + h));
+}
+
+const GUN_ICON_DRAW = {
+  /* ---------- flintlock pistol: short barrel, curved grip, flint lock ------ */
+  flintlock: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(30, 27);
+      p.lineTo(22, 30);
+      p.quadraticCurveTo(19, 43, 12, 51);
+      p.quadraticCurveTo(9, 55, 14, 55);
+      p.quadraticCurveTo(24, 50, 29, 38);
+      p.closePath();
+    }, 10, 27, 30, 55);
+    icBarrel(c, 28, 23.5, 30, 6, 3);
+    icBand(c, 25, 22, 5, 9);
+    icBox(c, 56, 22.5, 6, 8, 3, icBrassGrad(c, 0, 22.5, 0, 30.5));
+    /* lock plate and hammer */
+    icBox(c, 22, 29, 11, 5, 2, icBrassGrad(c, 0, 29, 0, 34));
+    c.beginPath();
+    c.moveTo(26, 23);
+    c.lineTo(29, 16);
+    c.lineTo(32, 18);
+    c.lineTo(29, 24);
+    c.closePath();
+    c.fillStyle = icBrassGrad(c, 26, 16, 32, 24);
+    c.fill();
+    c.beginPath();
+    c.arc(29.5, 16.4, 2.1, 0, TAU);
+    c.fillStyle = '#3a2a12';
+    c.fill();
+    /* trigger guard */
+    c.beginPath();
+    c.arc(31, 36, 5.4, 0.25, Math.PI - 0.25);
+    c.strokeStyle = icBrassGrad(c, 26, 34, 36, 41);
+    c.lineWidth = 1.7;
+    c.stroke();
+  },
+
+  /* ---------- hand cannon: fat ringed barrel, heavy grip ------------------ */
+  handcannon: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(30, 30);
+      p.lineTo(20, 33);
+      p.quadraticCurveTo(16, 46, 10, 53);
+      p.quadraticCurveTo(7, 57, 13, 57);
+      p.quadraticCurveTo(24, 52, 29, 41);
+      p.closePath();
+    }, 8, 30, 30, 57);
+    icBarrel(c, 26, 20, 32, 11, 5);
+    icBand(c, 24, 18.5, 6, 14);
+    icBand(c, 42, 18.5, 5, 14);
+    icBox(c, 54, 17.5, 7, 16, 4, icBrassGrad(c, 0, 17.5, 0, 33.5));
+    c.beginPath();
+    c.ellipse(58, 25.5, 1.7, 4.4, 0, 0, TAU);
+    c.fillStyle = '#161d24';
+    c.fill();
+    c.beginPath();
+    c.arc(30, 34, 5.2, 0.3, Math.PI - 0.3);
+    c.strokeStyle = icBrassGrad(c, 25, 32, 35, 39);
+    c.lineWidth = 1.6;
+    c.stroke();
+  },
+
+  /* ---------- blunderbuss: flared trumpet muzzle ------------------------- */
+  blunderbuss: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(28, 28);
+      p.lineTo(18, 31);
+      p.quadraticCurveTo(13, 42, 6, 48);
+      p.quadraticCurveTo(3, 51, 9, 51);
+      p.quadraticCurveTo(20, 47, 27, 38);
+      p.closePath();
+    }, 4, 28, 28, 51);
+    icBarrel(c, 24, 24, 22, 7.5, 3.5);
+    icBand(c, 21, 22.5, 5, 10.5);
+    /* the bell */
+    c.beginPath();
+    c.moveTo(43, 25);
+    c.quadraticCurveTo(52, 22, 60, 13);
+    c.quadraticCurveTo(62, 25, 60, 37);
+    c.quadraticCurveTo(52, 33, 43, 30.5);
+    c.closePath();
+    c.fillStyle = icBrassGrad(c, 43, 13, 60, 37);
+    c.fill();
+    c.beginPath();
+    c.ellipse(58.6, 25, 2.6, 8.4, 0.06, 0, TAU);
+    c.fillStyle = '#1a222a';
+    c.fill();
+    c.beginPath();
+    c.arc(29, 36, 5, 0.3, Math.PI - 0.3);
+    c.strokeStyle = icBrassGrad(c, 24, 34, 34, 41);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+
+  /* ---------- grapeshot swivel: hopper on a yoke ------------------------- */
+  grapeshot: function (c) {
+    icBarrel(c, 20, 22, 26, 10, 5);
+    icBox(c, 46, 20.5, 8, 13, 4, icBrassGrad(c, 0, 20.5, 0, 33.5));
+    /* hopper */
+    c.beginPath();
+    c.moveTo(26, 12);
+    c.lineTo(42, 12);
+    c.lineTo(38, 22);
+    c.lineTo(30, 22);
+    c.closePath();
+    c.fillStyle = icBrassGrad(c, 26, 12, 42, 22);
+    c.fill();
+    c.strokeStyle = 'rgba(20,26,32,.7)';
+    c.lineWidth = 0.7;
+    c.stroke();
+    /* pivot and yoke legs */
+    c.beginPath();
+    c.arc(32, 33, 4.4, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 28, 29, 36, 37);
+    c.fill();
+    c.beginPath();
+    c.moveTo(29, 36);
+    c.lineTo(22, 52);
+    c.moveTo(35, 36);
+    c.lineTo(42, 52);
+    c.strokeStyle = icSteelGrad(c, 22, 36, 42, 52);
+    c.lineWidth = 2.6;
+    c.stroke();
+    icBox(c, 16, 51, 32, 4.5, 2, icSteelGrad(c, 0, 51, 0, 55.5));
+  },
+
+  /* ---------- repeater carbine: lever loop and tube magazine ------------- */
+  repeater: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(26, 24);
+      p.lineTo(12, 27);
+      p.quadraticCurveTo(4, 30, 2, 38);
+      p.quadraticCurveTo(1, 44, 6, 42);
+      p.lineTo(20, 33);
+      p.lineTo(26, 33);
+      p.closePath();
+    }, 0, 24, 26, 44);
+    icBarrel(c, 24, 25, 36, 5, 2.5);
+    icBarrel(c, 26, 31, 26, 3.6, 1.8);
+    icBox(c, 52, 23.5, 7, 8, 2.5, icSteelGrad(c, 0, 23.5, 0, 31.5));
+    icBand(c, 20, 23.5, 5, 8.5);
+    /* lever loop */
+    c.beginPath();
+    c.arc(33, 40, 6.4, 0.15, Math.PI - 0.2);
+    c.strokeStyle = icSteelGrad(c, 27, 34, 39, 46);
+    c.lineWidth = 2.2;
+    c.stroke();
+    c.beginPath();
+    c.moveTo(30, 33);
+    c.lineTo(30, 37);
+    c.strokeStyle = '#39424c';
+    c.lineWidth = 1.4;
+    c.stroke();
+  },
+
+  /* ---------- musketoon: banded barrel, plain stock ---------------------- */
+  musketoon: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(30, 27);
+      p.lineTo(14, 30);
+      p.quadraticCurveTo(4, 34, 2, 44);
+      p.quadraticCurveTo(1, 49, 6, 47);
+      p.lineTo(22, 37);
+      p.lineTo(30, 36);
+      p.closePath();
+    }, 0, 27, 30, 49);
+    icBarrel(c, 26, 24, 34, 5.5, 2.5);
+    icBand(c, 30, 22.5, 4, 8.5);
+    icBand(c, 44, 22.5, 4, 8.5);
+    icBox(c, 56, 22.5, 6, 8, 2.5, icSteelGrad(c, 0, 22.5, 0, 30.5));
+    c.beginPath();
+    c.arc(33, 39, 5.2, 0.25, Math.PI - 0.25);
+    c.strokeStyle = icBrassGrad(c, 28, 36, 38, 44);
+    c.lineWidth = 1.6;
+    c.stroke();
+  },
+
+  /* ---------- swivel gun: heavy barrel and drum feed --------------------- */
+  swivelgun: function (c) {
+    icBarrel(c, 14, 21, 38, 9, 4.5);
+    icBand(c, 12, 19.5, 6, 12);
+    icBox(c, 50, 18.5, 9, 14, 4, icBrassGrad(c, 0, 18.5, 0, 32.5));
+    /* drum magazine */
+    c.beginPath();
+    c.arc(31, 38, 8.4, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 23, 30, 39, 46);
+    c.fill();
+    c.beginPath();
+    c.arc(31, 38, 4.2, 0, TAU);
+    c.fillStyle = icBrassGrad(c, 27, 34, 35, 42);
+    c.fill();
+    /* post and base */
+    icBox(c, 28.5, 45, 5, 8, 2, icSteelGrad(c, 0, 45, 0, 53));
+    icBox(c, 14, 51.5, 34, 4.5, 2, icSteelGrad(c, 0, 51.5, 0, 56));
+  },
+
+  /* ---------- chain shot: twin barrels, chained balls -------------------- */
+  chainshot: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(26, 24);
+      p.lineTo(12, 27);
+      p.quadraticCurveTo(3, 31, 1, 40);
+      p.quadraticCurveTo(0, 45, 5, 43);
+      p.lineTo(20, 34);
+      p.lineTo(26, 34);
+      p.closePath();
+    }, 0, 24, 26, 45);
+    icBarrel(c, 22, 20.5, 30, 4.6, 2.3);
+    icBarrel(c, 22, 27.5, 30, 4.6, 2.3);
+    icBand(c, 19, 19, 5, 8);
+    icBand(c, 19, 27, 5, 6);
+    /* chain and shot */
+    c.beginPath();
+    c.moveTo(51, 22.5);
+    c.quadraticCurveTo(58, 24, 56, 33);
+    c.strokeStyle = '#7d8894';
+    c.lineWidth = 1.5;
+    c.stroke();
+    c.fillStyle = '#8d98a4';
+    for (let i = 0; i < 3; i++) {
+      c.beginPath();
+      c.arc(52 + i * 1.6, 26 + i * 2.2, 1.5, 0, TAU);
+      c.fill();
+    }
+    c.beginPath();
+    c.arc(52, 20, 4.6, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 47, 15, 57, 25);
+    c.fill();
+    c.beginPath();
+    c.arc(56.5, 34, 4.6, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 52, 29, 61, 39);
+    c.fill();
+  },
+
+  /* ---------- hand mortar: stubby angled tube and a bomb ------------------ */
+  mortar: function (c) {
+    c.save();
+    c.translate(30, 38);
+    c.rotate(-0.58);
+    icBarrel(c, -22, -7.5, 34, 15, 6);
+    icBox(c, 8, -10, 8, 20, 3, icBrassGrad(c, 0, -10, 0, 10));
+    icBand(c, -4, -9, 5, 18);
+    c.restore();
+    icBox(c, 22, 48, 26, 5, 2.4, icSteelGrad(c, 0, 48, 0, 53));
+    /* bomb with a lit fuse */
+    c.beginPath();
+    c.arc(50, 22, 7.4, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 43, 15, 57, 29);
+    c.fill();
+    c.beginPath();
+    c.arc(47.4, 19.6, 2.3, 0, TAU);
+    c.fillStyle = 'rgba(255,255,255,.5)';
+    c.fill();
+    c.beginPath();
+    c.moveTo(55, 16);
+    c.quadraticCurveTo(60, 11, 57, 7);
+    c.strokeStyle = '#c9b48a';
+    c.lineWidth = 1.3;
+    c.stroke();
+    c.beginPath();
+    c.arc(56.6, 6.2, 1.9, 0, TAU);
+    c.fillStyle = '#ffb84a';
+    c.fill();
+  },
+
+  /* ---------- pepperbox: revolving cluster of short barrels --------------- */
+  pepperbox: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(30, 27);
+      p.lineTo(23, 30);
+      p.quadraticCurveTo(19, 41, 13, 49);
+      p.quadraticCurveTo(11, 53, 17, 53);
+      p.quadraticCurveTo(26, 48, 30, 37);
+      p.closePath();
+    }, 10, 27, 30, 53);
+    /* four barrels in a row, so it reads as a pepperbox */
+    for (let i = 0; i < 4; i++) {
+      icBarrel(c, 28, 20 + i * 3.2, 22, 2.6, 1.3);
+    }
+    icBand(c, 25, 18.5, 5, 14);
+    icBox(c, 49, 18.5, 5.5, 14, 2, icBrassGrad(c, 0, 18.5, 0, 32.5));
+    icBox(c, 23, 32, 10, 4.4, 2, icBrassGrad(c, 0, 32, 0, 36.4));
+    c.beginPath();
+    c.arc(30, 39, 4.6, 0.3, Math.PI - 0.3);
+    c.strokeStyle = icBrassGrad(c, 26, 37, 35, 44);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+
+  /* ---------- sawed-off: stubby twin barrels, cropped stock --------------- */
+  sawedoff: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(28, 28);
+      p.lineTo(20, 31);
+      p.quadraticCurveTo(17, 40, 12, 46);
+      p.quadraticCurveTo(10, 50, 16, 50);
+      p.quadraticCurveTo(24, 46, 28, 38);
+      p.closePath();
+    }, 9, 28, 28, 50);
+    /* two fat tubes, cut square at the muzzle */
+    icBarrel(c, 26, 21, 30, 6.6, 3.2);
+    icBarrel(c, 26, 27.4, 30, 6.6, 3.2);
+    icBand(c, 23, 19.5, 6, 16);
+    icBox(c, 54, 19.5, 4.5, 16, 1.8, icBrassGrad(c, 0, 19.5, 0, 35.5));
+    c.beginPath();
+    c.arc(55.6, 24.3, 2.1, 0, TAU);
+    c.fillStyle = '#161d24';
+    c.fill();
+    c.beginPath();
+    c.arc(55.6, 30.7, 2.1, 0, TAU);
+    c.fillStyle = '#161d24';
+    c.fill();
+    c.beginPath();
+    c.arc(31, 40, 4.8, 0.3, Math.PI - 0.3);
+    c.strokeStyle = icBrassGrad(c, 27, 38, 36, 45);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+
+  /* ---------- flak cannon: wide hopper-fed blaster ----------------------- */
+  flakgun: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(28, 29);
+      p.lineTo(16, 32);
+      p.quadraticCurveTo(6, 36, 4, 45);
+      p.quadraticCurveTo(3, 50, 8, 48);
+      p.lineTo(22, 38);
+      p.lineTo(28, 37);
+      p.closePath();
+    }, 2, 29, 28, 50);
+    icBarrel(c, 22, 23, 32, 10, 5);
+    icBand(c, 20, 21, 5.5, 14);
+    icBox(c, 52, 21, 7, 14, 3.5, icBrassGrad(c, 0, 21, 0, 35));
+    /* flared flak mouth */
+    c.beginPath();
+    c.moveTo(58, 22.5);
+    c.lineTo(63, 17);
+    c.lineTo(63, 39);
+    c.lineTo(58, 33.5);
+    c.closePath();
+    c.fillStyle = icBrassGrad(c, 58, 17, 63, 39);
+    c.fill();
+    /* ammo drum on top */
+    c.beginPath();
+    c.arc(38, 20, 7.6, 0, TAU);
+    c.fillStyle = icSteelGrad(c, 30, 12, 46, 28);
+    c.fill();
+    c.beginPath();
+    c.arc(38, 20, 3.4, 0, TAU);
+    c.fillStyle = icBrassGrad(c, 34, 16, 42, 24);
+    c.fill();
+    c.beginPath();
+    c.arc(30, 40, 4.8, 0.3, Math.PI - 0.3);
+    c.strokeStyle = icBrassGrad(c, 25, 37, 35, 45);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+
+  /* ---------- long rifle: long barrel and a scope ------------------------ */
+  longrifle: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(28, 28);
+      p.lineTo(12, 31);
+      p.quadraticCurveTo(3, 35, 1, 45);
+      p.quadraticCurveTo(0, 50, 5, 48);
+      p.lineTo(22, 38);
+      p.lineTo(28, 37);
+      p.closePath();
+    }, 0, 28, 28, 50);
+    icBarrel(c, 4, 27, 54, 4.6, 2.3);
+    icBand(c, 26, 25.5, 4, 7.6);
+    icBox(c, 56, 25.5, 6, 7.6, 2.4, icSteelGrad(c, 0, 25.5, 0, 33.1));
+    /* scope */
+    icBarrel(c, 18, 17, 20, 6.4, 3.2);
+    icBox(c, 17, 15.8, 4, 9, 2, '#222a32');
+    icBox(c, 35, 15.8, 4, 9, 2, '#222a32');
+    icBox(c, 25, 23, 3, 4, 1.2, '#39424c');
+    icBox(c, 37.4, 23, 3, 4, 1.2, '#39424c');
+    c.beginPath();
+    c.arc(19.4, 20.2, 2.1, 0, TAU);
+    c.fillStyle = 'rgba(150,225,255,.85)';
+    c.fill();
+    c.beginPath();
+    c.arc(33, 40, 5, 0.25, Math.PI - 0.25);
+    c.strokeStyle = icBrassGrad(c, 28, 37, 38, 45);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+
+  /* ---------- harpoon gun: barbed spear and line reel -------------------- */
+  harpoon: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(28, 27);
+      p.lineTo(14, 30);
+      p.quadraticCurveTo(5, 34, 3, 43);
+      p.quadraticCurveTo(2, 48, 7, 46);
+      p.lineTo(22, 36);
+      p.lineTo(28, 36);
+      p.closePath();
+    }, 0, 27, 28, 48);
+    icBarrel(c, 10, 25, 32, 5.4, 2.6);
+    icBand(c, 12, 23.5, 4.5, 8.4);
+    /* spear head */
+    c.beginPath();
+    c.moveTo(42, 27.7);
+    c.lineTo(58, 24);
+    c.lineTo(54, 27.7);
+    c.lineTo(60, 27.7);
+    c.lineTo(54, 31.4);
+    c.lineTo(58, 31.4);
+    c.lineTo(42, 27.7);
+    c.closePath();
+    c.fillStyle = icSteelGrad(c, 42, 24, 60, 32);
+    c.fill();
+    /* line reel */
+    c.beginPath();
+    c.arc(26, 43, 7.4, 0, TAU);
+    c.fillStyle = icBrassGrad(c, 19, 36, 33, 50);
+    c.fill();
+    c.beginPath();
+    c.arc(26, 43, 3.4, 0, TAU);
+    c.fillStyle = '#3b2a10';
+    c.fill();
+    c.beginPath();
+    c.moveTo(33, 43);
+    c.quadraticCurveTo(44, 40, 50, 30);
+    c.strokeStyle = 'rgba(240,232,200,.8)';
+    c.lineWidth = 0.9;
+    c.stroke();
+  },
+
+  /* ---------- sea musket: full length, big scope ------------------------- */
+  musket: function (c) {
+    icWoodShape(c, function (p) {
+      p.moveTo(26, 29);
+      p.lineTo(10, 32);
+      p.quadraticCurveTo(2, 36, 0, 46);
+      p.quadraticCurveTo(-1, 51, 4, 49);
+      p.lineTo(20, 39);
+      p.lineTo(26, 38);
+      p.closePath();
+    }, 0, 29, 26, 51);
+    icBarrel(c, 2, 28, 56, 4.4, 2.2);
+    icBand(c, 24, 26.5, 4, 7.6);
+    icBand(c, 44, 26.5, 4, 7.6);
+    icBox(c, 56, 26.5, 6, 7.4, 2.2, icSteelGrad(c, 0, 26.5, 0, 33.9));
+    /* large optic */
+    icBarrel(c, 14, 16.5, 24, 7.2, 3.6);
+    icBox(c, 13, 15, 4.4, 10, 2.2, '#20282f');
+    icBox(c, 35, 15, 4.4, 10, 2.2, '#20282f');
+    icBox(c, 22, 23.4, 3.2, 4.6, 1.2, '#39424c');
+    icBox(c, 34, 23.4, 3.2, 4.6, 1.2, '#39424c');
+    c.beginPath();
+    c.arc(15.4, 20.1, 2.4, 0, TAU);
+    c.fillStyle = 'rgba(150,225,255,.85)';
+    c.fill();
+    c.beginPath();
+    c.arc(32, 42, 5.2, 0.25, Math.PI - 0.25);
+    c.strokeStyle = icBrassGrad(c, 27, 39, 37, 47);
+    c.lineWidth = 1.5;
+    c.stroke();
+  },
+};
+
+/* Render one gun to a PNG data URL. `variant` gilds a Mythic and chills an
+   Exotic, so those read differently from the base gun they are built on. */
+function gunIconImage(base, variant) {
+  const draw = GUN_ICON_DRAW[base];
+  if (!draw) return '';
+  const cv = document.createElement('canvas');
+  cv.width = GUN_ICON_PX;
+  cv.height = GUN_ICON_PX;
+  const c = cv.getContext('2d');
+  if (!c) return '';
+  c.scale(GUN_ICON_PX / 64, GUN_ICON_PX / 64);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  try {
+    draw(c);
+  } catch (e) {
+    return '';
+  }
+  if (variant === 'mythic' || variant === 'exotic') {
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = variant === 'mythic' ? 'rgba(255,198,72,.30)' : 'rgba(90,210,255,.28)';
+    c.fillRect(0, 0, 64, 64);
+    c.globalCompositeOperation = 'source-over';
+  }
+  try {
+    return cv.toDataURL('image/png');
+  } catch (e) {
+    return '';
+  }
+}
+
+/* Point every weapon at its picture. Guns keep the SVG only as a fallback. */
+(function buildGunIconImages() {
+  for (const type in WEAPONS) {
+    const base = String(type).replace(/^(mythic_|exotic_)/, '');
+    const variant = /^mythic_/.test(type) ? 'mythic' : /^exotic_/.test(type) ? 'exotic' : 'base';
+    if (!GUN_ICON_DRAW[base]) continue;
+    const key = base + '|' + variant;
+    let url = GUN_ICON_URL[key];
+    if (url === undefined) {
+      url = gunIconImage(base, variant);
+      GUN_ICON_URL[key] = url;
+    }
+    if (url) GUN_ICONS[type] = '<img class="gunIc" alt="" draggable="false" src="' + url + '">';
+  }
+})();
+
+/* The water arsenal wears the drawn art of the body it is built on, so every
+   new gun has a picture without a second art pass. */
+const WATER_ICON = {
+  tidepistol: 'flintlock', whirlpool: 'pepperbox', riptide: 'repeater',
+  driftwood: 'sawedoff', saltburst: 'blunderbuss', coralgun: 'grapeshot',
+  saltwind: 'flakgun', undertow: 'musketoon', brine: 'swivelgun', minigun: 'swivelgun',
+  tideshot: 'chainshot', geyser: 'mortar', floodlance: 'harpoon',
+  squall: 'longrifle', deepwater: 'musket',
+};
+(function buildWaterIcons() {
+  const put = (id, base, variant) => {
+    const url = gunIconImage(base, variant || 'base');
+    if (url) GUN_ICONS[id] = '<img class="gunIc" alt="" draggable="false" src="' + url + '">';
+  };
+  for (const id in WATER_ICON) put(id, WATER_ICON[id], 'base');
+  for (const id of MYTHIC_WEAPONS) {
+    const base = String(id).replace(/^mythic_/, '');
+    if (WATER_ICON[base]) put(id, WATER_ICON[base], 'mythic');
+  }
+  for (const id of EXOTIC_WEAPONS) {
+    const base = String(id).replace(/^exotic_/, '');
+    if (WATER_ICON[base]) put(id, WATER_ICON[base], 'exotic');
+  }
+})();
+GUN_ICONS.radar = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor"><circle cx="32" cy="34" r="21" stroke-width="4"/><circle cx="32" cy="34" r="11" stroke-width="2.5" opacity=".55"/><path d="M32 34L47 21" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="34" r="4" fill="currentColor" stroke="none"/><circle cx="45" cy="27" r="2.4" fill="currentColor" stroke="none"/></svg>';
+/* Medallions: a ring and a ribbon, one glyph each so a boon slot reads at a
+   glance. Drawn flat, no gradients. */
+const MEDAL_ART = {
+  med_tide: '<path d="M20 38c4-6 8-6 12 0s8 6 12 0" stroke-width="4" fill="none" stroke-linecap="round"/>',
+  med_storm: '<path d="M34 12L20 36h9l-3 16 14-24h-9z" stroke-width="3" fill="currentColor" stroke="none"/>',
+  med_hunt: '<circle cx="32" cy="34" r="9" stroke-width="3.5" fill="none"/><path d="M32 18v7M32 43v7M16 34h7M41 34h7" stroke-width="3.5" stroke-linecap="round"/>',
+  med_shell: '<path d="M32 18l12 5v9c0 8-6 13-12 16-6-3-12-8-12-16v-9z" stroke-width="3.5" fill="none"/>',
+};
+for (const key in MEDAL_ART) {
+  GUN_ICONS[key] = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linejoin="round">' +
+    '<circle cx="32" cy="34" r="24" stroke-width="4"/>' +
+    '<circle cx="32" cy="34" r="19" stroke-width="1.5" opacity=".45"/>' +
+    '<path d="M22 6h20l-10 12z" fill="currentColor" stroke="none"/>' +
+    MEDAL_ART[key] + '</svg>';
+}
+GUN_ICONS.regen = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="16" width="32" height="40" rx="7"/><rect x="25" y="9" width="14" height="8" rx="3"/><rect x="29" y="26" width="6" height="22" fill="#0b1a2b"/><rect x="21" y="34" width="22" height="6" fill="#0b1a2b"/><rect x="20" y="22" width="24" height="3" opacity=".35"/></svg>';
+GUN_ICONS.boots = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M22 8h14v24h9c8 0 13 6 13 14v10H22z"/><rect x="16" y="50" width="40" height="6" rx="3" opacity=".6"/><rect x="26" y="14" width="6" height="3" rx="1.5" fill="#0b1a2b" opacity=".5"/></svg>';
+GUN_ICONS.plate = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 6l21 9v17c0 12-9 21-21 26-12-5-21-14-21-26V15z"/><rect x="28" y="21" width="8" height="24" fill="#0b1a2b"/><rect x="20" y="29" width="24" height="8" fill="#0b1a2b"/></svg>';
+GUN_ICONS.scav = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="16" width="48" height="38" rx="4"/><rect x="8" y="27" width="48" height="6" fill="#0b1a2b"/><rect x="28" y="16" width="8" height="38" fill="#0b1a2b"/><rect x="24" y="11" width="16" height="5" rx="2" opacity=".7"/></svg>';
+GUN_ICONS.synth = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="24" width="10" height="20" rx="3"/><rect x="22" y="24" width="10" height="20" rx="3"/><rect x="36" y="24" width="10" height="20" rx="3"/><path d="M52 14l8 16h-9l7 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+GUN_ICONS.frag = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="38" r="13"/><rect x="27" y="16" width="10" height="8" rx="2"/><rect x="30" y="10" width="4" height="7" rx="2"/><rect x="26" y="26" width="12" height="3" opacity=".35"/><circle cx="26" cy="36" r="2.4" fill="#0b1a2b"/><circle cx="38" cy="36" r="2.4" fill="#0b1a2b"/></svg>';
+GUN_ICONS.grappler = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="26" width="26" height="10" rx="2"/><rect x="30" y="29" width="12" height="4" rx="1"/><path d="M42 31h8l4-8h6l-6 10 6 10h-6l-4-8h-8z" opacity=".9"/><rect x="14" y="36" width="10" height="14" rx="2"/><rect x="10" y="20" width="14" height="6" rx="2"/></svg>';
+
+const HEALS = {
+  bandage: { name: 'Bandage', icon: 'bandage', time: 0.9, hp: 15, color: '#e8e0d0' },
+  mini: { name: 'Shield Mini', icon: 'minishield', time: 1.4, shield: 25, color: '#7fd8ff' },
+  shield: { name: 'Shield Potion', icon: 'shield', time: 2.6, shield: 50, color: '#3fa9f5' },
+  slurp: { name: 'Slurp Juice', icon: 'chugjug', time: 2.0, hp: 25, shield: 25, color: '#b06bff' },
+  chug: { name: 'Chug Jug', icon: 'chugjug', time: 4.2, hp: 100, shield: 100, color: '#7d5bff' },
+};
+
+const GRENADES = {
+  shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54 },
+  impulse: { name: 'Impulse Grenade', icon: 'impulse', color: '#5eead4', radius: 9, force: 68, selfOnly: true },
+  frag: { name: 'Frag Grenade', icon: 'frag', color: '#ff8c42', radius: 7.5, force: 26, dmg: 72 },
+};
+
+/* Pocket abilities — pick one before each match. */
+const POCKETS = {
+  shock: { name: 'Pocket Shockwave', short: 'SHOCK', icon: 'shockwave', cd: 15, color: '#7fd6ff', desc: 'Launches you and everyone near it.' },
+  bubble: { name: 'Shield Bubble Jr', short: 'BUBBLE', icon: 'bubble', cd: 22, color: '#6bd0ff', desc: 'A dome you can walk through, but bullets cannot.' },
+  mist: { name: 'Med Mist', short: 'MIST', icon: 'mist', cd: 24, color: '#7dffb0', desc: 'Healing smoke — restores health and shield.' },
+};
+
+const bubbles = [];
+const mists = [];
+
+function rarityRoll(bonus) {
+  const r = Math.random() + (bonus || 0);
+  if (r > 0.97) return 4;
+  if (r > 0.85) return 3;
+  if (r > 0.62) return 2;
+  if (r > 0.34) return 1;
+  return 0;
+}
+
+function makeWeapon(type, rarity) {
+  const w = WEAPONS[type];
+  // A gun can pin its own rarity: the Minigun is always Common, whatever the
+  // floor, a chest or a bot upgrade rolled for it.
+  const r = w.fixedRarity === undefined ? rarity : w.fixedRarity;
+  return { kind: 'weapon', type, rarity: r, mag: w.mag, name: RARITY[r].name + ' ' + w.name };
+}function makeHeal(type, count) {
+  return { kind: 'heal', type, count: count || 1, name: HEALS[type].name };
+}
+function makeAmmo(ammoType, count) {
+  return { kind: 'ammo', ammoType, count };
+}
+function makeGold(n) {
+  return { kind: 'gold', amount: n || 50, name: 'Gold Bars' };
+}
+function makeGrenade(type, count) {
+  return { kind: 'grenade', type, count: count || 1, name: GRENADES[type].name };
+}
+const GRAPPLER_USES = 15;
+const GRAPPLER_RANGE = 70;
+function makeGrappler() {
+  return { kind: 'grappler', type: 'grappler', count: GRAPPLER_USES, name: 'Grappler' };
+}
+
+/* A chest in a hundred holds the deep pearl. Picking it up claims it there and
+   then: no win needed, so the reward is never lost to a bad game. */
+const DEEP_PEARL_CHANCE = 0.01;
+/* One pearl per shop refresh. The cycle is the shop's own local-12:55 day, the
+   same key the line uses, so a pearl found this cycle blocks another until the
+   next rollover. The last cycle it was found in rides in the profile, so it
+   holds across matches and machines. */
+function pearlFoundThisCycle() {
+  return !!profile && profile.pearlCycle === shopCycle(Date.now());
+}
+function makeToken() {
+  return { kind: 'token', name: 'Deep Pearl' };
+}
+
+/* -------------------------------------------------------------------------
+   BOONS
+   Passives that live outside your five slots. Nothing to fire, nothing to
+   use up: pick one up and it is yours for the match, drop nothing, lose
+   nothing. Each one shows as an icon beside the hotbar, and the inventory
+   screen spells out what it does.
+   ------------------------------------------------------------------------- */
+/* -------------------------------------------------------------------------
+   SPRITES
+   Collectible companions. One is equipped in the menu and gives a passive
+   Sprite Power for the whole match; the rest are found as pods in a match and
+   can be equipped from the Sprites tab. They level from 1 to 5 (Mastered).
+   ------------------------------------------------------------------------- */
+const SPRITES = {
+  ember: { name: 'Ember', rarity: 2, color: '#ff8a3d', power: 'dmg', desc: '+12% WEAPON DAMAGE' },
+  brisk: { name: 'Brisk', rarity: 2, color: '#7fe3ff', desc: 'RELOAD 20% FASTER', power: 'reload' },
+  glimmer: { name: 'Glimmer', rarity: 3, color: '#ff9ad5', desc: 'START EVERY MATCH WITH 25 SHIELD', power: 'shield' },
+  nix: { name: 'Nix', rarity: 3, color: '#b18cff', desc: 'ELIMINATIONS RESTORE 30 SHIELD', power: 'siphon' },
+  pulse: { name: 'Pulse', rarity: 4, color: '#ffd451', desc: '+15% FIRE RATE', power: 'rpm' },
+  tide: { name: 'Tide', rarity: 4, color: '#5fd0ff', desc: '+25 MAX HEALTH', power: 'hp' },
+  grim: { name: 'Grim', rarity: 5, color: '#c8a2ff', desc: 'ELIMINATIONS GRANT 50 SHIELD', power: 'grim' },
+  lumen: { name: 'Lumen', rarity: 6, color: '#fff1a8', desc: 'FIRST SHOT AFTER A RELOAD HITS DOUBLE', power: 'lumen' },
+};
+const SPRITE_IDS = Object.keys(SPRITES);
+const SPRITE_XP_STEPS = [0, 100, 250, 500, 1000];
+const SPRITE_STARTERS = ['ember', 'brisk', 'nix'];
+
+function spriteXP(id) {
+  const rec = profile && profile.sprites ? profile.sprites[id] : null;
+  return rec && rec.xp ? rec.xp : 0;
+}
+
+function spriteLevel(id) {
+  const xp = spriteXP(id);
+  let lv = 1;
+  for (let i = 1; i < SPRITE_XP_STEPS.length; i++) if (xp >= SPRITE_XP_STEPS[i]) lv = i + 1;
+  return lv;
+}
+
+function ownsSprite(id) {
+  return !!(profile && profile.sprites && profile.sprites[id]);
+}
+
+function spriteGainXP(id, amount) {
+  if (!id || !amount) return;
+  profile.sprites = profile.sprites || {};
+  const rec = profile.sprites[id] || (profile.sprites[id] = { xp: 0 });
+  const before = spriteLevel(id);
+  // An evolved sprite learns faster: every gain from here is a quarter again.
+  const gain = rec.evolved ? Math.round(amount * 1.25) : amount;
+  rec.xp = Math.max(0, (rec.xp || 0) + gain);
+  const after = spriteLevel(id);
+  if (after >= 5 && !rec.evolved) {
+    rec.evolved = true;
+    toast(SPRITES[id].name.toUpperCase() + ' EVOLVED · XP GAIN +25%', 'sub');
+  } else if (after > before && after === 5) {
+    toast(SPRITES[id].name.toUpperCase() + ' MASTERED', 'sub');
+  }
+  saveProfile();
+}
+
+/* Keeps max health honest when a Sprite with the health power comes or goes. */
+function refreshSpriteHealth() {
+  const baseHp = mod('glass') ? 55 : 100;
+  const max = baseHp + (hasSpritePower('hp') ? 25 : 0);
+  if (max !== player.maxHp) {
+    player.maxHp = max;
+    player.hp = Math.min(player.hp, max);
+  }
+}
+
+function dropBackSprite() {
+  if (!player.spriteId) return;
+  const old = player.spriteId;
+  player.spriteId = '';
+  player.spriteExtracted = false;
+  refreshSpriteHealth();
+  spawnLoot(player.pos.x + rand(-1, 1), player.pos.y + 0.4, player.pos.z + rand(-1, 1), makeSpritePod(old));
+  renderBoonList();
+}
+
+function equipBackSprite() {
+  const it = currentItem();
+  if (!it || it.kind !== 'sprite') return;
+  const id = it.spriteId;
+  if (!SPRITES[id]) return;
+  if (player.spriteId) dropBackSprite();
+  player.inv[player.slot] = null;
+  player.spriteId = id;
+  player.spriteExtracted = false;
+  refreshSpriteHealth();
+  if (hasSpritePower('shield')) player.shield = Math.min(player.maxShield, player.shield + 25);
+  player.lumenReady = hasSpritePower('lumen');
+  refreshHotbar();
+  renderBoonList();
+  sfx('unlock');
+  toast('SPRITE ON YOUR BACK · ' + SPRITES[id].name.toUpperCase(), 'sub');
+}
+
+const ACTIVE_SPRITE_POWER = {};
+function activeSpritePower() {
+  const id = player.spriteId;
+  if (!id || !SPRITES[id]) return '';
+  return SPRITES[id].power;
+}
+function hasSpritePower(power) { return activeSpritePower() === power; }
+
+/* One small blob of a creature, drawn two ways: filled when owned, outline
+   only when it is still missing from the collection. */
+function spriteArt(id, outline) {
+  const s = SPRITES[id] || SPRITES.ember;
+  const body = outline ? 'none' : s.color;
+  const stroke = outline ? 'rgba(255,255,255,.3)' : s.color;
+  const eye = outline ? 'rgba(255,255,255,.22)' : '#0b1a2b';
+  return '<svg viewBox="0 0 64 64" fill="none">' +
+    '<ellipse cx="32" cy="39" rx="18" ry="16" fill="' + body + '" stroke="' + stroke + '" stroke-width="2"/>' +
+    '<path d="M18 27l-2-11 12 6z" fill="' + body + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round"/>' +
+    '<path d="M46 27l2-11-12 6z" fill="' + body + '" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round"/>' +
+    '<ellipse cx="25" cy="37" rx="3.4" ry="4" fill="' + eye + '"/>' +
+    '<ellipse cx="39" cy="37" rx="3.4" ry="4" fill="' + eye + '"/>' +
+    '<path d="M27 46q5 4 10 0" stroke="' + eye + '" stroke-width="2" stroke-linecap="round"/>' +
+    '</svg>';
+}
+
+const BOONS = {
+  radar: { name: 'Rift Radar', color: '#7dffb0', icon: 'radar', desc: 'EVERY ENEMY ON THE MINIMAP' },
+  regen: { name: 'Regen Cell', color: '#9be7ff', icon: 'regen', desc: 'SHIELD REGENERATES OUT OF COMBAT' },
+  boots: { name: 'Swift Boots', color: '#ffd451', icon: 'boots', desc: '+12% MOVE SPEED' },
+  plate: { name: 'Guardian Plate', color: '#c8a2ff', icon: 'plate', desc: '-15% DAMAGE TAKEN' },
+  scav: { name: 'Scavenger', color: '#d8a86a', icon: 'scav', desc: '+50% WOOD FROM CHESTS' },
+  synth: { name: 'Ammo Synth', color: '#8fd6ff', icon: 'synth', desc: 'RESERVE AMMO REFILLS' },
+  token: { name: 'Deep Pearl', color: '#ffd451', icon: 'token', desc: 'PICK IT UP TO MAKE TODAY\'S SHOP FREE' },
+  // ---- medallions: boss loot, one ability each, worn in a boon slot ----
+  med_tide: { name: 'Tideheart Medallion', color: '#5ce1ff', icon: 'medal_tide', medal: true, desc: 'HEALS 2 HP A SECOND WHILE YOU SWIM' },
+  med_storm: { name: 'Storm Eye Medallion', color: '#b48cff', icon: 'medal_storm', medal: true, desc: 'HALVES STORM DAMAGE' },
+  med_hunt: { name: 'Hunter Medallion', color: '#ffd27a', icon: 'medal_hunt', medal: true, desc: 'EVERY ENEMY ON THE MINIMAP' },
+  med_shell: { name: 'Ironshell Medallion', color: '#ff9f6a', icon: 'medal_shell', medal: true, desc: '-25% DAMAGE TAKEN, ON TOP OF A PLATE' },
+};
+/* The token never rolls as a random boon — it only comes out of a chest. */
+const BOON_TYPES = ['radar', 'regen', 'boots', 'plate', 'scav', 'synth'];
+/* Medallions never roll either: a boss leaves one behind when it falls. */
+const MEDALLIONS = ['med_tide', 'med_storm', 'med_hunt', 'med_shell'];
+
+/* Two medallions that only pay when you wear both of them. */
+const MEDAL_SETS = {
+  tide: { name: 'TIDE SET', needs: ['med_tide', 'med_storm'], desc: 'SWIM FASTER · NO UNDERTOW DAMAGE' },
+  hunt: { name: 'HUNT SET', needs: ['med_hunt', 'med_shell'], desc: '-10% DAMAGE TAKEN' },
+};
+
+function hasSet(id) {
+  const s = MEDAL_SETS[id];
+  if (!s) return false;
+  for (let i = 0; i < s.needs.length; i++) if (!hasBoon(s.needs[i])) return false;
+  return true;
+}
+
+function makeBoon(type) {
+  const key = BOONS[type] ? type : 'radar';
+  return { kind: 'boon', type: key, name: BOONS[key].name };
+}
+
+function makeSpritePod(id) {
+  const key = SPRITES[id] ? id : 'ember';
+  return { kind: 'sprite', spriteId: key, name: SPRITES[key].name + ' Sprite' };
+}
+
+/* Once picked up a boon cannot be dropped or taken away. */
+function addBoon(type) {
+  const key = BOONS[type] ? type : 'radar';
+  if (!player.boons) player.boons = [];
+  if (player.boons.indexOf(key) >= 0) return false;
+  player.boons.push(key);
+  renderBoons();
+  renderBoonList();
+  return true;
+}
+
+function hasBoon(type) {
+  return !!(player.boons && player.boons.indexOf(type) >= 0);
+}
+
+/* The icons that sit beside the hotbar. */
+function renderBoons() {
+  const el = document.getElementById('boons');
+  if (!el) return;
+  el.innerHTML = '';
+  const list = player.boons || [];
+  for (let i = 0; i < list.length; i++) {
+    const b = BOONS[list[i]];
+    if (!b) continue;
+    const d = document.createElement('div');
+    d.className = 'boon';
+    d.style.color = b.color;
+    d.title = b.name;
+    d.innerHTML = GUN_ICONS[b.icon] || '';
+    el.appendChild(d);
+  }
+}
+
+/* The list inside the inventory panel, where each one explains itself. */
+function renderBoonList() {
+  const el = document.getElementById('boonList');
+  if (!el) return;
+  el.innerHTML = '';
+  let any = false;
+  if (player.spriteId && SPRITES[player.spriteId]) {
+    const sp = SPRITES[player.spriteId];
+    const lv = spriteLevel(player.spriteId);
+    const d = document.createElement('div');
+    d.className = 'boonRow';
+    d.innerHTML = '<div class="bi" style="color:' + sp.color + '">' + spriteArt(player.spriteId, false) + '</div>' +
+      '<div class="bt"><div class="bn">' + sp.name + ' · SPRITE · ' + (lv >= 5 ? 'MASTERED' : 'LV ' + lv) + '</div>' +
+      '<div class="bd">' + sp.desc + '</div></div>';
+    el.appendChild(d);
+    any = true;
+  }
+  const list = player.boons || [];
+  for (let i = 0; i < list.length; i++) {
+    const b = BOONS[list[i]];
+    if (!b) continue;
+    const d = document.createElement('div');
+    d.className = 'boonRow';
+    d.innerHTML = '<div class="bi" style="color:' + b.color + '">' + (GUN_ICONS[b.icon] || '') + '</div>' +
+      '<div class="bt"><div class="bn">' + b.name + '</div><div class="bd">' + b.desc + '</div></div>';
+    el.appendChild(d);
+    any = true;
+  }
+  if (!any) {
+    el.innerHTML = '<div class="boonEmpty">No boons yet — they drop on the floor and in chests.</div>';
+  }
+}
+
+function itemIconHTML(item) {
+  if (!item) return GUN_ICONS.pistol;
+  if (item.kind === 'weapon') return GUN_ICONS[item.type] || GUN_ICONS.pistol;
+  if (item.kind === 'heal') return GUN_ICONS[HEALS[item.type].icon];
+  if (item.kind === 'grenade') return GUN_ICONS[GRENADES[item.type].icon];
+  if (item.kind === 'grappler') return GUN_ICONS.grappler;
+  if (item.kind === 'boon') return GUN_ICONS[BOONS[item.type].icon] || GUN_ICONS.ammo;
+  if (item.kind === 'sprite') return spriteArt(item.spriteId, false);
+  if (item.kind === 'token') return GUN_ICONS.token;
+  return GUN_ICONS.ammo;
+}
+/* '#rrggbb' to rgba(). Item colours are always hex, but accept the short form
+   too so a hand-written colour cannot silently fail. */
+function rgbaOf(hex, alpha) {
+  const h = String(hex || '').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  if (!isFinite(n)) return 'rgba(10,16,26,' + alpha + ')';
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+
+function itemColor(item) {
+  if (!item) return '#8a97a5';
+  if (item.kind === 'weapon') return RARITY[item.rarity].color;
+  if (item.kind === 'heal') return HEALS[item.type].color;
+  if (item.kind === 'grenade') return GRENADES[item.type].color;
+  if (item.kind === 'grappler') return '#7dffb0';
+  if (item.kind === 'gold') return '#ffc844';
+  if (item.kind === 'boon') return BOONS[item.type].color;
+  if (item.kind === 'sprite') return SPRITES[item.spriteId].color;
+  if (item.kind === 'token') return '#ffd451';
+  if (item.kind === 'relic') return '#ffe066';
+  return '#c9c9c9';
+}
+function itemLabel(item) {
+  if (!item) return '';
+  if (item.kind === 'weapon') return item.name;
+  if (item.kind === 'heal') return HEALS[item.type].name;
+  if (item.kind === 'grenade') return GRENADES[item.type].name;
+  if (item.kind === 'grappler') return 'Grappler';
+  if (item.kind === 'ammo') return item.ammoType ? String(item.ammoType).toUpperCase() + ' Ammo' : 'Ammo';
+  if (item.kind === 'gold') return 'Gold Bars';
+  if (item.kind === 'boon') return BOONS[item.type].name;
+  if (item.kind === 'sprite') return SPRITES[item.spriteId].name + ' Sprite';
+  if (item.kind === 'token') return 'Deep Pearl';
+  if (item.kind === 'relic') return 'The Relic';
+  return 'Item';
+}
+function itemMeta(item) {
+  if (!item) return '';
+  if (item.kind === 'weapon') return WEAPONS[item.type].name + (weaponUsesAmmo(item) ? ' · ' + (item.mag || 0) + ' rds' : ' · ∞ cells');
+  if (item.kind === 'gold') return item.amount + ' gold bars';
+  if (item.kind === 'heal' || item.kind === 'grenade' || item.kind === 'grappler') return 'x' + item.count;
+  if (item.kind === 'boon') return 'BOON · ' + BOONS[item.type].desc;
+  if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
+  if (item.kind === 'token') return 'PICK IT UP TO MAKE TODAY\'S SHOP FREE';
+  if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
+  return '';
+}
+function itemColorHex(item) {
+  return parseInt(itemColor(item).slice(1), 16);
+}
+

@@ -1,0 +1,40 @@
+{
+  "name": "Stormfall asset pack",
+  "version": "10.0.5",
+  "note": "Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.",
+  "textures": {
+    "sand.png": 71851,
+    "sand-wet.png": 72745,
+    "rock.png": 78805,
+    "grass.png": 94476,
+    "wood.png": 91718,
+    "metal.png": 75794,
+    "snow.png": 71951,
+    "water.png": 75953,
+    "hull.png": 76764
+  },
+  "art": {
+    "splash.png": 588709,
+    "menu.png": 1153729,
+    "tray.png": 195,
+    "icon.png": 1402
+  },
+  "audio": {
+    "ui-click.wav": 5336,
+    "ui-switch.wav": 12392,
+    "ui-open.wav": 19448,
+    "hitmarker.wav": 6218,
+    "hit-shield.wav": 15920,
+    "hit-flesh.wav": 10628,
+    "shot-pistol.wav": 14156,
+    "shot-rifle.wav": 17684,
+    "shot-shotgun.wav": 28268,
+    "shot-sniper.wav": 48554,
+    "reload.wav": 31796,
+    "chest.wav": 52964,
+    "loot.wav": 15920,
+    "storm.wav": 229364,
+    "victory.wav": 114704,
+    "defeat.wav": 97064
+  }
+}
