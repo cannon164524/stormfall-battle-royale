@@ -1,0 +1,66 @@
+{
+  "name": "Stormfall gun models",
+  "note": "Binary glTF, one gun per file, drawn by tools/make-models.mjs. Put your own .glb over one and the game wears it.",
+  "guns": {
+    "silt": {
+      "file": "silt.glb",
+      "tip": 0.52,
+      "size": 20280
+    },
+    "maelstrom": {
+      "file": "maelstrom.glb",
+      "tip": 0.5,
+      "size": 24464
+    },
+    "jetsam": {
+      "file": "jetsam.glb",
+      "tip": 0.42,
+      "size": 17260
+    },
+    "gutter": {
+      "file": "gutter.glb",
+      "tip": 0.6,
+      "size": 23452
+    },
+    "sump": {
+      "file": "sump.glb",
+      "tip": 0.74,
+      "size": 21864
+    },
+    "ranger": {
+      "file": "ranger.glb",
+      "tip": 0.92,
+      "size": 29064
+    },
+    "flotsam": {
+      "file": "flotsam.glb",
+      "tip": 0.78,
+      "size": 21292
+    },
+    "wreck": {
+      "file": "wreck.glb",
+      "tip": 0.76,
+      "size": 20280
+    },
+    "seawall": {
+      "file": "seawall.glb",
+      "tip": 0.88,
+      "size": 20280
+    },
+    "spillway": {
+      "file": "spillway.glb",
+      "tip": 0.78,
+      "size": 26480
+    },
+    "sluice": {
+      "file": "sluice.glb",
+      "tip": 1.1,
+      "size": 26472
+    },
+    "beacon": {
+      "file": "beacon.glb",
+      "tip": 0.98,
+      "size": 27432
+    }
+  }
+}

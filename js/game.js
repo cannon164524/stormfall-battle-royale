@@ -8,6 +8,11 @@
    single index.html; it is still one module, now a file of its own. */
 import * as THREE from 'three';
 
+/* The guns carried in hand, when assets/models has a real .glb for them:
+   tools/make-models.mjs draws the pack, 34-asset-preload parses it, and
+   buildWeaponModel in 11-player wears it instead of its primitives. */
+const GUN_MODELS = Object.create(null);
+const GUN_MODEL_TIP = Object.create(null);
 /* =========================================================================
    CONFIG
    ========================================================================= */
@@ -6019,6 +6024,23 @@ function buildWeaponModel(type) {
   const neon = raw.indexOf('exotic') === 0;
   const floodKey = raw.replace(/^(mythic_|exotic_)/, '');
   const floodStyle = FLOOD_GUN_3D[floodKey];
+
+  // A real model file from assets/models, when the pack has this gun: it is the
+  // gun carried in hand, not a stack of primitives. A mythic or exotic copy
+  // wears the same mesh in its own tint.
+  const real = floodStyle ? GUN_MODELS[floodKey] : null;
+  if (real) {
+    const group = real.clone(true);
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      if (gold || neon) {
+        o.material = o.material.clone();
+        o.material.color.setHex(gold ? 0xf2c14e : 0x3ff5ff);
+      }
+    });
+    return { group, tip: GUN_MODEL_TIP[floodKey] || floodStyle.tip };
+  }
 
   const g = new THREE.Group();
   const metal = mat(0x2b3038, true);
@@ -20704,6 +20726,89 @@ function hideLoading() {
   if (el) el.classList.add('hide');
 }
 
+/* ---- the real gun models, from assets/models ----------------------------
+   One .glb per flooded gun, drawn by tools/make-models.mjs: a real mesh, not
+   the primitives the game falls back to. The file is a plain binary glTF, so
+   it opens in Blender and a better model can be dropped over it. */
+function parseGLB(buffer) {
+  const view = new DataView(buffer);
+  if (view.byteLength < 20 || view.getUint32(0, true) !== 0x46546c67) return null;
+  const total = view.getUint32(8, true);
+  let at = 12;
+  let json = null;
+  let bin = null;
+  while (at + 8 <= total) {
+    const len = view.getUint32(at, true);
+    const kind = view.getUint32(at + 4, true);
+    const from = at + 8;
+    if (kind === 0x4e4f534a) {
+      json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, from, len)));
+    } else if (kind === 0x004e4942) {
+      bin = { buffer, offset: from };
+    }
+    at = from + len;
+  }
+  if (!json || !bin) return null;
+  const primitive = json.meshes && json.meshes[0] && json.meshes[0].primitives && json.meshes[0].primitives[0];
+  if (!primitive) return null;
+
+  const read = (index) => {
+    if (index == null) return null;
+    const accessor = json.accessors[index];
+    const bufferView = json.bufferViews[accessor.bufferView];
+    const start = bin.offset + (bufferView.byteOffset || 0) + (accessor.byteOffset || 0);
+    const size = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[accessor.type] || 1;
+    try {
+      if (accessor.componentType === 5126) return new Float32Array(bin.buffer, start, accessor.count * size);
+      if (accessor.componentType === 5125) return new Uint32Array(bin.buffer, start, accessor.count);
+      if (accessor.componentType === 5123) return new Uint16Array(bin.buffer, start, accessor.count);
+    } catch (e) { return null; }
+    return null;
+  };
+
+  const attributes = primitive.attributes || {};
+  const position = read(attributes.POSITION);
+  if (!position) return null;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  const normal = read(attributes.NORMAL);
+  if (normal) geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  else geometry.computeVertexNormals();
+  const color = read(attributes.COLOR_0);
+  if (color) geometry.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  const index = read(primitive.indices);
+  if (index) geometry.setIndex(new THREE.BufferAttribute(index, 1));
+
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: !!color }));
+  mesh.castShadow = true;
+  mesh.name = (json.nodes && json.nodes[0] && json.nodes[0].name) || 'gun';
+  const group = new THREE.Group();
+  group.add(mesh);
+  return group;
+}
+
+/* The pack's manifest lists the guns and the muzzle each one has; a gun whose
+   file fails to load keeps its primitive model, so nothing goes missing. */
+function loadGunModels() {
+  if (!window.fetch) return Promise.resolve();
+  return fetch('assets/models/manifest.json')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no manifest'))))
+    .then((manifest) => Promise.all(Object.keys(manifest.guns || {}).map((key) => {
+      if (GUN_MODELS[key]) return null;
+      const gun = manifest.guns[key];
+      return fetch('assets/models/' + gun.file)
+        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('missing'))))
+        .then((bytes) => {
+          const model = parseGLB(bytes);
+          if (!model) return;
+          GUN_MODELS[key] = model;
+          GUN_MODEL_TIP[key] = gun.tip || 0.6;
+        })
+        .catch(() => { /* the primitive model stays */ });
+    })))
+    .catch(() => { /* no pack: every gun keeps its primitive model */ });
+}
+
 function applyTextures() {
   if (TEX.ripple && waterMesh && waterMesh.material) {
     const t = TEX.ripple;
@@ -20784,6 +20889,10 @@ function loadAssets() {
       }, undefined, () => res());
     }), 4000));
   }
+
+  // The guns come from their own files, so a pack that is slow or missing
+  // cannot hold the loading screen up: the primitives are already there.
+  tasks.push(withAssetTimeout(loadGunModels(), 6000));
 
   assets.total = tasks.length;
   assets.loaded = 0;
