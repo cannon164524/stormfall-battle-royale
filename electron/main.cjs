@@ -452,6 +452,13 @@ async function checkUpdates(manual) {
     assetUrl: asset ? asset.browser_download_url : '',
     releaseUrl: release.html_url || '',
   });
+
+  // A release is published before its files finish uploading, so a build with no
+  // file is asked about again rather than left as a bar with no GET behind it.
+  if (!asset && (manual || update.autoRetries < 3)) {
+    update.autoRetries = (update.autoRetries || 0) + 1;
+    setTimeout(() => checkUpdates(), 20000);
+  }
 }
 
 /* Download pressed in the game. An installed copy lets electron-updater fetch
@@ -474,15 +481,24 @@ function downloadInstalled() {
   updater.on('download-progress', (progress) => setUpdate({ phase: 'downloading', percent: Math.floor(progress.percent || 0) }));
   updater.on('update-downloaded', () => setUpdate({ phase: 'ready', percent: 100 }));
   updater.on('error', (err) => setUpdate({ phase: 'failed', error: String((err && err.message) || err) }));
-  updater.downloadUpdate().catch((err) => setUpdate({ phase: 'failed', error: String((err && err.message) || err) }));
+  // electron-updater downloads only what it has checked, so the check comes
+  // first here: that is the step the Download button used to skip.
+  updater.checkForUpdates()
+    .then(() => updater.downloadUpdate())
+    .catch((err) => setUpdate({ phase: 'failed', error: String((err && err.message) || err) }));
   return true;
 }
 
 async function downloadPortable() {
   try {
-    if (!update.assetUrl) throw new Error('No download for this build.');
+    // A release shows before its files finish uploading, so a missing file is
+    // asked for again before the bar gives up.
+    if (!update.assetUrl) {
+      await checkUpdates();
+      if (update.phase !== 'available' || !update.assetUrl) throw new Error('The release has no exe yet.');
+    }
     const res = await net.fetch(update.assetUrl, { redirect: 'follow' });
-    if (!res.ok || !res.body) throw new Error('The download did not start.');
+    if (!res.ok || !res.body) throw new Error('The download answered ' + res.status + '.');
     const total = Number(res.headers.get('content-length') || update.size || 0);
     const file = path.join(app.getPath('temp'), 'Stormfall-' + update.version + '.exe');
     const out = fs.createWriteStream(file);
