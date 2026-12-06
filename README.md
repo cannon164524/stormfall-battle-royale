@@ -71,9 +71,13 @@ tileable), art (`splash.png`, `menu.png`, `tray.png`, `icon.png`) and sounds
 window shows `splash.png` while the island opens and puts `tray.png` in the tray;
 `js/desktop.js` plays `ui-click.wav` and `ui-switch.wav` and sets `menu.png` and
 `water.png` under the lobby. The game plays the pack too: the sea is
-`assets/textures/water.png`, and `switch`, `unlock`, `reload`, `hit`,
-`shieldHit`, `hurt`, `death`, `elim` and `pickup` play their WAV instead of the
-synthetic sound — any kind the pack has no file for keeps its synthetic one.
+`assets/textures/water.png`, the island is `assets/textures/ground.png`
+(repeated 72× over the terrain, multiplied under its palette), and every house,
+container, crate, tree and wall — one material per colour in `mat()` — takes
+`assets/textures/detail.png`, so the world is textured rather than flat colour.
+`switch`, `unlock`, `reload`, `hit`, `shieldHit`, `hurt`, `death`, `elim` and
+`pickup` play their WAV instead of the synthetic sound — any kind the pack has
+no file for keeps its synthetic one.
 
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it

@@ -159,6 +159,10 @@ const TEX = {
     bands: (u, v) => 0.5 + 0.5 * Math.sin(TAU * (v * 4 + 0.12 * Math.sin(TAU * u * 2))) },
   'hull.png': { colors: ['#0c1822', '#162a3b', '#22384c'], seed: 19, sx: 4, sy: 4, octaves: 4, salt: 0.04,
     bands: (u, v) => (Math.abs(((u * 8) % 1) - 0.5) < 0.03 || Math.abs(((v * 4) % 1) - 0.5) < 0.06) ? 0.2 : 0.6 },
+  // Bright grain, multiplied over the vertex colours and every prop colour: the
+  // island and its houses are textured without their palette shifting.
+  'detail.png': { colors: ['#e4e4e4', '#f2f2f2', '#fbfbfb'], seed: 20, sx: 7, sy: 7, octaves: 6, salt: 0.06 },
+  'ground.png': { colors: ['#d6d6d6', '#eeeeee', '#fafafa'], seed: 21, sx: 3, sy: 3, octaves: 5, salt: 0.08 },
 };
 
 function draw(texture, size) {
