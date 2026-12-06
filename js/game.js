@@ -11689,6 +11689,7 @@ function audioInit() {
     damp.connect(masterBus || actx.destination);
   } catch (e) { actx = null; revIn = null; }
   loadSamples();
+  loadShotManifest().then(() => loadSamples());
 }
 
 /* ============================== RIFT ANOMALIES ==============================
@@ -12033,34 +12034,9 @@ const lastSoundAt = {};
    A gun's kind is its own body, so the rifle, the shotgun and the sniper each
    have their own shot. */
 const SAMPLES = {
-  // the guns, by body
-  pistol: 'shot-pistol',
-  revolver: 'shot-pistol',
-  smg: 'shot-pistol',
-  ar: 'shot-rifle',
-  scopedar: 'shot-rifle',
-  redeye: 'shot-rifle',
-  tactical: 'shot-rifle',
-  marksman: 'shot-rifle',
-  heavyar: 'shot-rifle',
-  shotgun: 'shot-shotgun',
-  doublebarrel: 'shot-shotgun',
-  sniper: 'shot-sniper',
-  railgun: 'shot-sniper',
-  // the flooded arsenal
-  tidepistol: 'shot-pistol',
-  riptide: 'shot-pistol',
-  coralgun: 'shot-pistol',
-  driftwood: 'shot-rifle',
-  saltburst: 'shot-rifle',
-  undertow: 'shot-rifle',
-  saltwind: 'shot-rifle',
-  brine: 'shot-rifle',
-  tideshot: 'shot-shotgun',
-  floodlance: 'shot-sniper',
-  squall: 'shot-sniper',
-  deepwater: 'shot-sniper',
-  geyser: 'shot-sniper',
+  // Every gun's own shot is filled in by loadShotManifest() from
+  // assets/manifest.json: the pack lists the files, so a new gun, or a gun
+  // with a new body, needs no line here.
 
   // everything else
   switch: 'ui-switch',
@@ -12100,6 +12076,22 @@ function loadSamples() {
   });
 }
 
+/* Every gun with its own shot in the pack: the manifest lists the files, so a
+   new gun is a new file and needs no line here. */
+function loadShotManifest() {
+  if (!window.fetch) return Promise.resolve();
+  return fetch('assets/manifest.json')
+    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no manifest'))))
+    .then((manifest) => {
+      Object.keys(manifest.audio || {}).forEach((file) => {
+        const m = /^shot-(.+)\.wav$/.exec(file);
+        if (!m || SAMPLES[m[1]]) return;
+        SAMPLES[m[1]] = 'shot-' + m[1];
+      });
+    })
+    .catch(() => { /* the guns keep the games's own shot */ });
+}
+
 /* True when the file played: the caller then leaves the synth silent. */
 function playSample(kind, vol) {
   const buffer = sampleBank[kind];
@@ -12116,7 +12108,10 @@ function playSample(kind, vol) {
 
 function playSound(kind, vol) {
   if (!actx || !noiseBuf) return;
+  // a mythic or an exotic gun fires the shot of the gun it is made from
+  if (SAMPLES[kind] == null) kind = kind.replace(/^(mythic_|exotic_)/, '');
   if (actx.state === 'suspended') actx.resume();
+  loadSamples();
   const t0 = actx.currentTime;
   // Rapid fire of one weapon does not need every shot to spawn its own stack.
   if (lastSoundAt[kind] != null && t0 - lastSoundAt[kind] < 0.02) return;
@@ -16472,8 +16467,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 5 };
-const VERSION_PREV = '10.04PT';
+const VERSION = { season: 10, release: 13 };
+const VERSION_PREV = '10.0.12PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
