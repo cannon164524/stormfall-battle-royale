@@ -13,7 +13,13 @@
     "water.png": 75953,
     "hull.png": 76764,
     "detail.png": 51362,
-    "ground.png": 56505
+    "ground.png": 56505,
+    "light-wood.png": 88817,
+    "light-metal.png": 79302,
+    "light-grass.png": 85615,
+    "light-rock.png": 64026,
+    "light-hull.png": 74192,
+    "light-snow.png": 65839
   },
   "art": {
     "splash.png": 588709,
