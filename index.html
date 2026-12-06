@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.06PT</b>
+        <b id="wnVersion">v10.07PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.05PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.06PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>STORM CLEARED IS SHOT FROM ABOVE</b> — the climb is still a chase up the tube, but once the body is up in space the lens pulls back and high above it and tilts down past it: the character is read in the tube with the island far below in the same frame, and the lens is a little wider (70°) so both fit. The slam down takes the old, closer shot back.</div></li>
+      <li><span class="wnTag">01</span><div><b>STORM CLEARED IS CLOSE AND ANGLED</b> — the ascent shot pulled so far back that the character was a speck. Once the body is up in space the lens now sits 5.5 m behind and 4.6 m above it and only drops its aim past the body (7.2 m below the chest), so the character is read large in the tube with the island across the other half of the frame. The climb and the slam keep their own shots.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27539,8 +27539,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 6 };
-const VERSION_PREV = '10.05PT';
+const VERSION = { season: 10, release: 7 };
+const VERSION_PREV = '10.06PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -33025,9 +33025,11 @@ function updateSpaceCamera(dt) {
   // pulls back and high above it and tilts down past it, so STORM CLEARED is
   // read with the character in the tube and the island far below at once.
   const float = slam ? 0 : clamp((t - 5.2) / 1.6, 0, 1);
-  const back = slam ? 11 : lerp(12, 26, float);
-  const high = slam ? 4.2 : lerp(5, 55, float);
-  const drop = float * 300;           // how far below the chest it looks at
+  const back = slam ? 11 : lerp(12, 5.5, float);
+  const high = slam ? 4.2 : lerp(5, 4.6, float);
+  // the character stays close and large in the frame; the lens only drops its
+  // aim past the body, so the island below takes the other half of the shot
+  const drop = float * 7.2;
   const want = new THREE.Vector3(
     rigPos.x - Math.sin(yaw) * back,
     rigPos.y + high,
