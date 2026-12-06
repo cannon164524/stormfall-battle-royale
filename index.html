@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.07PT</b>
+        <b id="wnVersion">v10.08PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.06PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.07PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>STORM CLEARED IS CLOSE AND ANGLED</b> — the ascent shot pulled so far back that the character was a speck. Once the body is up in space the lens now sits 5.5 m behind and 4.6 m above it and only drops its aim past the body (7.2 m below the chest), so the character is read large in the tube with the island across the other half of the frame. The climb and the slam keep their own shots.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ASCENT GLIDES OFF THE ISLAND</b> — your body no longer hangs straight above the island, where the lens could only look down at it. Once the climb is done it turns to face the island and glides about 620 m out and 24 m up, with the lens close behind it. The body is read large in the upper half of the shot and the island in the lower half, with the stars above — and the slam still drops you back into a match.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27539,8 +27539,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 7 };
-const VERSION_PREV = '10.06PT';
+const VERSION = { season: 10, release: 8 };
+const VERSION_PREV = '10.07PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -32961,7 +32961,14 @@ function updateSpaceCine(dt) {
   const rig = spaceWorld.rig;
   if (!rig) return;
   rig.group.visible = true;
-  rig.group.rotation.y = player.yaw + t * 0.35;
+  // Once the body is up it stops spinning and turns to face the island, so the
+  // shot has the island in the frame beyond it. It then glides out from over
+  // the island rather than hanging straight above it, which is what lets one
+  // lens hold the body and the island together.
+  const out = clamp((t - 5.2) / 2.4, 0, 1);
+  const glide = out * out * (3 - 2 * out);
+  const yaw = lerp(player.yaw + t * 0.35, Math.PI, glide);
+  rig.group.rotation.y = yaw;
 
   // the way down: from space into the island, at a fall that keeps growing,
   // so the hand-off to the match has no cut in it
@@ -32996,8 +33003,13 @@ function updateSpaceCine(dt) {
   // ground in the first frame and never snaps into place at the top
   const rise = clamp(t / 5.2, 0, 1);
   const ease = rise * rise * (3 - 2 * rise);
-  const y = spaceWorld.startY + ease * 900;
-  rig.group.position.set(spaceWorld.start.x, y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0), spaceWorld.start.z);
+  const y = spaceWorld.startY + ease * 900 + glide * 24;
+  const drift = glide * 620;   // metres it glides out from over the island
+  rig.group.position.set(
+    spaceWorld.start.x - Math.sin(yaw) * drift,
+    y + Math.sin(t * 0.9) * (ease > 0.98 ? 0.5 : 0),
+    spaceWorld.start.z - Math.cos(yaw) * drift
+  );
   rig.group.rotation.x = 0;
   // a slow arms-out float: shoulders open, legs trail
   rig.body.rotation.x = -0.12;
@@ -33025,17 +33037,17 @@ function updateSpaceCamera(dt) {
   // pulls back and high above it and tilts down past it, so STORM CLEARED is
   // read with the character in the tube and the island far below at once.
   const float = slam ? 0 : clamp((t - 5.2) / 1.6, 0, 1);
-  const back = slam ? 11 : lerp(12, 5.5, float);
-  const high = slam ? 4.2 : lerp(5, 4.6, float);
-  // the character stays close and large in the frame; the lens only drops its
-  // aim past the body, so the island below takes the other half of the shot
-  const drop = float * 7.2;
+  const back = slam ? 11 : lerp(12, 5.0, float);
+  const high = slam ? 4.2 : lerp(5, 4.4, float);
   const want = new THREE.Vector3(
     rigPos.x - Math.sin(yaw) * back,
     rigPos.y + high,
     rigPos.z - Math.cos(yaw) * back
   );
-  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2 - drop, rigPos.z);
+  // it looks at the chest, never past it: the body is close and therefore at a
+  // steeper angle than the island, so the body takes the upper half of the
+  // frame and the island the lower half
+  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2, rigPos.z);
   if (!spaceWorld.camPos) spaceWorld.camPos = camera.position.clone();
   if (!spaceWorld.lookPos) spaceWorld.lookPos = head.clone();
   // one smoothing for the position, one for what it is looking at: both start
