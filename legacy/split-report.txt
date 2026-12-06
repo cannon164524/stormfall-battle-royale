@@ -1,0 +1,14 @@
+Stormfall — the split of the single-file Season 10 build
+
+index.html         1463827 bytes, 33651 lines, CRLF on disk
+<style>            line 15
+module script      line 11186
+boot watchdog      line 11173
+
+result             split
+
+css/game.css       9927 lines
+js/game.js         22460 lines
+js/boot.js         7 lines
+index.html         1259 lines — the shell
+legacy/…           the single file, kept
