@@ -11111,14 +11111,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.05PT</b>
+        <b id="wnVersion">v10.06PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.04PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.05PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GULAG IS ALWAYS IN THE ROOM</b> — the opponent was not being drawn. Its body is now shown explicitly every frame, put in the room before it fires, so nothing can leave it off the screen, and it stands on a red ring on the floor. The room is also a little tighter: you wake 4 m from the middle and the GULAG 4 m the other side, so the chase camera stays inside the walls instead of being pinned against the back one.</div></li>
+      <li><span class="wnTag">01</span><div><b>STORM CLEARED IS SHOT FROM ABOVE</b> — the climb is still a chase up the tube, but once the body is up in space the lens pulls back and high above it and tilts down past it: the character is read in the tube with the island far below in the same frame, and the lens is a little wider (70°) so both fit. The slam down takes the old, closer shot back.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27539,8 +27539,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 5 };
-const VERSION_PREV = '10.04PT';
+const VERSION = { season: 10, release: 6 };
+const VERSION_PREV = '10.05PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -33021,16 +33021,19 @@ function updateSpaceCamera(dt) {
   const rigPos = rig.group.position;
   const slam = spaceWorld.phase === 'slam';
   const yaw = rig.group.rotation.y;   // the lens stays behind the body it follows
-  // it sits a little further back and higher than the body, so the character is
-  // always in the frame: the body is never under the lens or behind it
-  const back = slam ? 11 : 12;
-  const high = slam ? 4.2 : 5;
+  // The climb is a chase up the tube. Once the body is up in space the lens
+  // pulls back and high above it and tilts down past it, so STORM CLEARED is
+  // read with the character in the tube and the island far below at once.
+  const float = slam ? 0 : clamp((t - 5.2) / 1.6, 0, 1);
+  const back = slam ? 11 : lerp(12, 26, float);
+  const high = slam ? 4.2 : lerp(5, 55, float);
+  const drop = float * 300;           // how far below the chest it looks at
   const want = new THREE.Vector3(
     rigPos.x - Math.sin(yaw) * back,
     rigPos.y + high,
     rigPos.z - Math.cos(yaw) * back
   );
-  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2, rigPos.z);
+  const head = new THREE.Vector3(rigPos.x, rigPos.y + 1.2 - drop, rigPos.z);
   if (!spaceWorld.camPos) spaceWorld.camPos = camera.position.clone();
   if (!spaceWorld.lookPos) spaceWorld.lookPos = head.clone();
   // one smoothing for the position, one for what it is looking at: both start
@@ -33046,7 +33049,9 @@ function updateSpaceCamera(dt) {
   camera.lookAt(spaceWorld.lookPos.x, spaceWorld.lookPos.y, spaceWorld.lookPos.z);
   camRig.pos.copy(spaceWorld.camPos);
   camRig.ready = true;
-  const fov = slam ? 72 : 66;
+  // the angle is wider once it is up there, so the island below fits in the
+  // same frame as the body in the tube
+  const fov = slam ? 72 : lerp(66, 70, float);
   if (Math.abs(camera.fov - fov) > 0.2) {
     camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
     camera.updateProjectionMatrix();
