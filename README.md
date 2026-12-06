@@ -81,9 +81,18 @@ window shows `splash.png` while the island opens and puts `tray.png` in the tray
 container, crate, tree and wall — one material per colour in `mat()` — wears the
 sheet its own hue picks: `light-wood`, `light-metal`, `light-grass`,
 `light-rock`, `light-hull` or `light-snow`. So the world is textured by what it
-is made of, not flat colour. `switch`, `unlock`, `reload`, `hit`, `shieldHit`,
-`hurt`, `death`, `elim` and `pickup` play their WAV instead of the synthetic
-sound — any kind the pack has no file for keeps its synthetic one.
+is made of, not flat colour.
+
+The sounds are real sounds, not beeps: each one is layers of *noise* shaped by
+band filters and envelopes, and nothing is a bare tone. A gunshot is the crack of
+the muzzle (a few milliseconds), the body of the blast, the low push behind it,
+the room answering, and the action cycling after it — the pistol, the rifle, the
+shotgun (with its shells) and the sniper (with its long tail) each have their
+own. A hit is a dull thud in flesh, a metal ring on a shield; a reload is four
+mechanical ticks and a slide. `switch`, `unlock`, `reload`, `hit`, `shieldHit`,
+`hurt`, `death`, `elim`, `pickup`, `throw`, `bodyfall`, `respawn`, `land`,
+`crash`, `dash`, `slide`, `mantle` and `storm` play their file, and the guns
+play theirs by body; a kind the pack has no file for keeps its synthetic sound.
 
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it

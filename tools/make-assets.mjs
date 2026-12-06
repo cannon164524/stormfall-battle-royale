@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 // Bump this whenever a drawing below changes: a pack that was drawn by an older
 // one is redrawn whole. A pack of this one is left alone, so your own file in
 // assets/ stays; --force redraws the whole pack whatever it says.
-const PACK = 2;
+const PACK = 3;
 
 let previous = null;
 try { previous = JSON.parse(readFileSync(join(ROOT, 'assets', 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
@@ -327,86 +327,156 @@ function wav(samples) {
   return Buffer.concat([head, data]);
 }
 
-const envelope = (t, attack, decay) => Math.min(1, t / attack) * Math.exp(-t / decay);
+/* A band of noise between two corners: a one-pole low-pass at the top, another
+   at the bottom, and what is left over. That is what makes a crack a crack
+   instead of a beep. */
+function shaper() {
+  let low = 0;
+  let bandLow = 0;
+  return (x, lo, hi) => {
+    const kHi = 1 - Math.exp((-2 * Math.PI * hi) / RATE);
+    const kLo = 1 - Math.exp((-2 * Math.PI * lo) / RATE);
+    low += (x - low) * kHi;
+    bandLow += (low - bandLow) * kLo;
+    return low - bandLow;
+  };
+}
 
-function sound(seconds, seed, drawSample) {
+const attackOf = (t, ms) => Math.min(1, t / (ms / 1000));
+const decayOf = (t, ms) => Math.exp(-t / (ms / 1000));
+
+function render(seconds, seed, draw) {
   const n = Math.floor(RATE * seconds);
   const out = new Float32Array(n);
   const rand = mulberry32(seed);
-  let lp = 0;
+  const band = shaper();
   for (let i = 0; i < n; i++) {
     const t = i / RATE;
     const white = rand() * 2 - 1;
-    lp += (white - lp) * 0.18; // a dull filter, for thuds and rumbles
-    out[i] = drawSample(t, white, lp, envelope);
+    out[i] = Math.max(-1, Math.min(1, draw(t, white, band)));
   }
   return wav(out);
 }
 
+/* A gunshot is four things at once: the crack of the muzzle, the body of the
+   blast, the low push behind it, and the room answering — plus the action
+   cycling a moment later. Nothing here is a tone: it is noise, shaped by
+   filters and envelopes, which is what a shot is. */
+function gunshot(o) {
+  return () => render(o.len, o.seed, (t, white, band) => {
+    const crack = white * attackOf(t, 1.5) * decayOf(t, o.crack) * o.snap;
+    const body = band(white, 100, 1400) * decayOf(t, o.decay) * 0.9;
+    const drop = o.body * (1 + 0.9 * Math.exp(-t / 0.03));
+    const push = Math.sin(2 * Math.PI * drop * t) * decayOf(t, o.thump) * 0.5;
+    const tail = band(white, o.tailLo, o.tailHi) * decayOf(t, o.tail) * o.tailLevel;
+    const slap = t > 0.011
+      ? band(white, 300, 2400) * decayOf(t - 0.011, o.tail * 0.7) * 0.25
+      : 0;
+    const action = t > o.clickAt
+      ? (band(white, 1500, 6000) * decayOf(t - o.clickAt, 8) +
+        Math.sin(2 * Math.PI * 3200 * (t - o.clickAt)) * decayOf(t - o.clickAt, 6)) * o.click
+      : 0;
+    const shells = o.shells
+      ? (t > 0.22 ? Math.sin(2 * Math.PI * 2600 * (t - 0.22)) * decayOf(t - 0.22, 12) * 0.2 : 0) +
+        (t > 0.3 ? Math.sin(2 * Math.PI * 3400 * (t - 0.3)) * decayOf(t - 0.3, 10) * 0.15 : 0)
+      : 0;
+    return crack + body + push + tail + slap + action + shells;
+  });
+}
+
 const AUDIO = {
-  'ui-click': () => sound(0.06, 21, (t, white) =>
-    0.35 * white * envelope(t, 0.002, 0.01) + 0.28 * Math.sin(TAU * 2100 * t) * envelope(t, 0.002, 0.012)),
-  'ui-switch': () => sound(0.14, 22, (t, white) =>
-    0.22 * Math.sin(TAU * 660 * t) * envelope(t, 0.004, 0.04) +
-    0.2 * Math.sin(TAU * 990 * t) * envelope(t, 0.004, 0.03) +
-    0.1 * white * envelope(t, 0.002, 0.006)),
-  'ui-open': () => sound(0.22, 23, (t, white) => {
-    const f = 380 + 620 * (t / 0.22);
-    return 0.22 * Math.sin(TAU * f * t) * envelope(t, 0.01, 0.08) + 0.08 * white * envelope(t, 0.002, 0.03);
-  }),
-  'hitmarker': () => sound(0.07, 24, (t, white) =>
-    0.3 * white * envelope(t, 0.001, 0.008) + 0.22 * Math.sin(TAU * 2600 * t) * envelope(t, 0.001, 0.01)),
-  'hit-shield': () => sound(0.18, 25, (t, white) =>
-    0.24 * Math.sin(TAU * 1180 * t) * envelope(t, 0.002, 0.045) +
-    0.2 * Math.sin(TAU * 1790 * t) * envelope(t, 0.002, 0.038) +
-    0.08 * white * envelope(t, 0.001, 0.01)),
-  'hit-flesh': () => sound(0.12, 26, (t, white, lp) =>
-    0.4 * lp * envelope(t, 0.002, 0.03) + 0.2 * Math.sin(TAU * 120 * t) * envelope(t, 0.002, 0.04)),
-  'shot-pistol': () => sound(0.16, 27, (t, white, lp) =>
-    0.5 * white * envelope(t, 0.001, 0.022) + 0.3 * lp * envelope(t, 0.001, 0.03) +
-    0.2 * Math.sin(TAU * 160 * t) * envelope(t, 0.001, 0.03)),
-  'shot-rifle': () => sound(0.2, 28, (t, white, lp) =>
-    0.45 * white * envelope(t, 0.001, 0.028) + 0.3 * lp * envelope(t, 0.001, 0.04) +
-    0.16 * Math.sin(TAU * 92 * t) * envelope(t, 0.001, 0.04)),
-  'shot-shotgun': () => sound(0.32, 29, (t, white, lp) =>
-    0.55 * white * envelope(t, 0.002, 0.05) + 0.35 * lp * envelope(t, 0.002, 0.07) +
-    0.14 * Math.sin(TAU * 70 * t) * envelope(t, 0.002, 0.06)),
-  'shot-sniper': () => sound(0.55, 30, (t, white, lp) =>
-    0.5 * white * envelope(t, 0.001, 0.06) + 0.32 * lp * envelope(t, 0.002, 0.16) +
-    0.2 * Math.sin(TAU * 64 * t) * envelope(t, 0.002, 0.12)),
-  'reload': () => sound(0.36, 31, (t, white) => {
-    const a = envelope(Math.max(0, t - 0.02), 0.002, 0.012);
-    const b = envelope(Math.max(0, t - 0.26), 0.002, 0.02);
-    return 0.3 * white * a + 0.24 * white * b;
-  }),
-  'chest': () => sound(0.6, 32, (t, white) =>
-    0.16 * Math.sin(TAU * 700 * t) * envelope(t, 0.02, 0.18) +
-    0.14 * Math.sin(TAU * 1050 * t) * envelope(t, 0.02, 0.16) +
-    0.12 * Math.sin(TAU * 1400 * t) * envelope(t, 0.02, 0.14) + 0.06 * white * envelope(t, 0.01, 0.05)),
-  'loot': () => sound(0.18, 33, (t, white) => {
-    const f = 880 + 440 * (t / 0.18);
-    return 0.22 * Math.sin(TAU * f * t) * envelope(t, 0.004, 0.05) + 0.06 * white * envelope(t, 0.002, 0.01);
-  }),
-  'storm': () => sound(2.6, 34, (t, white, lp) =>
-    0.5 * lp * envelope(t, 0.4, 1.6) + 0.18 * Math.sin(TAU * 42 * t) * envelope(t, 0.5, 1.4)),
-  'victory': () => sound(1.3, 35, (t, white) => {
-    const notes = [523, 659, 784, 1046];
+  'shot-pistol': gunshot({ seed: 51, len: 0.34, body: 115, crack: 14, decay: 55, thump: 55, tail: 160, tailLo: 300, tailHi: 2600, tailLevel: 0.3, snap: 0.55, click: 0.14, clickAt: 0.055 }),
+  'shot-rifle': gunshot({ seed: 52, len: 0.46, body: 95, crack: 18, decay: 70, thump: 70, tail: 240, tailLo: 260, tailHi: 2400, tailLevel: 0.32, snap: 0.6, click: 0.16, clickAt: 0.05 }),
+  'shot-shotgun': gunshot({ seed: 53, len: 0.7, body: 68, crack: 20, decay: 130, thump: 120, tail: 340, tailLo: 180, tailHi: 2200, tailLevel: 0.34, snap: 0.55, click: 0.2, clickAt: 0.12, shells: true }),
+  'shot-sniper': gunshot({ seed: 54, len: 1, body: 62, crack: 22, decay: 110, thump: 110, tail: 500, tailLo: 160, tailHi: 2000, tailLevel: 0.4, snap: 0.62, click: 0.22, clickAt: 0.16 }),
+
+  'hitmarker': () => render(0.09, 61, (t, white, band) =>
+    band(white, 2200, 7000) * decayOf(t, 9) * 0.5 + Math.sin(2 * Math.PI * 3100 * t) * decayOf(t, 8) * 0.3),
+  'hit-flesh': () => render(0.16, 62, (t, white, band) =>
+    band(white, 60, 420) * decayOf(t, 45) * 0.9 + Math.sin(2 * Math.PI * 84 * t) * decayOf(t, 55) * 0.5 +
+    band(white, 1200, 4000) * decayOf(t, 12) * 0.08),
+  'hit-shield': () => render(0.28, 63, (t, white, band) =>
+    (Math.sin(2 * Math.PI * 1180 * t) * 0.3 + Math.sin(2 * Math.PI * 1780 * t) * 0.24) * decayOf(t, 70) +
+    band(white, 1800, 6000) * decayOf(t, 14) * 0.35),
+
+  'reload': () => render(0.5, 64, (t, white, band) => {
     let v = 0;
-    notes.forEach((f, i) => {
-      const start = i * 0.17;
-      if (t >= start) v += 0.16 * Math.sin(TAU * f * (t - start)) * envelope(t - start, 0.01, 0.35);
+    const ticks = [[0, 0.24], [0.1, 0.3], [0.26, 0.2], [0.36, 0.26]];
+    for (const [at, loud] of ticks) {
+      if (t < at) continue;
+      v += (band(white, 1200, 6000) * decayOf(t - at, 10) +
+        Math.sin(2 * Math.PI * (2200 + at * 4000) * (t - at)) * decayOf(t - at, 8)) * loud;
+    }
+    const slide = t > 0.04 && t < 0.22
+      ? band(white, 400, 2400) * Math.sin(((t - 0.04) / 0.18) * Math.PI) * 0.2
+      : 0;
+    return v + slide;
+  }),
+
+  'ui-click': () => render(0.08, 65, (t, white, band) =>
+    band(white, 900, 4200) * decayOf(t, 12) * 0.35 + Math.sin(2 * Math.PI * 1400 * t) * decayOf(t, 18) * 0.16),
+  'ui-switch': () => render(0.16, 66, (t, white, band) =>
+    Math.sin(2 * Math.PI * 720 * t) * decayOf(t, 60) * 0.22 +
+    Math.sin(2 * Math.PI * 1080 * t) * decayOf(t, 44) * 0.16 +
+    band(white, 800, 3000) * decayOf(t, 10) * 0.2),
+  'ui-open': () => render(0.24, 67, (t, white, band) => {
+    const f = 520 + 640 * (t / 0.24);
+    return Math.sin(2 * Math.PI * f * t) * decayOf(t, 90) * 0.2 + band(white, 600, 3200) * decayOf(t, 30) * 0.14;
+  }),
+  'loot': () => render(0.2, 68, (t, white, band) => {
+    const f = 900 + 500 * (t / 0.2);
+    return Math.sin(2 * Math.PI * f * t) * decayOf(t, 70) * 0.24 + band(white, 2000, 6000) * decayOf(t, 10) * 0.1;
+  }),
+  'chest': () => render(0.7, 69, (t, white, band) => {
+    let v = t < 0.12 ? band(white, 1000, 5000) * decayOf(t, 14) * 0.22 : 0;
+    [660, 880, 1320, 1760].forEach((f, i) => {
+      const at = 0.09 * i;
+      if (t >= at) v += Math.sin(2 * Math.PI * f * (t - at)) * decayOf(t - at, 160) * 0.12;
     });
     return v;
   }),
-  'defeat': () => sound(1.1, 36, (t, white) => {
-    const notes = [392, 330, 262];
-    let v = 0;
-    notes.forEach((f, i) => {
-      const start = i * 0.26;
-      if (t >= start) v += 0.16 * Math.sin(TAU * f * (t - start)) * envelope(t - start, 0.01, 0.3);
+  'storm': () => render(2.8, 70, (t, white, band) => {
+    const swell = attackOf(t, 600) * decayOf(t, 1800);
+    return band(white, 30, 320) * swell * 1.2 + Math.sin(2 * Math.PI * 44 * t) * decayOf(t, 1600) * 0.24;
+  }),
+  'victory': () => render(1.6, 71, (t, white, band) => {
+    let v = band(white, 2000, 6000) * decayOf(t, 12) * 0.06;
+    [523, 659, 784, 1046].forEach((f, i) => {
+      const at = 0.15 * i;
+      if (t >= at) v += (Math.sin(2 * Math.PI * f * (t - at)) + 0.3 * Math.sin(2 * Math.PI * f * 2 * (t - at))) * decayOf(t - at, 360) * 0.12;
     });
     return v;
   }),
+  'defeat': () => render(1.4, 72, (t, white, band) => {
+    let v = band(white, 40, 220) * attackOf(t, 40) * decayOf(t, 900) * 0.3;
+    [392, 330, 262].forEach((f, i) => {
+      const at = 0.24 * i;
+      if (t >= at) v += Math.sin(2 * Math.PI * f * (t - at)) * decayOf(t - at, 300) * 0.14;
+    });
+    return v;
+  }),
+
+  'bodyfall': () => render(0.5, 73, (t, white, band) =>
+    band(white, 40, 260) * decayOf(t, 90) * 1 + Math.sin(2 * Math.PI * 62 * t) * decayOf(t, 110) * 0.5 +
+    band(white, 1500, 5000) * decayOf(t, 20) * 0.1),
+  'throw': () => render(0.4, 74, (t, white, band) =>
+    band(white, 500, 2600) * attackOf(t, 60) * decayOf(t, 150) * 0.5 + band(white, 3000, 8000) * decayOf(t, 40) * 0.08),
+  'respawn': () => render(0.7, 75, (t, white, band) => {
+    const f = 300 + 400 * (t / 0.7);
+    return Math.sin(2 * Math.PI * f * t) * decayOf(t, 300) * 0.2 + band(white, 800, 4000) * decayOf(t, 80) * 0.18;
+  }),
+  'land': () => render(0.3, 76, (t, white, band) =>
+    band(white, 60, 420) * decayOf(t, 50) * 0.8 + Math.sin(2 * Math.PI * 90 * t) * decayOf(t, 70) * 0.35 +
+    band(white, 2000, 6000) * decayOf(t, 16) * 0.1),
+  'crash': () => render(0.6, 77, (t, white, band) =>
+    band(white, 120, 800) * decayOf(t, 90) * 0.7 + band(white, 1200, 6000) * decayOf(t, 30) * 0.4 +
+    (t > 0.05 ? band(white, 1400, 7000) * decayOf(t - 0.05, 20) * 0.3 : 0)),
+  'dash': () => render(0.3, 78, (t, white, band) =>
+    band(white, 600, 3000) * attackOf(t, 40) * decayOf(t, 110) * 0.4),
+  'slide': () => render(0.6, 79, (t, white, band) =>
+    band(white, 200, 1600) * attackOf(t, 80) * decayOf(t, 260) * 0.45),
+  'mantle': () => render(0.4, 80, (t, white, band) =>
+    band(white, 400, 2400) * attackOf(t, 30) * decayOf(t, 130) * 0.45 + band(white, 60, 300) * decayOf(t, 90) * 0.2),
 };
 
 // ---- write -----------------------------------------------------------------

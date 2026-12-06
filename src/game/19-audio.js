@@ -387,17 +387,60 @@ const lastSoundAt = {};
 
 /* Real sound files, from assets/audio: a kind that has a file plays the file,
    and a kind without one keeps the synthetic sound below. The files are drawn
-   by tools/make-assets.mjs — put your own WAV over one and it is the sound. */
+   by tools/make-assets.mjs — put your own WAV over one and it is the sound.
+   A gun's kind is its own body, so the rifle, the shotgun and the sniper each
+   have their own shot. */
 const SAMPLES = {
+  // the guns, by body
+  pistol: 'shot-pistol',
+  revolver: 'shot-pistol',
+  smg: 'shot-pistol',
+  ar: 'shot-rifle',
+  scopedar: 'shot-rifle',
+  redeye: 'shot-rifle',
+  tactical: 'shot-rifle',
+  marksman: 'shot-rifle',
+  heavyar: 'shot-rifle',
+  shotgun: 'shot-shotgun',
+  doublebarrel: 'shot-shotgun',
+  sniper: 'shot-sniper',
+  railgun: 'shot-sniper',
+  // the flooded arsenal
+  tidepistol: 'shot-pistol',
+  riptide: 'shot-pistol',
+  coralgun: 'shot-pistol',
+  driftwood: 'shot-rifle',
+  saltburst: 'shot-rifle',
+  undertow: 'shot-rifle',
+  saltwind: 'shot-rifle',
+  brine: 'shot-rifle',
+  tideshot: 'shot-shotgun',
+  floodlance: 'shot-sniper',
+  squall: 'shot-sniper',
+  deepwater: 'shot-sniper',
+  geyser: 'shot-sniper',
+
+  // everything else
   switch: 'ui-switch',
   unlock: 'ui-open',
   reload: 'reload',
   hit: 'hitmarker',
   shieldHit: 'hit-shield',
+  shieldBreak: 'hit-shield',
   hurt: 'hit-flesh',
   death: 'defeat',
   elim: 'victory',
+  wipe: 'defeat',
   pickup: 'loot',
+  bodyfall: 'bodyfall',
+  throw: 'throw',
+  respawn: 'respawn',
+  land: 'land',
+  crash: 'crash',
+  dash: 'dash',
+  slide: 'slide',
+  mantle: 'mantle',
+  storm: 'storm',
 };
 
 const sampleBank = {};
