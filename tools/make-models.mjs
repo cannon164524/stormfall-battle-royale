@@ -98,16 +98,17 @@ function box(m, w, h, d, hex, x, y, z, rx = 0, ry = 0, rz = 0) {
 
 function cyl(m, r1, r2, h, hex, x, y, z, axis = 'y', segments = 12) {
   const col = ink(hex);
-  const place = (p, n) => {
+  // Along y by default; z is a quarter turn on x, x is one on z. The turn is
+  // done once per point, so a normal keeps its own direction.
+  const turn = (p) => {
     let px = p[0], py = p[1], pz = p[2];
-    if (axis === 'z') {
-      const t = py; py = -pz; pz = t;
-      const tn = n[1]; n[1] = -n[2]; n[2] = tn;
-    } else if (axis === 'x') {
-      const t = px; px = -py; py = t;
-      const tn = n[0]; n[0] = -n[1]; n[1] = tn;
-    }
-    return [px + x, py + y, pz + z];
+    if (axis === 'z') { const t = py; py = -pz; pz = t; }
+    else if (axis === 'x') { const t = px; px = -py; py = t; }
+    return [px, py, pz];
+  };
+  const place = (p) => {
+    const q = turn(p);
+    return [q[0] + x, q[1] + y, q[2] + z];
   };
   const ring = (r, along) => {
     const pts = [];
@@ -125,12 +126,13 @@ function cyl(m, r1, r2, h, hex, x, y, z, axis = 'y', segments = 12) {
     const nx = (a[0] + b[0] + c[0] + d[0]) / 4;
     const nz = (a[2] + b[2] + c[2] + d[2]) / 4;
     const len = Math.hypot(nx, nz) || 1;
-    const n = [nx / len, 0, nz / len];
-    quad(m, place(a, n), place(b, n), place(c, n), place(d, n), n, col);
+    quad(m, place(a), place(b), place(c), place(d), turn([nx / len, 0, nz / len]), col);
   }
+  const up = turn([0, 1, 0]);
+  const down = turn([0, -1, 0]);
   for (let i = 1; i < segments - 1; i++) {
-    tri(m, place(top[0], [0, 1, 0]), place(top[i], [0, 1, 0]), place(top[i + 1], [0, 1, 0]), [0, 1, 0], col);
-    tri(m, place(bottom[0], [0, -1, 0]), place(bottom[i + 1], [0, -1, 0]), place(bottom[i], [0, -1, 0]), [0, -1, 0], col);
+    tri(m, place(top[0]), place(top[i]), place(top[i + 1]), up, col);
+    tri(m, place(bottom[0]), place(bottom[i + 1]), place(bottom[i]), down, col);
   }
 }
 
