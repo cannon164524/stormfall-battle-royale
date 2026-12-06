@@ -9838,6 +9838,22 @@ body:not(.playtest) .ptTag { display:none !important; }
   position:fixed; inset:0; z-index:290; overflow:hidden; background:transparent; pointer-events:none;
 }
 #spaceCine.hide { display:none; }
+/* THE GULAG: the screen goes black the moment a battle royale death happens,
+   the HUD is put away, and the veil lifts as the player wakes up. Flat, no glow. */
+#gulagVeil {
+  position:fixed; inset:0; z-index:280; background:#000; opacity:0; pointer-events:none;
+}
+body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
+  visibility:hidden !important;
+}
+#gulagCap {
+  position:fixed; left:50%; bottom:13%; transform:translateX(-50%); z-index:285;
+  max-width:min(88vw,560px); padding:10px 16px; background:rgba(0,0,0,.72);
+  border-left:3px solid #ff5c6b; color:#f2f2f2; font-family:var(--display, sans-serif);
+  font-size:clamp(16px,3.6vw,22px); letter-spacing:.02em; text-align:left; pointer-events:none;
+}
+#gulagCap.hide { display:none; }
+#gulagCap b { display:block; font-size:.72em; letter-spacing:.14em; color:#ff8a96; margin-bottom:3px; }
 #spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
 #spaceCine .scRun { pointer-events:auto; }
 /* The win's word effect: it sits over the top of the ascent, and it leaves as
@@ -11061,6 +11077,10 @@ body:not(.playtest) .ptTag { display:none !important; }
   </div>
 </div>
 
+<!-- ============================== THE GULAG ============================== -->
+<div id="gulagVeil"></div>
+<div id="gulagCap" class="hide"><b>YOU</b><span id="gulagLine"></span></div>
+
 <!-- ============================== INFINITE RUN · ASCENT ============================== -->
 <div id="spaceCine" class="hide" role="dialog" aria-modal="true" aria-labelledby="scRunTitle">
   <div class="scStars" id="scStars"></div>
@@ -11088,14 +11108,14 @@ body:not(.playtest) .ptTag { display:none !important; }
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.02PT</b>
+        <b id="wnVersion">v10.03PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.01PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.02PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>CONTINUE RUN KEEPS THE QUEUE</b> — a win in a tournament used to continue into a plain match. The run now remembers the event and its queue, so <b>CONTINUE RUN</b> plays the next game of the same tournament (the run menu says which), and once the event has no game left the button is off and the run ends with it. A ranked or ranked reload win continues into another ranked match, with the run menu naming the RP and rank.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE GULAG</b> — in battle royale your first death no longer ends the match. The screen goes black the moment you fall, you wake in a room above the island and say <b>WHAT HAPPENED?</b> out loud, with captions. Then a 1v1 against the GULAG: win and you slam back down into the same match, lose and you are eliminated as before. It happens once per match, so a second death is final.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -19455,8 +19475,349 @@ function updateCorpses(dt) {
   }
 }
 
+/* =========================================================================
+   THE GULAG
+   In battle royale the first death is not the end. The screen goes black the
+   millisecond it happens, you wake in a small room above the island and fight
+   one bot called the GULAG. Win and you slam back down into the same match;
+   lose and you are eliminated as usual. It happens once per match.
+   ========================================================================= */
+const GULAG_Y = 1200;        // the room floats far above the island, out of its sight
+const GULAG_HALF = 9;        // half the width of the room
+const gulag = {
+  active: false, spent: false, phase: '', t: 0, said: false,
+  saved: null, foe: null, group: null, cols: [], deathPos: null,
+};
+let gulagSayTimer = 0;
+
+function gulagEligible() {
+  return state.mode === 'br' && !gulag.spent && !state.ended && !partyInParty();
+}
+
+function gulagSetPhase(p) {
+  gulag.phase = p;
+  gulag.t = 0;
+}
+
+function gulagBlackout(on) {
+  document.body.classList.toggle('gulag-black', !!on);
+  const veil = document.getElementById('gulagVeil');
+  if (veil) veil.style.opacity = on ? '1' : '0';
+  if (!on) {
+    const cap = document.getElementById('gulagCap');
+    if (cap) cap.classList.add('hide');
+  }
+}
+
+/* The line is spoken and captioned. The voice is the device's own, so on a phone
+   without one the caption still carries the line. */
+function gulagSay(line) {
+  const cap = document.getElementById('gulagCap');
+  const txt = document.getElementById('gulagLine');
+  if (cap && txt) {
+    txt.textContent = line;
+    cap.classList.remove('hide');
+  }
+  clearTimeout(gulagSayTimer);
+  gulagSayTimer = setTimeout(() => { if (cap) cap.classList.add('hide'); }, 3200);
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(line);
+    u.rate = 0.95;
+    u.pitch = 0.85;
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find((x) => /^en/i.test(x.lang) && !/female/i.test(x.name) &&
+      /daniel|aaron|fred|alex|david|tom|male/i.test(x.name)) ||
+      voices.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch (e) { /* no speech here: the caption carries the line */ }
+}
+
+/* iOS only speaks after a tap: the Play tap that starts every match unlocks it. */
+function gulagPrime() {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+  } catch (e) { /* ignore */ }
+}
+
+function gulagReset() {
+  if (gulag.saved) gulagRestore();
+  else gulagBlackout(false);
+  gulag.active = false;
+  gulag.spent = false;
+  gulagPrime();
+}
+
+/* The room is built above the island, with its own floor, walls and ceiling. */
+function buildGulagRoom() {
+  const g = new THREE.Group();
+  dynGroup.add(g);
+  gulag.group = g;
+  const H = GULAG_HALF;
+  const floorMat = mat(0x2d3138, true);
+  const wallMat = mat(0x4a4f57, true);
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
+  const piece = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+  };
+  piece(H * 2, 1, H * 2, 0, GULAG_Y - 0.5, 0, floorMat);
+  piece(H * 2, 0.6, H * 2, 0, GULAG_Y + 5.5, 0, wallMat);
+  piece(4, 0.1, 4, 0, GULAG_Y + 5.2, 0, lampMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, -H, wallMat);
+  piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, H, wallMat);
+  piece(0.6, 5, H * 2, -H, GULAG_Y + 2.5, 0, wallMat);
+  piece(0.6, 5, H * 2, H, GULAG_Y + 2.5, 0, wallMat);
+  // the same room as colliders: the floor stands, the walls and ceiling hold
+  const cols = [
+    addBox(0, GULAG_Y - 0.5, 0, H, 0.5, H, null),
+    addBox(0, GULAG_Y + 5.5, 0, H, 0.3, H, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, -H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(0, GULAG_Y + 2.5, H, H, 2.5, 0.3, null, { noStand: true }),
+    addBox(-H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+    addBox(H, GULAG_Y + 2.5, 0, 0.3, 2.5, H, null, { noStand: true }),
+  ];
+  for (let i = 0; i < cols.length; i++) gridInsert(cols[i]);
+  gulag.cols = cols;
+}
+
+function gulagSpawnFoe() {
+  const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'gulag');
+  const w = makeWeapon(botWeaponType(1), 0);
+  setRigWeapon(rig, w.type);
+  const b = {
+    name: 'GULAG', gulag: true, skill: 0.55, rig, role: '', team: 1, mate: false, remote: false,
+    boss: false, out: false, alive: true, dropping: false, knocked: false,
+    pos: new THREE.Vector3(0, GULAG_Y + 0.12, -6), vel: new THREE.Vector3(),
+    yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
+    weapon: w, mag: WEAPONS[w.type].mag, loadout: [w], activeSlot: 0,
+    heat: 0, heatLock: 0, nextFire: 0, reloadEnd: 0, swapUntil: 0, swapCd: 0,
+    comboUntil: 0, flinchUntil: 0, strafe: 1, strafeT: 0,
+  };
+  rig.group.position.copy(b.pos);
+  gulag.group.add(rig.group);
+  gulag.foe = b;
+  bots.push(b);
+}
+
+/* Puts the island aside, and the room in its place: the match's bots, storm,
+   sky, fog and draw distance are saved and come back exactly as they were. */
+function gulagStart(killer) {
+  if (!gulagEligible()) return false;
+  gulag.spent = true;
+  gulag.active = true;
+  gulag.said = false;
+  gulag.deathPos = player.pos.clone();
+  toggleInventory(false);
+  hideVending();
+  closeReport();
+  if (player.driving) {
+    player.driving.driver = null;
+    player.driving.speed = 0;
+    player.driving = null;
+  }
+  player.rider = false;
+  player.inBus = false;
+  player.using = null;
+  player.channel = null;
+  player.reloading = false;
+  player.knocked = false;
+  gulag.saved = {
+    bots: bots.splice(0),
+    storm: storm.active,
+    fog: [scene.fog.color.clone(), scene.fog.near, scene.fog.far],
+    sky: skyMat ? [skyMat.uniforms.uTop.value.clone(), skyMat.uniforms.uHor.value.clone(),
+      skyMat.uniforms.uLow.value.clone()] : null,
+  };
+  storm.active = false;
+  if (storm.visual) storm.visual.visible = false;
+  if (storm.ring) storm.ring.visible = false;
+  scene.fog.color.setHex(0x05060a);
+  scene.fog.near = 14;
+  scene.fog.far = 42;
+  if (skyMat) {
+    skyMat.uniforms.uTop.value.setHex(0x010203);
+    skyMat.uniforms.uHor.value.setHex(0x040507);
+    skyMat.uniforms.uLow.value.setHex(0x020304);
+  }
+  buildGulagRoom();
+  gulagSpawnFoe();
+  // the body comes back at full health with nothing to lose but the fight
+  player.alive = true;
+  player.hp = player.maxHp;
+  player.shield = 0;
+  player.overshield = 0;
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.dropping = false;
+  player.yaw = Math.PI;
+  player.pitch = -0.1;
+  if (player.rig) {
+    player.rig.group.visible = true;
+    player.rig.group.rotation.x = 1.45;   // lying on the floor until it wakes
+  }
+  camRig.ready = false;
+  gulagBlackout(true);
+  gulagSetPhase('black');
+  return true;
+}
+
+/* Puts the island back exactly as it was. */
+function gulagRestore() {
+  const s = gulag.saved;
+  for (let i = 0; i < gulag.cols.length; i++) removeCollider(gulag.cols[i], true);
+  gulag.cols = [];
+  if (gulag.group && gulag.group.parent) gulag.group.parent.remove(gulag.group);
+  gulag.group = null;
+  gulag.foe = null;
+  gulag.phase = '';
+  if (s) {
+    bots.length = 0;
+    for (let i = 0; i < s.bots.length; i++) bots.push(s.bots[i]);
+    storm.active = s.storm;
+    scene.fog.color.copy(s.fog[0]);
+    scene.fog.near = s.fog[1];
+    scene.fog.far = s.fog[2];
+    if (s.sky && skyMat) {
+      skyMat.uniforms.uTop.value.copy(s.sky[0]);
+      skyMat.uniforms.uHor.value.copy(s.sky[1]);
+      skyMat.uniforms.uLow.value.copy(s.sky[2]);
+    }
+    gulag.saved = null;
+  }
+  gulagBlackout(false);
+}
+
+/* The player lost the room: the match goes on to its ordinary end. */
+function gulagLose() {
+  const spot = gulag.deathPos;
+  gulagRestore();
+  gulag.active = false;
+  if (spot) player.pos.copy(spot);
+}
+
+/* The player won the room: slam back down onto the spot they fell from. */
+function gulagReturn() {
+  const spot = gulag.deathPos || player.pos;
+  gulagRestore();
+  gulag.active = false;
+  const ground = Math.max(terrainHeight(spot.x, spot.z), TERRAIN_FLOOR);
+  player.pos.set(spot.x, ground + 170, spot.z);
+  player.vel.set(0, 0, 0);
+  player.onGround = false;
+  player.dropping = false;
+  player.gulagDrop = true;   // the slam is not a fall: no damage for it
+  if (player.rig) player.rig.group.rotation.x = 0;
+  camRig.ready = false;
+  toast('BACK IN THE MATCH', 'sub');
+}
+
+function gulagLanded() {
+  player.gulagDrop = false;
+  groundBurst(player.pos.clone(), 1.2);
+  shockwaveFX(player.pos.clone(), 4.2);
+  impactFX(player.pos.clone());
+  shake(0.5);
+  camRig.landDip = Math.max(camRig.landDip || 0, 0.55);
+  sfx('crash');
+}
+
+/* The room's clock: black, the fade in, the wake-up line, the fight, the win. */
+function updateGulag(dt) {
+  gulag.t += dt;
+  const t = gulag.t;
+  const rig = player.rig;
+  if (gulag.phase === 'black') {
+    // the body is held in the room while the screen is still black
+    player.pos.set(0, GULAG_Y + 0.12, 6);
+    player.vel.set(0, 0, 0);
+    if (t >= 0.9) gulagSetPhase('fade');
+  } else if (gulag.phase === 'fade') {
+    const k = clamp(t / 2.6, 0, 1);
+    const veil = document.getElementById('gulagVeil');
+    if (veil) veil.style.opacity = String(1 - k);
+    if (k >= 1) {
+      gulagBlackout(false);
+      gulagSetPhase('wake');
+    }
+  } else if (gulag.phase === 'wake') {
+    if (!gulag.said && t >= 0.5) {
+      gulag.said = true;
+      gulagSay('What happened?');
+    }
+    if (rig) rig.group.rotation.x = 1.45 * (1 - clamp(t / 1.8, 0, 1));
+    if (t >= 2.8) {
+      if (rig) rig.group.rotation.x = 0;
+      gulagSetPhase('fight');
+      toast('GULAG · 1V1 · WIN TO GET OUT', 'sub');
+    }
+  } else if (gulag.phase === 'won') {
+    if (t >= 1.4) {
+      gulagReturn();
+      return;
+    }
+  }
+  if (gulag.foe) updateGulagFoe(gulag.foe, dt);
+  if (rig) rig.group.position.copy(player.pos);
+}
+
+/* The GULAG holds its ground in the room, closes to a fighting range and fires. */
+function updateGulagFoe(b, dt) {
+  const dx = player.pos.x - b.pos.x, dz = player.pos.z - b.pos.z;
+  const d = Math.hypot(dx, dz) || 1;
+  b.yaw = Math.atan2(dx, dz);
+  if (gulag.phase === 'fight' && b.alive) {
+    b.strafeT -= dt;
+    if (b.strafeT <= 0) {
+      b.strafeT = 0.9 + Math.random() * 1.2;
+      b.strafe = Math.random() < 0.5 ? 1 : -1;
+    }
+    let mx = (-dz / d) * b.strafe, mz = (dx / d) * b.strafe, sp = 3.4;
+    if (d > 11) { mx = dx / d; mz = dz / d; sp = 4.6; }
+    else if (d < 6) { mx = -dx / d; mz = -dz / d; sp = 3.0; }
+    const lim = GULAG_HALF - 1.2;
+    b.pos.x = clamp(b.pos.x + mx * sp * dt, -lim, lim);
+    b.pos.z = clamp(b.pos.z + mz * sp * dt, -lim, lim);
+    botFire(b, player);
+  }
+  b.pos.y = GULAG_Y + 0.12;
+  b.rig.group.position.copy(b.pos);
+  b.rig.group.rotation.y = b.yaw;
+}
+
+/* The GULAG takes damage straight away: the room has no shield to chew through. */
+function gulagHit(b, amount, attackerName, head, point) {
+  if (gulag.phase !== 'fight' || !b.alive) return;
+  b.hp -= amount;
+  b.lastHit = state.time;
+  if (attackerName === 'You') {
+    damageNumber(point || b.pos, amount, { head: !!head, ref: b });
+    hitmarker(b.hp <= 0);
+    sfx(b.hp <= 0 ? 'elim' : 'hit');
+  }
+  if (b.hp > 0) return;
+  b.hp = 0;
+  b.alive = false;
+  spawnCorpse(b.rig);
+  b.rig.group.visible = false;
+  player.kills++;
+  addFeed('You', b.name, true);
+  sfx('elim');
+  gulagSetPhase('won');
+  toast('GULAG CLEARED · BACK TO THE MAP', 'sub');
+}
+
 function playerDie(killer) {
   if (!player.alive) return;
+  // a battle royale death the first time round is the GULAG, not the end
+  if (gulag.active) gulagLose();
+  else if (gulagStart(killer)) return;
   player.alive = false;
   player.knocked = false;
   // The host keeps the match: tell it the mate slot is out, and the match
@@ -20401,6 +20762,7 @@ function killWeaponTypeFor(attackerName, attacker) {
 }
 
 function damageBot(b, amount, attackerName, head, point, attacker) {
+  if (b.gulag) { gulagHit(b, amount, attackerName, head, point); return; }
   if (!b.alive) return;
   // A party friend's own screen owns their health: the hit goes over the relay
   // and their hp, shield and knock state come back in their next input. The
@@ -23772,6 +24134,8 @@ function tryMantle() {
 function updatePlayer(dt) {
   if (spaceWorld.active) return;
   if (!player.alive) return;
+  // the room holds the body still until it is awake and the fight has begun
+  if (gulag.active && gulag.phase !== 'fight') return;
 
   if (input.lookDX || input.lookDY) {
     player.yaw -= input.lookDX * LOOK_SENS * lookScale();
@@ -23920,7 +24284,7 @@ function updatePlayer(dt) {
     }
     // fall damage: anything past a jump's own landing speed is a bill, and a
     // long one is most of a health bar
-    if (!player.onGround && player.vel.y < -14) {
+    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop) {
       const fall = Math.min(80, (-player.vel.y - 14) * 3.4);
       if (fall > 1) {
         camRig.landDip = clamp(-player.vel.y * 0.05, 0, 0.8);
@@ -26274,6 +26638,7 @@ function blitzAddXp(n) {
 function startMatch() {
   if (seasonIsClosed()) { showSeasonClosed(); return; }
   audioInit();
+  gulagReset();
   state.ended = false;
   state.time = 0;
   state.paused = false;
@@ -26868,6 +27233,7 @@ document.getElementById('runContinue').addEventListener('click', continueInfinit
 document.getElementById('runEnd').addEventListener('click', endInfiniteRun);
 
 function backToMenu() {
+  gulagReset();
   resetDeathCine();
   hideSpaceCine();
   // The guest flag belongs to the finished match: cleared here, the next start
@@ -27154,8 +27520,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 2 };
-const VERSION_PREV = '10.01PT';
+const VERSION = { season: 10, release: 3 };
+const VERSION_PREV = '10.02PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -29976,11 +30342,31 @@ function animate(now) {
 
   state.time += dt;
 
+  // THE GULAG: the room is its own small fight, so the island's own updates sit
+  // this frame out while it runs
+  if (gulag.active) {
+    updateGulag(dt);
+    updatePlayer(dt);
+    if (gulag.phase === 'fight') handleCombatInput();
+    else input.fireJust = false;
+    updateCamera(dt);
+    updateNameplates();
+    updateFX(dt);
+    updateDamageNumbers();
+    updateCorpses(dt);
+    updateCrosshair(dt);
+    updateSun();
+    updateHUD();
+    renderer.render(scene, camera);
+    return;
+  }
+
   if (state.phase === 'staging' && state.time >= state.stageEnd) startBus();
   if (bus) updateBus(dt);
   if (state.phase === 'drop' && !player.dropping) state.phase = 'play';
 
   updatePlayer(dt);
+  if (player.gulagDrop && player.onGround) gulagLanded();
   updateSpaceCine(dt);
   updateKnock(dt);
   updateCamera(dt);
