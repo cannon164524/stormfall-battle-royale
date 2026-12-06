@@ -27879,6 +27879,9 @@ const SKINS = [
 const SHOP_SLOTS = 5;
 const SHOP_REFRESH_HOUR = 12;
 const SHOP_REFRESH_MIN = 55;
+/* Day one of the line: 7 December 2026, the day Season 10 opens. A fixed day,
+   so the five change every day whether or not a profile was saved. */
+const SHOP_EPOCH_DAY = Math.round(Date.UTC(2026, 11, 7) / 86400000);
 
 /* The next local 12:55 as a real instant. Built from local calendar fields, so
    the browser applies the device's timezone and its daylight-saving rules; a
@@ -27914,10 +27917,9 @@ function shopLine(now) {
   const newOnes = SKINS.filter((s) => s.price && s.newDrop);
   const returns = SKINS.filter((s) => s.price && !s.newDrop);
   const day = shopCycle(now);
-  // The first 12:55 a profile ever sees is its day one, so the new line starts
-  // from the top for everyone instead of from wherever a fixed epoch left it.
-  if (!profile.shopEpoch) { profile.shopEpoch = day; saveProfile(); }
-  const rel = ((day - profile.shopEpoch) % 200 + 200) % 200;
+  // The line is the day's, not the profile's: a fixed season day, so the five
+  // change every day even when no profile was saved to hold the epoch.
+  const rel = ((day - SHOP_EPOCH_DAY) % 200 + 200) % 200;
   const newDays = Math.ceil(newOnes.length / SHOP_SLOTS);
   const line = [];
   if (rel < newDays) {
@@ -29377,8 +29379,11 @@ function updateShopTimer() {
 }
 
 /* The shop clock runs on the lobby as well as in a match, so the line turns
-   over while the menus are open and the countdown is never a frozen dash. */
+   over while the menus are open and the countdown is never a frozen dash. A
+   window that was hidden through 12:55 catches up the moment it is back. */
 setInterval(updateShopTimer, 500);
+document.addEventListener('visibilitychange', updateShopTimer);
+window.addEventListener('focus', updateShopTimer);
 
 function renderShop() {
   const grid = document.getElementById('shopGrid');
