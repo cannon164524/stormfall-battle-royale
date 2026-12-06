@@ -1,0 +1,49 @@
+{
+  "name": "stormfall",
+  "version": "9.0.0",
+  "description": "Stormfall — a battle royale, shipped as a Windows game.",
+  "main": "electron/main.cjs",
+  "private": true,
+  "author": "cannon164524",
+  "scripts": {
+    "start": "electron .",
+    "split": "node tools/split-legacy.mjs",
+    "icon": "node tools/make-icon.mjs",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "32.2.7",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.cannon.stormfall",
+    "productName": "Stormfall",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "index.html",
+      "css/**/*",
+      "js/**/*",
+      "fonts/**/*",
+      "vendor/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Stormfall",
+      "createDesktopShortcut": true
+    }
+  }
+}
