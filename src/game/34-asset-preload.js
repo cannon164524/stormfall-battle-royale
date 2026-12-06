@@ -23,16 +23,9 @@ function textureSpecs() {
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, s, s);
     }),
-    ripple: makeTextureDataURL(128, (ctx, s) => {
-      ctx.fillStyle = '#f2f8ff';
-      ctx.fillRect(0, 0, s, s);
-      for (let i = 0; i < 1100; i++) {
-        ctx.fillStyle = 'rgba(190,215,240,' + (Math.random() * 0.1).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.arc(Math.random() * s, Math.random() * s, 1 + Math.random() * 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }),
+    // The sea is a real file in assets/, drawn by tools/make-assets.mjs and
+    // tiled over the water. Put your own water.png there and it is the sea.
+    ripple: 'assets/textures/water.png',
   };
 }
 

@@ -42,19 +42,65 @@ no error — the game stays on Supabase, as it does in a tab.
 | path | what it is |
 |---|---|
 | `index.html` | the shell: markup, links and script tags |
+| `splash.html` | the frame shown while the island opens |
 | `css/game.css` | every rule of the game |
 | `css/fonts.css` | the webfonts, vendored |
-| `js/game.js` | the game module: world, movement, combat, bots, modes, meta, multiplayer |
+| `src/game/` | the game by section: config, weapons, bots, modes, HUD, net, one file each |
+| `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
-| `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons set the window |
+| `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
+| `assets/` | the pack: textures, the splash and menu art, the tray icon, the WAV sounds |
 | `vendor/three.module.js` | three.js r160, from the app instead of a CDN |
 | `fonts/` | the woff2 files |
-| `electron/` | the window: a loopback server, the menu-less fullscreen frame, the preload bridge |
+| `electron/` | the window: a loopback server, the menu, the tray, profile backup and restore, deep links, updates |
 | `server/party-server.js` | the party relay, started with the window |
 | `tools/split-legacy.mjs` | splits a shipped single file into the files above |
+| `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
+| `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
+| `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
 | `tools/make-icon.mjs` | draws `build/icon.ico` — the lime bolt on navy |
 | `legacy/index.single-file.html` | the build exactly as it shipped, kept after the split |
 | `.github/workflows/windows.yml` | the Windows build |
+| `.github/workflows/release.yml` | a tag: builds and publishes the release the app updates from |
+
+## Assets
+
+`assets/` is a real folder of real files — textures (`assets/textures/*.png`,
+tileable), art (`splash.png`, `menu.png`, `tray.png`, `icon.png`) and sounds
+(`assets/audio/*.wav`) — instead of everything being drawn inside the page. The
+window shows `splash.png` while the island opens and puts `tray.png` in the tray;
+`js/desktop.js` plays `ui-click.wav` and `ui-switch.wav` and sets `menu.png` and
+`water.png` under the lobby.
+
+The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
+that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
+is what ships. `node tools/make-assets.mjs --force` redraws the lot, and
+`assets/manifest.json` lists every file and its size.
+
+## Modules
+
+`js/game.js` is one 22,000-line module, so it is cut into `src/game/` by its
+section banners — config, weapons, bots, modes, HUD, meta, net, one file each.
+`tools/split-modules.mjs` cuts it and checks the pieces join back byte for byte;
+`tools/build-game.mjs` joins them on every build, so nothing has to import
+anything and the game is exactly the same.
+
+## The window
+
+Beyond playing the page, the app is a window: **Stormfall**, **Game** and **Help**
+menus (fullscreen, reload, `Back up profile…` and `Restore profile…` through file
+dialogs, the data folder, controls, the relay address), a tray, and
+`stormfall://room/123456` links that put the code on the clipboard. When a friend
+joins your room, Windows shows a notification. An installed copy updates itself
+from **GitHub Releases** — push a tag and it ships:
+
+```bash
+git tag v10.0.5
+git push origin v10.0.5
+```
+
+The portable exe has no installer, so it stays a manual download.
+
 
 ## Running it here
 

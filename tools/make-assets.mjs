@@ -4,16 +4,25 @@
  * tray art, and the sound files — with nothing but Node. Run it from the
  * repository root: `node tools/make-assets.mjs`. Every file is drawn from a
  * seed, so running it again writes the same bytes, and the build runs it
- * before the exe so assets/ is always there. Drop your own PNG, WAV or model
- * in over a generated file and nothing has to change.
+ * before the exe so assets/ is always there. A file that is already there is
+ * left alone, so your own PNG, WAV or model in assets/ stays; `--force`
+ * redraws the whole pack.
  */
 import { deflateSync } from 'node:zlib';
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const RATE = 44100;
 const TAU = Math.PI * 2;
+const FORCE = process.argv.includes('--force');
+
+/* A file that is already there is kept, so your own art or sound stays: only a
+   --force run draws the whole pack again. */
+function put(file, data) {
+  if (FORCE || !existsSync(file)) writeFileSync(file, data);
+  return statSync(file).size;
+}
 
 // ---- a seedable random, so every run draws the same files -----------------
 function mulberry32(seed) {
@@ -387,8 +396,7 @@ const manifest = {
 
 for (const [name, texture] of Object.entries(TEX)) {
   const file = join(dirs.textures, name);
-  writeFileSync(file, draw(texture, 256));
-  manifest.textures[name] = statSync(file).size;
+  manifest.textures[name] = put(file, draw(texture, 256));
 }
 
 const art = {
@@ -399,14 +407,12 @@ const art = {
 };
 for (const [name, make] of Object.entries(art)) {
   const file = join(ROOT, 'assets', name);
-  writeFileSync(file, make());
-  manifest.art[name] = statSync(file).size;
+  manifest.art[name] = put(file, make());
 }
 
 for (const [name, make] of Object.entries(AUDIO)) {
   const file = join(dirs.audio, name + '.wav');
-  writeFileSync(file, make());
-  manifest.audio[name + '.wav'] = statSync(file).size;
+  manifest.audio[name + '.wav'] = put(file, make());
 }
 
 writeFileSync(join(ROOT, 'assets', 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
