@@ -562,6 +562,17 @@ async function checkUpdates(manual) {
   const notes = release && release.body ? String(release.body).slice(0, 6000) : '';
   const publishedAt = release && release.published_at ? String(release.published_at) : '';
   const checkedAt = new Date().toISOString();
+  // A check that never reached GitHub is a failed check when it was asked for:
+  // saying "you are current" would be a lie, and the Downloads page says why.
+  if (!release) {
+    setUpdate({
+      phase: manual ? 'failed' : 'none',
+      version: app.getVersion(),
+      error: 'The check could not reach GitHub. Press CHECK NOW to try again.',
+      checkedAt,
+    });
+    return;
+  }
   if (!tag || !isNewer(tag, app.getVersion())) {
     setUpdate({ phase: manual ? 'current' : 'none', version: app.getVersion(), notes, publishedAt, checkedAt });
     return;
@@ -777,6 +788,10 @@ ipcMain.handle('stormfall:ready', () => {
   if (lastRoom && launcher && !launcher.isDestroyed()) {
     try { launcher.webContents.send('stormfall:room', lastRoom); } catch (err) { /* not loaded yet */ }
   }
+  // The launcher asks GitHub as it opens: the current state goes first, so a
+  // check that already ran is drawn, and then the check itself runs.
+  sendUpdate();
+  checkUpdates();
   return true;
 });
 ipcMain.handle('stormfall:version', () => app.getVersion());

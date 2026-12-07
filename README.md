@@ -188,19 +188,22 @@ that release alone. So shipping is two lines:
 git add -A && git commit -m "…" && git push
 ```
 
-**The update lives in the launcher, not the game.** When the launcher opens
-it asks GitHub; a newer release puts `UPDATE · 86 MB` on the PLAY button, and
-**Downloads** holds the download: a blue `#0074E4` progress bar with the
+**The update lives in the launcher, not the game.** The launcher asks GitHub
+whenever it opens; a newer release puts `UPDATE · 86 MB` on the PLAY button, and
+**Downloads** holds the answer: a blue `#0074E4` progress bar with the
 percentage, the release's own notes under it, a last-checked time, then
-`RESTART`. An installed copy lets electron-updater download and run the
-installer; a portable copy downloads the new exe itself and swaps it in once the
-game has quit — a small `cmd` waits for the game and starts the new exe.
-Nothing opens in a browser; if the download cannot run (no `latest.yml`, no
-network) Downloads says why and offers the release page instead. The game
-itself never asks GitHub and has no update bar. A tag still works as a manual
-rebuild of its version (`git tag v10.0.16 && git push origin v10.0.16`),
-through `release.yml`. The version and the tag must match the build, or a copy
-keeps prompting for a release it already has.
+`RESTART`. The newest build says `This is the newest build`, and a check that
+could not reach GitHub says why, never "you are up to date". **CHECK NOW** asks
+again at once, and the Settings row opens Downloads with its check. An installed
+copy lets electron-updater download and run the installer; a portable copy
+downloads the new exe itself and swaps it in once the game has quit — a small
+`cmd` waits for the game and starts the new exe. Nothing opens in a browser; if
+the download cannot run (no `latest.yml`, no network) Downloads says why and
+offers the release page instead. The game itself never asks GitHub and has no
+update bar. A tag still works as a manual rebuild of its version (`git tag
+v10.0.17 && git push origin v10.0.17`), through `release.yml`. The version and
+the tag must match the build, or a copy keeps prompting for a release it already
+has.
 
 
 ## Running it here

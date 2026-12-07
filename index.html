@@ -1192,7 +1192,7 @@
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE LAUNCHER, THE ANTI-CHEAT, AND UPDATES THAT LIVE IN THE LAUNCHER</b> — the app opens <b>Stormfall Launcher</b> now: an Epic-style front end, with this game's own item shop on its Store page. Its PLAY starts the game through <b>Stormfall Anti-Cheat</b>, which hashes the shipped files against the build manifest and blocks a changed build until REPAIR. Updates left the game entirely — the launcher checks GitHub on start and downloads the new build in its Downloads page. The launcher now also shows your real profile (V-Bucks, RP, battle pass), a working library with Favorites and grid/list views, a tile menu whose VERIFY FILES runs the anti-cheat's check, the release's own notes on Downloads and Home, and it comes back the size and page you left it.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE LAUNCHER ASKS GITHUB WHENEVER IT OPENS</b> — the launcher never asked on its own: it only drew the update the window sent, and the window sent it only after a manual check. It asks GitHub as it opens now, and its Downloads page always answers: <b>CHECK NOW</b> says <b>Checking GitHub for the newest release…</b> at once, then either the newest build's notes or the reason the check failed — a check that never reached GitHub is never passed off as "you are up to date". The Settings row opens Downloads with its check.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

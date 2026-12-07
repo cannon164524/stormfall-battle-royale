@@ -374,15 +374,27 @@
     if (bridge) bridge.openExternal('https://github.com/cannon164524/stormfall-battle-royale/releases/latest');
   });
   $('#dlCheck').addEventListener('click', function () {
-    if (bridge) bridge.checkUpdate();
-    else dlState.textContent = 'The check runs in the app, where the launcher is the window.';
+    if (!bridge) {
+      dlState.textContent = 'The check runs in the app, where the launcher is the window.';
+      return;
+    }
+    // The line says it is asking at once, so the button always answers whether
+    // or not the window's event arrives first.
+    dlState.textContent = 'Checking GitHub for the newest release…';
+    bridge.checkUpdate().catch(function () {
+      dlState.textContent = 'The check could not run · press CHECK NOW to try again.';
+    });
   });
 
   // ---- the settings page ---------------------------------------------------------
   $('#settingsBackup').addEventListener('click', function () { if (bridge) bridge.backUpProfile(); });
   $('#settingsRestore').addEventListener('click', function () { if (bridge) bridge.restoreProfile(); });
   $('#settingsData').addEventListener('click', function () { if (bridge) bridge.openData(); });
-  $('#settingsCheck').addEventListener('click', function () { if (bridge) bridge.checkUpdate(); else show('downloads'); });
+  $('#settingsCheck').addEventListener('click', function () {
+    // the check answers on the Downloads page, so the page opens with it
+    show('downloads');
+    if (bridge) bridge.checkUpdate();
+  });
   $('#settingsSignIn').addEventListener('click', function () { startGame(); });
   $('#avatarBtn').addEventListener('click', function () { show('settings'); });
   $('#friendsBtn').addEventListener('click', function () { show('game'); });
