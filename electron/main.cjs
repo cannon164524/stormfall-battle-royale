@@ -413,7 +413,7 @@ function about() {
     type: 'info',
     title: 'Stormfall',
     message: 'Stormfall — Season 10c',
-    detail: 'Version ' + app.getVersion() + ' · v10.05PT\n\n' +
+    detail: 'Version ' + app.getVersion() + ' · Season 10 · Drowned Coast\n\n' +
       'A battle royale: drop, loot, build and outlast the storm.\n' +
       'The profile lives in ' + app.getPath('userData') + '.',
     buttons: ['OK'],

@@ -96,21 +96,9 @@
           <button id="viewList" type="button" aria-label="List view"><i></i><i></i><i></i></button>
         </div>
       </div>
-      <div class="libGrid" id="libGrid">
-        <div class="tile" id="stormTile" role="button" tabindex="0">
-          <span class="poster"><img src="assets/cover.png" alt="Stormfall"></span>
-          <button class="tileStar" id="tileStar" type="button" aria-label="Favorite">&#9829;</button>
-          <span class="meta">
-            <span class="name">Stormfall</span>
-            <span class="status"><button class="go" id="tilePlay" type="button">&#9654; Launch</button></span>
-          </span>
-          <button class="tileMore" id="tileMore" type="button" aria-label="More">&#8943;</button>
-          <div class="tileMenu hide" id="tileMenu">
-            <button data-do="verify" type="button">Verify files</button>
-            <button data-do="page" type="button">View game page</button>
-          </div>
-        </div>
-      </div>
+      <!-- one tile per game the build ships: Stormfall itself, and every mode
+           as a game of its own. js/launcher.js draws them. -->
+      <div class="libGrid" id="libGrid"></div>
       <div class="libEmpty" id="libEmpty">No game in the library matches that search.</div>
       <div class="libCount" id="libCount">Showing 1 - 1 of 1</div>
       <div class="filters">

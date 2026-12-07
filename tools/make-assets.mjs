@@ -408,6 +408,27 @@ function nightSea(width, height, seed) {
   return px;
 }
 
+/* Turns the whole picture's hue, so each mode's sea is a colour of its own.
+   Only the sea is turned: the bolt is drawn after this, and stays lime. */
+function tint(px, degrees) {
+  const a = (degrees * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const m = [
+    0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928,
+    0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283,
+    0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072,
+  ];
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i];
+    const g = px[i + 1];
+    const b = px[i + 2];
+    px[i] = Math.max(0, Math.min(255, Math.round(r * m[0] + g * m[1] + b * m[2])));
+    px[i + 1] = Math.max(0, Math.min(255, Math.round(r * m[3] + g * m[4] + b * m[5])));
+    px[i + 2] = Math.max(0, Math.min(255, Math.round(r * m[6] + g * m[7] + b * m[8])));
+  }
+}
+
 /* The bolt, at any size, centred in a box. */
 function boltAt(px, width, cx, cy, size) {
   const bx = cx - size / 2;
@@ -435,6 +456,25 @@ function poster(width, height) {
   wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.6), Math.floor(width / 56), [245, 245, 245]);
   wordmark(px, width, 'SEASON 10', width / 2, Math.round(height * 0.68), Math.max(1, Math.floor(width / 110)), [156, 156, 156]);
   wordmark(px, width, 'PLAYTEST', width / 2, Math.round(height * 0.73), Math.max(1, Math.floor(width / 130)), [194, 255, 61]);
+  return png(width, height, px);
+}
+
+/* The biggest letter size at which a word still fits across the poster. */
+function fits(width, text, room) {
+  const chars = String(text).length;
+  return Math.max(1, Math.floor((width * room) / Math.max(1, chars * 6 - 1)));
+}
+
+/* A mode's poster: the same night sea turned to a colour of its own, the same
+   lime bolt, and the mode's name, kicker and group on it — so the library's
+   grid is games, and not the one poster seventeen times. */
+function modePoster(width, height, mode, index, count) {
+  const px = nightSea(width, height, 50 + index);
+  tint(px, (index * 360) / Math.max(1, count));
+  boltAt(px, width, width / 2, Math.round(height * 0.28), Math.round(width * 0.4));
+  wordmark(px, width, mode.name, width / 2, Math.round(height * 0.54), fits(width, mode.name, 0.84), [245, 245, 245]);
+  wordmark(px, width, mode.kicker, width / 2, Math.round(height * 0.64), fits(width, mode.kicker, 0.6), [194, 255, 61]);
+  wordmark(px, width, mode.group, width / 2, Math.round(height * 0.7), fits(width, mode.group, 0.8), [156, 156, 156]);
   return png(width, height, px);
 }
 
@@ -711,6 +751,23 @@ function literalOf(file, name) {
   }
 }
 
+/* The modes the launcher's library lists, read out of js/launcher.js, so a
+   mode the lobby gains gets its own poster without this file knowing it. */
+function modesOf(file, name) {
+  try {
+    const text = readFileSync(join(ROOT, file), 'utf8').replace(/\r\n?/g, '\n');
+    const at = text.indexOf('var ' + name + ' = [');
+    if (at < 0) return [];
+    const start = text.indexOf('[', at);
+    const end = text.indexOf('\n  ];', start);
+    if (start < 0 || end < 0) return [];
+    const list = new Function('return ' + text.slice(start, end + 4))();
+    return Array.isArray(list) ? list : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 const GUN_BODIES = literalOf('11-player.js', 'FLOOD_GUN_3D');
 const GUN_TYPES = literalOf('10-items-rarity-weapons.js', 'SPECIAL_BASE');
 
@@ -760,6 +817,12 @@ const art = {
   'cover.png': () => poster(428, 640),
   'hero.png': () => heroBanner(1280, 400),
 };
+/* A poster for every mode the launcher's library lists: each mode is a game of
+   its own there, with art of its own. */
+const SHIPPED_MODES = modesOf('js/launcher.js', 'MODES');
+SHIPPED_MODES.forEach((mode, i) => {
+  art['cover-' + mode.key + '.png'] = () => modePoster(428, 640, mode, i, SHIPPED_MODES.length);
+});
 for (const [name, make] of Object.entries(art)) {
   const file = join(ROOT, 'assets', name);
   manifest.art[name] = put(file, make());

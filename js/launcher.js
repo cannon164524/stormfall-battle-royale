@@ -14,6 +14,7 @@
 
   var $ = function (sel) { return document.querySelector(sel); };
   var PAGE_KEY = 'stormfall.launcher.page';
+  // the starred tiles, as a JSON list of their ids: the game, then each mode
   var FAV_KEY = 'stormfall.launcher.fav';
 
   // ---- the state the window sends -------------------------------------------
@@ -265,54 +266,196 @@
 
   cta.addEventListener('click', startGame);
 
-  // ---- the library: search, favorites, the two views, the tile menu -----------
-  var fav = false;
-  try { fav = localStorage.getItem(FAV_KEY) === '1'; } catch (err) { fav = false; }
+  // ---- the library: every game, search, favorites, the two views, the menu ----
+  // the favorites are a list of the tiles that are starred, so the game and
+  // each of its modes can be starred on its own poster
+  var favs = {};
+  try {
+    var savedFav = localStorage.getItem(FAV_KEY);
+    if (savedFav === '1') favs.stormfall = true;            // the one game before the modes
+    else if (savedFav) JSON.parse(savedFav).forEach(function (id) { favs[id] = true; });
+  } catch (err) { favs = {}; }
   var tab = 'all';
   var view = 'grid';
   var query = '';
 
+  /* The library lists games, and a mode is one: Stormfall itself is the first
+     tile, and every mode the lobby ships is a tile of its own, with its own
+     poster, its own heart, and its own place in the grid. */
+  function games() {
+    var list = [{
+      id: 'stormfall', mode: '', name: 'Stormfall', kicker: 'THE GAME',
+      foot: 'SEASON 10 · DROWNED COAST', cover: 'cover.png',
+    }];
+    MODES.forEach(function (m) {
+      list.push({
+        id: 'mode:' + m.key, mode: m.key, name: m.name, kicker: m.kicker,
+        foot: m.foot, cover: 'cover-' + m.key + '.png',
+      });
+    });
+    return list;
+  }
+
+  var tiles = [];
+
+  function tileBuild() {
+    var grid = $('#libGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    tiles = [];
+    games().forEach(function (game) {
+      var el = document.createElement('div');
+      el.className = 'tile';
+      el.setAttribute('role', 'button');
+      el.tabIndex = 0;
+      el.setAttribute('data-game', game.id);
+      el.title = game.name + ' · ' + game.kicker;
+
+      var poster = document.createElement('span');
+      poster.className = 'poster';
+      var img = document.createElement('img');
+      img.alt = game.name;
+      // a build whose pack predates the mode's poster falls back to the game's
+      img.addEventListener('error', function () {
+        if (img.getAttribute('data-fallback')) return;
+        img.setAttribute('data-fallback', '1');
+        img.src = ROOT + 'assets/cover.png';
+      });
+      img.src = ROOT + 'assets/' + game.cover;
+      poster.appendChild(img);
+      el.appendChild(poster);
+
+      var star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'tileStar';
+      star.setAttribute('aria-label', 'Favorite');
+      star.innerHTML = '&#9829;';
+      el.appendChild(star);
+
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = game.name;
+      var status = document.createElement('span');
+      status.className = 'status';
+      var go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'go';
+      go.innerHTML = '&#9654; Launch';
+      status.appendChild(go);
+      meta.appendChild(name);
+      meta.appendChild(status);
+      el.appendChild(meta);
+
+      var more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'tileMore';
+      more.setAttribute('aria-label', 'More');
+      more.innerHTML = '&#8943;';
+      el.appendChild(more);
+
+      var menu = document.createElement('div');
+      menu.className = 'tileMenu hide';
+      var verify = document.createElement('button');
+      verify.type = 'button';
+      verify.textContent = 'Verify files';
+      var page = document.createElement('button');
+      page.type = 'button';
+      page.textContent = 'View game page';
+      menu.appendChild(verify);
+      menu.appendChild(page);
+      el.appendChild(menu);
+
+      el.addEventListener('click', function () { openGame(game); });
+      el.addEventListener('keydown', function (event) {
+        // the tile's own keys: a key pressed on the star or the Launch button is theirs
+        if (event.target !== el) return;
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openGame(game); }
+      });
+      go.addEventListener('click', function (event) { event.stopPropagation(); launch(game); });
+      star.addEventListener('click', function (event) {
+        event.stopPropagation();
+        setFav(game.id, !favs[game.id]);
+        play(favs[game.id] ? 'ui-switch' : 'ui-click', 0.3);
+      });
+      more.addEventListener('click', function (event) {
+        event.stopPropagation();
+        menuOpen(menu);
+      });
+      verify.addEventListener('click', function (event) { event.stopPropagation(); menuClose(); verifyFiles(); });
+      page.addEventListener('click', function (event) { event.stopPropagation(); menuClose(); openGame(game); });
+
+      tiles.push({ game: game, el: el, star: star, menu: menu });
+      grid.appendChild(el);
+    });
+  }
+
+  // one tile menu open at a time, closed by a click anywhere else
+  var openMenu = null;
+  function menuOpen(menu) {
+    var same = openMenu === menu;
+    menuClose();
+    if (same) return;
+    menu.classList.remove('hide');
+    openMenu = menu;
+  }
+  function menuClose() {
+    if (!openMenu) return;
+    openMenu.classList.add('hide');
+    openMenu = null;
+  }
+
+  /* A tile's page is the game page with that game picked: the mode tiles pick
+     their own mode, and the Stormfall tile keeps whatever is picked, its card
+     saying GAME DEFAULT. */
+  function openGame(game) {
+    if (game.mode && game.mode !== mode) pickMode(game.mode);
+    else play('ui-switch', 0.3);
+    show('game');
+  }
+  function launch(game) {
+    if (game.mode && game.mode !== mode) pickMode(game.mode);
+    startGame();
+  }
+
   function libRender() {
-    var matchesSearch = !query || 'stormfall'.indexOf(query) >= 0;
-    var show = matchesSearch && (tab === 'all' || fav);
-    $('#stormTile').style.display = show ? '' : 'none';
+    var shown = 0;
+    tiles.forEach(function (t) {
+      var g = t.game;
+      var match = !query
+        || g.name.toLowerCase().indexOf(query) >= 0
+        || g.kicker.toLowerCase().indexOf(query) >= 0
+        || g.foot.toLowerCase().indexOf(query) >= 0;
+      var on = match && (tab === 'all' || !!favs[g.id]);
+      t.el.style.display = on ? '' : 'none';
+      t.star.classList.toggle('on', !!favs[g.id]);
+      if (on) shown++;
+    });
     $('#libGrid').classList.toggle('listMode', view === 'list');
     $('#viewGrid').classList.toggle('on', view === 'grid');
     $('#viewList').classList.toggle('on', view === 'list');
     $('#tabAll').classList.toggle('on', tab === 'all');
     $('#tabFav').classList.toggle('on', tab === 'fav');
-    var star = $('#tileStar');
-    if (star) star.classList.toggle('on', fav);
     var count = $('#libCount');
     var empty = $('#libEmpty');
-    if (show) {
-      count.textContent = 'Showing 1 - 1 of 1';
-      empty.style.display = 'none';
-    } else {
-      count.textContent = 'Showing 0 - 0 of 0';
-      empty.style.display = 'block';
-      empty.textContent = query
-        ? 'No game in the library matches that search.'
-        : 'Star Stormfall from the heart on its poster to see it under Favorites.';
-    }
+    count.textContent = 'Showing ' + (shown ? '1 - ' + shown : '0 - 0') + ' of ' + tiles.length;
+    empty.style.display = shown ? 'none' : 'block';
+    empty.textContent = query
+      ? 'No game in the library matches that search.'
+      : tab === 'fav'
+        ? 'Star a game from the heart on its poster to see it under Favorites.'
+        : 'The library is empty.';
   }
 
-  function setFav(on) {
-    fav = !!on;
-    try { localStorage.setItem(FAV_KEY, fav ? '1' : '0'); } catch (err) { /* private mode */ }
+  function setFav(id, on) {
+    if (on) favs[id] = true;
+    else delete favs[id];
+    try {
+      localStorage.setItem(FAV_KEY, JSON.stringify(Object.keys(favs)));
+    } catch (err) { /* private mode */ }
     libRender();
   }
-
-  $('#stormTile').addEventListener('click', function () { show('game'); });
-  $('#stormTile').addEventListener('keydown', function (event) {
-    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); show('game'); }
-  });
-  $('#tilePlay').addEventListener('click', function (event) { event.stopPropagation(); startGame(); });
-  $('#tileStar').addEventListener('click', function (event) {
-    event.stopPropagation();
-    setFav(!fav);
-    play(fav ? 'ui-switch' : 'ui-click', 0.3);
-  });
 
   $('#tabAll').addEventListener('click', function () { tab = 'all'; libRender(); play('ui-switch', 0.3); });
   $('#tabFav').addEventListener('click', function () { tab = 'fav'; libRender(); play('ui-switch', 0.3); });
@@ -325,23 +468,9 @@
     libRender();
   });
 
-  // the tile's "…" menu: Verify files, and the game page
-  var tileMenu = $('#tileMenu');
-  function menuClose() { tileMenu.classList.add('hide'); }
-  $('#tileMore').addEventListener('click', function (event) {
-    event.stopPropagation();
-    tileMenu.classList.toggle('hide');
-  });
+  // a click outside the open tile menu closes it
   document.addEventListener('click', function (event) {
-    if (!tileMenu.classList.contains('hide') && !tileMenu.contains(event.target)) menuClose();
-  });
-  tileMenu.addEventListener('click', function (event) {
-    var btn = event.target.closest('button');
-    if (!btn) return;
-    var doWhat = btn.getAttribute('data-do');
-    menuClose();
-    if (doWhat === 'page') { show('game'); return; }
-    if (doWhat === 'verify') verifyFiles();
+    if (openMenu && !openMenu.contains(event.target)) menuClose();
   });
 
   function verifyNote(cls, title, body) {
@@ -501,7 +630,7 @@
         libRender();
         return;
       }
-      if (!tileMenu.classList.contains('hide')) { menuClose(); return; }
+      if (openMenu) { menuClose(); return; }
       var on = Object.keys(pages).find(function (k) { return pages[k].classList.contains('on'); });
       if (on && on !== 'library') show('library');
       return;
@@ -523,8 +652,10 @@
     bridge.onRunning(function (on) {
       running = !!on;
       ctaRender();
-      var go = $('#tilePlay');
-      if (go) go.textContent = running ? '\u25B6 Running' : '\u25B6 Launch';
+      tiles.forEach(function (t) {
+        var go = t.el.querySelector('.go');
+        if (go) go.textContent = running ? '\u25B6 Running' : '\u25B6 Launch';
+      });
     });
     bridge.onRoom(function (code) {
       $('#roomCode').textContent = code || '\u2014';
@@ -565,6 +696,7 @@
     if (saved && pages[saved]) open = saved;
   } catch (err) { /* private mode */ }
   show(open);
+  tileBuild();
   libRender();
   modeRender();
   dlRender();

@@ -112,7 +112,10 @@ html, body {
 .viewToggles .grid { grid-template-columns: repeat(2, 8px); }
 .viewToggles i { display: block; height: 8px; background: currentColor; border-radius: 1px; }
 
-.libGrid { display: grid; grid-template-columns: repeat(auto-fill, 142px); gap: 16px; }
+/* The library lists every game as a tile — Stormfall and each of its modes —
+   and the filters card is pinned where the grid runs, so the tiles keep out
+   from under it. */
+.libGrid { display: grid; grid-template-columns: repeat(auto-fill, 142px); gap: 16px; padding-right: 292px; }
 .tile { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: 4px; position: relative; }
 .tile .poster {
   width: 142px; aspect-ratio: .67; border-radius: 4px; overflow: hidden; background: #232323;
@@ -154,14 +157,14 @@ html, body {
 .tileMenu button[disabled]:hover { background: none; }
 
 /* the list view: the same game, a row */
-.libGrid.listMode { grid-template-columns: 1fr; gap: 4px; max-width: 720px; }
+.libGrid.listMode { grid-template-columns: 1fr; gap: 4px; max-width: 1012px; }
 .libGrid.listMode .tile { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 4px; }
 .libGrid.listMode .tile:hover { background: #1e1e1e; }
 .libGrid.listMode .poster { width: 64px; flex: none; }
 .libGrid.listMode .meta { padding: 0; flex-direction: row; align-items: baseline; gap: 10px; }
 .libGrid.listMode .name { font-size: 13px; }
-.libGrid.listMode .tileMore { position: static; opacity: 1; margin-left: auto; }
-.libGrid.listMode .tileStar { position: static; opacity: 1; }
+.libGrid.listMode .tileMore { position: static; opacity: 1; }
+.libGrid.listMode .tileStar { position: static; opacity: 1; order: 2; margin-left: auto; }
 
 /* verify's result, drawn where the menu was */
 .verifyNote { font-size: 11.5px; line-height: 1.55; padding: 9px 12px; border-radius: 6px; margin-top: 8px; max-width: 460px; }

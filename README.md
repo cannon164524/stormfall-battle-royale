@@ -1,6 +1,6 @@
 # Stormfall — Season 10c
 
-A third-person battle royale, v10.05PT. It used to be one `index.html` file with
+A third-person battle royale, v10.0.20PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -13,11 +13,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.19.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 10.0.20.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 10.0.19.exe` — the portable one, no install, just play.
+   - `Stormfall 10.0.20.exe` — the portable one, no install, just play.
 
-The `10.0.19` is the version in `package.json`; every build names its exes,
+The `10.0.20` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
@@ -34,10 +34,14 @@ the game's own item shop — the real one, in an iframe. The launcher reads the
 profile straight from the shared origin: the avatar and the Settings row show
 the signed-in account, and the game page shows V-Bucks, both RP ladders and the
 battle pass, refreshed as you buy or sign in. The library works like the one it
-copies — search with a live count, a real Favorites tab (the heart on the
-poster), grid and list views — and the tile's `…` menu runs **Verify files**,
-the same SHA-256 check the anti-cheat runs, with a repair path when a file
-changed. Its PLAY starts the game through the anti-cheat, and the game window
+copies and lists **games, with a mode as one**: Stormfall is the first tile and
+each of the sixteen modes is a tile of its own, with its own poster, its own
+heart and its own **▶ Launch** — a mode's tile opens the game page with that
+mode picked, and launching it starts it. Search with a live count, the real
+Favorites tab (the heart on a poster), grid and list views and the tile's `…`
+menu all work on every tile, and the `…` menu runs **Verify files**, the same
+SHA-256 check the anti-cheat runs, with a repair path when a file changed. Its
+PLAY starts the game through the anti-cheat, and the game window
 opens fullscreen; `F11` is the window's and toggles fullscreen, and the game
 keeps the F row for its own keys. The launcher stays behind the game the way the
 Epic one does, comes back the size and page it was left at, and closes with the
@@ -124,10 +128,12 @@ keeps its drawn sound.
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
 is what ships. `node tools/make-assets.mjs --force` redraws the lot, and
-`assets/manifest.json` lists every file and its size. The launcher's two pieces
-are drawn by it too: `cover.png` — the 2:3 library poster — and `hero.png`, the
-wide banner on the game page, both with the lime bolt and the STORMFALL
-wordmark.
+`assets/manifest.json` lists every file and its size. The launcher's art is
+drawn by it too: `cover.png` — the 2:3 library poster, Stormfall's own — and a
+`cover-<mode>.png` for every mode the library lists, read out of
+`js/launcher.js` so a new mode gets a poster without the tool knowing it, each
+the same night sea in a hue of its own with the mode's name on it; and
+`hero.png`, the wide banner on the game page, all with the lime bolt.
 
 ## The guns
 
@@ -182,7 +188,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v10.0.19` today) with
+publishes the release for the version in `package.json` (`v10.0.20` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -205,7 +211,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v10.0.19 && git push origin v10.0.19`), through `release.yml`. The version and
+v10.0.20 && git push origin v10.0.20`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
