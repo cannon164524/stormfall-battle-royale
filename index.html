@@ -4734,7 +4734,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   .tabs { margin-left:2px; }
   .tab { padding:5px 8px; font-size:8.5px; letter-spacing:.08em; }
   .cashTag, .vbTag { padding:2px 7px; font-size:8.5px; }
-  .verTag, .ptTag, #adminEntry { display:none; }
+  .verTag, #adminEntry { display:none; }
   .lobby { inset:40px 0 0 0; }
   .modeRow { height:84px; padding:6px 8px; }
   .modeBtn { flex:0 0 142px; padding:6px 8px 7px; }
@@ -5045,31 +5045,6 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
 }
 .cashCoin, .vbCoin { border-radius:0; background:var(--teal); color:#04211c; }
 .verTag { display:block; font-size:8px; color:var(--ink-dim); }
-/* the playtest build sits beside the version, flat and quiet: one hairline,
-   no fill, no corner radius, small caps type like every other plate */
-.ptTag {
-  display:inline-flex; align-items:center; gap:5px; padding:2px 5px;
-  border:1px solid var(--line); border-radius:0; background:none;
-  font-family:var(--body); font-size:8px; font-weight:800; letter-spacing:.12em;
-  line-height:1.2; color:var(--ink-dim); white-space:nowrap; vertical-align:2px;
-}
-/* the mark is a hairline diamond, drawn rather than imported */
-.ptTag::before {
-  content:''; flex:none; width:5px; height:5px;
-  border:1px solid var(--coral); transform:rotate(45deg);
-}
-/* ---- the mark through the menu chrome: one per surface, never a badge wall ---- */
-.mpKicker .ptTag { margin-left:7px; }
-.mpkTitle .ptTag { margin-left:8px; }
-.playRow .ptTag { margin:8px 12px 0; align-self:flex-start; }
-/* every mode card carries it in the corner, so the whole grid reads as the
-   playtest build at a glance */
-.modeBtn::after {
-  content:''; position:absolute; right:9px; bottom:9px; pointer-events:none;
-  width:5px; height:5px; border:1px solid var(--coral); opacity:.5;
-  transform:rotate(45deg);
-}
-.modeBtn.active::after { opacity:1; }
 #adminEntry { display:block; font-size:8px; color:var(--ink-dim); }
 /* the season clock over the deploy button, and the closed notice */
 .seasonTimer {
@@ -5407,7 +5382,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   .tagline { display:none; }
   .tab, .tab.active { padding:5px 8px; font-size:7px; letter-spacing:.08em; }
   .cashTag, .vbTag { font-size:7px; padding:2px 6px; }
-  .verTag, .ptTag, #adminEntry { display:none; }
+  .verTag, #adminEntry { display:none; }
   .lobby { top:42px; }
   .modeRow, #menu.modesOpen .modeRow { inset:0; padding:10px 8px; gap:6px; }
   #lobbyHero { left:50%; bottom:250px; }
@@ -5516,7 +5491,7 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   background:var(--hudLime);
 }
 #modeBadge::after {
-  content:var(--seasonTag, 'S10'); margin-left:2px; padding-left:9px;
+  content:var(--seasonTag, 'SX'); margin-left:2px; padding-left:9px;
   border-left:1px solid var(--hudLine);
   color:var(--hudDim); letter-spacing:.16em;
 }
@@ -5891,7 +5866,7 @@ img.gunIc {
   color:rgba(231,245,236,.62); white-space:nowrap;
 }
 
-/* ============================== OG PLAYTEST BUILD ==============================
+/* ============================== OG · THE DAY-ONE BUILD ==============================
    The OG mode dresses the whole interface in the navy day-one look: the
    original palette, the Anton and Barlow type, gradient accents on the logo,
    the play button and the storm, and the scanlines over the menu. */
@@ -6253,8 +6228,6 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 .tab.active { background:var(--lime); color:#041824; }
 .cashTag, .vbTag { background:#051a26; border-color:rgba(126,226,255,.2); }
 .verTag { color:rgba(198,230,244,.6); }
-.ptTag { border-color:rgba(126,226,255,.24); color:rgba(198,230,244,.7); }
-
 /* ---- the mode rail: plates with a cut corner and a waterline ---- */
 .modeRow { background:#030c14; }
 .modeBtn, .modeBtn:hover, .modeBtn.active {
@@ -6371,7 +6344,7 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 .rcHead b, .endTitle, .annTitle { font-family:var(--display); font-weight:800; }
 .modeName { letter-spacing:.02em; text-transform:uppercase; }
 .mpTitle { letter-spacing:.04em; text-transform:uppercase; }
-.mpKicker, .seatLabel, .mpkTitle, .wnLevel, .verTag, .ptTag, .seasonTimer { font-family:var(--label); }
+.mpKicker, .seatLabel, .mpkTitle, .wnLevel, .verTag, .seasonTimer { font-family:var(--label); }
 
 @media (min-width: 760px) {
   /* the roster: one row per mode, numbered, down the left side */
@@ -6836,16 +6809,6 @@ body.ui9 .verTag {
   font-size:9px; font-weight:600; letter-spacing:.1em;
   color:var(--ui-ink-3);
 }
-body.ui9 .ptTag {
-  padding:3px 9px;
-  border:1px solid rgba(104,226,255,.32);
-  border-radius:var(--ui-rp);
-  background:rgba(104,226,255,.10);
-  font-family:'Inter',sans-serif;
-  font-size:7.5px; font-weight:700; letter-spacing:.16em;
-  color:var(--ui-accent);
-}
-
 /* ---------------- the lobby: hero | modes | brief ------------------------ */
 body.ui9 .lobby {
   flex:1 1 auto;
@@ -7202,7 +7165,6 @@ body.ui9 .playRow {
   background:var(--ui-glass);
   box-shadow:var(--ui-top), var(--ui-lift);
 }
-body.ui9 .playRow > .ptTag { display:none; }
 body.ui9 .playerCard {
   display:flex; align-items:center; gap:9px;
   padding:4px 14px 4px 4px;
@@ -8166,7 +8128,6 @@ body.ui9 #mapMeta {
     padding:3px;
   }
   body.ui9 .verTag { display:none; }
-  body.ui9 .ptTag#ptTag { display:none; }
 
   body.ui9 .lobby {
     display:flex; flex-direction:column;
@@ -8371,7 +8332,7 @@ body.ui9 #mapMeta { position:static; inset:auto; transform:none; }
   body.ui9 #ammoBox b { font-size:18px; }
 }
 /* =========================================================================
-   PLAYTEST 9.22 · REDESIGN
+   SEASON X · REDESIGN
    A new visual layer over ui9. Rounded surfaces, a new display face (Sora),
    one accent colour, solid fills only: no backdrop-filter, no gradients, no
    glow, no animated shadows, so it draws as cheaply on an older PC as the
@@ -8441,8 +8402,7 @@ body.ui10 #menu #adminEntry {
   border-radius:999px; clip-path:none; background:#161d2a;
   border:1px solid var(--ui-line); color:var(--ui-ink);
 }
-body.ui10 #menu .verTag,
-body.ui10 #menu .ptTag { border-radius:999px; clip-path:none; }
+body.ui10 #menu .verTag { border-radius:999px; clip-path:none; }
 
 /* ---------------- menu: hero ---------------- */
 body.ui10 #menu #lobbyHero {
@@ -8611,7 +8571,7 @@ body.ui10 #hud #eventBanner { border-radius:18px; clip-path:none; }
 body.ui10 #hud #feed > * { border-radius:12px; clip-path:none; }
 
 /* =========================================================================
-   PLAYTEST 9.23 · THE FINISHING PASS
+   SEASON X · THE FINISHING PASS
    The rest of the redesign, on top of ui9/ui10:
      · the touch pad becomes an icon pad — a big fire circle plus six labelled
        icon tiles, no text-only buttons left;
@@ -8850,7 +8810,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
    the end of the sheet so it wins over every pass that hid it. */
 #ammoGauge { display:block !important; }
 
-/* Season 10 · the bus lines, picked in the lobby. Flat, hairline, no radius:
+/* Season X · the bus lines, picked in the lobby. Flat, hairline, no radius:
    one chip per authored crossing, and ANY keeps the old random one. */
 #routeRow {
   display:flex; align-items:center; flex-wrap:wrap; gap:6px;
@@ -8867,7 +8827,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
 }
 #routeRow .routeChip.on { color:#fff; border-color:var(--coral); }
 
-/* Season 10 · the day's three contracts, in the lobby column. One row each:
+/* Season X · the day's three contracts, in the lobby column. One row each:
    the name, the count, and a hairline progress bar. */
 #contractList { display:flex; flex-direction:column; gap:6px; margin-top:7px; }
 #contractList:empty { display:none; }
@@ -8881,7 +8841,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
 #contractList .ctBar { flex:none; width:46px; height:3px; background:rgba(255,255,255,.12); }
 #contractList .ctBar i { display:block; height:100%; background:var(--coral); }
 
-/* Season 10 · the breath meter. It only shows while you are in the sea or
+/* Season X · the breath meter. It only shows while you are in the sea or
    still getting your wind back: a thin hairline bar under the health, cooling
    blue that turns coral as it empties. Flat, no radius, like every plate. */
 #vitals .bar.breath {
@@ -8901,7 +8861,7 @@ body.ui11 #rareFind[data-tier="ascendant"] .rfSub {
    event banner is the one piece that is absolutely placed over the title */
 body.death-ui #eventBanner { display:none !important; }
 
-/* Season 10 · the item shop line: five outfits a day and the clock to the
+/* Season X · the item shop line: five outfits a day and the clock to the
    12:55 refresh. One flat hairline strip under the panel head. */
 .mpRot {
   display:flex; align-items:center; justify-content:space-between; gap:10px;
@@ -8912,7 +8872,7 @@ body.death-ui #eventBanner { display:none !important; }
 }
 .mpRot b { color:#fff; font-weight:700; letter-spacing:.1em; }
 
-/* Season 10 · the wallet holds three thousand: the chip reads CAP at the top */
+/* Season X · the wallet holds three thousand: the chip reads CAP at the top */
 .topRight .vbTag .capTag {
   margin-left:5px; padding-left:5px;
   border-left:1px solid var(--line);
@@ -8920,7 +8880,7 @@ body.death-ui #eventBanner { display:none !important; }
   color:var(--coral);
 }
 
-/* Season 10 · Gun Game's roll: the clock is one flat line in the storm plate,
+/* Season X · Gun Game's roll: the clock is one flat line in the storm plate,
    and the die is a card at the centre the whole match reads when it settles.
    No radius beyond the hairline frame, no glow — the pips are the only colour. */
 #stormInfo #rollNext {
@@ -8989,7 +8949,7 @@ body.death-ui #rollCard, body.death-ui #stormInfo #rollNext { display:none !impo
 #playBtn:disabled { opacity:.5; cursor:default; }
 #menu.modesOpen .partyBar { display:none; }
 
-/* Season 10 · a party's pick says what it makes: one team, or two rivals */
+/* Season X · a party's pick says what it makes: one team, or two rivals */
 #partyRule {
   display:block; margin-top:3px;
   font-family:var(--body); font-size:6.5px; font-weight:700;
@@ -9768,8 +9728,7 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 /* the map takes a tap: pull back to the island and in again */
 #minimap { pointer-events:auto; cursor:pointer; }
 
-/* a launch build carries no playtest chips */
-body:not(.playtest) .ptTag { display:none !important; }
+/* a launch build carries no extra chips */
 
 /* ============================== HOLD ==============================
    The hold card sits inside a HUD that takes no pointer events, so it opts back
@@ -10192,7 +10151,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   <div class="menuTop">
     <div class="brand">
       <div class="logo">STORMFALL</div>
-      <div class="tagline">SEASON <b>10</b></div>
+      <div class="tagline">SEASON <b>X</b></div>
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="play">PLAY</button>
@@ -10209,8 +10168,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
       <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
-      <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.42PT</div>
+      <div class="verTag" id="verTag">v10.0.0</div>
     </div>
   </div>
 
@@ -10219,7 +10177,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
       <div class="heroGlow"></div>
       <div class="heroFig" id="lobbyHeroFig"></div>
       <div class="heroMeta">
-        <span class="heroKicker" id="heroKicker">SEASON 10 PLAYTEST</span>
+        <span class="heroKicker" id="heroKicker">SEASON X</span>
         <div class="heroName" id="lobbyHeroName">SPRITE RUNNER</div>
         <span class="heroTag">DROWNED COAST</span>
         <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
@@ -10237,7 +10195,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
     </div>
     <div class="modeRow" id="modeRowEl">
       <div class="mpkHead">
-        <span class="mpkTitle">ALL GAME MODES<span class="ptTag">PLAYTEST</span></span>
+        <span class="mpkTitle">ALL GAME MODES</span>
         <button id="modesClose" type="button">CLOSE</button>
       </div>
       <div class="modeGroup">
@@ -10323,7 +10281,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
           <span class="modeTick"></span>
         </button>
         <button class="modeBtn" data-mode="og">
-          <span class="modeKicker new">PLAYTEST</span>
+          <span class="modeKicker new">DAY ONE</span>
           <span class="modeName">OG</span>
           <span class="modeFoot"><b>13</b> OG GUNS · NAVY BUILD</span>
           <span class="modeTick"></span>
@@ -10331,7 +10289,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
       </div>
 
       <div class="modeGroup">
-        <div class="modeGroupLabel">SEASON 10 · THE SEA MOVES</div>
+        <div class="modeGroupLabel">SEASON X · THE SEA MOVES</div>
         <button class="modeBtn" data-mode="tiderace">
           <span class="modeKicker new">NO STORM</span>
           <span class="modeName">TIDE RACE</span>
@@ -10481,17 +10439,17 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
       <div class="queueMode" id="queueMode">SOLO — <span id="queueBots">24</span> OPPONENTS</div>
       <div class="queueSub" id="queueSub">Survive the storm. Take the crown.</div>
     </div>
-    <div class="seasonTimer" id="seasonTimer">SEASON 10 PLAYTEST</div>
+    <div class="seasonTimer" id="seasonTimer">SEASON X</div>
     <button id="playBtn">DEPLOY</button>
   </div>
 
   <section id="panelShop" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">STORE<span class="ptTag">PLAYTEST</span></div>
+        <div class="mpKicker">STORE</div>
         <div class="mpTitle">ITEM SHOP</div>
       </div>
-      <div class="mpMeta">SEASON 10 · DROWNED COAST</div>
+      <div class="mpMeta">SEASON X · DROWNED COAST</div>
     </div>
     <div class="mpRot"><span>NEW LINE IN</span><b id="shopTimer">—</b></div>
     <div class="mpScroll"><div class="cardGrid" id="shopGrid"></div></div>
@@ -10513,7 +10471,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   <section id="panelPass" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">SEASON 10<span class="ptTag">PLAYTEST</span></div>
+        <div class="mpKicker">SEASON X</div>
         <div class="mpTitle">BATTLE PASS</div>
       </div>
       <div class="passState" id="passState">NOT OWNED</div>
@@ -11107,18 +11065,24 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   <div class="wnCard">
     <div class="wnTop">
       <div>
-        <div class="wnTitle">PLAYTEST UPDATES</div>
-        <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
+        <div class="wnTitle">WHAT'S NEW</div>
+        <div class="wnSub">STORMFALL · SEASON X</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.05PT</b>
-        <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.04PT</div>
+        <b id="wnVersion">v10.0.0</b>
+        <span id="wnLevel">SEASON LAUNCH</span>
+        <div class="wnHist" id="wnHist">FROM v10.5.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GULAG IS ALWAYS IN THE ROOM</b> — the opponent was not being drawn. Its body is now shown explicitly every frame, put in the room before it fires, so nothing can leave it off the screen, and it stands on a red ring on the floor. The room is also a little tighter: you wake 4 m from the middle and the GULAG 4 m the other side, so the chase camera stays inside the walls instead of being pinned against the back one.</div></li>
+      <li><span class="wnTag">01</span><div><b>SEASON X IS OPEN</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The flooded arsenal is the coast's own.</div></li>
+      <li><span class="wnTag">02</span><div><b>EVERY OPPONENT FIGHTS ITS OWN WAY</b> — five archetypes now: a <b>rusher</b> closes, a <b>sniper</b> holds the horizon, a <b>builder</b> walls up, a <b>flanker</b> arcs in and a <b>scout</b> breaks off. Each carries its own pair of guns, and a harder lobby raises rarity, never the class.</div></li>
+      <li><span class="wnTag">03</span><div><b>MOVE LIKE THE COAST TAUGHT YOU</b> — a <b>dash</b> bursts where you are moving, a <b>slide</b> keeps its momentum low, and a <b>mantle</b> climbs a chest-high wall instead of stopping you. A headshot staggers a bot, and a downed enemy can be finished where they lie.</div></li>
+      <li><span class="wnTag">04</span><div><b>THE INFINITE RUN</b> — a win is a level now, and the run is kept on the account instead of the session: the island falls away into space and the run menu asks whether to go again. At level <b>10</b> the ladder opens an extra tier of drops.</div></li>
+      <li><span class="wnTag">05</span><div><b>THE STORE, THE PASS AND THE PEARL</b> — five new outfits a day, with the line turning over at <b>12:55</b> on your own clock; the battle pass with its ten tiers; and the <b>Deep Pearl</b>, one chest in a hundred, held on the account until you spend it.</div></li>
+      <li><span class="wnTag">06</span><div><b>READY TO PLAY</b> — the match HUD fits a phone, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, a dry gun hands you an <b>ammo synth</b>, and <b>OG</b> plays the day-one build.</div></li>
+      <li><span class="wnTag">07</span><div><b>THE FLOODED ARSENAL AND THE LOOSE ENDS</b> — twelve Season X guns with their own bodies, and every gun's art is a snapshot of its own model. The <b>GULAG</b> always draws its opponent, no ammo drains when the window loses focus, a reload stays with its gun, and a death is heard only where it fell.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -11128,7 +11092,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 <div id="seasonClosed" class="hide" role="dialog" aria-modal="true">
   <div class="scCard">
     <div class="scWord">STORMFALL</div>
-    <div class="scKicker" id="scKicker">SEASON 10</div>
+    <div class="scKicker" id="scKicker">SEASON X</div>
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
     <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>
@@ -11322,14 +11286,14 @@ const MODE_DEFS = {
     queue: (n) => n + ' TARGETS · EVERY ROUND TRAVELS',
   },
   og: {
-    name: 'OG', short: 'OG', kicker: 'PLAYTEST',
+    name: 'OG', short: 'OG', kicker: 'DAY ONE',
     desc: 'The game as it first shipped: the navy day-one build, the original thirteen guns on the green island, hitscan marksman rifles and all. No sprites, boons, vending machines or boats. Drop, loot, outlast.',
     rules: ['<b>13</b> OG GUNS', 'STORM', 'NAVY BUILD'],
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · OG RULES',
   },
   tiderace: {
-    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON 10',
+    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON X',
     desc: 'No storm at all: the sea comes in for nine metres and does not stop. Take the high ground, hold it, and outlast everyone who did not.',
     rules: ['NO STORM', 'THE TIDE TO <b>9</b> M', 'LAST ONE STANDING'],
     adjustable: true,
@@ -11595,7 +11559,7 @@ function terrainHeight(x, z) {
 }
 
 /* =========================================================================
-   SEASON 10 · THE SEA MOVES
+   SEASON X · THE SEA MOVES
    The water is a level now, not a constant: it climbs through the match and the
    low roads go under. One offset drives the surface, the water mesh and every
    depth test, so the physics and the map agree.
@@ -11603,7 +11567,7 @@ function terrainHeight(x, z) {
 const TIDE_MAX = 5.4;              // metres above the old waterline
 const TIDE_RATE = 0.02;             // m/s: about four and a half minutes to the top
 
-/* Season 10 · breath. The sea is cold: you can stay in it for BREATH_MAX
+/* Season X · breath. The sea is cold: you can stay in it for BREATH_MAX
    seconds before you start to drown, and it comes back at BREATH_REFILL a
    second once you are out of the water. */
 const BREATH_MAX = 18;
@@ -11657,7 +11621,7 @@ function updateTide(dt) {
 function waterDepthAt(x, z) { return waterSurfaceAt(x, z) - terrainHeight(x, z); }
 
 /* =========================================================================
-   SEASON 10 · THE SEA HAS CURRENTS
+   SEASON X · THE SEA HAS CURRENTS
    The tide is one thing; the water under it moves. Three bands of current
    carry a swimmer and drift an unmanned hull, three undertows hold you under
    and bill you every half second, and a levee raised on a spit holds the tide
@@ -13717,7 +13681,7 @@ function poiNamesForTheme(theme) {
   return POI_NAMES[theme] || POI_NAMES.pirate;
 }
 
-/* Season 10 · THE DROWNED QUARTER
+/* Season X · THE DROWNED QUARTER
    The one place on the coast built at the waterline. At the start of a match
    the tide is out and its three chests open; as the sea climbs over the floor
    they refuse until it drops again. It is named on the minimap like the towns,
@@ -14142,7 +14106,7 @@ const VEHICLE_RAM_MIN = 6.5;   // under this the nose only bumps
 const VEHICLE_HP = 900;        // the sloop's hull: the skiff and the barge carry their own
 const VEHICLE_SEATS = 6;       // how many are parked for a match
 /* =========================================================================
-   SEASON 10 · THREE HULLS
+   SEASON X · THREE HULLS
    A light skiff, the sloop everything used to be, and a barge: the faster a
    hull goes the less it takes, so which one you find where you land matters.
    ========================================================================= */
@@ -15325,7 +15289,7 @@ const WEAPONS = {
   floodlance: { name: 'Flood Lance', ammo: 'medium', dmg: 105, rpm: 62, mag: 5, reload: 2.6, spread: 0.016, ads: 0.0001, pellets: 1, hs: 2.0, range: 320, auto: false, sfx: 'hunting', pierce: true, bulletSpeed: 340 },
   squall: { name: 'Squall Marksman', ammo: 'medium', dmg: 46, rpm: 150, mag: 12, reload: 3.0, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.0, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
   deepwater: { name: 'Deepwater Rifle', ammo: 'heavy', dmg: 135, rpm: 48, mag: 3, reload: 2.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 440, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 26, scope: 'sniper', bulletSpeed: 560 },
-  /* Season 10 — the coast went under, and the flooded arsenal is its own set:
+  /* Season X — the coast went under, and the flooded arsenal is its own set:
      silt and wreck guns dragged up out of the water. The ranger's shotgun is
      the season's odd one out: a buck that stays tight all the way out and holds
      its full damage at any range, so it is a full-damage gun on the horizon and
@@ -15342,7 +15306,7 @@ const WEAPONS = {
   spillway: { name: 'Spillway Shotgun', ammo: 'shells', dmg: 13, rpm: 165, mag: 10, reload: 2.7, spread: 0.046, ads: 0.030, pellets: 11, hs: 1.7, range: 88, auto: true, sfx: 'tacshot' },
   sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 96, rpm: 45, mag: 4, reload: 3.0, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.3, range: 365, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 470 },
   beacon: { name: 'Beacon Marksman', ammo: 'medium', dmg: 45, rpm: 160, mag: 12, reload: 2.9, spread: 0.028, ads: 0.0001, pellets: 1, hs: 2.0, range: 352, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520 },
-  /* Season 10 · forged by the flood, rolled by its own set. */
+  /* Season X · forged by the flood, rolled by its own set. */
   mythic_ranger: { name: 'Floodgate Shotgun', ammo: 'shells', dmg: 12, rpm: 88, mag: 8, reload: 2.8, spread: 0.022, ads: 0.010, pellets: 12, hs: 1.8, range: 280, auto: false, sfx: 'shotgun', noFalloff: true },
   mythic_sluice: { name: 'Sluice Rifle', ammo: 'heavy', dmg: 140, rpm: 48, mag: 4, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.7, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 520 },
   mythic_silt: { name: 'Siltstorm SMG', ammo: 'light', dmg: 24, rpm: 840, mag: 40, reload: 1.6, spread: 0.046, ads: 0.022, pellets: 1, hs: 1.6, range: 150, auto: true, sfx: 'smg' },
@@ -15389,7 +15353,7 @@ const WEAPONS = {
 /* Season 9's forged set: still defined, but out of every pool since the flood. */
 const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
 const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
-/* Season 10 rolls its own flooded set instead. */
+/* Season X rolls its own flooded set instead. */
 const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
 
@@ -15428,7 +15392,7 @@ const SPECIAL_BASE = {
   exotic_coralgun: 'combat',
   exotic_geyser: 'nova',
   exotic_squall: 'hunting',
-  /* Season 10 flooded guns ride the bodies they came up in */
+  /* Season X flooded guns ride the bodies they came up in */
   silt: 'smg',
   maelstrom: 'smg',
   jetsam: 'pistol',
@@ -15476,7 +15440,7 @@ const WATER_WEAPON_POOL = [
   'deepwater', 'deepwater',
 ];
 
-/* Season 10 loot table: it went under, so the flooded guns are the whole of
+/* Season X loot table: it went under, so the flooded guns are the whole of
    it. Silt and the maelstrom up close, the pumps and the ranger's shotgun next,
    then the rifles, and the long guns dragged up for the horizon. */
 const FLOOD_WEAPON_POOL = [
@@ -15668,7 +15632,7 @@ GUN_ICONS.mythic_hunting = GUN_ICONS.sniper;
 GUN_ICONS.exotic_holo = GUN_ICONS.tactical;
 GUN_ICONS.exotic_tacshot = GUN_ICONS.shotgun;
 GUN_ICONS.exotic_hunting = GUN_ICONS.sniper;
-/* Season 10 flooded guns reuse the day-one bodies they came up in */
+/* Season X flooded guns reuse the day-one bodies they came up in */
 GUN_ICONS.silt = GUN_ICONS.smg;
 GUN_ICONS.maelstrom = GUN_ICONS.smg;
 GUN_ICONS.jetsam = GUN_ICONS.pistol;
@@ -16846,7 +16810,7 @@ function buildArm(sleeve, skin, accent, side) {
   return { root, elbow, hand };
 }
 
-/* Season 10 · every outfit is drawn as a person, and no two read the same
+/* Season X · every outfit is drawn as a person, and no two read the same
    from the neck up: the skin's id seeds its own build, hair, headwear, face,
    coat and kit. Two screens hash the same id the same way, so a friend is
    drawn as who they are, not as a recolour of the same block. */
@@ -17171,7 +17135,7 @@ function makeRig(shirt, pants, skin, accent, id) {
 /* --- one blocky 3D model per gun, built from primitives. Everything is
    modelled around the bore line (y = 0, z = 0 sits in the grip) and the
    returned tip is the muzzle, which is where the flash and tracer start. --- */
-/* The flooded Season 10 arsenal gets its own bodies instead of borrowing the
+/* The flooded Season X arsenal gets its own bodies instead of borrowing the
    old ones. Each entry drives the same primitive builder below with its own
    receiver, barrel, stock, magazine, sight and hardware, so a Silt and a
    Maelstrom are not the same gun in two colours. */
@@ -27498,7 +27462,7 @@ function setMode(m) {
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
-  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + VERSION.season + '</b>';
+  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + SEASON_NAME + '</b>';
   const def = modeDef();
   document.querySelectorAll('.modeBtn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === state.mode);
@@ -27530,27 +27494,25 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE PT — this is a playtest build, not the official one.
-   - season is the season number: everything Season 10 ships reads 10.x
-   - release moves on EVERY change, major or minor, padded to two digits, and
-     counts past 9.99 rather than rolling over: 10.09PT is followed by 10.10PT.
-   A build carrying the PT suffix is never gated: seasonIsClosed() returns
-   false for it, so the playtest is playable while the official build waits.
+   SEASON . RELEASE . 0 — every build on main is a launch build.
+   - season is the build number: everything Season X ships reads 10.x
+   - release moves on the launch line, and counts past nine rather than
+     rolling over: 10.9.0 is followed by 10.10.0.
+   - the season's name is X; the number only lives inside the version
+     string, so no screen ever prints the number as a season name.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 5 };
-const VERSION_PREV = '10.04PT';
-const IS_PLAYTEST = false;  // main is the launch build: it waits for the gate
-
-function releaseString() {
-  return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
-}
+const SEASON_NAME = 'X';
+const VERSION = { season: 10, release: 0 };
+const VERSION_PREV = '10.5.0';
 
 function versionString() {
-  // a playtest build is season.release PT; a launch build is season.release.0
-  if (!IS_PLAYTEST) return VERSION.season + '.' + VERSION.release + '.0';
-  return VERSION.season + '.' + releaseString() + 'PT';
+  return VERSION.season + '.' + VERSION.release + '.0';
+}
+
+function seasonLabel() {
+  return 'SEASON ' + SEASON_NAME;
 }
 
 function setVersionUI() {
@@ -27561,19 +27523,11 @@ function setVersionUI() {
   const hist = document.getElementById('wnHist');
   if (hist) hist.textContent = 'FROM v' + VERSION_PREV;
   const lvl = document.getElementById('wnLevel');
-  if (lvl) {
-    lvl.textContent = IS_PLAYTEST
-      ? (VERSION.release === 1 ? 'PLAYTEST OPEN' : 'PLAYTEST UPDATE')
-      : 'SEASON LAUNCH';
-  }
+  if (lvl) lvl.textContent = 'SEASON LAUNCH';
   const kicker = document.getElementById('heroKicker');
-  if (kicker) {
-    kicker.textContent = 'SEASON ' + VERSION.season + (IS_PLAYTEST ? ' PLAYTEST' : '');
-  }
-  // the playtest chips only belong on a playtest build
-  document.body.classList.toggle('playtest', IS_PLAYTEST);
-  // the season tag on the in-game mode badge reads the same number
-  document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
+  if (kicker) kicker.textContent = seasonLabel();
+  // the season tag on the in-game mode badge reads the season's name
+  document.body.style.setProperty('--seasonTag', '"S' + SEASON_NAME + '"');
   // the infinite run level is a life-time count of wins
   const inf = document.getElementById('infLevelTag');
   if (inf) {
@@ -27596,12 +27550,11 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season 10 opens at 08:30 PST on Monday 7 December 2026. The close stands
-   far out — the next season's date — so the gate never takes the game down
-   again in the middle of a running season. Both are fixed instants, so every
-   clock agrees. Before the open the gate is the only thing on screen and lifts
-   by itself; after the close it comes back for good. The playtest branch runs
-   the same build with IS_PLAYTEST on, so it is never gated. */
+   Season X opens at 08:30 PST on Monday 7 December 2026 — launch day. The
+   close stands far out — the next season's date — so the gate never takes the
+   game down again in the middle of a running season. Both are fixed instants,
+   so every clock agrees. Before the open the gate is the only thing on screen
+   and lifts by itself; after the close it comes back for good. */
 const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();   // Monday, 8:30 AM PST
 const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
 
@@ -27610,7 +27563,7 @@ function closeMsLeft() { return CLOSE_AT - Date.now(); }
 function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the close
 /* A tester account is never shut out of the season: the gate is for everyone
    else, so the panels behind it can be tested while it is up. */
-function seasonIsClosed() { return !adminAccountActive && !IS_PLAYTEST && (launchMsLeft() > 0 || seasonEnded()); }
+function seasonIsClosed() { return !adminAccountActive && (launchMsLeft() > 0 || seasonEnded()); }
 
 function fmtCountdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -27633,19 +27586,6 @@ function fmtShort(ms) {
 }
 
 function updateSeasonTimer() {
-  // A playtest build is never gated, so the line over DEPLOY names the build
-  // rather than counting down to a launch that has already happened.
-  if (IS_PLAYTEST) {
-    const line = document.getElementById('seasonTimer');
-    if (line) {
-      const text = 'SEASON ' + VERSION.season + ' PLAYTEST · <b>v' + versionString() + '</b>';
-      if (line.dataset.t !== text) {
-        line.dataset.t = text;
-        line.innerHTML = text;
-      }
-    }
-    return;
-  }
   const opens = launchMsLeft();
   const closes = closeMsLeft();
   const ended = closes <= 0;
@@ -27659,12 +27599,12 @@ function updateSeasonTimer() {
   if (!el) return;
   let text;
   if (ended) {
-    text = 'SEASON ' + VERSION.season + ' · CLOSED';
+    text = seasonLabel() + ' · CLOSED';
   } else if (opens > 0) {
     const totalH = Math.floor(opens / 3600000);
-    text = 'SEASON ' + VERSION.season + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
+    text = seasonLabel() + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
   } else {
-    text = 'SEASON ' + VERSION.season + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
+    text = seasonLabel() + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
   }
   if (el.dataset.t !== text) {
     el.dataset.t = text;
@@ -27675,7 +27615,7 @@ function updateSeasonTimer() {
 function showSeasonClosed() {
   const ended = seasonEnded();
   const kicker = document.getElementById('scKicker');
-  if (kicker) kicker.textContent = ended ? 'SEASON ' + VERSION.season + ' · CLOSED' : 'SEASON ' + VERSION.season;
+  if (kicker) kicker.textContent = ended ? seasonLabel() + ' · CLOSED' : seasonLabel();
   const title = document.getElementById('scTitle');
   if (title) {
     title.textContent = ended ? 'THE SEASON IS OVER.' : "IT'S TIME FOR A NEW ERA OF STORMFALL.";
@@ -27784,7 +27724,7 @@ const SKINS = [
   { id: 'shop_ice', name: 'Ice Monarch', shirt: 0xcfefff, pants: 0x2a4a5a, skin: 0xf0c9a0, accent: 0x1a3040, rarity: 4, price: 1500 },
   { id: 'shop_cyber', name: 'Cyber Wraith', shirt: 0x9b5cff, pants: 0x18122a, skin: 0xb07a4a, accent: 0x2a1a4a, rarity: 4, price: 1500 },
   { id: 'shop_ronin', name: 'Ash Ronin', shirt: 0x6f7787, pants: 0x22262e, skin: 0xd8a878, accent: 0x3a3f4a, rarity: 2, price: 800 },
-  // Season 10 · DROWNED COAST — seventy-five new outfits, sold five at a time
+  // Season X · DROWNED COAST — seventy-five new outfits, sold five at a time
   { id: 's10_01', name: 'Wreck Diver', shirt: 0x2b4a5e, pants: 0x101c24, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_02', name: 'Tide Warden', shirt: 0x2f8f9a, pants: 0x123236, skin: 0xf0c9a0, accent: 0x5ce1ff, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_03', name: 'Salt Ranger', shirt: 0x9fd8f0, pants: 0x1d3a4a, skin: 0xe8b98a, accent: 0x2a5a6a, rarity: 2, price: 800, newDrop: true },
@@ -27862,7 +27802,7 @@ const SKINS = [
   { id: 's10_73', name: 'Gale Watch', shirt: 0x5b7cff, pants: 0x141a2e, skin: 0xf0c9a0, accent: 0xd8f4ff, rarity: 3, price: 1200, newDrop: true },
   { id: 's10_74', name: 'Sinker', shirt: 0x2a3a3a, pants: 0x0e1414, skin: 0x9fd8c0, accent: 0x6dffd8, rarity: 2, price: 800, newDrop: true },
   { id: 's10_75', name: 'Final Depth', shirt: 0x121820, pants: 0x080a0e, skin: 0xd8a878, accent: 0x4ff0d0, rarity: 4, price: 1500, newDrop: true },
-  /* the Season 10 pass: five outfits with no price, so the only way to hold
+  /* the Season X pass: five outfits with no price, so the only way to hold
      one is to earn its tier — they never reach the item shop */
   { id: 's10b1', name: 'Castaway', shirt: 0x8a7a5a, pants: 0x2a2418, skin: 0xe8b98a, accent: 0xd8ff7a, rarity: 4 },
   { id: 's10b2', name: 'Tar Hand', shirt: 0x4a3a2a, pants: 0x1a1410, skin: 0xb07a4a, accent: 0xffb06a, rarity: 4 },
@@ -27879,7 +27819,7 @@ const SKINS = [
 const SHOP_SLOTS = 5;
 const SHOP_REFRESH_HOUR = 12;
 const SHOP_REFRESH_MIN = 55;
-/* Day one of the line: 7 December 2026, the day Season 10 opens. A fixed day,
+/* Day one of the line: 7 December 2026, the day Season X opens. A fixed day,
    so the five change every day whether or not a profile was saved. */
 const SHOP_EPOCH_DAY = Math.round(Date.UTC(2026, 11, 7) / 86400000);
 
@@ -27951,7 +27891,7 @@ function shopLine(now) {
   return pool.slice(0, SHOP_SLOTS);
 }
 
-/* The Season 10 pass: ten tiers, five of them V-Bucks and five of them the
+/* The Season X pass: ten tiers, five of them V-Bucks and five of them the
    season's own outfits. It pays back the 1000 it costs across the V-Bucks
    tiers, under the same 3000 ceiling as the wallet. */
 const BP_TIERS = [
@@ -29532,7 +29472,7 @@ function buyBattlePass() {
   renderLocker();
   sfx('bpBuy');
   playReveal({
-    kicker: 'SEASON ' + VERSION.season,
+    kicker: seasonLabel(),
     title: 'BATTLE PASS',
     name: 'UNLOCKED',
     sub: 'ALL REWARDS ARE NOW YOURS TO EARN',
@@ -33388,7 +33328,7 @@ function boot() {
     // ranks: say it once, and only on that load
     if (passRenewedThisLoad) {
       passRenewedThisLoad = false;
-      toast('SEASON ' + VERSION.season + ' BEGINS · THE PASS HAS RENEWED', 'sub');
+      toast(seasonLabel() + ' BEGINS · THE PASS HAS RENEWED', 'sub');
     }
     lastT = performance.now();
     requestAnimationFrame(animate);
@@ -33405,18 +33345,18 @@ function boot() {
    Schema: { id, tag, title, body, link, linkText, minVersion, maxVersion }. */
 const MOTD_URL = 'https://gist.githubusercontent.com/cannon164524/53e30ebd0b724394a72dd6729b454936/raw/announcement.json';
 const MOTD_DEFAULT = {
-  id: 's10-the-sea-moves',
+  id: 'sx-the-sea-moves',
   tag: 'MESSAGE OF THE DAY',
-  title: 'SEASON 10 · THE SEA MOVES',
-  body: 'The water is a level now. It climbs through a match, the causeways go under, and the low road becomes a swim. This is the Season 10 playtest build: nothing here is final, and every release is listed on the notes card at boot.',
+  title: 'SEASON X · THE SEA MOVES',
+  body: 'The water is a level now. It climbs through a match, the causeways go under, and the low road becomes a swim. Season X is live: the flooded arsenal is all its own, every opponent fights its own way, and the notes card at boot lists what changed.',
   link: ''
 };
 const MOTD_CACHE_KEY = 'stormfall.motd.last';
 const MOTD_DISMISS_KEY = 'stormfall.motd.dismissed';
 
 function motdVersionCmp(a, b) {
-  // the playtest build signs itself "9.01PT": read the leading digits of each
-  // segment so the PT suffix never turns a number into NaN
+  // read the leading digits of each segment, so a padded or missing part of a
+  // version string never turns the compare into NaN
   const parts = (v) => String(v || '0').split('.').map((s) => parseInt(s, 10) || 0);
   const pa = parts(a);
   const pb = parts(b);
@@ -33435,13 +33375,6 @@ function motdShow(data) {
   const body = String(data.body || '').slice(0, 600);
   if (!title && !body) { card.classList.add('hide'); return; }
   const running = versionString();
-  // A playtest build only shows a message that belongs to its own season: the
-  // shared Gist still carries the official build's announcement until it is
-  // rewritten, and a cached copy of it would outlive the launch.
-  if (IS_PLAYTEST) {
-    const m = /^s(\d+)-/i.exec(String(data.id || ''));
-    if (m && parseInt(m[1], 10) < VERSION.season) { card.classList.add('hide'); return; }
-  }
   if (data.minVersion && motdVersionCmp(running, data.minVersion) < 0) { card.classList.add('hide'); return; }
   if (data.maxVersion && motdVersionCmp(running, data.maxVersion) > 0) { card.classList.add('hide'); return; }
   const id = data.id === undefined || data.id === null ? '' : String(data.id);
