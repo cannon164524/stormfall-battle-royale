@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#121212">
+<title>Stormfall Launcher</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/launcher.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- the rail: #0F0F0F, the bolt mark, Home / Store / Library, Settings at the bottom -->
+  <nav class="rail">
+    <div class="railMark">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#0b1214"/><path d="M40 6 16 36h13l-5 22 24-32H34z" fill="#c2ff3d"/></svg>
+      <div class="railWord">STOR<br>MFALL</div>
+    </div>
+    <button class="railItem" data-page="home" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20h14V9.8"/><path d="M10 20v-6h4v6"/></svg>
+      Home
+    </button>
+    <button class="railItem" id="navStore" data-page="store" type="button">
+      <svg viewBox="0 0 24 24"><path d="M4 8h16l-1.2 12H5.2z"/><path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2"/></svg>
+      Store
+    </button>
+    <button class="railItem on" data-page="library" type="button">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.4" height="7.4" rx="1.6"/><rect x="13.6" y="3" width="7.4" height="7.4" rx="1.6"/><rect x="3" y="13.6" width="7.4" height="7.4" rx="1.6"/><rect x="13.6" y="13.6" width="7.4" height="7.4" rx="1.6"/></svg>
+      Library
+    </button>
+    <div class="railFoot">
+      <button class="railItem" data-page="settings" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+        Settings
+      </button>
+    </div>
+  </nav>
+
+  <div class="main">
+    <header class="bar">
+      <button id="backBtn" class="backBtn" type="button" aria-label="Back">&#8249;</button>
+      <label class="search">
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+        <input id="searchInput" type="text" placeholder="Search library" spellcheck="false" autocomplete="off">
+      </label>
+      <div class="barRight">
+        <button id="friendsBtn" class="friends" type="button"><i></i>FRIENDS <b>0</b></button>
+        <div class="avatar" title="You">Y</div>
+      </div>
+    </header>
+
+    <!-- Home: this build's playtest notes -->
+    <section class="page" id="pageHome">
+      <div class="libHead"><h1>Home</h1></div>
+      <div class="news">
+        <h3>PLAYTEST UPDATE · <span id="verLine"></span></h3>
+        <div class="newsCard">
+          <div>
+            <div class="kick">PLAYTEST NOTES</div>
+            <div class="t">A LAUNCHER, AN ANTI-CHEAT, AND UPDATES THAT LIVE IN THE LAUNCHER</div>
+            <p>The app opens Stormfall Launcher now — the Epic-style front end this page lives in. Its PLAY starts the game through Stormfall Anti-Cheat, which hashes the shipped files against the build manifest before the island opens. Updates moved out of the game: the launcher checks GitHub on start and downloads the new build in its Downloads page.</p>
+          </div>
+          <div class="stamp">THIS BUILD</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Store: the game's own item shop, in an iframe -->
+    <section class="page" id="pageStore">
+      <div class="storeNote">THE STORE IS STORMFALL'S OWN ITEM SHOP — THE SAME ONE THE GAME PLAYS, YOUR PROFILE, V-BUCKS AND UNLOCKS INCLUDED.</div>
+      <div class="storeFrame"><iframe id="storeFrame" title="Stormfall item shop"></iframe></div>
+    </section>
+
+    <!-- Library -->
+    <section class="page on" id="pageLibrary">
+      <div class="libHead">
+        <h1>Library</h1>
+        <div class="libTabs">
+          <button class="on" type="button">All</button>
+          <button type="button">Favorites</button>
+          <button class="plus" type="button" aria-label="Add">+</button>
+        </div>
+      </div>
+      <div class="libRow">
+        Sort by: <b>Alphabetical A-Z</b>
+        <div class="viewToggles">
+          <button class="on grid" type="button" aria-label="Grid view"><i></i><i></i><i></i><i></i></button>
+          <button type="button" aria-label="List view"><i></i><i></i><i></i></button>
+        </div>
+      </div>
+      <div class="libGrid">
+        <div class="tile" id="stormTile" role="button" tabindex="0">
+          <span class="poster"><img src="assets/cover.png" alt="Stormfall"></span>
+          <span class="meta">
+            <span class="name">Stormfall</span>
+            <span class="status"><button class="go" id="tilePlay" type="button">&#9654; Launch</button></span>
+          </span>
+        </div>
+      </div>
+      <div class="libEmpty" id="libEmpty">No game in the library matches that search.</div>
+      <div class="libCount">Showing 1 - 1 of 1</div>
+      <div class="filters">
+        <h3>Filters</h3>
+        <div class="sel">Title</div>
+        <div class="fRow"><span>INSTALLED</span><span class="chev">&#8250;</span></div>
+        <div class="fRow"><span>GENRE</span><span class="chev">&#8250;</span></div>
+        <div class="fRow"><span>FEATURES</span><span class="chev">&#8250;</span></div>
+        <div class="fRow"><span>PLATFORM</span><span class="chev">&#8250;</span></div>
+      </div>
+    </section>
+
+    <!-- the game page -->
+    <section class="page" id="pageGame">
+      <div class="gameWrap">
+        <div class="hero"><img src="assets/hero.png" alt=""><div class="fade"></div></div>
+        <div class="gameRow">
+          <div class="gameInfo">
+            <h2>Stormfall</h2>
+            <div class="tags">
+              <span class="chip pill">Free</span>
+              <span>Season 10 · Drowned Coast</span>
+              <span class="chip">PLAYTEST</span>
+              <span class="chip">V <span id="gameVer"></span></span>
+            </div>
+            <p class="desc">A third-person battle royale. Drop into the Drowned Coast, loot the flood arsenal, build against the storm and outlast twenty others. <b>Every start is checked by Stormfall Anti-Cheat</b>, and the launcher keeps the build current from GitHub Releases — the game itself never asks.</p>
+            <div class="news">
+              <h3>NEWS</h3>
+              <div class="newsCard">
+                <div>
+                  <div class="kick">PLAYTEST UPDATE</div>
+                  <div class="t">THE LAUNCHER, AND AN ANTI-CHEAT THAT CHECKS</div>
+                  <p>Stormfall Launcher opens instead of the game: this is the Epic-style front end, with the game's own item shop on the Store page. PLAY runs Stormfall Anti-Cheat — the shipped files are hashed against the build manifest, and a changed file blocks the start until REPAIR. Updates live here, in Downloads, not in the game.</p>
+                </div>
+                <div class="stamp">SEASON 10</div>
+              </div>
+            </div>
+          </div>
+          <div class="gameCta">
+            <button class="ctaPlay" id="ctaPlay" type="button">PLAY</button>
+            <div class="ctaState" id="ctaState"><span class="dot"></span><span id="ctaText">Ready to play · Season 10 · Drowned Coast</span></div>
+            <div class="sideCard">
+              <div class="kick">PARTY ROOM CODE</div>
+              <div class="code" id="roomCode">&mdash;</div>
+              <div class="line" id="roomLine">A stormfall://room link puts the code here, on the clipboard.</div>
+              <div class="relay off" id="relayState">THE RELAY STARTS WITH THE APP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Downloads: the update lives here, not in the game -->
+    <section class="page" id="pageDownloads">
+      <div class="dlHead">
+        <h1>Downloads</h1>
+        <div class="sub">The launcher keeps Stormfall current from GitHub Releases. The game itself never asks.</div>
+      </div>
+      <div class="dlCard">
+        <div>
+          <div class="name">Stormfall</div>
+          <div class="st" id="dlState">Press CHECK FOR UPDATES to ask GitHub for the newest release.</div>
+        </div>
+        <div class="prog"><div class="bar2"><i id="dlBarI"></i><span id="dlPct"></span></div></div>
+        <div class="dlBtns">
+          <button class="btn primary" id="dlGet" type="button">GET</button>
+          <button class="btn" id="dlCheck" type="button">CHECK FOR UPDATES</button>
+          <button class="btn" id="dlPage" type="button">PAGE</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section class="page" id="pageSettings">
+      <div class="libHead"><h1>Settings</h1></div>
+      <div class="setList">
+        <div class="setRow"><span class="k">Version</span><span class="v" id="settingsVer"></span></div>
+        <div class="setRow"><span class="k">Back up profile</span><span class="v">A JSON file of the profile and ranks</span><button class="btn" id="settingsBackup" type="button">BACK UP</button></div>
+        <div class="setRow"><span class="k">Restore profile</span><span class="v">Put a backup back</span><button class="btn" id="settingsRestore" type="button">RESTORE</button></div>
+        <div class="setRow"><span class="k">Data folder</span><span class="v" id="settingsDataPath"></span><button class="btn" id="settingsData" type="button">OPEN</button></div>
+        <div class="setRow"><span class="k">Updates</span><span class="v">GitHub Releases · checked when the launcher opens</span><button class="btn" id="settingsCheck" type="button">CHECK NOW</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="js/launcher.js"></script>
+</body>
+</html>

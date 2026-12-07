@@ -43,6 +43,7 @@ jobs:
           node tools/fetch-sounds.mjs
           node tools/make-assets.mjs
           node tools/make-models.mjs
+          node tools/make-manifest.mjs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A

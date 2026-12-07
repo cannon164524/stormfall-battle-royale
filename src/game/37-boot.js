@@ -40,7 +40,12 @@ function boot() {
     setMode(profile.lastMode);
   }
   state.mods = Object.assign({}, profile.mods || {});
-  switchTab('play');
+  // The launcher's Store page is this page in an iframe: its #shop picks the
+  // panel to open, after the boot's own play tab.
+  const LAUNCHER_PANEL = String(location.hash || '').replace(/^#/, '').split('&')[0];
+  const LAUNCHER_PANELS = ['locker', 'sprites', 'shop', 'pass', 'comp', 'mp', 'settings', 'admin'];
+  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0) switchTab(LAUNCHER_PANEL);
+  else switchTab('play');
   showLoading();
 
   // The loading screen has to come down: the asset pass is guaranteed to settle
@@ -58,7 +63,7 @@ function boot() {
     // painted first and then covered by it. It comes before the gate, the sprite
     // pick or the lobby on every cold start, and holds the screen for five
     // seconds.
-    showSafetyNotice(() => {
+    const afterNotice = () => {
       hideLoading();
       if (seasonIsClosed()) {
         showSeasonClosed();
@@ -72,7 +77,16 @@ function boot() {
       } else {
         showWhatsNew();
       }
-    });
+    };
+    // The launcher's Store page runs this page in an iframe: the notice and
+    // the notes card would sit over the shop, so the boot goes straight to it.
+    if (document.body.classList.contains('launcherShell')) {
+      hideLoading();
+      if (seasonIsClosed()) showSeasonClosed();
+      else showWhatsNew();
+    } else {
+      showSafetyNotice(afterNotice);
+    }
     accountBoot();
     // a load that finds the old season's profile renewed the pass and the
     // ranks: say it once, and only on that load

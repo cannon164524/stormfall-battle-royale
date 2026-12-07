@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 // Bump this whenever a drawing below changes: a pack that was drawn by an older
 // one is redrawn whole. A pack of this one is left alone, so your own file in
 // assets/ stays; --force redraws the whole pack whatever it says.
-const PACK = 4;
+const PACK = 5;
 
 let previous = null;
 try { previous = JSON.parse(readFileSync(join(ROOT, 'assets', 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
@@ -301,6 +301,152 @@ function trayIcon(size) {
     }
   }
   return png(size, size, px);
+}
+
+// ---- the launcher's art: the poster and the hero banner --------------------
+/* A 5x7 font is enough for a wordmark: the glyphs are rows of on and off. */
+const FONT = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  F: ['11111', '10000', '10000', '11110', '10000', '10000', '10000'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01111'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  I: ['01110', '00100', '00100', '00100', '00100', '00100', '01110'],
+  J: ['00111', '00010', '00010', '00010', '00010', '10010', '01100'],
+  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
+  Q: ['01110', '10001', '10001', '10001', '10101', '10010', '01101'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10001', '10001'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
+  V: ['10001', '10001', '10001', '10001', '10001', '01010', '00100'],
+  W: ['10001', '10001', '10001', '10101', '10101', '11011', '10001'],
+  X: ['10001', '10001', '01010', '00100', '01010', '10001', '10001'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
+  Z: ['11111', '00001', '00010', '00100', '01000', '10000', '11111'],
+  '0': ['01110', '10001', '10011', '10101', '11001', '10001', '01110'],
+  '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  '2': ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+  '3': ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+  '4': ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+  '5': ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  '6': ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+  '7': ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  '8': ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+  '9': ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+  '.': ['00000', '00000', '00000', '00000', '00000', '01100', '01100'],
+  '·': ['00000', '00000', '00000', '01100', '01100', '00000', '00000'],
+  '>': ['01000', '00100', '00010', '00001', '00010', '00100', '01000'],
+  '▶': ['01000', '01100', '01110', '01111', '01110', '01100', '01000'],
+  '×': ['00000', '10001', '01010', '00100', '01010', '10001', '00000'],
+};
+
+/* Letter-spaced wordmark, drawn straight into the RGBA buffer. */
+function wordmark(px, width, text, cx, top, scale, color) {
+  const chars = String(text).toUpperCase().split('');
+  const cell = 5 + 1;
+  const wide = chars.length * cell - 1;
+  let x = cx - Math.round((wide * scale) / 2);
+  const y = top;
+  for (const ch of chars) {
+    const glyph = FONT[ch] || FONT[' '];
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 5; col++) {
+        if (glyph[row][col] !== '1') continue;
+        for (let sy = 0; sy < scale; sy++) {
+          for (let sx = 0; sx < scale; sx++) {
+            const at = ((y + row * scale + sy) * width + (x + col * scale + sx)) * 4;
+            if (at < 0 || at + 3 >= px.length) continue;
+            px[at] = color[0];
+            px[at + 1] = color[1];
+            px[at + 2] = color[2];
+            px[at + 3] = 255;
+          }
+        }
+      }
+    }
+    x += cell * scale;
+  }
+}
+
+/* The navy art both pieces share: the sea at night, a cyan glow top-left and
+   a gold one bottom-right, with a horizon line. */
+function nightSea(width, height, seed) {
+  const px = Buffer.alloc(width * height * 4);
+  const rand = mulberry32(seed);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const u = x / width;
+      const v = y / height;
+      const sky = ramp([hex('#04070c'), hex('#08182b'), hex('#0c2540')], v);
+      const glowA = Math.exp(-((u - 0.08) ** 2 * 9 + (v - 0.06) ** 2 * 7));
+      const glowB = Math.exp(-((u - 0.92) ** 2 * 8 + (v - 0.95) ** 2 * 6));
+      let r = sky[0] + CYAN[0] * glowA * 0.16 + GOLD[0] * glowB * 0.06;
+      let g = sky[1] + CYAN[1] * glowA * 0.16 + GOLD[1] * glowB * 0.06;
+      let b = sky[2] + CYAN[2] * glowA * 0.16 + GOLD[2] * glowB * 0.06;
+      const vign = Math.max(0, 1 - Math.hypot(u - 0.5, v - 0.5) * 1.25);
+      r *= 0.45 + vign * 0.55;
+      g *= 0.45 + vign * 0.55;
+      b *= 0.45 + vign * 0.55;
+      const grain = (rand() - 0.5) * 9;
+      const i = (y * width + x) * 4;
+      px[i] = Math.max(0, Math.min(255, r + grain));
+      px[i + 1] = Math.max(0, Math.min(255, g + grain));
+      px[i + 2] = Math.max(0, Math.min(255, b + grain));
+      px[i + 3] = 255;
+    }
+  }
+  return px;
+}
+
+/* The bolt, at any size, centred in a box. */
+function boltAt(px, width, cx, cy, size) {
+  const bx = cx - size / 2;
+  const by = cy - size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const sx = (x / size) * 64;
+      const sy = (y / size) * 64;
+      if (!inside(BOLT, sx, sy)) continue;
+      const at = ((by + y) * width + (bx + x)) * 4;
+      if (at < 0 || at + 3 >= px.length) continue;
+      px[at] = LIME[0];
+      px[at + 1] = LIME[1];
+      px[at + 2] = LIME[2];
+      px[at + 3] = 255;
+    }
+  }
+}
+
+/* The library poster: 2:3 portrait — bolt above the wordmark, season line
+   under it. */
+function poster(width, height) {
+  const px = nightSea(width, height, 43);
+  boltAt(px, width, width / 2, Math.round(height * 0.3), Math.round(width * 0.46));
+  wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.6), Math.floor(width / 56), [245, 245, 245]);
+  wordmark(px, width, 'SEASON 10', width / 2, Math.round(height * 0.68), Math.max(1, Math.floor(width / 110)), [156, 156, 156]);
+  wordmark(px, width, 'PLAYTEST', width / 2, Math.round(height * 0.73), Math.max(1, Math.floor(width / 130)), [194, 255, 61]);
+  return png(width, height, px);
+}
+
+/* The game page's hero: wide banner, the bolt and the wordmark centred, the
+   season line under them. */
+function heroBanner(width, height) {
+  const px = nightSea(width, height, 44);
+  boltAt(px, width, width / 2, Math.round(height * 0.34), Math.round(height * 0.52));
+  const scale = Math.max(3, Math.floor((width * 0.42) / 54));
+  wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.62), scale, [245, 245, 245]);
+  wordmark(px, width, 'SEASON 10 · DROWNED COAST', width / 2, Math.round(height * 0.8), 2, [156, 156, 156]);
+  return png(width, height, px);
 }
 
 // ---- sound ---------------------------------------------------------------
@@ -592,7 +738,7 @@ for (const d of Object.values(dirs)) mkdirSync(d, { recursive: true });
 
 const manifest = {
   name: 'Stormfall asset pack',
-  version: '10.0.14',
+  version: '10.0.15',
   pack: PACK,
   note: 'Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.',
   textures: {},
@@ -610,6 +756,9 @@ const art = {
   'menu.png': () => backdrop(1280, 720, { seed: 42, bolt: false }),
   'tray.png': () => trayIcon(32),
   'icon.png': () => trayIcon(256),
+  // the launcher's art: the library poster and the game page's hero
+  'cover.png': () => poster(428, 640),
+  'hero.png': () => heroBanner(1280, 400),
 };
 for (const [name, make] of Object.entries(art)) {
   const file = join(ROOT, 'assets', name);

@@ -796,8 +796,25 @@ document.querySelectorAll('.tab').forEach((t) => {
   t.addEventListener('click', () => switchTab(t.dataset.tab));
 });
 document.querySelectorAll('[data-back]').forEach((b) => {
-  b.addEventListener('click', () => switchTab('play'));
+  b.addEventListener('click', () => {
+    // the launcher's Store page is this page in an iframe: BACK goes back to
+    // the launcher instead of the lobby
+    if (document.body.classList.contains('launcherShell')) { backToLauncher(); return; }
+    switchTab('play');
+  });
 });
+
+/* The launcher's Store page: this page in an iframe, trimmed to the panel —
+   the class is set before boot() runs, and the panel it opens is picked in
+   boot, after the lobby's switchTab('play'). */
+if (/launcher=1/.test(location.search)) document.body.classList.add('launcherShell');
+
+function backToLauncher() {
+  try {
+    if (window.parent && window.parent !== window) window.parent.postMessage('stormfall:launcher-back', '*');
+  } catch (err) { /* not in a frame */ }
+}
+
 const buyPassEl = document.getElementById('buyPassBtn');
 if (buyPassEl) buyPassEl.addEventListener('click', buyBattlePass);
 const revCloseEl = document.getElementById('revClose');

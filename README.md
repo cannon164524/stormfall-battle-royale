@@ -1,9 +1,10 @@
 # Stormfall — Season 10c
 
 A third-person battle royale, v10.05PT. It used to be one `index.html` file with
-every rule and every line of the game inside it; it is now a desktop game: a shell
-page, an external stylesheet, a game module, vendored libraries and fonts, and an
-Electron window — packaged as a Windows exe by GitHub Actions.
+every rule and every line of the game inside it; it is now a desktop game: a
+launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
+shell page with an external stylesheet and module, vendored libraries and fonts,
+and an Electron window — packaged as a Windows exe by GitHub Actions.
 
 ## The exe
 
@@ -12,16 +13,25 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.13.exe` — the installer, with a desktop shortcut;
-   - `Stormfall 10.0.13.exe` — the portable one, no install, just play.
+   - `Stormfall Setup 10.0.15.exe` — the installer, which puts **Stormfall
+     Launcher** on the desktop;
+   - `Stormfall 10.0.15.exe` — the portable one, no install, just play.
 
-The `10.0.13` is the version in `package.json`; every build names its exes,
+The `10.0.15` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card.
+its lobby chip and in its What's New card. The exe is still named `Stormfall`,
+so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
-The window opens fullscreen. `F11` is the window's and toggles fullscreen; the
-game keeps the F row for its own keys. The profile, the saved settings and the
-ranked progress live in the app's user data, so they survive an update.
+The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
+Games Launcher's layout and palette (rail with Home · Store · Library, search,
+friends and avatar, a poster library, a game page with hero art and a cyan
+PLAY, a Downloads view) with Stormfall in it and nothing else. The Store page is
+the game's own item shop — the real one, in an iframe. Its PLAY starts the game
+through the anti-cheat, and the game window opens fullscreen; `F11` is the
+window's and toggles fullscreen, and the game keeps the F row for its own keys.
+The launcher stays behind the game the way the Epic one does. The profile, the
+saved settings and the ranked progress live in the app's user data, so they
+survive an update.
 
 ## Multiplayer
 
@@ -46,6 +56,10 @@ no error — the game stays on Supabase, as it does in a tab.
 | path | what it is |
 |---|---|
 | `index.html` | the shell: markup, links and script tags |
+| `launcher.html` | Stormfall Launcher: the Epic-style front end the app opens |
+| `css/launcher.css` | the launcher's rules, in the Epic palette |
+| `js/launcher.js` | the launcher's page side: pages, CTA, downloads, settings |
+| `anticheat.html` | the screen the game opens at: the file check, then the game |
 | `splash.html` | the frame shown while the island opens |
 | `css/game.css` | every rule of the game |
 | `css/fonts.css` | the webfonts, vendored |
@@ -57,14 +71,16 @@ no error — the game stays on Supabase, as it does in a tab.
 | `assets/models/` | the guns: one real `.glb` per flooded gun, and a manifest that lists them |
 | `vendor/three.module.js` | three.js r160, from the app instead of a CDN |
 | `fonts/` | the woff2 files |
-| `electron/` | the window: a loopback server, the menu, the tray, profile backup and restore, deep links, updates |
-| `server/party-server.js` | the party relay, started with the window |
+| `electron/` | the windows: a loopback server, the menu, the tray, profile backup and restore, deep links, the file check, updates |
+| `electron/files.json` | the build manifest: SHA-256 of the shipped files the anti-cheat hashes back |
+| `server/party-server.js` | the party relay, started with the app |
 | `tools/split-legacy.mjs` | splits a shipped single file into the files above |
 | `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
 | `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
 | `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
 | `tools/make-models.mjs` | draws `assets/models/`: one real `.glb` per flooded gun |
 | `tools/make-icon.mjs` | draws `build/icon.ico` — the lime bolt on navy |
+| `tools/make-manifest.mjs` | writes `electron/files.json`: the SHA-256 of every shipped file, for the anti-cheat |
 | `legacy/index.single-file.html` | the build exactly as it shipped, kept after the split |
 | `.github/workflows/windows.yml` | the Windows build |
 | `.github/workflows/release.yml` | a tag: builds and publishes the release the app updates from |
@@ -97,7 +113,10 @@ keeps its drawn sound.
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
 is what ships. `node tools/make-assets.mjs --force` redraws the lot, and
-`assets/manifest.json` lists every file and its size.
+`assets/manifest.json` lists every file and its size. The launcher's two pieces
+are drawn by it too: `cover.png` — the 2:3 library poster — and `hero.png`, the
+wide banner on the game page, both with the lime bolt and the STORMFALL
+wordmark.
 
 ## The guns
 
@@ -126,15 +145,33 @@ anything and the game is exactly the same.
 
 ## The window
 
-Beyond playing the page, the app is a window: **Stormfall**, **Game** and **Help**
-menus (fullscreen, reload, `Check for updates…`, `Back up profile…` and
+Beyond playing the page, the app is two windows: **Stormfall Launcher** (the
+store, the library, the game page and the downloads) and the **game window**
+(fullscreen). The launcher has **Stormfall**, **Game** and **Help** menus
+(fullscreen, reload, `Check for updates…`, `Back up profile…` and
 `Restore profile…` through file dialogs, the data folder, controls, the relay
 address), a tray, and `stormfall://room/123456` links that put the code on the
-clipboard. When a friend joins your room, Windows shows a notification.
+clipboard and in the launcher's room card. When a friend joins your room,
+Windows shows a notification. The party relay — `server/party-server.js` —
+listens on `0.0.0.0:8787`, and the relay's state shows on the game page: paste
+`ws://127.0.0.1:8787/party` under MULTIPLAYER → PARTY SERVER, SAVE, then TEST.
+
+## The anti-cheat
+
+The game window opens at `anticheat.html`, never at the game directly:
+`tools/make-manifest.mjs` writes `electron/files.json` with the SHA-256 of every
+shipped file at build time, and the screen hashes them back on every start. The
+check list plays (`VERIFYING GAME FILES`, `CHECKING THE BUILD`, `HARDENING THE
+RUNTIME`, `STARTING STORMFALL`) and then walks to the game. A file that does
+not match the manifest stops the start: **GAME FILES FAILED VERIFICATION**, with
+**REPAIR** (downloads the published build and installs it) and **QUIT** — there
+is no "start anyway". A copy with no manifest — a repository run, `npm start`
+straight from a clone — has nothing to check and passes, and the game still
+runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v10.0.13` today) with
+publishes the release for the version in `package.json` (`v10.0.15` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -144,26 +181,27 @@ that release alone. So shipping is two lines:
 git add -A && git commit -m "…" && git push
 ```
 
-The update is **in the game**, not a Windows dialog: a bar at the top of the
-page in the HUD's own style says `10.0.14 IS OUT · 86 MB`, and **GET downloads
-it into the app** with a progress bar in the bar. `RESTART` then installs it:
-
-- an **installed copy** lets electron-updater download and run the installer;
-- a **portable copy** downloads the new exe itself and swaps it in once the game
-  has quit — a small `cmd` waits for the game and starts the new exe.
-
-Nothing opens in a browser; if the download cannot run (no `latest.yml`, no
-network) the bar says so and offers the release page instead. A tag still works
-as a manual rebuild of its version (`git tag v10.0.14 && git push origin v10.0.14`),
-through `release.yml`. The version and the tag must match the build, or a copy
-keeps prompting for a release it already has.
+**The update lives in the launcher, not the game.** When the launcher opens
+it asks GitHub; a newer release puts `UPDATE · 86 MB` on the PLAY button, and
+**Downloads** holds the download: a blue `#0074E4` progress bar with the
+percentage, then `RESTART`. An installed copy lets electron-updater download
+and run the installer; a portable copy downloads the new exe itself and swaps
+it in once the game has quit — a small `cmd` waits for the game and starts the
+new exe. Nothing opens in a browser; if the download cannot run (no
+`latest.yml`, no network) Downloads says why and offers the release page
+instead. The game itself never asks GitHub and has no update bar. A tag still
+works as a manual rebuild of its version (`git tag v10.0.15 && git push origin
+v10.0.15`), through `release.yml`. The version and the tag must match the
+build, or a copy keeps prompting for a release it already has.
 
 
 ## Running it here
 
 The game is still a page, so it also runs in a browser — a static server over the
-repository root, or the Run button. In the app, `npm start` (after `npm install`)
-opens the same page in the window, and `npm run party` runs the relay on its own.
+repository root, or the Run button. `launcher.html` is a page too: the launcher
+renders static, its PLAY walks to the anti-cheat screen and the game in the same
+tab. In the app, `npm start` (after `npm install`) opens the same pages in the
+window, and `npm run party` runs the relay on its own.
 
 ```bash
 npm install

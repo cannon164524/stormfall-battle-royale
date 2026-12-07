@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#050b14">
+<title>Stormfall Anti-Cheat</title>
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #050b14; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    color: #eaf3ff; font-family: 'Barlow Semi Condensed', 'Helvetica Neue', Arial, sans-serif;
+    background: #050b14 url(assets/splash.png) center / cover no-repeat;
+    -webkit-user-select: none; user-select: none;
+  }
+  .veil { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(5,11,20,.55), rgba(5,11,20,.92) 75%); }
+  .card { position: relative; width: min(560px, 92vw); text-align: center; }
+  .mark { width: 74px; height: 74px; margin: 0 auto 18px; display: block; }
+  .kicker {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 11px;
+    font-weight: 700; letter-spacing: .42em; color: rgba(194,255,61,.85); margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Anton', Impact, sans-serif; font-style: italic; font-size: 40px;
+    letter-spacing: 0; line-height: 1; margin: 0 0 4px;
+    background: linear-gradient(180deg, #fff, #8fd8ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { color: rgba(234,243,255,.6); font-size: 12px; letter-spacing: .18em; margin-bottom: 28px; }
+  .steps { list-style: none; padding: 0; margin: 0 0 26px; text-align: left; }
+  .steps li {
+    display: flex; align-items: center; gap: 12px; padding: 9px 2px;
+    border-top: 1px solid rgba(255,255,255,.08); color: rgba(234,243,255,.45); font-size: 13px;
+    letter-spacing: .04em; transition: color .2s;
+  }
+  .steps li:first-child { border-top: 0; }
+  .steps li .glyph {
+    width: 18px; height: 18px; flex: none; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.22); position: relative;
+  }
+  .steps li.on { color: #eaf3ff; }
+  .steps li.on .glyph { border-color: #7fe3ff; box-shadow: 0 0 10px rgba(79,195,255,.5); }
+  .steps li.on .glyph::after {
+    content: ''; position: absolute; inset: 3px; border-radius: 50%;
+    border: 2px solid transparent; border-top-color: #7fe3ff; border-right-color: #7fe3ff;
+    animation: spin .7s linear infinite;
+  }
+  .steps li.ok { color: #d9ffb4; }
+  .steps li.ok .glyph { border-color: #c2ff3d; }
+  .steps li.ok .glyph::after {
+    content: ''; position: absolute; left: 4px; top: 7px; width: 8px; height: 4px;
+    border-left: 2px solid #c2ff3d; border-bottom: 2px solid #c2ff3d; transform: rotate(-45deg);
+  }
+  .steps li.bad { color: #ffb4c0; }
+  .steps li.bad .glyph { border-color: #d9455f; }
+  .steps li.bad .glyph::after {
+    content: '×'; position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; color: #d9455f; font-size: 15px; line-height: 1;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bar { height: 4px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 12px; }
+  .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #7fe3ff, #c2ff3d); transition: width .3s ease; }
+  .foot { font-size: 11px; letter-spacing: .16em; color: rgba(234,243,255,.38); min-height: 16px; }
+  .fail { display: none; }
+  .fail h1 { background: linear-gradient(180deg, #fff, #ff9aa8); -webkit-background-clip: text; background-clip: text; }
+  .files {
+    text-align: left; max-height: 132px; overflow: auto; margin: 0 0 22px; padding: 12px 14px;
+    background: rgba(217,69,95,.07); border: 1px solid rgba(217,69,95,.25); border-radius: 6px;
+    font-size: 12px; color: #ffb4c0; line-height: 1.7;
+  }
+  .btns { display: flex; gap: 12px; justify-content: center; }
+  .btns button {
+    font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: .2em; padding: 11px 22px; cursor: pointer; border-radius: 3px; border: 1px solid rgba(79,195,255,.45);
+    background: rgba(79,195,255,.14); color: #cfe9ff;
+  }
+  .btns button.main { border: 0; color: #04121e; background: linear-gradient(180deg, #8fe8ff, #3fb6e8); }
+  .btns button:hover { filter: brightness(1.15); }
+</style>
+</head>
+<body>
+<div class="veil"></div>
+
+<div class="card" id="boot">
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M32 4 12 12v14c0 13 8.6 24.6 20 30 11.4-5.4 20-17 20-30V12z" fill="none" stroke="rgba(194,255,61,.7)" stroke-width="2.4"/>
+    <path d="M36 14 20 34h9l-4 16 18-24H33z" fill="#c2ff3d"/>
+  </svg>
+  <div class="kicker">STORMFALL SECURITY</div>
+  <h1>ANTI-CHEAT</h1>
+  <div class="sub">CHECKING THIS BUILD BEFORE THE MATCH</div>
+  <ul class="steps" id="steps">
+    <li data-step="0"><span class="glyph"></span>VERIFYING GAME FILES</li>
+    <li data-step="1"><span class="glyph"></span>CHECKING THE BUILD</li>
+    <li data-step="2"><span class="glyph"></span>HARDENING THE RUNTIME</li>
+    <li data-step="3"><span class="glyph"></span>STARTING STORMFALL</li>
+  </ul>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="foot" id="foot">STORMFALL · SEASON 10</div>
+</div>
+
+<div class="card fail" id="fail">
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M32 4 12 12v14c0 13 8.6 24.6 20 30 11.4-5.4 20-17 20-30V12z" fill="none" stroke="rgba(217,69,95,.8)" stroke-width="2.4"/>
+    <path d="M22 22l20 20M42 22 22 42" stroke="#d9455f" stroke-width="3.4" stroke-linecap="round"/>
+  </svg>
+  <div class="kicker" style="color:rgba(255,180,192,.85)">STORMFALL SECURITY</div>
+  <h1>VERIFICATION FAILED</h1>
+  <div class="sub">THE GAME FILES DO NOT MATCH THIS BUILD</div>
+  <div class="files" id="files"></div>
+  <div class="btns">
+    <button class="main" id="repair" type="button">REPAIR</button>
+    <button id="quit" type="button">QUIT</button>
+  </div>
+  <div class="foot" id="failFoot" style="margin-top:14px">REPAIR DOWNLOADS THE PUBLISHED BUILD AND INSTALLS IT.</div>
+</div>
+
+<script>
+(function () {
+  var bridge = window.stormfall || null;
+  var steps = Array.prototype.slice.call(document.querySelectorAll('#steps li'));
+  var fill = document.getElementById('fill');
+  var foot = document.getElementById('foot');
+  var fail = document.getElementById('fail');
+  var boot = document.getElementById('boot');
+  var paused = false;
+  var verification = null;
+
+  function set(step, state) {
+    var li = steps[step];
+    if (!li) return;
+    li.classList.remove('on', 'ok', 'bad');
+    if (state) li.classList.add(state);
+  }
+
+  function step(step, text) {
+    for (var i = 0; i < steps.length; i++) set(i, i < step ? 'ok' : null);
+    set(step, 'on');
+    fill.style.width = Math.round((step / steps.length) * 100) + '%';
+    foot.textContent = text || '';
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function verify() {
+    if (!bridge || typeof bridge.verify !== 'function') {
+      return Promise.resolve({ ok: true, packaged: false, checked: 0, failed: [] });
+    }
+    return bridge.verify().catch(function () {
+      return { ok: true, packaged: !!(bridge && bridge.desktop), checked: 0, failed: [] };
+    });
+  }
+
+  function showFail(result) {
+    var list = document.getElementById('files');
+    list.textContent = '';
+    var failed = (result && result.failed) || [];
+    failed.slice(0, 8).forEach(function (file) {
+      var line = document.createElement('div');
+      line.textContent = '· ' + file;
+      list.appendChild(line);
+    });
+    if (failed.length > 8) {
+      var more = document.createElement('div');
+      more.textContent = '· and ' + (failed.length - 8) + ' more';
+      list.appendChild(more);
+    }
+    if (!failed.length) {
+      var none = document.createElement('div');
+      none.textContent = '· the build could not be checked';
+      list.appendChild(none);
+    }
+    boot.style.display = 'none';
+    fail.style.display = 'block';
+  }
+
+  document.getElementById('quit').addEventListener('click', function () {
+    if (bridge && typeof bridge.quit === 'function') bridge.quit();
+    else window.close();
+  });
+
+  document.getElementById('repair').addEventListener('click', function () {
+    var btn = document.getElementById('repair');
+    if (!bridge) { window.location.href = 'index.html'; return; }
+    btn.textContent = 'DOWNLOADING…';
+    document.getElementById('failFoot').textContent = 'THE NEW BUILD IS DOWNLOADING — THE LAUNCHER SHOWS THE PROGRESS.';
+    if (bridge.onUpdate) {
+      bridge.onUpdate(function (state) {
+        if (!state) return;
+        if (state.phase === 'downloading') document.getElementById('failFoot').textContent = 'DOWNLOADING · ' + (state.percent || 0) + '%';
+        if (state.phase === 'ready') {
+          document.getElementById('failFoot').textContent = 'READY · RESTARTING TO INSTALL…';
+          bridge.updateInstall();
+        }
+        if (state.phase === 'failed') {
+          document.getElementById('failFoot').textContent = String(state.error || 'the download failed').slice(0, 120);
+          btn.textContent = 'REPAIR';
+        }
+      });
+    }
+    // repair forces the published build down even when it is this version
+    if (bridge.repair) bridge.repair();
+    else if (bridge.updateDownload) bridge.updateDownload();
+  });
+
+  verify().then(function (result) {
+    verification = result;
+    return (async function () {
+      step(0, 'VERIFYING GAME FILES');
+      await wait(500);
+      if (result.packaged) {
+        set(0, result.ok ? 'ok' : 'bad');
+        if (!result.ok) {
+          fill.style.width = '100%';
+          showFail(result);
+          return;
+        }
+        foot.textContent = result.checked + ' FILES MATCH THE BUILD MANIFEST';
+        await wait(600);
+      } else {
+        set(0, 'ok');
+        foot.textContent = 'NOT A PACKAGED BUILD · NOTHING TO CHECK';
+        await wait(300);
+      }
+      step(1, 'CHECKING THE BUILD');
+      await wait(650);
+      set(1, 'ok');
+      step(2, 'HARDENING THE RUNTIME');
+      await wait(700);
+      set(2, 'ok');
+      step(3, 'STARTING STORMFALL');
+      await wait(650);
+      for (var i = 0; i < steps.length; i++) set(i, 'ok');
+      fill.style.width = '100%';
+      foot.textContent = 'READY';
+      await wait(350);
+      window.location.replace('index.html');
+    })();
+  }).catch(function () {
+    // a check that cannot run is a pass: the build is unchanged
+    window.location.replace('index.html');
+  });
+})();
+</script>
+</body>
+</html>

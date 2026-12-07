@@ -4712,6 +4712,16 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
 
 /* ---- overlay panels sit under the nav ---- */
 #menu .menuPanel { position:absolute; top:44px; left:0; right:0; bottom:0; z-index:5; padding:14px 14px 16px; background:rgba(6,9,15,.94); }
+
+/* the launcher's Store page: this page in an iframe, trimmed to the panel */
+body.launcherShell .menuTop .tabs,
+body.launcherShell .playRow,
+body.launcherShell .lobby,
+body.launcherShell #suspBanner,
+body.launcherShell .partyBar,
+body.launcherShell #whatsNew,
+body.launcherShell #safetyNotice { display:none !important; }
+body.launcherShell #menu .menuPanel { top:44px; padding-top:10px; }
 #menu .menuPanel .mpFoot { padding-top:10px; }
 
 @media (max-width: 640px) {

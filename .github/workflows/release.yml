@@ -38,6 +38,7 @@ jobs:
           node tools/fetch-sounds.mjs
           node tools/make-assets.mjs
           node tools/make-models.mjs
+          node tools/make-manifest.mjs
 
       - name: Install the toolchain
         run: npm install --no-audit --no-fund

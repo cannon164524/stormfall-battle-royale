@@ -21,6 +21,7 @@ const {
   shell,
 } = require('electron');
 const { fork, spawn } = require('node:child_process');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
@@ -49,11 +50,13 @@ const MIME = {
 };
 
 let win = null;
+let launcher = null;
 let splash = null;
 let tray = null;
 let server = null;
 let party = null;
 let base = '';
+let lastRoom = '';
 
 app.setName('Stormfall');
 
@@ -192,23 +195,94 @@ function createWindow() {
     dialog.showErrorBox('Stormfall could not start', description || String(code));
   });
 
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => { win = null; sendRunning(false); });
 
-  win.loadURL(base + 'index.html');
+  // The game window always opens at the anti-cheat: it checks the shipped
+  // files against the build manifest and then walks to the game.
+  win.loadURL(base + 'anticheat.html');
+}
+
+// ---- the launcher window ----------------------------------------------------
+/* The app opens the launcher, not the game: the Epic-style front end this
+   project ships, with the game's own item shop on its Store page. The game is
+   started from it and the launcher stays behind the game, the way the one it
+   copies does. */
+function createLauncherWindow() {
+  launcher = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 960,
+    minHeight: 620,
+    backgroundColor: '#121212',
+    title: 'Stormfall Launcher',
+    show: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  launcher.once('ready-to-show', () => {
+    launcher.show();
+    launcher.focus();
+  });
+  launcher.on('closed', () => { launcher = null; });
+  // The update check runs a moment after the launcher paints: the update lives
+  // here now, never in the game.
+  launcher.webContents.on('did-finish-load', () => {
+    sendUpdate();
+    setTimeout(() => checkUpdates(), 1200);
+  });
+  launcher.loadURL(base + 'launcher.html');
+}
+
+function showLauncher() {
+  if (launcher && !launcher.isDestroyed()) {
+    if (launcher.isMinimized()) launcher.restore();
+    launcher.show();
+    launcher.focus();
+    return true;
+  }
+  createLauncherWindow();
+  return true;
+}
+
+function launchGame() {
+  if (win) return focusGame();
+  createSplash();
+  createWindow();
+  return true;
+}
+
+function focusGame() {
+  if (!win) return false;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  return true;
+}
+
+// the running state the launcher draws its CTA from
+function sendRunning(on) {
+  if (!launcher || launcher.isDestroyed()) return;
+  try { launcher.webContents.send('stormfall:running', !!on); } catch (err) { /* not loaded yet */ }
 }
 
 // ---- profile: back it up to a file, or put it back -----------------------
-async function backUpProfile() {
-  if (!win) return;
+async function backUpProfile(target) {
+  if (!target) return;
   let storage = {};
   try {
-    const dump = await win.webContents.executeJavaScript('JSON.stringify(localStorage)');
+    const dump = await target.executeJavaScript('JSON.stringify(localStorage)');
     storage = dump ? JSON.parse(dump) : {};
   } catch (err) {
     dialog.showErrorBox('Stormfall', 'The profile could not be read: ' + err.message);
     return;
   }
-  const picked = await dialog.showSaveDialog(win, {
+  const picked = await dialog.showSaveDialog(target, {
     title: 'Back up the Stormfall profile',
     defaultPath: path.join(app.getPath('documents'), PROFILE_FILE),
     filters: [{ name: 'Stormfall profile', extensions: ['json'] }],
@@ -224,9 +298,9 @@ async function backUpProfile() {
   note('Profile backed up', path.basename(picked.filePath));
 }
 
-async function restoreProfile() {
-  if (!win) return;
-  const picked = await dialog.showOpenDialog(win, {
+async function restoreProfile(target) {
+  if (!target) return;
+  const picked = await dialog.showOpenDialog(target, {
     title: 'Restore the Stormfall profile',
     properties: ['openFile'],
     filters: [{ name: 'Stormfall profile', extensions: ['json'] }],
@@ -246,18 +320,22 @@ async function restoreProfile() {
     ' Object.keys(data).forEach((key) => localStorage.setItem(key, String(data[key])));' +
     ' return true; })()';
   try {
-    await win.webContents.executeJavaScript(put);
+    await target.executeJavaScript(put);
   } catch (err) {
     dialog.showErrorBox('Stormfall', 'The profile could not be restored: ' + err.message);
     return;
   }
-  win.webContents.reload();
+  target.reload();
   note('Profile restored', path.basename(picked.filePaths[0]));
 }
 
 // ---- deep links: stormfall://room/123456 ---------------------------------
 function openLink(url) {
-  if (win) {
+  if (launcher && !launcher.isDestroyed()) {
+    if (launcher.isMinimized()) launcher.restore();
+    launcher.show();
+    launcher.focus();
+  } else if (win) {
     if (win.isMinimized()) win.restore();
     win.show();
     win.focus();
@@ -268,8 +346,12 @@ function openLink(url) {
     return;
   }
   clipboard.writeText(room[1]);
-  if (!win) return;
-  dialog.showMessageBox(win, {
+  lastRoom = room[1];
+  if (launcher && !launcher.isDestroyed()) {
+    try { launcher.webContents.send('stormfall:room', room[1]); } catch (err) { /* not loaded yet */ }
+  }
+  if (!win && !launcher) return;
+  dialog.showMessageBox(launcher || win, {
     type: 'info',
     title: 'Join a room',
     message: 'Room code ' + room[1] + ' is on the clipboard.',
@@ -326,6 +408,7 @@ function buildMenu() {
     {
       label: 'Stormfall',
       submenu: [
+        { label: 'Show launcher', click: showLauncher },
         { label: 'About Stormfall', click: about },
         { type: 'separator' },
         { label: 'Quit', role: 'quit' },
@@ -334,12 +417,12 @@ function buildMenu() {
     {
       label: 'Game',
       submenu: [
-        { label: 'Reload', accelerator: 'F5', click: () => win && win.webContents.reload() },
+        { label: 'Reload', accelerator: 'F5', click: () => { if (win) win.webContents.reload(); else if (launcher) launcher.webContents.reload(); } },
         { label: 'Fullscreen', accelerator: 'F11', click: toggleFullscreen },
-        { label: 'Check for updates…', click: () => checkUpdates(true) },
+        { label: 'Check for updates…', click: () => { showLauncher(); checkUpdates(true); } },
         { type: 'separator' },
-        { label: 'Back up profile…', click: backUpProfile },
-        { label: 'Restore profile…', click: restoreProfile },
+        { label: 'Back up profile…', click: () => backUpProfile(launcher || win) },
+        { label: 'Restore profile…', click: () => restoreProfile(launcher || win) },
         { type: 'separator' },
         { label: 'Open data folder', click: () => shell.openPath(app.getPath('userData')) },
       ],
@@ -366,23 +449,23 @@ function makeTray() {
   }
   tray.setToolTip('Stormfall — Season 10');
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Show Stormfall', click: () => { win.show(); win.focus(); } },
+    { label: 'Show launcher', click: showLauncher },
     { label: 'Fullscreen', click: toggleFullscreen },
     { label: 'Check for updates…', click: () => checkUpdates(true) },
     { type: 'separator' },
-    { label: 'Back up profile…', click: backUpProfile },
+    { label: 'Back up profile…', click: () => backUpProfile(launcher || win) },
     { label: 'Party relay address', click: relayAddress },
     { type: 'separator' },
     { label: 'Quit', role: 'quit' },
   ]));
-  tray.on('click', () => { win.show(); win.focus(); });
+  tray.on('click', showLauncher);
 }
 
-// ---- updates, in the game -------------------------------------------------
+// ---- updates, in the launcher ----------------------------------------------
 const RELEASES_URL = 'https://api.github.com/repos/cannon164524/stormfall-battle-royale/releases/latest';
 
-/* What the update bar in the game shows. It is sent to the page, so the update
-   is part of the game and not a dialog: none, checking, current, available,
+/* What the launcher shows. It is sent to the launcher, so the update is part
+   of the launcher and not a dialog: none, checking, current, available,
    downloading, ready or failed. */
 let update = {
   phase: 'none',
@@ -399,8 +482,8 @@ let updater = null;      // electron-updater, for an installed copy
 let installerFile = '';  // the downloaded exe, for a portable copy
 
 function sendUpdate() {
-  if (!win || win.isDestroyed()) return;
-  try { win.webContents.send('stormfall:update', update); } catch (err) { /* not loaded yet */ }
+  if (!launcher || launcher.isDestroyed()) return;
+  try { launcher.webContents.send('stormfall:update', update); } catch (err) { /* not loaded yet */ }
 }
 
 function setUpdate(patch) {
@@ -523,6 +606,41 @@ async function downloadPortable() {
   }
 }
 
+/* Repair forces the newest release down even when it is this version: the
+   anti-cheat's fix for a changed file is the published build, not a newer
+   one, so the check's isNewer gate does not apply here. */
+async function repairUpdate() {
+  const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
+  let release = null;
+  try {
+    const res = await net.fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
+    if (res.ok) release = await res.json();
+  } catch (err) {
+    release = null;
+  }
+  if (!release) {
+    setUpdate({ phase: 'failed', error: 'GitHub could not be reached for the repair.' });
+    return false;
+  }
+  const assets = release.assets || [];
+  const asset = portable
+    ? assets.find((a) => /\.exe$/i.test(a.name) && !/setup/i.test(a.name))
+    : assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
+  if (!asset) {
+    setUpdate({ phase: 'failed', error: 'The release has no exe to repair with.' });
+    return false;
+  }
+  setUpdate({
+    phase: 'available',
+    version: String(release.tag_name || '').replace(/^v/i, ''),
+    size: asset.size || 0,
+    assetUrl: asset.browser_download_url || '',
+    releaseUrl: release.html_url || '',
+    manual: true,
+  });
+  return downloadUpdate();
+}
+
 /* Restart pressed in the game: the installer runs, or the new portable exe is
    moved over this one once the game has quit, and starts again. */
 function installNow() {
@@ -565,6 +683,34 @@ function installNow() {
   }
 }
 
+// ---- the anti-cheat's file check --------------------------------------------
+/* The build writes electron/files.json with the SHA-256 of every shipped
+   file (tools/make-manifest.mjs); the anti-cheat screen hashes them back on
+   every start. No manifest — a repository run, `npm start` straight from a
+   clone — or an unpackaged copy has nothing to check against, so it passes. */
+const FILES_MANIFEST = path.join(__dirname, 'files.json');
+
+function sha256Of(file) {
+  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+async function verifyFiles() {
+  let manifest = null;
+  try { manifest = JSON.parse(fs.readFileSync(FILES_MANIFEST, 'utf8')); } catch (err) { manifest = null; }
+  if (!manifest || !app.isPackaged) return { ok: true, packaged: app.isPackaged, checked: 0, failed: [] };
+  const failed = [];
+  let checked = 0;
+  for (const [rel, want] of Object.entries(manifest.files || {})) {
+    try {
+      if (sha256Of(path.join(ROOT, rel)) !== want) failed.push(rel);
+    } catch (err) {
+      failed.push(rel); // a file the manifest names and the build does not have
+    }
+    checked++;
+  }
+  return { ok: failed.length === 0, packaged: true, checked, failed };
+}
+
 // ---- the window's side ---------------------------------------------------
 ipcMain.handle('stormfall:fullscreen', (_event, on) => {
   if (!win) return false;
@@ -574,6 +720,25 @@ ipcMain.handle('stormfall:fullscreen', (_event, on) => {
 });
 
 ipcMain.handle('stormfall:party', () => ({ port: Number(PARTY_PORT), running: !!party }));
+
+// ---- the launcher: it starts the game, and holds the update ---------------
+ipcMain.handle('stormfall:launch', () => launchGame());
+ipcMain.handle('stormfall:focusGame', () => focusGame());
+ipcMain.handle('stormfall:quit', () => app.quit());
+ipcMain.handle('stormfall:ready', () => {
+  sendRunning(!!win);
+  if (lastRoom && launcher && !launcher.isDestroyed()) {
+    try { launcher.webContents.send('stormfall:room', lastRoom); } catch (err) { /* not loaded yet */ }
+  }
+  return true;
+});
+ipcMain.handle('stormfall:version', () => app.getVersion());
+ipcMain.handle('stormfall:verify', () => verifyFiles());
+ipcMain.handle('stormfall:profileBackup', (event) => backUpProfile(event.sender));
+ipcMain.handle('stormfall:profileRestore', (event) => restoreProfile(event.sender));
+ipcMain.handle('stormfall:openData', () => shell.openPath(app.getPath('userData')));
+ipcMain.handle('stormfall:update:check', () => checkUpdates(true));
+ipcMain.handle('stormfall:repair', () => repairUpdate());
 
 // ---- the update bar's own buttons ----------------------------------------
 ipcMain.handle('stormfall:update:download', () => downloadUpdate());
@@ -591,7 +756,11 @@ if (!locked) {
   app.quit();
 } else {
   app.on('second-instance', (_event, argv) => {
-    if (win) {
+    if (launcher && !launcher.isDestroyed()) {
+      if (launcher.isMinimized()) launcher.restore();
+      launcher.show();
+      launcher.focus();
+    } else if (win) {
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();
@@ -624,12 +793,9 @@ if (!locked) {
     }
     startPartyServer();
     makeTray();
-    createSplash();
-    createWindow();
-    // The update bar is in the page, so the state is sent again whenever the
-    // page loads, and the check runs a moment after the lobby paints.
-    win.webContents.on('did-finish-load', sendUpdate);
-    setTimeout(() => checkUpdates(), 6000);
+    // The app opens the launcher; the game is started from it, through the
+    // anti-cheat screen, and the update lives in the launcher.
+    createLauncherWindow();
   });
 
   app.on('window-all-closed', () => app.quit());
