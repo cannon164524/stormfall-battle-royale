@@ -13,11 +13,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.18.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 10.0.19.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 10.0.18.exe` — the portable one, no install, just play.
+   - `Stormfall 10.0.19.exe` — the portable one, no install, just play.
 
-The `10.0.18` is the version in `package.json`; every build names its exes,
+The `10.0.19` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
@@ -182,7 +182,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v10.0.18` today) with
+publishes the release for the version in `package.json` (`v10.0.19` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -205,7 +205,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v10.0.18 && git push origin v10.0.18`), through `release.yml`. The version and
+v10.0.19 && git push origin v10.0.19`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

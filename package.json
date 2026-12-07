@@ -1,6 +1,6 @@
 {
   "name": "stormfall",
-  "version": "10.0.18",
+  "version": "10.0.19",
   "description": "Stormfall — a battle royale, shipped as a Windows game.",
   "main": "electron/main.cjs",
   "private": true,
