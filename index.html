@@ -2466,6 +2466,9 @@ kbd { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.16); colo
   background:rgba(3,7,9,.72);
 }
 #accountGate.hide { display:none; }
+/* the launch gate covers this card, so a sign-in from the gate lifts the card
+   above it: the account box is the only thing that takes a tap there */
+#accountGate.overSeason { z-index:210; }
 .accBox {
   width:min(392px, 94vw); max-height:92vh; overflow:auto;
   background:#0b1113; border:1px solid rgba(194,255,61,.3);
@@ -5060,6 +5063,27 @@ body.perf #againBtn, body.perf #playAgainBtn, body.perf #rrClose, body.perf .rev
   padding:22px; background:#0b1220;
 }
 #seasonClosed.hide { display:none; }
+/* the sign-in under the gate's clock: flat, one hairline, no fill until it is
+   pressed, so the gate still reads as one card */
+.scSignRow { margin-top:16px; display:flex; align-items:center; justify-content:center; gap:10px; }
+.scSignIn {
+  padding:8px 14px; font-family:var(--label); font-size:9px; font-weight:700;
+  letter-spacing:.18em; text-transform:uppercase;
+  color:rgba(194,255,61,.82); background:none; border:1px solid rgba(194,255,61,.32);
+}
+.scSignIn:hover { color:#0b1214; background:var(--lime); border-color:var(--lime); }
+.scSignState {
+  font-family:var(--label); font-size:8px; font-weight:700; letter-spacing:.14em;
+  color:rgba(234,248,255,.4); white-space:nowrap;
+}
+/* the tester's early-access question, over the launch gate */
+#earlyGate {
+  position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(3,7,9,.84);
+}
+#earlyGate.hide { display:none; }
+.eaBox { width:min(380px,100%); }
+.eaName { color:#fff; font-weight:700; letter-spacing:.04em; }
 .scCard {
   width:min(560px,100%); padding:30px 26px 26px; text-align:center;
   border:1px solid rgba(255,255,255,.1); border-radius:24px; background:#101722;
@@ -10804,6 +10828,19 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   </div>
 </div>
 
+<!-- ============================== TESTER EARLY ACCESS ============================== -->
+<div id="earlyGate" class="hide" role="dialog" aria-modal="true" aria-labelledby="eaTitle">
+  <div class="gateBox eaBox">
+    <div class="gateKicker">TESTER ACCOUNT</div>
+    <div class="gateTitle" id="eaTitle">COME IN EARLY?</div>
+    <p class="gateNote">The doors open Monday 7 December, 8:30 AM PST. You are signed in as <b class="eaName" id="eaName">—</b>. Do you want in now, ahead of everyone?</p>
+    <div class="gateRow">
+      <button class="accGhost" type="button" id="eaNo">NOT YET</button>
+      <button class="accGo" type="button" id="eaYes">LET ME IN</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============================== REPORT ============================== -->
 <div id="report" class="hide">
   <div class="repCard">
@@ -11076,7 +11113,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>EVERYBODY DROPS IN WITH THE ZERO HOUR</b> — to celebrate the launch of Season X, every player, party mate and bot starts a match holding the <b>Exotic Zero Hour</b>, in every mode. A boss keeps the one mythic it carries. The gift begins the moment the doors open.</div></li>
+      <li><span class="wnTag">01</span><div><b>SIGN IN ON THE LAUNCH GATE</b> — the closed doors carry a <b>SIGN IN</b> under the clock, and the account card opens over them. A listed tester account is then asked whether to come in early: <b>LET ME IN</b> opens the gate for that account and is remembered on the device, and <b>NOT YET</b> leaves it shut until the doors open on Monday 7 December.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -11090,6 +11127,10 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
     <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>
+    <div class="scSignRow">
+      <button type="button" class="scSignIn" id="scSignIn">SIGN IN</button>
+      <span class="scSignState" id="scSignState">TESTER ACCOUNT</span>
+    </div>
   </div>
 </div>
 
@@ -27638,6 +27679,8 @@ function showSeasonClosed() {
       ? 'THE NEXT SEASON LANDS ON THIS SCREEN FIRST'
       : 'DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST';
   }
+  // the gate's own row follows the account on this device
+  accountStatus('');
   const el = document.getElementById('seasonClosed');
   if (el) el.classList.remove('hide');
   const menu = document.getElementById('menu');
@@ -32055,6 +32098,69 @@ function adminAccountDrop() {
   renderAdmin();
 }
 
+/* ---------------- tester early access ----------------
+   A listed tester signs in from the launch gate and is asked, once a tab,
+   whether to come in before the doors open: LET ME IN opens the gate for the
+   account and is remembered on the device, NOT YET leaves it shut until they
+   say otherwise. After the doors open there is nothing to come in early to, so
+   the ask is skipped. */
+const EARLY_KEY = 'stormfall.early.access.v1';
+let earlyName = '';
+let earlyOffered = false;
+
+function earlyAccepted() {
+  try { return localStorage.getItem(EARLY_KEY) === 'yes'; } catch (e) { return false; }
+}
+
+/* Signing in, or coming back with a saved session: a listed tester either
+   holds the panel already or is asked first, once this page load. The gate's
+   own button asks again, so NOT YET is never a one-way door. */
+function adminAccountSignIn(name) {
+  if (!isAdminAccount(name)) return false;
+  if (launchMsLeft() <= 0) return adminAccountGrant(name);
+  if (earlyAccepted()) return adminAccountGrant(name);
+  if (earlyOffered) return false;
+  earlyOffered = true;
+  askEarlyAccess(name);
+  return false;
+}
+
+function askEarlyAccess(name) {
+  earlyName = String(name || '');
+  const card = document.getElementById('earlyGate');
+  if (!card) return;
+  const who = document.getElementById('eaName');
+  if (who) who.textContent = earlyName.toUpperCase() || '—';
+  card.classList.remove('hide');
+  const yes = document.getElementById('eaYes');
+  if (yes) setTimeout(() => yes.focus(), 60);
+}
+
+function closeEarlyAccess() {
+  const card = document.getElementById('earlyGate');
+  if (card) card.classList.add('hide');
+}
+
+function acceptEarlyAccess() {
+  closeEarlyAccess();
+  try { localStorage.setItem(EARLY_KEY, 'yes'); } catch (e) { /* ignore */ }
+  if (earlyName) adminAccountGrant(earlyName);
+  // the gate has gone: put the lobby back at once, not on the next tick
+  const menu = document.getElementById('menu');
+  if (menu) menu.classList.remove('hide');
+  sfx('unlock');
+  toast('EARLY ACCESS · THE DOORS ARE OPEN FOR YOU', 'sub');
+}
+
+function declineEarlyAccess() {
+  closeEarlyAccess();
+  try { localStorage.setItem(EARLY_KEY, 'no'); } catch (e) { /* ignore */ }
+  toast('NOT YET · THE DOORS OPEN MONDAY 7 DECEMBER', 'sub');
+  sfx('reload');
+  // the launch gate is still the only screen: hold it there
+  if (seasonIsClosed()) showSeasonClosed();
+}
+
 /* ---- the time-locked tools: the shop line, the pass and the tide ---- */
 
 function adminShopNext() {
@@ -32575,6 +32681,12 @@ function accountStatus(text) {
   if (el) el.textContent = account.signedIn ? account.name.toUpperCase() : 'SIGN IN';
   const note = document.getElementById('accStatus');
   if (note) note.textContent = text || '';
+  // the launch gate's own row follows the account on this device
+  const tester = account.signedIn && isAdminAccount(account.name) && launchMsLeft() > 0 && !seasonEnded();
+  const gateIn = document.getElementById('scSignIn');
+  if (gateIn) gateIn.textContent = tester ? 'COME IN EARLY' : account.signedIn ? 'SIGNED IN' : 'SIGN IN';
+  const gateWho = document.getElementById('scSignState');
+  if (gateWho) gateWho.textContent = account.signedIn ? account.name.toUpperCase() : 'TESTER ACCOUNT';
 }
 
 function accountSetMode(mode) {
@@ -32591,13 +32703,19 @@ function openAccountGate(mode) {
   const gate = document.getElementById('accountGate');
   if (!gate) return;
   accountSetMode(mode || 'in');
+  // the launch gate covers this card, so lift the card above it while it is up
+  const closed = document.getElementById('seasonClosed');
+  gate.classList.toggle('overSeason', !!closed && !closed.classList.contains('hide'));
   gate.classList.remove('hide');
   setTimeout(() => { const u = document.getElementById('accUser'); if (u && !u.value) u.focus(); }, 60);
 }
 
 function closeAccountGate() {
   const gate = document.getElementById('accountGate');
-  if (gate) gate.classList.add('hide');
+  if (gate) {
+    gate.classList.add('hide');
+    gate.classList.remove('overSeason');
+  }
 }
 
 /* Checks the username and password on this device before anything is sent. */
@@ -32617,9 +32735,6 @@ async function accountSubmit() {
   const pass = passEl.value || '';
   const bad = accountValidate(name, pass, account.mode);
   if (bad) { errEl.textContent = bad; sfx('reload'); return; }
-  // A listed tester name opens the panel here as well, so the dev tools are
-  // reachable even while the account service cannot be used.
-  adminAccountGrant(name);
 
   account.busy = true;
   errEl.textContent = account.mode === 'in' ? 'SIGNING IN…' : 'CREATING…';
@@ -32644,6 +32759,9 @@ async function accountSubmit() {
       finishSignIn(name, true, remote);
     }
   } catch (e) {
+    // A listed tester keeps the panel and the early ask even while the account
+    // service cannot be used: the panel is local to this device.
+    if (isAdminAccount(name)) { finishSignIn(name, false, null); return; }
     const msg = String((e && e.message) || '');
     if (/already registered|already been registered|user exists/i.test(msg)) errEl.textContent = 'THAT USERNAME IS TAKEN';
     else if (/invalid login credentials|invalid_grant|invalid password/i.test(msg)) errEl.textContent = 'WRONG USERNAME OR PASSWORD';
@@ -32659,8 +32777,8 @@ async function accountSubmit() {
 function finishSignIn(username, fromServer, remote) {
   account.name = username;
   account.signedIn = true;
-  // a listed tester account opens the panel here, once the account is real
-  adminAccountGrant(username);
+  // a listed tester account is asked whether to come in early, once the card is real
+  adminAccountSignIn(username);
   accountStoreSession();
   // Signing in pulls the account's profile; only push back if it was empty.
   if (fromServer) {
@@ -32712,7 +32830,8 @@ function accountSignOut() {
    only thing that sends a player back to the gate. */
 async function accountBoot() {
   const saved = accountSaved();
-  if (!saved) { openAccountGate('in'); return; }
+  // the launch gate carries its own sign-in, so a guest is not asked twice
+  if (!saved) { if (!seasonIsClosed()) openAccountGate('in'); return; }
   account.name = saved.name;
   account.uid = saved.uid || '';
   account.access = saved.access || '';
@@ -32720,7 +32839,7 @@ async function accountBoot() {
   account.expiresAt = Number(saved.expiresAt) || 0;
   // The tester account keeps its panel even while the account service is
   // unreachable: the panel is local and this device already holds its session.
-  adminAccountGrant(saved.name);
+  adminAccountSignIn(saved.name);
   try {
     await accountToken();
     if (!account.uid) {
@@ -32729,7 +32848,7 @@ async function accountBoot() {
     }
     if (!account.uid) throw new Error('NO SESSION');
     account.signedIn = true;
-    adminAccountGrant(account.name);
+    adminAccountSignIn(account.name);
     const remote = await accountPull();
     if (remote) adoptProfile(remote);
     else scheduleAccountSave();
@@ -32766,6 +32885,27 @@ function wireAccountUI() {
   document.getElementById('accTabUp').addEventListener('click', () => accountSetMode('up'));
   document.getElementById('accSubmit').addEventListener('click', accountSubmit);
   document.getElementById('accPlay').addEventListener('click', closeAccountGate);
+  // the launch gate carries its own sign-in, and a tester is offered early access
+  const gateIn = document.getElementById('scSignIn');
+  if (gateIn) gateIn.addEventListener('click', () => {
+    // a tester already on the device can be asked again: NOT YET is not final
+    if (account.signedIn && isAdminAccount(account.name) && launchMsLeft() > 0) {
+      askEarlyAccess(account.name);
+      return;
+    }
+    if (account.signedIn) { toast('SIGNED IN · ' + account.name.toUpperCase(), 'sub'); return; }
+    openAccountGate('in');
+  });
+  const eaNo = document.getElementById('eaNo');
+  if (eaNo) eaNo.addEventListener('click', declineEarlyAccess);
+  const eaYes = document.getElementById('eaYes');
+  if (eaYes) eaYes.addEventListener('click', acceptEarlyAccess);
+  const eaCard = document.getElementById('earlyGate');
+  if (eaCard) eaCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); declineEarlyAccess(); }
+    else if (e.key === 'Enter') { e.preventDefault(); acceptEarlyAccess(); }
+    e.stopPropagation();
+  });
   const pass = document.getElementById('accPass');
   const user = document.getElementById('accUser');
   const onKey = (e) => {
