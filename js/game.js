@@ -16530,8 +16530,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 14 };
-const VERSION_PREV = '10.0.13PT';
+const VERSION = { season: 10, release: 15 };
+const VERSION_PREV = '10.0.14PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -18763,8 +18763,25 @@ document.querySelectorAll('.tab').forEach((t) => {
   t.addEventListener('click', () => switchTab(t.dataset.tab));
 });
 document.querySelectorAll('[data-back]').forEach((b) => {
-  b.addEventListener('click', () => switchTab('play'));
+  b.addEventListener('click', () => {
+    // the launcher's Store page is this page in an iframe: BACK goes back to
+    // the launcher instead of the lobby
+    if (document.body.classList.contains('launcherShell')) { backToLauncher(); return; }
+    switchTab('play');
+  });
 });
+
+/* The launcher's Store page: this page in an iframe, trimmed to the panel —
+   the class is set before boot() runs, and the panel it opens is picked in
+   boot, after the lobby's switchTab('play'). */
+if (/launcher=1/.test(location.search)) document.body.classList.add('launcherShell');
+
+function backToLauncher() {
+  try {
+    if (window.parent && window.parent !== window) window.parent.postMessage('stormfall:launcher-back', '*');
+  } catch (err) { /* not in a frame */ }
+}
+
 const buyPassEl = document.getElementById('buyPassBtn');
 if (buyPassEl) buyPassEl.addEventListener('click', buyBattlePass);
 const revCloseEl = document.getElementById('revClose');
@@ -22481,7 +22498,12 @@ function boot() {
     setMode(profile.lastMode);
   }
   state.mods = Object.assign({}, profile.mods || {});
-  switchTab('play');
+  // The launcher's Store page is this page in an iframe: its #shop picks the
+  // panel to open, after the boot's own play tab.
+  const LAUNCHER_PANEL = String(location.hash || '').replace(/^#/, '').split('&')[0];
+  const LAUNCHER_PANELS = ['locker', 'sprites', 'shop', 'pass', 'comp', 'mp', 'settings', 'admin'];
+  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0) switchTab(LAUNCHER_PANEL);
+  else switchTab('play');
   showLoading();
 
   // The loading screen has to come down: the asset pass is guaranteed to settle
@@ -22499,7 +22521,7 @@ function boot() {
     // painted first and then covered by it. It comes before the gate, the sprite
     // pick or the lobby on every cold start, and holds the screen for five
     // seconds.
-    showSafetyNotice(() => {
+    const afterNotice = () => {
       hideLoading();
       if (seasonIsClosed()) {
         showSeasonClosed();
@@ -22513,7 +22535,16 @@ function boot() {
       } else {
         showWhatsNew();
       }
-    });
+    };
+    // The launcher's Store page runs this page in an iframe: the notice and
+    // the notes card would sit over the shop, so the boot goes straight to it.
+    if (document.body.classList.contains('launcherShell')) {
+      hideLoading();
+      if (seasonIsClosed()) showSeasonClosed();
+      else showWhatsNew();
+    } else {
+      showSafetyNotice(afterNotice);
+    }
     accountBoot();
     // a load that finds the old season's profile renewed the pass and the
     // ranks: say it once, and only on that load
