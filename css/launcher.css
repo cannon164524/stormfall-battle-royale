@@ -155,6 +155,10 @@ html, body {
 .tileMenu button:hover { background: #2e2e2e; color: #f5f5f5; }
 .tileMenu button[disabled] { color: #6f6f6f; cursor: default; }
 .tileMenu button[disabled]:hover { background: none; }
+/* A closed tile menu. The launcher has no `.hide` of its own — the game's
+   stylesheet has one, and the launcher never loads it — so the menu's own rule
+   said `display: flex` and every tile's menu drew open, and no click shut it. */
+.tileMenu.hide { display: none; }
 
 /* the list view: the same game, a row */
 .libGrid.listMode { grid-template-columns: 1fr; gap: 4px; max-width: 1012px; }
