@@ -32,6 +32,9 @@ contextBridge.exposeInMainWorld('stormfall', {
   version() {
     return ipcRenderer.invoke('stormfall:version');
   },
+  paths() {
+    return ipcRenderer.invoke('stormfall:paths');
+  },
   ready() {
     return ipcRenderer.invoke('stormfall:ready');
   },

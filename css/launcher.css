@@ -66,10 +66,23 @@ html, body {
 .avatar {
   width: 32px; height: 32px; border-radius: 50%; background: #2a2a2a; border: 1px solid rgba(255,255,255,.18);
   display: flex; align-items: center; justify-content: center; font-weight: 700; color: #f5f5f5; cursor: pointer;
-  position: relative;
+  position: relative; text-transform: uppercase; font-size: 13px;
 }
 .avatar::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 7px; height: 7px; border-radius: 50%; background: #2fa84f; border: 1.5px solid #121212; }
 .avatar:hover { background: #333; }
+.avatar.signed { background: #1e3a2a; border-color: rgba(47,168,79,.4); }
+.avatar.signed::before {
+  content: ''; position: absolute; right: -1px; top: -1px; width: 7px; height: 7px; border-radius: 50%;
+  background: #2e8bff; border: 1.5px solid #121212;
+}
+/* Epic's window controls, drawn as a decorative echo: the native title bar
+   keeps the real ones */
+.winGlyphs { display: flex; align-items: center; gap: 18px; color: #8a8a8a; font-size: 11px; padding-left: 6px; }
+.winGlyphs span { cursor: default; line-height: 1; }
+.winGlyphs span:hover { color: #f5f5f5; }
+
+/* keyboard focus, everywhere */
+:focus-visible { outline: 2px solid #0074e4; outline-offset: 2px; }
 
 .page { display: none; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding: 0 24px 24px; }
 .page.on { display: flex; }
@@ -91,7 +104,7 @@ html, body {
 .viewToggles i { display: block; height: 8px; background: currentColor; border-radius: 1px; }
 
 .libGrid { display: grid; grid-template-columns: repeat(auto-fill, 142px); gap: 16px; }
-.tile { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: 4px; }
+.tile { border: 0; background: none; padding: 0; cursor: pointer; text-align: left; border-radius: 4px; position: relative; }
 .tile .poster {
   width: 142px; aspect-ratio: .67; border-radius: 4px; overflow: hidden; background: #232323;
   display: block; position: relative;
@@ -104,6 +117,48 @@ html, body {
 .tile .status .go:hover { text-decoration: underline; }
 .tile:hover .poster { filter: brightness(1.12); }
 .tile:hover .meta .name { color: #fff; }
+.tileMore {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border: 0; border-radius: 4px;
+  background: rgba(18,18,18,.8); color: #c7c7c7; font-size: 15px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s;
+}
+.tile:hover .tileMore, .tileMore:focus-visible { opacity: 1; }
+.tileMore:hover { background: #232323; color: #f5f5f5; }
+.tileStar {
+  position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border: 0; border-radius: 4px;
+  background: rgba(18,18,18,.8); color: #6f6f6f; font-size: 13px; line-height: 1; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s;
+}
+.tile:hover .tileStar, .tileStar:focus-visible, .tileStar.on { opacity: 1; }
+.tileStar:hover { color: #f5f5f5; background: #232323; }
+.tileStar.on { color: #ff5d8f; }
+.tileMenu {
+  position: absolute; top: 34px; right: 6px; z-index: 20; min-width: 148px; background: #232323;
+  border-radius: 8px; box-shadow: 0 18px 50px rgba(0,0,0,.55); padding: 6px; display: flex; flex-direction: column; gap: 2px;
+}
+.tileMenu button {
+  border: 0; background: none; color: #c7c7c7; font: inherit; font-size: 12px; text-align: left;
+  padding: 9px 12px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+}
+.tileMenu button:hover { background: #2e2e2e; color: #f5f5f5; }
+.tileMenu button[disabled] { color: #6f6f6f; cursor: default; }
+.tileMenu button[disabled]:hover { background: none; }
+
+/* the list view: the same game, a row */
+.libGrid.listMode { grid-template-columns: 1fr; gap: 4px; max-width: 720px; }
+.libGrid.listMode .tile { display: flex; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 4px; }
+.libGrid.listMode .tile:hover { background: #1e1e1e; }
+.libGrid.listMode .poster { width: 64px; flex: none; }
+.libGrid.listMode .meta { padding: 0; flex-direction: row; align-items: baseline; gap: 10px; }
+.libGrid.listMode .name { font-size: 13px; }
+.libGrid.listMode .tileMore { position: static; opacity: 1; margin-left: auto; }
+.libGrid.listMode .tileStar { position: static; opacity: 1; }
+
+/* verify's result, drawn where the menu was */
+.verifyNote { font-size: 11.5px; line-height: 1.55; padding: 9px 12px; border-radius: 6px; margin-top: 8px; max-width: 460px; }
+.verifyNote.ok { background: rgba(47,168,79,.12); color: #a9e6b8; border: 1px solid rgba(47,168,79,.3); }
+.verifyNote.bad { background: rgba(217,69,95,.1); color: #ffb4c0; border: 1px solid rgba(217,69,95,.3); }
+.verifyNote b { display: block; color: #f5f5f5; font-weight: 600; margin-bottom: 2px; }
 .libCount { margin-top: 14px; color: #7a7a7a; font-size: 11px; }
 .libEmpty { color: #7a7a7a; font-size: 13px; padding: 40px 0; display: none; }
 
@@ -151,6 +206,9 @@ html, body {
 .sideCard .line { color: #9c9c9c; font-size: 12px; margin-top: 8px; }
 .sideCard .relay { color: #2fa84f; font-size: 11px; margin-top: 10px; letter-spacing: .4px; }
 .sideCard .relay.off { color: #8a8a8a; }
+.statRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #262626; font-size: 12px; color: #9c9c9c; }
+.statRow:first-of-type { border-top: 0; }
+.statRow b { color: #f5f5f5; font-weight: 600; letter-spacing: .4px; }
 
 .news { margin-top: 6px; }
 .news h3 { font-size: 14px; font-weight: 600; letter-spacing: .3px; color: #c7c7c7; margin-bottom: 12px; }
@@ -176,6 +234,14 @@ html, body {
 .prog .bar2 i { display: block; height: 100%; width: 0%; background: #0074e4; transition: width .2s linear; }
 .prog .bar2 span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #f5f5f5; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .dlBtns { display: flex; gap: 8px; flex: none; }
+.dlLast { color: #7a7a7a; font-size: 11px; letter-spacing: .5px; margin: 14px 0 10px; }
+.notesCard { background: #1a1a1a; border-radius: 8px; padding: 18px 20px; }
+.notesCard .kick { font-size: 10px; letter-spacing: 1.4px; color: #7a7a7a; margin-bottom: 12px; }
+.notesBody { color: #c7c7c7; font-size: 13px; line-height: 1.7; }
+.notesBody p { margin: 0 0 10px; white-space: pre-wrap; }
+.notesBody a { color: #7fe3ff; text-decoration: none; }
+.notesBody a:hover { text-decoration: underline; }
+.notesEmpty { color: #6f6f6f; white-space: normal !important; }
 .btn {
   border: 1px solid #3a3a3a; background: #232323; color: #c7c7c7; border-radius: 4px;
   font: inherit; font-size: 12px; padding: 9px 16px; cursor: pointer; white-space: nowrap;

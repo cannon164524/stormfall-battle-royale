@@ -18,6 +18,7 @@ const {
   ipcMain,
   nativeImage,
   net,
+  screen,
   shell,
 } = require('electron');
 const { fork, spawn } = require('node:child_process');
@@ -208,15 +209,30 @@ function createWindow() {
    started from it and the launcher stays behind the game, the way the one it
    copies does. */
 function createLauncherWindow() {
-  launcher = new BrowserWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 620,
-    backgroundColor: '#121212',
-    title: 'Stormfall Launcher',
+  // The window comes back the way it was left: size, position and maximised,
+  // kept in the app's user data next to the profile.
+  const stateFile = path.join(app.getPath('userData'), 'launcher-window.json');
+  let bounds = null;
+  try { bounds = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch (err) { bounds = null; }
+  const opts = { width: 1280, height: 800, minWidth: 960, minHeight: 620, backgroundColor: '#121212' };
+  if (bounds && (bounds.width || bounds.height)) {
+    Object.assign(opts, {
+      width: Math.max(960, Math.min(4096, Math.round(bounds.width) || 1280)),
+      height: Math.max(620, Math.min(4096, Math.round(bounds.height) || 800)),
+    });
+  }
+  if (bounds && typeof bounds.x === 'number' && typeof bounds.y === 'number') {
+    // a display that is no longer there moves the window back into view
+    const on = screen.getAllDisplays().some((d) => {
+      const w = d.workArea;
+      return w.x <= bounds.x && bounds.x < w.x + w.width && w.y <= bounds.y && bounds.y < w.y + w.height;
+    });
+    if (on) Object.assign(opts, { x: Math.round(bounds.x), y: Math.round(bounds.y) });
+  }
+  launcher = new BrowserWindow(Object.assign(opts, {
     show: false,
     autoHideMenuBar: true,
+    title: 'Stormfall Launcher',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -224,7 +240,27 @@ function createLauncherWindow() {
       sandbox: true,
       spellcheck: false,
     },
-  });
+  }));
+  if (bounds && bounds.maximized) launcher.maximize();
+
+  let saveTimer = null;
+  function saveBoundsNow() {
+    if (!launcher || launcher.isDestroyed()) return;
+    const b = launcher.getBounds();
+    try {
+      fs.writeFileSync(stateFile, JSON.stringify({
+        x: b.x, y: b.y, width: b.width, height: b.height, maximized: launcher.isMaximized(),
+      }));
+    } catch (err) { /* the window still opens next time */ }
+  }
+  function saveBounds() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveBoundsNow, 400);
+  }
+  launcher.on('resize', saveBounds);
+  launcher.on('move', saveBounds);
+  launcher.on('close', saveBoundsNow);
+
   launcher.once('ready-to-show', () => {
     launcher.show();
     launcher.focus();
@@ -477,6 +513,9 @@ let update = {
   error: '',
   releaseUrl: '',
   assetUrl: '',
+  notes: '',       // the release's own notes, drawn on Downloads and Home
+  publishedAt: '',
+  checkedAt: '',
 };
 let updater = null;      // electron-updater, for an installed copy
 let installerFile = '';  // the downloaded exe, for a portable copy
@@ -505,8 +544,8 @@ function isNewer(remote, local) {
   return false;
 }
 
-/* Every start asks GitHub for the newest release. A newer one is handed to the
-   update bar: the download happens in the app, not in a browser. */
+/* Every start asks GitHub for the newest release. Its notes ride along, so
+   Downloads and Home can show what changed, and the last check has a time. */
 async function checkUpdates(manual) {
   const portable = !!process.env.PORTABLE_EXECUTABLE_FILE;
   setUpdate({ phase: 'checking', manual: !!manual, portable, percent: 0, error: '' });
@@ -518,8 +557,13 @@ async function checkUpdates(manual) {
     release = null; // no network, no nagging
   }
   const tag = release && release.tag_name ? String(release.tag_name) : '';
+  // The notes are kept whether the release is newer or not: Home and Downloads
+  // show the last published notes, and "current" still has something to say.
+  const notes = release && release.body ? String(release.body).slice(0, 6000) : '';
+  const publishedAt = release && release.published_at ? String(release.published_at) : '';
+  const checkedAt = new Date().toISOString();
   if (!tag || !isNewer(tag, app.getVersion())) {
-    setUpdate({ phase: manual ? 'current' : 'none', version: app.getVersion() });
+    setUpdate({ phase: manual ? 'current' : 'none', version: app.getVersion(), notes, publishedAt, checkedAt });
     return;
   }
   const assets = (release && release.assets) || [];
@@ -534,6 +578,9 @@ async function checkUpdates(manual) {
     size: asset ? asset.size : 0,
     assetUrl: asset ? asset.browser_download_url : '',
     releaseUrl: release.html_url || '',
+    notes,
+    publishedAt,
+    checkedAt,
   });
 
   // A release is published before its files finish uploading, so a build with no
@@ -733,6 +780,7 @@ ipcMain.handle('stormfall:ready', () => {
   return true;
 });
 ipcMain.handle('stormfall:version', () => app.getVersion());
+ipcMain.handle('stormfall:paths', () => ({ userData: app.getPath('userData'), exe: process.execPath }));
 ipcMain.handle('stormfall:verify', () => verifyFiles());
 ipcMain.handle('stormfall:profileBackup', (event) => backUpProfile(event.sender));
 ipcMain.handle('stormfall:profileRestore', (event) => restoreProfile(event.sender));

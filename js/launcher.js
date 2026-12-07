@@ -1,7 +1,9 @@
 /* Stormfall Launcher — the page side of the launcher window. The window is
    electron/main.cjs: it starts the game on PLAY, checks for updates when this
-   page opens, and sends the state this page draws. Without the window's bridge
-   the launcher is still the launcher: PLAY walks to the game in this tab. */
+   page opens, and sends the state this page draws. The launcher and the game
+   share one origin, so the profile here is the game's profile, read straight
+   from the same localStorage. Without the window's bridge the launcher is
+   still the launcher: PLAY walks to the game in this tab. */
 (function () {
   var bridge = window.stormfall || null;
   var ROOT = (function () {
@@ -11,9 +13,11 @@
   })();
 
   var $ = function (sel) { return document.querySelector(sel); };
+  var PAGE_KEY = 'stormfall.launcher.page';
+  var FAV_KEY = 'stormfall.launcher.fav';
 
   // ---- the state the window sends -------------------------------------------
-  var update = { phase: 'none', version: '', percent: 0, size: 0, error: '' };
+  var update = { phase: 'none', version: '', percent: 0, size: 0, error: '', notes: '', publishedAt: '', checkedAt: '' };
   var running = false;
 
   var pages = {
@@ -28,9 +32,11 @@
     navs.forEach(function (n) { n.classList.toggle('on', n.getAttribute('data-page') === name); });
     backBtn.classList.toggle('show', name !== 'library');
     if (name === 'store') loadStore();
+    try { localStorage.setItem(PAGE_KEY, name); } catch (err) { /* private mode */ }
+    if (name === 'game') profileRender();
   }
 
-  // ---- the store: the game's own item shop ------------------------------------
+  // ---- the store: the game's own item shop -----------------------------------
   var storeLoaded = '';
   function loadStore() {
     var frame = $('#storeFrame');
@@ -82,15 +88,50 @@
     if (el) play('ui-click', 0.4);
   }, true);
 
+  // ---- the profile, read from the same origin the game saves to --------------
+  function readJSON(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (err) { return null; }
+  }
+  function comma(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  function profileRender() {
+    var session = readJSON('stormfall.session.v2') || {};
+    var profile = readJSON('stormfall.profile.v1') || {};
+    var name = typeof session.name === 'string' ? session.name : '';
+    var signed = !!name;
+    var avatar = $('#avatarBtn');
+    avatar.textContent = signed ? name.slice(0, 1) : 'G';
+    avatar.title = signed ? 'Signed in as ' + name : 'Signed in as a guest';
+    avatar.classList.toggle('signed', signed);
+    $('#settingsAccount').textContent = signed ? 'SIGNED IN AS ' + name.toUpperCase() : 'GUEST · SIGN IN FOR V-BUCKS';
+    $('#statVbucks').textContent = comma(profile.vbucks);
+    $('#statRank').textContent = comma(profile.rankRp);
+    $('#statReload').textContent = comma(profile.reloadRp);
+    $('#statPass').textContent = profile.battlePass ? 'OWNED · ' + comma(profile.bpXp) + ' XP' : 'NOT OWNED';
+  }
+
+  // a buy in the shop iframe, or a sign-in in the game, lands here on focus
+  var profileTimer = null;
+  function profilePulse() {
+    clearTimeout(profileTimer);
+    profileTimer = setTimeout(profileRender, 60);
+    profileTimer = setTimeout(profileRender, 900);
+  }
+  window.addEventListener('focus', profilePulse);
+  window.addEventListener('storage', function (event) {
+    if (event.key === 'stormfall.session.v2' || event.key === 'stormfall.profile.v1') profileRender();
+  });
+
   // ---- starting the game -------------------------------------------------------
   function startGame() {
     if (running) { if (bridge) bridge.focusGame(); return; }
     if (update.phase === 'ready') { if (bridge) bridge.updateInstall(); return; }
-    if (update.phase === 'available' || update.phase === 'failed') {
+    if (update.phase === 'available') {
       if (bridge) bridge.updateDownload();
       else window.open(ROOT + 'anticheat.html', '_self');
       return;
     }
+    if (update.phase === 'failed') { show('downloads'); return; }
     if (bridge) bridge.launchGame();
     else window.open(ROOT + 'anticheat.html', '_self');
     play('ui-open', 0.4);
@@ -106,9 +147,10 @@
   }
 
   function ctaRender() {
+    // RUNNING stays clickable: it brings the game forward, as the line under it says
     if (running) {
       cta.textContent = 'RUNNING';
-      cta.disabled = true;
+      cta.disabled = false;
       cta.classList.remove('update');
       ctaState.className = 'ctaState busy';
       ctaText.textContent = 'Stormfall is running · click to bring it forward';
@@ -130,7 +172,7 @@
         ctaText.textContent = update.version + ' is ready · restart installs it';
       } else {
         cta.textContent = 'UPDATE FAILED';
-        ctaText.textContent = String(update.error || 'the download failed').slice(0, 120);
+        ctaText.textContent = String(update.error || 'the download failed').slice(0, 120) + ' · see Downloads';
       }
       return;
     }
@@ -143,24 +185,161 @@
 
   cta.addEventListener('click', startGame);
 
-  // ---- the library, the search, the rail ---------------------------------------
+  // ---- the library: search, favorites, the two views, the tile menu -----------
+  var fav = false;
+  try { fav = localStorage.getItem(FAV_KEY) === '1'; } catch (err) { fav = false; }
+  var tab = 'all';
+  var view = 'grid';
+  var query = '';
+
+  function libRender() {
+    var matchesSearch = !query || 'stormfall'.indexOf(query) >= 0;
+    var show = matchesSearch && (tab === 'all' || fav);
+    $('#stormTile').style.display = show ? '' : 'none';
+    $('#libGrid').classList.toggle('listMode', view === 'list');
+    $('#viewGrid').classList.toggle('on', view === 'grid');
+    $('#viewList').classList.toggle('on', view === 'list');
+    $('#tabAll').classList.toggle('on', tab === 'all');
+    $('#tabFav').classList.toggle('on', tab === 'fav');
+    var star = $('#tileStar');
+    if (star) star.classList.toggle('on', fav);
+    var count = $('#libCount');
+    var empty = $('#libEmpty');
+    if (show) {
+      count.textContent = 'Showing 1 - 1 of 1';
+      empty.style.display = 'none';
+    } else {
+      count.textContent = 'Showing 0 - 0 of 0';
+      empty.style.display = 'block';
+      empty.textContent = query
+        ? 'No game in the library matches that search.'
+        : 'Star Stormfall from the heart on its poster to see it under Favorites.';
+    }
+  }
+
+  function setFav(on) {
+    fav = !!on;
+    try { localStorage.setItem(FAV_KEY, fav ? '1' : '0'); } catch (err) { /* private mode */ }
+    libRender();
+  }
+
   $('#stormTile').addEventListener('click', function () { show('game'); });
   $('#stormTile').addEventListener('keydown', function (event) {
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); show('game'); }
   });
   $('#tilePlay').addEventListener('click', function (event) { event.stopPropagation(); startGame(); });
-
-  navs.forEach(function (n) {
-    n.addEventListener('click', function () { show(n.getAttribute('data-page')); play('ui-switch', 0.3); });
+  $('#tileStar').addEventListener('click', function (event) {
+    event.stopPropagation();
+    setFav(!fav);
+    play(fav ? 'ui-switch' : 'ui-click', 0.3);
   });
-  backBtn.addEventListener('click', function () { show('library'); });
+
+  $('#tabAll').addEventListener('click', function () { tab = 'all'; libRender(); play('ui-switch', 0.3); });
+  $('#tabFav').addEventListener('click', function () { tab = 'fav'; libRender(); play('ui-switch', 0.3); });
+  $('#tabPlus').addEventListener('click', function () { show('store'); });
+  $('#viewGrid').addEventListener('click', function () { view = 'grid'; libRender(); });
+  $('#viewList').addEventListener('click', function () { view = 'list'; libRender(); });
 
   $('#searchInput').addEventListener('input', function () {
-    var q = this.value.trim().toLowerCase();
-    var hit = !q || 'stormfall'.indexOf(q) >= 0;
-    $('#stormTile').style.display = hit ? '' : 'none';
-    $('#libEmpty').style.display = hit ? 'none' : 'block';
+    query = this.value.trim().toLowerCase();
+    libRender();
   });
+
+  // the tile's "…" menu: Verify files, and the game page
+  var tileMenu = $('#tileMenu');
+  function menuClose() { tileMenu.classList.add('hide'); }
+  $('#tileMore').addEventListener('click', function (event) {
+    event.stopPropagation();
+    tileMenu.classList.toggle('hide');
+  });
+  document.addEventListener('click', function (event) {
+    if (!tileMenu.classList.contains('hide') && !tileMenu.contains(event.target)) menuClose();
+  });
+  tileMenu.addEventListener('click', function (event) {
+    var btn = event.target.closest('button');
+    if (!btn) return;
+    var doWhat = btn.getAttribute('data-do');
+    menuClose();
+    if (doWhat === 'page') { show('game'); return; }
+    if (doWhat === 'verify') verifyFiles();
+  });
+
+  function verifyNote(cls, title, body) {
+    var old = $('#verifyNote');
+    if (old) old.remove();
+    var note = document.createElement('div');
+    note.id = 'verifyNote';
+    note.className = 'verifyNote ' + cls;
+    note.innerHTML = '<b></b><span></span>';
+    note.querySelector('b').textContent = title;
+    note.querySelector('span').textContent = body;
+    $('#pageLibrary').appendChild(note);
+  }
+
+  function verifyFiles() {
+    if (!bridge || typeof bridge.verify !== 'function') {
+      verifyNote('bad', 'THE LAUNCHER RUNS IN THE APP', 'The file check runs in the app, where the anti-cheat lives.');
+      return;
+    }
+    verifyNote('ok', 'CHECKING…', 'Hashing the shipped files against the build manifest.');
+    bridge.verify().then(function (res) {
+      if (!res || !res.packaged) {
+        verifyNote('ok', 'FILES OK · NOTHING TO CHECK', 'This is not a packaged build, so there is no manifest to check against.');
+        return;
+      }
+      if (res.ok) {
+        verifyNote('ok', 'FILES OK · ' + res.checked + ' CHECKED', 'Every shipped file matches the build manifest.');
+        return;
+      }
+      var list = (res.failed || []).slice(0, 6).join(', ');
+      verifyNote('bad', 'FILES CHANGED · ' + (res.failed || []).length + ' OF ' + res.checked,
+        (list || 'The files could not be read.') + ' — the game blocks these at start. REPAIR downloads the published build from Downloads.');
+    }).catch(function () {
+      verifyNote('bad', 'THE CHECK COULD NOT RUN', 'Try again, or open the game: its anti-cheat runs the same check.');
+    });
+  }
+
+  // ---- the release notes, escaped and linkified --------------------------------
+  function notesHTML(text) {
+    // escaped with fromCharCode, so no literal entity ever touches the file
+    var AMP = String.fromCharCode(38);
+    var esc = String(text || '')
+      .replace(/&/g, AMP + 'amp;')
+      .replace(/</g, AMP + 'lt;')
+      .replace(/>/g, AMP + 'gt;');
+    return esc.replace(/https?:\/\/[^\s&]+[^\s&.)]/g, function (url) {
+      var open = String.fromCharCode(60) + 'a href="' + AMP + 'quot;' + url + AMP + 'quot;" target="_blank" rel="noopener noreferrer"' + String.fromCharCode(62);
+      return open + url + String.fromCharCode(60) + '/a' + String.fromCharCode(62);
+    });
+  }
+  function stamp(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+  function clock(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d)) return '—';
+    return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function notesRender() {
+    var text = String(update.notes || '').trim();
+    var ver = update.version || '';
+    $('#relVer').textContent = ver ? 'V ' + ver : '—';
+    $('#homeRelVer').textContent = ver ? 'V ' + ver : 'THE RELEASE';
+    if (text) {
+      $('#dlNotes').innerHTML = notesHTML(text).replace(/\n{3,}/g, '\n\n');
+      $('#homeNotes').innerHTML = notesHTML(text).replace(/\n{3,}/g, '\n\n');
+    } else {
+      $('#dlNotes').innerHTML = '<p class="notesEmpty">The newest release\'s notes show here after a check.</p>';
+      $('#homeNotes').innerHTML = '<p class="notesEmpty">Press CHECK FOR UPDATES on the Downloads page for the newest release\'s notes.</p>';
+    }
+    $('#homeStamp').textContent = update.publishedAt ? stamp(update.publishedAt) : '';
+    $('#dlLast').textContent = 'LAST CHECKED ' + clock(update.checkedAt);
+  }
 
   // ---- the downloads page -------------------------------------------------------
   var dlState = $('#dlState');
@@ -183,7 +362,7 @@
     else if (phase === 'available') dlState.textContent = 'Version ' + update.version + ' is out · ' + size(update.size) + ' · GET downloads it into the app';
     else if (phase === 'downloading') dlState.textContent = 'Downloading ' + update.version + ' · ' + (update.percent || 0) + '%';
     else if (phase === 'ready') dlState.textContent = update.version + ' is ready · RESTART installs it now';
-    else if (phase === 'failed') dlState.textContent = String(update.error || 'the download failed');
+    else if (phase === 'failed') dlState.textContent = String(update.error || 'the download failed') + ' · RETRY checks again';
     else if (phase === 'current') dlState.textContent = 'This is the newest build · ' + update.version;
   }
 
@@ -204,9 +383,42 @@
   $('#settingsRestore').addEventListener('click', function () { if (bridge) bridge.restoreProfile(); });
   $('#settingsData').addEventListener('click', function () { if (bridge) bridge.openData(); });
   $('#settingsCheck').addEventListener('click', function () { if (bridge) bridge.checkUpdate(); else show('downloads'); });
-
-  // ---- the friends and the room code -------------------------------------------------
+  $('#settingsSignIn').addEventListener('click', function () { startGame(); });
+  $('#avatarBtn').addEventListener('click', function () { show('settings'); });
   $('#friendsBtn').addEventListener('click', function () { show('game'); });
+
+  // ---- the rail, the back button, the keyboard -------------------------------------
+  navs.forEach(function (n) {
+    n.addEventListener('click', function () { show(n.getAttribute('data-page')); play('ui-switch', 0.3); });
+  });
+  backBtn.addEventListener('click', function () { show('library'); });
+
+  document.addEventListener('keydown', function (event) {
+    var key = event.key;
+    if ((event.ctrlKey || event.metaKey) && (key === 'f' || key === 'F')) {
+      event.preventDefault();
+      var search = $('#searchInput');
+      search.focus();
+      search.select();
+      return;
+    }
+    if (key === 'Escape') {
+      if ($('#searchInput') === document.activeElement && $('#searchInput').value) {
+        $('#searchInput').value = '';
+        query = '';
+        libRender();
+        return;
+      }
+      if (!tileMenu.classList.contains('hide')) { menuClose(); return; }
+      var on = Object.keys(pages).find(function (k) { return pages[k].classList.contains('on'); });
+      if (on && on !== 'library') show('library');
+      return;
+    }
+    if (key === 'Enter' && document.activeElement === $('#searchInput')) {
+      event.preventDefault();
+      startGame();
+    }
+  });
 
   // ---- the bridge ---------------------------------------------------------------------
   if (bridge) {
@@ -214,6 +426,7 @@
       update = state || update;
       ctaRender();
       dlRender();
+      notesRender();
     });
     bridge.onRunning(function (on) {
       running = !!on;
@@ -240,16 +453,29 @@
       $('#gameVer').textContent = v;
       $('#verLine').textContent = v;
     }).catch(function () {});
+    if (bridge.paths) bridge.paths().then(function (p) {
+      if (p && p.userData) $('#settingsDataPath').textContent = p.userData;
+    }).catch(function () {});
     bridge.ready();
   } else {
     $('#relayState').textContent = 'THE LAUNCHER RUNS IN THE APP';
     $('#verLine').textContent = 'playtest build';
     $('#gameVer').textContent = 'playtest';
     $('#settingsVer').textContent = 'playtest build';
+    $('#settingsDataPath').textContent = 'the app\'s own data folder';
     ctaText.textContent = 'Ready to play · the app runs the launcher and the game';
   }
 
-  show('library');
+  // ---- open where it was left -----------------------------------------------------------
+  var open = 'library';
+  try {
+    var saved = localStorage.getItem(PAGE_KEY);
+    if (saved && pages[saved]) open = saved;
+  } catch (err) { /* private mode */ }
+  show(open);
+  libRender();
   dlRender();
+  notesRender();
   ctaRender();
+  profileRender();
 })();

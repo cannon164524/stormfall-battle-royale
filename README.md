@@ -13,11 +13,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.15.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 10.0.16.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 10.0.15.exe` — the portable one, no install, just play.
+   - `Stormfall 10.0.16.exe` — the portable one, no install, just play.
 
-The `10.0.15` is the version in `package.json`; every build names its exes,
+The `10.0.16` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
@@ -26,12 +26,19 @@ The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
 friends and avatar, a poster library, a game page with hero art and a cyan
 PLAY, a Downloads view) with Stormfall in it and nothing else. The Store page is
-the game's own item shop — the real one, in an iframe. Its PLAY starts the game
-through the anti-cheat, and the game window opens fullscreen; `F11` is the
-window's and toggles fullscreen, and the game keeps the F row for its own keys.
-The launcher stays behind the game the way the Epic one does. The profile, the
-saved settings and the ranked progress live in the app's user data, so they
-survive an update.
+the game's own item shop — the real one, in an iframe. The launcher reads the
+profile straight from the shared origin: the avatar and the Settings row show
+the signed-in account, and the game page shows V-Bucks, both RP ladders and the
+battle pass, refreshed as you buy or sign in. The library works like the one it
+copies — search with a live count, a real Favorites tab (the heart on the
+poster), grid and list views — and the tile's `…` menu runs **Verify files**,
+the same SHA-256 check the anti-cheat runs, with a repair path when a file
+changed. Its PLAY starts the game through the anti-cheat, and the game window
+opens fullscreen; `F11` is the window's and toggles fullscreen, and the game
+keeps the F row for its own keys. The launcher stays behind the game the way the
+Epic one does, comes back the size and page it was left at, and closes with the
+app. The profile, the saved settings and the ranked progress live in the app's
+user data, so they survive an update.
 
 ## Multiplayer
 
@@ -171,7 +178,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v10.0.15` today) with
+publishes the release for the version in `package.json` (`v10.0.16` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -184,15 +191,16 @@ git add -A && git commit -m "…" && git push
 **The update lives in the launcher, not the game.** When the launcher opens
 it asks GitHub; a newer release puts `UPDATE · 86 MB` on the PLAY button, and
 **Downloads** holds the download: a blue `#0074E4` progress bar with the
-percentage, then `RESTART`. An installed copy lets electron-updater download
-and run the installer; a portable copy downloads the new exe itself and swaps
-it in once the game has quit — a small `cmd` waits for the game and starts the
-new exe. Nothing opens in a browser; if the download cannot run (no
-`latest.yml`, no network) Downloads says why and offers the release page
-instead. The game itself never asks GitHub and has no update bar. A tag still
-works as a manual rebuild of its version (`git tag v10.0.15 && git push origin
-v10.0.15`), through `release.yml`. The version and the tag must match the
-build, or a copy keeps prompting for a release it already has.
+percentage, the release's own notes under it, a last-checked time, then
+`RESTART`. An installed copy lets electron-updater download and run the
+installer; a portable copy downloads the new exe itself and swaps it in once the
+game has quit — a small `cmd` waits for the game and starts the new exe.
+Nothing opens in a browser; if the download cannot run (no `latest.yml`, no
+network) Downloads says why and offers the release page instead. The game
+itself never asks GitHub and has no update bar. A tag still works as a manual
+rebuild of its version (`git tag v10.0.16 && git push origin v10.0.16`),
+through `release.yml`. The version and the tag must match the build, or a copy
+keeps prompting for a release it already has.
 
 
 ## Running it here

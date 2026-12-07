@@ -45,11 +45,14 @@
       </label>
       <div class="barRight">
         <button id="friendsBtn" class="friends" type="button"><i></i>FRIENDS <b>0</b></button>
-        <div class="avatar" title="You">Y</div>
+        <div class="avatar" id="avatarBtn" title="Signed in as a guest">G</div>
+        <!-- Epic's own window controls: a decorative echo, the real ones stay
+             in the Windows title bar -->
+        <div class="winGlyphs" aria-hidden="true"><span>&ndash;</span><span>&#9634;</span><span>&#10005;</span></div>
       </div>
     </header>
 
-    <!-- Home: this build's playtest notes -->
+    <!-- Home: this build's playtest notes, then the release notes -->
     <section class="page" id="pageHome">
       <div class="libHead"><h1>Home</h1></div>
       <div class="news">
@@ -58,9 +61,14 @@
           <div>
             <div class="kick">PLAYTEST NOTES</div>
             <div class="t">A LAUNCHER, AN ANTI-CHEAT, AND UPDATES THAT LIVE IN THE LAUNCHER</div>
-            <p>The app opens Stormfall Launcher now — the Epic-style front end this page lives in. Its PLAY starts the game through Stormfall Anti-Cheat, which hashes the shipped files against the build manifest before the island opens. Updates moved out of the game: the launcher checks GitHub on start and downloads the new build in its Downloads page.</p>
+            <p>The app opens Stormfall Launcher now: an Epic-style front end, with the game's own item shop on its Store page. Its PLAY starts the game through Stormfall Anti-Cheat, which hashes the shipped files against the build manifest before the island opens. Updates moved out of the game: the launcher checks GitHub on start and downloads the new build in its Downloads page.</p>
           </div>
           <div class="stamp">THIS BUILD</div>
+        </div>
+        <h3 style="margin-top:18px">WHAT CHANGED · <span id="homeRelVer"></span></h3>
+        <div class="newsCard">
+          <div class="notesBody" id="homeNotes"><p class="notesEmpty">Press CHECK FOR UPDATES on the Downloads page for the newest release's notes.</p></div>
+          <div class="stamp" id="homeStamp"></div>
         </div>
       </div>
     </section>
@@ -76,29 +84,35 @@
       <div class="libHead">
         <h1>Library</h1>
         <div class="libTabs">
-          <button class="on" type="button">All</button>
-          <button type="button">Favorites</button>
-          <button class="plus" type="button" aria-label="Add">+</button>
+          <button class="on" id="tabAll" type="button">All</button>
+          <button id="tabFav" type="button">Favorites</button>
+          <button class="plus" id="tabPlus" type="button" aria-label="Add">+</button>
         </div>
       </div>
       <div class="libRow">
         Sort by: <b>Alphabetical A-Z</b>
         <div class="viewToggles">
-          <button class="on grid" type="button" aria-label="Grid view"><i></i><i></i><i></i><i></i></button>
-          <button type="button" aria-label="List view"><i></i><i></i><i></i></button>
+          <button class="on grid" id="viewGrid" type="button" aria-label="Grid view"><i></i><i></i><i></i><i></i></button>
+          <button id="viewList" type="button" aria-label="List view"><i></i><i></i><i></i></button>
         </div>
       </div>
-      <div class="libGrid">
+      <div class="libGrid" id="libGrid">
         <div class="tile" id="stormTile" role="button" tabindex="0">
           <span class="poster"><img src="assets/cover.png" alt="Stormfall"></span>
+          <button class="tileStar" id="tileStar" type="button" aria-label="Favorite">&#9829;</button>
           <span class="meta">
             <span class="name">Stormfall</span>
             <span class="status"><button class="go" id="tilePlay" type="button">&#9654; Launch</button></span>
           </span>
+          <button class="tileMore" id="tileMore" type="button" aria-label="More">&#8943;</button>
+          <div class="tileMenu hide" id="tileMenu">
+            <button data-do="verify" type="button">Verify files</button>
+            <button data-do="page" type="button">View game page</button>
+          </div>
         </div>
       </div>
       <div class="libEmpty" id="libEmpty">No game in the library matches that search.</div>
-      <div class="libCount">Showing 1 - 1 of 1</div>
+      <div class="libCount" id="libCount">Showing 1 - 1 of 1</div>
       <div class="filters">
         <h3>Filters</h3>
         <div class="sel">Title</div>
@@ -144,6 +158,13 @@
               <div class="line" id="roomLine">A stormfall://room link puts the code here, on the clipboard.</div>
               <div class="relay off" id="relayState">THE RELAY STARTS WITH THE APP</div>
             </div>
+            <div class="sideCard" id="statsCard">
+              <div class="kick">YOUR PROFILE · SHARED WITH THE GAME</div>
+              <div class="statRow"><span>V-BUCKS</span><b id="statVbucks">0</b></div>
+              <div class="statRow"><span>RANKED RP</span><b id="statRank">0</b></div>
+              <div class="statRow"><span>RELOAD RP</span><b id="statReload">0</b></div>
+              <div class="statRow"><span>BATTLE PASS</span><b id="statPass">NOT OWNED</b></div>
+            </div>
           </div>
         </div>
       </div>
@@ -167,6 +188,11 @@
           <button class="btn" id="dlPage" type="button">PAGE</button>
         </div>
       </div>
+      <div class="dlLast" id="dlLast">LAST CHECKED —</div>
+      <div class="notesCard">
+        <div class="kick">RELEASE NOTES · <span id="relVer"></span></div>
+        <div class="notesBody" id="dlNotes"><p class="notesEmpty">The newest release's notes show here.</p></div>
+      </div>
     </section>
 
     <!-- Settings -->
@@ -174,9 +200,10 @@
       <div class="libHead"><h1>Settings</h1></div>
       <div class="setList">
         <div class="setRow"><span class="k">Version</span><span class="v" id="settingsVer"></span></div>
+        <div class="setRow"><span class="k">Account</span><span class="v" id="settingsAccount">GUEST · SIGN IN FOR V-BUCKS</span><button class="btn" id="settingsSignIn" type="button">OPEN THE GAME</button></div>
         <div class="setRow"><span class="k">Back up profile</span><span class="v">A JSON file of the profile and ranks</span><button class="btn" id="settingsBackup" type="button">BACK UP</button></div>
         <div class="setRow"><span class="k">Restore profile</span><span class="v">Put a backup back</span><button class="btn" id="settingsRestore" type="button">RESTORE</button></div>
-        <div class="setRow"><span class="k">Data folder</span><span class="v" id="settingsDataPath"></span><button class="btn" id="settingsData" type="button">OPEN</button></div>
+        <div class="setRow"><span class="k">Data folder</span><span class="v" id="settingsDataPath">—</span><button class="btn" id="settingsData" type="button">OPEN</button></div>
         <div class="setRow"><span class="k">Updates</span><span class="v">GitHub Releases · checked when the launcher opens</span><button class="btn" id="settingsCheck" type="button">CHECK NOW</button></div>
       </div>
     </section>
