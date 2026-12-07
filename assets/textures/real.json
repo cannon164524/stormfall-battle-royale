@@ -1,0 +1,75 @@
+{
+  "note": "Fetched by tools/fetch-textures.mjs. Each photograph, its author and its licence are below, and in CREDITS.md.",
+  "textures": [
+    {
+      "file": "sand.jpg",
+      "name": "Sand 03",
+      "of": "beach sand",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_03/sand_03_diff_1k.jpg",
+      "sha256": "e72144f9d7b81bdb7bbdb34222b53431738dcef79346dd89412d2abd541e4d30",
+      "bytes": 703132
+    },
+    {
+      "file": "grass.jpg",
+      "name": "Leafy Grass",
+      "of": "a trampled meadow",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+      "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "bytes": 1195394
+    },
+    {
+      "file": "rock.jpg",
+      "name": "Rock Face 03",
+      "of": "a rough cliff face",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face_03/rock_face_03_diff_1k.jpg",
+      "sha256": "ea48e0e47ad42c8bd312476178b1248ec66f0eb19156a26a1c222f2a40caaf2d",
+      "bytes": 927082
+    },
+    {
+      "file": "snow.jpg",
+      "name": "Snow 02",
+      "of": "fresh snow",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_02/snow_02_diff_1k.jpg",
+      "sha256": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a",
+      "bytes": 325497
+    },
+    {
+      "file": "wood.jpg",
+      "name": "Plank Flooring 03",
+      "of": "worn wooden boards",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_03/plank_flooring_03_diff_1k.jpg",
+      "sha256": "59ddc1c1d488c82d455e994c2053b107d24e4eca0a80d63c925b65a97f874057",
+      "bytes": 852244
+    },
+    {
+      "file": "metal.jpg",
+      "name": "Metal Plate",
+      "of": "a bare steel plate",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg",
+      "sha256": "c6b6739eac2c75ccc898e753d7833df24eafbdb9aa92fb6eabfb92abd1a680a5",
+      "bytes": 692234
+    },
+    {
+      "file": "leaves.jpg",
+      "name": "Forest Ground 04",
+      "of": "a mossy forest floor",
+      "by": "Poly Haven",
+      "licence": "CC0",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+      "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c",
+      "bytes": 1113899
+    }
+  ]
+}
