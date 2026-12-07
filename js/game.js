@@ -12034,9 +12034,52 @@ const lastSoundAt = {};
    A gun's kind is its own body, so the rifle, the shotgun and the sniper each
    have their own shot. */
 const SAMPLES = {
-  // Every gun's own shot is filled in by loadShotManifest() from
-  // assets/manifest.json: the pack lists the files, so a new gun, or a gun
-  // with a new body, needs no line here.
+  // The guns, by body: each plays the real recording of its class, at its own
+  // pitch and weight (see playSample), so no two guns sound the same.
+  pistol: 'shot-pistol',
+  revolver: 'shot-pistol',
+  smg: 'shot-pistol',
+  tidepistol: 'shot-pistol',
+  riptide: 'shot-pistol',
+  coralgun: 'shot-pistol',
+  jetsam: 'shot-pistol',
+  gutter: 'shot-pistol',
+  silt: 'shot-pistol',
+
+  ar: 'shot-rifle',
+  scopedar: 'shot-rifle',
+  redeye: 'shot-rifle',
+  tactical: 'shot-rifle',
+  marksman: 'shot-rifle',
+  heavyar: 'shot-rifle',
+  saltwind: 'shot-rifle',
+  undertow: 'shot-rifle',
+  brine: 'shot-rifle',
+  minigun: 'shot-rifle',
+  maelstrom: 'shot-rifle',
+  flotsam: 'shot-rifle',
+  wreck: 'shot-rifle',
+  seawall: 'shot-rifle',
+  spillway: 'shot-rifle',
+
+  shotgun: 'shot-shotgun',
+  doublebarrel: 'shot-shotgun',
+  driftwood: 'shot-shotgun',
+  saltburst: 'shot-shotgun',
+  tideshot: 'shot-shotgun',
+  sump: 'shot-shotgun',
+
+  sniper: 'shot-sniper',
+  railgun: 'shot-sniper',
+  floodlance: 'shot-sniper',
+  squall: 'shot-sniper',
+  deepwater: 'shot-sniper',
+  geyser: 'shot-sniper',
+  ranger: 'shot-sniper',
+  beacon: 'shot-sniper',
+  sluice: 'shot-sniper',
+  whirlpool: 'shot-sniper',
+  reaper: 'shot-sniper',
 
   // everything else
   switch: 'ui-switch',
@@ -12092,14 +12135,34 @@ function loadShotManifest() {
     .catch(() => { /* the guns keep the games's own shot */ });
 }
 
+/* A gun's own numbers, from its name: the pitch and the weight it plays the
+   recording of its body at, so two guns on one body never sound the same. */
+function hashSound(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 /* True when the file played: the caller then leaves the synth silent. */
 function playSample(kind, vol) {
   const buffer = sampleBank[kind];
   if (!buffer) return false;
+  const shot = SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0;
+  const h = hashSound(kind);
   const source = actx.createBufferSource();
   const gain = actx.createGain();
   source.buffer = buffer;
-  gain.gain.value = clamp(vol, 0, 1);
+  // A gun plays the take at its own pitch and weight; everything else plays
+  // its recording as it was.
+  if (shot && source.playbackRate) {
+    source.playbackRate.value = 0.9 + ((h % 200) / 200) * 0.24;
+    gain.gain.value = clamp(vol, 0, 1) * (0.86 + (((h >>> 9) % 100) / 100) * 0.28);
+  } else {
+    gain.gain.value = clamp(vol, 0, 1);
+  }
   source.connect(gain);
   gain.connect(masterBus || actx.destination);
   source.start();
@@ -16467,8 +16530,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 13 };
-const VERSION_PREV = '10.0.12PT';
+const VERSION = { season: 10, release: 14 };
+const VERSION_PREV = '10.0.13PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {

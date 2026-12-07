@@ -1,0 +1,54 @@
+{
+  "note": "Fetched by tools/fetch-sounds.mjs. Each recording, its author and its licence are below, and in CREDITS.md.",
+  "sounds": [
+    {
+      "file": "shot-pistol.wav",
+      "of": "a real .22 pistol",
+      "by": "kurt",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/22%20Pistol.wav"
+    },
+    {
+      "file": "shot-rifle.wav",
+      "of": "a real .22 magnum rifle",
+      "by": "kurt",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/22%20Magnum.wav"
+    },
+    {
+      "file": "shot-shotgun.wav",
+      "of": "a real black-powder shotgun",
+      "by": "kurt",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/Black%20Powder.wav"
+    },
+    {
+      "file": "shot-sniper.wav",
+      "of": "a real heavy rifle",
+      "by": "kurt",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/Unkown.wav"
+    },
+    {
+      "file": "reload.wav",
+      "of": "a real rifle reload",
+      "by": "SpringySpringo",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/assaultriflereload1.wav"
+    },
+    {
+      "file": "ui-click.wav",
+      "of": "a real UI click",
+      "by": "qubodup",
+      "licence": "CC0",
+      "url": "https://opengameart.org/sites/default/files/click.wav"
+    },
+    {
+      "file": "hit-shield.wav",
+      "of": "a real metal hit",
+      "by": "Vinrax",
+      "licence": "CC-BY 3.0",
+      "url": "https://opengameart.org/sites/default/files/Metal_sounds.wav"
+    }
+  ]
+}
