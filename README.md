@@ -1,6 +1,6 @@
 # Stormfall — Season 10c
 
-A third-person battle royale, v10.0.21PT. It used to be one `index.html` file with
+A third-person battle royale, v10.0.22PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -13,11 +13,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 10.0.21.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 10.0.22.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 10.0.21.exe` — the portable one, no install, just play.
+   - `Stormfall 10.0.22.exe` — the portable one, no install, just play.
 
-The `10.0.21` is the version in `package.json`; every build names its exes,
+The `10.0.22` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
@@ -93,6 +93,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
 | `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
 | `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
+| `tools/fetch-textures.mjs` | fetches the real photographs the map wears, into `assets/textures/real/` |
 | `tools/make-models.mjs` | draws `assets/models/`: one real `.glb` per flooded gun |
 | `tools/make-icon.mjs` | draws `build/icon.ico` — the lime bolt on navy |
 | `tools/make-manifest.mjs` | writes `electron/files.json`: the SHA-256 of every shipped file, for the anti-cheat |
@@ -114,6 +115,22 @@ container, crate, tree and wall — one material per colour in `mat()` — wears
 sheet its own hue picks: `light-wood`, `light-metal`, `light-grass`,
 `light-rock`, `light-hull` or `light-snow`. So the world is textured by what it
 is made of, not flat colour.
+
+**The whole map is photographed.** The island is four real CC0 photographs —
+beach sand, meadow grass, rock and snow — blended by what the ground is at each
+point: `splatTerrainMaterial()` in `src/game/34-asset-preload.js` samples all
+four in metres of world space and mixes in the season's palette as a tint, so
+the beach is sand, the shallows are wet sand, the slopes are cliff and the
+peaks are snow. Every house, container, crate, tree and wall wears one too,
+picked by its own hue: wooden boards, steel, leaves, rock or snow. The sea is
+`assets/textures/water.png`, and a build without the photographs keeps the
+drawn sheets (`ground.png` and `light-*`), so the island is never untextured.
+
+The photographs are fetched into `assets/textures/real/` by
+`node tools/fetch-textures.mjs` on every build — CC0, from Poly Haven, listed
+in `CREDITS.md` — and **a file that is already there is kept**: put your own
+JPG over `sand.jpg`, and it is what ships. `node tools/fetch-textures.mjs
+--force` fetches the whole set again.
 
 The sounds are real sounds: the four gun bodies are **real recordings** — a .22
 pistol, a .22 magnum rifle, a black-powder shotgun and a heavy rifle — plus a
@@ -188,7 +205,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v10.0.21` today) with
+publishes the release for the version in `package.json` (`v10.0.22` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -211,7 +228,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v10.0.21 && git push origin v10.0.21`), through `release.yml`. The version and
+v10.0.22 && git push origin v10.0.22`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

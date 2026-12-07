@@ -38,8 +38,31 @@ function textureSpecs() {
     'light-rock': 'assets/textures/light-rock.png',
     'light-hull': 'assets/textures/light-hull.png',
     'light-snow': 'assets/textures/light-snow.png',
+    // The whole map, from real CC0 photographs fetched by
+    // tools/fetch-textures.mjs: the beach, the meadow, the cliff and the snow
+    // the island is blended from, and the planks, steel and leaves the props
+    // wear. A pack without them keeps the drawn sheets above.
+    'real-sand': 'assets/textures/real/sand.jpg',
+    'real-grass': 'assets/textures/real/grass.jpg',
+    'real-rock': 'assets/textures/real/rock.jpg',
+    'real-snow': 'assets/textures/real/snow.jpg',
+    'real-wood': 'assets/textures/real/wood.jpg',
+    'real-metal': 'assets/textures/real/metal.jpg',
+    'real-leaves': 'assets/textures/real/leaves.jpg',
   };
 }
+
+/* Which real photograph a drawn sheet is replaced by. The ground four are the
+   island's own blend; the props' three are what a house, a crate and a tree are
+   made of, and the hull is painted steel. */
+const REAL_SHEET = {
+  'light-wood': 'real-wood',
+  'light-metal': 'real-metal',
+  'light-grass': 'real-leaves',
+  'light-rock': 'real-rock',
+  'light-hull': 'real-metal',
+  'light-snow': 'real-snow',
+};
 
 /* Which sheet a prop colour wears: the material's own hue picks it, so every
    house, crate, tree and wall is textured by what it looks like. */
@@ -164,6 +187,66 @@ function loadGunModels() {
     .catch(() => { /* no pack: every gun keeps its primitive model */ });
 }
 
+/* ---- the island's own material ------------------------------------------
+   The whole map, from four real photographs: sand at the waterline, meadow
+   inland, cliff on the slopes and snow on the peaks, each tiled in metres of
+   world space and blended by what the ground is at that point, with the
+   season's palette mixed in as a tint. It is the lambert the island already
+   had, so the sun, the storm and the fog land on it exactly as before. */
+function splatTerrainMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.sandMap = { value: TEX['real-sand'] };
+    shader.uniforms.grassMap = { value: TEX['real-grass'] };
+    shader.uniforms.rockMap = { value: TEX['real-rock'] };
+    shader.uniforms.snowMap = { value: TEX['real-snow'] };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundN = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', [
+        '#include <common>',
+        'uniform sampler2D sandMap;',
+        'uniform sampler2D grassMap;',
+        'uniform sampler2D rockMap;',
+        'uniform sampler2D snowMap;',
+        'varying vec3 vGround;',
+        'varying vec3 vGroundN;',
+      ].join('\n'))
+      .replace('#include <map_fragment>', [
+        'vec2 gUv = vGround.xz;',
+        'float gH = vGround.y;',
+        'float gSlope = 1.0 - clamp(normalize(vGroundN).y, 0.0, 1.0);',
+        // what the ground is here: a beach at the waterline, a meadow inland,
+        // rock where it climbs or breaks into a slope, snow on the peaks
+        'float wSand = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
+        'float wGrass = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
+        'float wRock = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
+        'float wSnow = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        'float wSum = wSand + wGrass + wRock + wSnow;',
+        'if (wSum < 0.001) { wGrass = 1.0; wSum = 1.0; }',
+        // each photograph is repeated at its own size in the world, so the map
+        // is measured in metres and not stretched over the whole island
+        'vec3 ground = (',
+        '  texture2D(sandMap, gUv * 0.16).rgb * wSand +',
+        '  texture2D(grassMap, gUv * 0.10).rgb * wGrass +',
+        '  texture2D(rockMap, gUv * 0.06).rgb * wRock +',
+        '  texture2D(snowMap, gUv * 0.09).rgb * wSnow) / wSum;',
+        // the shallows are wet sand, and the palette is a tint over all of it
+        'float wet = 1.0 - smoothstep(0.0, 1.1, gH);',
+        'ground *= mix(1.0, 0.55, wet);',
+        'vec3 tint = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 0.001);',
+        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground;',
+      ].join('\n'))
+      // the palette is mixed in above instead of multiplied under it, so a
+      // bright photograph is not crushed to a flat colour
+      .replace('#include <color_fragment>', '');
+  };
+  // its own program, or three hands it a lambert it built for another material
+  m.customProgramCacheKey = () => 'terrain-splat';
+  return m;
+}
+
 function applyTextures() {
   if (TEX.ripple && waterMesh && waterMesh.material) {
     const t = TEX.ripple;
@@ -174,9 +257,21 @@ function applyTextures() {
     waterMesh.material.needsUpdate = true;
   }
 
-  // The island: a broad grain over the sand, grass and rock, multiplied under
-  // the palette the vertex colours paint, so the ground is a real texture file.
-  if (TEX.ground && terrainMesh && terrainMesh.material) {
+  /* The island wears the four real photographs when the pack has them — the
+     whole map is textured, not just tinted — and keeps the drawn grain under
+     its palette when it has not. */
+  const groundFour = ['real-sand', 'real-grass', 'real-rock', 'real-snow'];
+  const realGround = groundFour.every((key) => !!TEX[key]);
+  if (realGround && terrainMesh) {
+    groundFour.forEach((key) => {
+      const t = TEX[key];
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+    });
+    if (terrainMesh.material) terrainMesh.material.dispose();
+    terrainMesh.material = splatTerrainMaterial();
+  } else if (TEX.ground && terrainMesh && terrainMesh.material) {
     const g = TEX.ground;
     g.wrapS = g.wrapT = THREE.RepeatWrapping;
     g.repeat.set(72, 72);
@@ -188,12 +283,15 @@ function applyTextures() {
   // Every house, container, crate, tree and wall is drawn from mat(), one
   // material per colour: the material's own hue picks the sheet it wears, so a
   // brown house is planks, a grey container is steel, a green tree is leaves.
+  // Each sheet is a real photograph when the pack has it.
   const sheets = {};
   Object.keys(TEX).forEach((key) => {
     const sheet = TEX[key];
-    if (!sheet || key.indexOf('light-') !== 0) return;
+    if (!sheet) return;
+    const real = key.indexOf('real-') === 0;
+    if (!real && key.indexOf('light-') !== 0) return;
     sheet.wrapS = sheet.wrapT = THREE.RepeatWrapping;
-    sheet.repeat.set(2, 2);
+    sheet.repeat.set(real ? 3 : 2, real ? 3 : 2);
     sheet.colorSpace = THREE.SRGBColorSpace;
     sheets[key] = sheet;
   });
@@ -202,7 +300,9 @@ function applyTextures() {
     if (!m || m.map) return;
     const hex = Number(key.split('|')[0]);
     if (!isFinite(hex)) return;
-    const sheet = sheets[sheetFor(hex)] || sheets['light-rock'] || TEX.detail;
+    const drawn = sheetFor(hex);
+    const sheet = sheets[REAL_SHEET[drawn]] || sheets[drawn] || sheets['real-rock'] ||
+      sheets['light-rock'] || TEX.detail;
     if (!sheet) return;
     m.map = sheet;
     m.needsUpdate = true;

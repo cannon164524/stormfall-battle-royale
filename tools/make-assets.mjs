@@ -31,6 +31,17 @@ function put(file, data) {
   return statSync(file).size;
 }
 
+/* The recordings tools/fetch-sounds.mjs fetched, listed in real.json: they are
+   never redrawn, so a new PACK cannot put drawn noise back over a real gun. */
+const REAL_SOUNDS = (() => {
+  const set = new Set();
+  try {
+    const record = JSON.parse(readFileSync(join(ROOT, 'assets', 'audio', 'real.json'), 'utf8'));
+    (record.sounds || []).forEach((s) => { if (s && s.file) set.add(s.file); });
+  } catch (e) { /* no record yet: the pack draws every file */ }
+  return set;
+})();
+
 // ---- a seedable random, so every run draws the same files -----------------
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -768,21 +779,15 @@ function modesOf(file, name) {
   }
 }
 
-const GUN_BODIES = literalOf('11-player.js', 'FLOOD_GUN_3D');
-const GUN_TYPES = literalOf('10-items-rarity-weapons.js', 'SPECIAL_BASE');
-
-const gunShots = {};
-for (const key of Object.keys(GUN_BODIES)) gunShots[key] = floodShot(GUN_BODIES[key]);
-for (const kind of Object.keys(GUN_TYPES)) {
-  gunShots[kind] = jitterShot(kind, BODY_SHOT[GUN_TYPES[kind]] || BODY_SHOT.ar);
-}
-for (const body of Object.keys(BODY_SHOT)) {
-  if (!gunShots[body]) gunShots[body] = BODY_SHOT[body];
-}
-for (const kind of Object.keys(gunShots)) {
-  const spec = Object.assign({ seed: 900, len: 0.4 }, gunShots[kind]);
+/* The four recorded bodies. Every gun fires the recording of the body it is
+   made of, at its own pitch (SAMPLES in src/game/19-audio.js), so no gun needs
+   a drawn shot of its own: these four are what the game plays while a
+   recording could not be fetched, and they cover every body in the gun table. */
+const BODY_FALLBACK = { pistol: 'pistol', rifle: 'ar', shotgun: 'shotgun', sniper: 'sniper' };
+for (const name of Object.keys(BODY_FALLBACK)) {
+  const spec = Object.assign({ seed: 900, len: 0.4 }, BODY_SHOT[BODY_FALLBACK[name]]);
   spec.len = Math.min(1.25, Math.max(0.28, spec.len || (spec.tail / 1000) * 1.8 + 0.14));
-  AUDIO['shot-' + kind] = gunshot(spec);
+  AUDIO['shot-' + name] = gunshot(spec);
 }
 
 // ---- write -----------------------------------------------------------------
@@ -830,7 +835,11 @@ for (const [name, make] of Object.entries(art)) {
 
 for (const [name, make] of Object.entries(AUDIO)) {
   const file = join(dirs.audio, name + '.wav');
-  manifest.audio[name + '.wav'] = put(file, make());
+  // a real recording stays whatever this pack says: only a kind it never
+  // fetched is drawn
+  manifest.audio[name + '.wav'] = REAL_SOUNDS.has(name + '.wav') && existsSync(file)
+    ? statSync(file).size
+    : put(file, make());
 }
 
 writeFileSync(join(ROOT, 'assets', 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

@@ -7155,8 +7155,9 @@ function ammoTypeForPlayer() {
 }
 
 /* The infinite run pays out. Every level above the first tilts the rarity roll
-   up, and at INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
-   pool at all, so nothing but a run that has climbed that far can hand it over. */
+   up, and past INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
+   pool at all. Nothing but the spawn loadout hands it over — no loot roll and
+   no chest — so a run that has climbed that far drops with it. */
 const INFINITE_LEVEL = 10;
 
 function infiniteLevel() {
@@ -7167,27 +7168,19 @@ function infiniteLootBonus() {
   return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
 }
 
+/* Past level 10, and not before: a run at exactly ten has not earned it. */
 function infiniteTierOpen() {
-  return !isOG() && infiniteLevel() >= INFINITE_LEVEL;
+  return !isOG() && infiniteLevel() > INFINITE_LEVEL;
 }
 
-function infiniteWeaponPool() {
-  const pool = mythicPoolForMode();
-  return pool.length ? pool : lootPoolForMode();
-}
-
-function rollInfiniteGun(base) {
-  if (!infiniteTierOpen()) return null;
-  // the further the run has climbed past the unlock, the more often it pays
-  const chance = base + Math.min(0.05, (infiniteLevel() - INFINITE_LEVEL) * 0.005);
-  if (Math.random() >= chance) return null;
-  return makeWeapon(pick(infiniteWeaponPool()), R_INFINITE);
+/* The gun the run drops with, or '' while the run is not far enough: the
+   starting loadout is the only place it ever comes from. */
+function infiniteRunGun() {
+  return infiniteTierOpen() ? 'infinite' : '';
 }
 
 function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
-  const inf = rollInfiniteGun(0.03);
-  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
@@ -7428,8 +7421,6 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
-  const inf = rollInfiniteGun(0.05);
-  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
@@ -11689,7 +11680,6 @@ function audioInit() {
     damp.connect(masterBus || actx.destination);
   } catch (e) { actx = null; revIn = null; }
   loadSamples();
-  loadShotManifest().then(() => loadSamples());
 }
 
 /* ============================== RIFT ANOMALIES ==============================
@@ -12117,22 +12107,6 @@ function loadSamples() {
       .then((buffer) => { sampleBank[kind] = buffer; })
       .catch(() => { /* the synthetic sound stays */ });
   });
-}
-
-/* Every gun with its own shot in the pack: the manifest lists the files, so a
-   new gun is a new file and needs no line here. */
-function loadShotManifest() {
-  if (!window.fetch) return Promise.resolve();
-  return fetch('assets/manifest.json')
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no manifest'))))
-    .then((manifest) => {
-      Object.keys(manifest.audio || {}).forEach((file) => {
-        const m = /^shot-(.+)\.wav$/.exec(file);
-        if (!m || SAMPLES[m[1]]) return;
-        SAMPLES[m[1]] = 'shot-' + m[1];
-      });
-    })
-    .catch(() => { /* the guns keep the games's own shot */ });
 }
 
 /* A gun's own numbers, from its name: the pitch and the weight it plays the
@@ -15498,7 +15472,12 @@ function startingLoadout() {
   const chosen = WEAPON_FLAGS.starting.filter((t) => WEAPONS[t] && weaponAllowed(t));
   const list = chosen.length ? chosen : allowedOnly([defaultStartWeapon()]);
   const out = [];
+  // The run's own gun, once the run is past level 10: the spawn loadout is
+  // the only place it is ever handed out, so no loot roll and no chest has it.
+  const runGun = infiniteRunGun();
+  if (runGun) out.push(runGun);
   for (const t of list) {
+    if (t === runGun) continue;
     if (weaponAllowed(t) && out.indexOf(t) < 0) out.push(t);
     if (out.length >= 5) break;
   }
@@ -15510,6 +15489,8 @@ function startWeaponType() { return isOG() ? 'pistol' : startingLoadout()[0]; }
 /* A starting gun keeps its own class: an Exotic leaves the box Exotic, not a
    plain Common copy of itself. Ordinary guns still start at Common. */
 function startingRarity(type) {
+  // the run's own gun arrives as itself: no other rarity is ever rolled for it
+  if (type === 'infinite') return R_INFINITE;
   if (type.indexOf('exotic_') === 0) return R_EXOTIC;
   if (type.indexOf('mythic_') === 0) return R_MYTHIC;
   return 0;
@@ -16530,8 +16511,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 21 };
-const VERSION_PREV = '10.0.20PT';
+const VERSION = { season: 10, release: 22 };
+const VERSION_PREV = '10.0.21PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -20806,8 +20787,31 @@ function textureSpecs() {
     'light-rock': 'assets/textures/light-rock.png',
     'light-hull': 'assets/textures/light-hull.png',
     'light-snow': 'assets/textures/light-snow.png',
+    // The whole map, from real CC0 photographs fetched by
+    // tools/fetch-textures.mjs: the beach, the meadow, the cliff and the snow
+    // the island is blended from, and the planks, steel and leaves the props
+    // wear. A pack without them keeps the drawn sheets above.
+    'real-sand': 'assets/textures/real/sand.jpg',
+    'real-grass': 'assets/textures/real/grass.jpg',
+    'real-rock': 'assets/textures/real/rock.jpg',
+    'real-snow': 'assets/textures/real/snow.jpg',
+    'real-wood': 'assets/textures/real/wood.jpg',
+    'real-metal': 'assets/textures/real/metal.jpg',
+    'real-leaves': 'assets/textures/real/leaves.jpg',
   };
 }
+
+/* Which real photograph a drawn sheet is replaced by. The ground four are the
+   island's own blend; the props' three are what a house, a crate and a tree are
+   made of, and the hull is painted steel. */
+const REAL_SHEET = {
+  'light-wood': 'real-wood',
+  'light-metal': 'real-metal',
+  'light-grass': 'real-leaves',
+  'light-rock': 'real-rock',
+  'light-hull': 'real-metal',
+  'light-snow': 'real-snow',
+};
 
 /* Which sheet a prop colour wears: the material's own hue picks it, so every
    house, crate, tree and wall is textured by what it looks like. */
@@ -20932,6 +20936,66 @@ function loadGunModels() {
     .catch(() => { /* no pack: every gun keeps its primitive model */ });
 }
 
+/* ---- the island's own material ------------------------------------------
+   The whole map, from four real photographs: sand at the waterline, meadow
+   inland, cliff on the slopes and snow on the peaks, each tiled in metres of
+   world space and blended by what the ground is at that point, with the
+   season's palette mixed in as a tint. It is the lambert the island already
+   had, so the sun, the storm and the fog land on it exactly as before. */
+function splatTerrainMaterial() {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.sandMap = { value: TEX['real-sand'] };
+    shader.uniforms.grassMap = { value: TEX['real-grass'] };
+    shader.uniforms.rockMap = { value: TEX['real-rock'] };
+    shader.uniforms.snowMap = { value: TEX['real-snow'] };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundN = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', [
+        '#include <common>',
+        'uniform sampler2D sandMap;',
+        'uniform sampler2D grassMap;',
+        'uniform sampler2D rockMap;',
+        'uniform sampler2D snowMap;',
+        'varying vec3 vGround;',
+        'varying vec3 vGroundN;',
+      ].join('\n'))
+      .replace('#include <map_fragment>', [
+        'vec2 gUv = vGround.xz;',
+        'float gH = vGround.y;',
+        'float gSlope = 1.0 - clamp(normalize(vGroundN).y, 0.0, 1.0);',
+        // what the ground is here: a beach at the waterline, a meadow inland,
+        // rock where it climbs or breaks into a slope, snow on the peaks
+        'float wSand = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
+        'float wGrass = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
+        'float wRock = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
+        'float wSnow = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        'float wSum = wSand + wGrass + wRock + wSnow;',
+        'if (wSum < 0.001) { wGrass = 1.0; wSum = 1.0; }',
+        // each photograph is repeated at its own size in the world, so the map
+        // is measured in metres and not stretched over the whole island
+        'vec3 ground = (',
+        '  texture2D(sandMap, gUv * 0.16).rgb * wSand +',
+        '  texture2D(grassMap, gUv * 0.10).rgb * wGrass +',
+        '  texture2D(rockMap, gUv * 0.06).rgb * wRock +',
+        '  texture2D(snowMap, gUv * 0.09).rgb * wSnow) / wSum;',
+        // the shallows are wet sand, and the palette is a tint over all of it
+        'float wet = 1.0 - smoothstep(0.0, 1.1, gH);',
+        'ground *= mix(1.0, 0.55, wet);',
+        'vec3 tint = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 0.001);',
+        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground;',
+      ].join('\n'))
+      // the palette is mixed in above instead of multiplied under it, so a
+      // bright photograph is not crushed to a flat colour
+      .replace('#include <color_fragment>', '');
+  };
+  // its own program, or three hands it a lambert it built for another material
+  m.customProgramCacheKey = () => 'terrain-splat';
+  return m;
+}
+
 function applyTextures() {
   if (TEX.ripple && waterMesh && waterMesh.material) {
     const t = TEX.ripple;
@@ -20942,9 +21006,21 @@ function applyTextures() {
     waterMesh.material.needsUpdate = true;
   }
 
-  // The island: a broad grain over the sand, grass and rock, multiplied under
-  // the palette the vertex colours paint, so the ground is a real texture file.
-  if (TEX.ground && terrainMesh && terrainMesh.material) {
+  /* The island wears the four real photographs when the pack has them — the
+     whole map is textured, not just tinted — and keeps the drawn grain under
+     its palette when it has not. */
+  const groundFour = ['real-sand', 'real-grass', 'real-rock', 'real-snow'];
+  const realGround = groundFour.every((key) => !!TEX[key]);
+  if (realGround && terrainMesh) {
+    groundFour.forEach((key) => {
+      const t = TEX[key];
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+    });
+    if (terrainMesh.material) terrainMesh.material.dispose();
+    terrainMesh.material = splatTerrainMaterial();
+  } else if (TEX.ground && terrainMesh && terrainMesh.material) {
     const g = TEX.ground;
     g.wrapS = g.wrapT = THREE.RepeatWrapping;
     g.repeat.set(72, 72);
@@ -20956,12 +21032,15 @@ function applyTextures() {
   // Every house, container, crate, tree and wall is drawn from mat(), one
   // material per colour: the material's own hue picks the sheet it wears, so a
   // brown house is planks, a grey container is steel, a green tree is leaves.
+  // Each sheet is a real photograph when the pack has it.
   const sheets = {};
   Object.keys(TEX).forEach((key) => {
     const sheet = TEX[key];
-    if (!sheet || key.indexOf('light-') !== 0) return;
+    if (!sheet) return;
+    const real = key.indexOf('real-') === 0;
+    if (!real && key.indexOf('light-') !== 0) return;
     sheet.wrapS = sheet.wrapT = THREE.RepeatWrapping;
-    sheet.repeat.set(2, 2);
+    sheet.repeat.set(real ? 3 : 2, real ? 3 : 2);
     sheet.colorSpace = THREE.SRGBColorSpace;
     sheets[key] = sheet;
   });
@@ -20970,7 +21049,9 @@ function applyTextures() {
     if (!m || m.map) return;
     const hex = Number(key.split('|')[0]);
     if (!isFinite(hex)) return;
-    const sheet = sheets[sheetFor(hex)] || sheets['light-rock'] || TEX.detail;
+    const drawn = sheetFor(hex);
+    const sheet = sheets[REAL_SHEET[drawn]] || sheets[drawn] || sheets['real-rock'] ||
+      sheets['light-rock'] || TEX.detail;
     if (!sheet) return;
     m.map = sheet;
     m.needsUpdate = true;

@@ -41,6 +41,7 @@ jobs:
           node tools/split-modules.mjs
           node tools/build-game.mjs
           node tools/fetch-sounds.mjs
+          node tools/fetch-textures.mjs
           node tools/make-assets.mjs
           node tools/make-models.mjs
           node tools/make-manifest.mjs

@@ -291,8 +291,9 @@ function ammoTypeForPlayer() {
 }
 
 /* The infinite run pays out. Every level above the first tilts the rarity roll
-   up, and at INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
-   pool at all, so nothing but a run that has climbed that far can hand it over. */
+   up, and past INFINITE_LEVEL the run's own tier unlocks: a gun that is in no
+   pool at all. Nothing but the spawn loadout hands it over — no loot roll and
+   no chest — so a run that has climbed that far drops with it. */
 const INFINITE_LEVEL = 10;
 
 function infiniteLevel() {
@@ -303,27 +304,19 @@ function infiniteLootBonus() {
   return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
 }
 
+/* Past level 10, and not before: a run at exactly ten has not earned it. */
 function infiniteTierOpen() {
-  return !isOG() && infiniteLevel() >= INFINITE_LEVEL;
+  return !isOG() && infiniteLevel() > INFINITE_LEVEL;
 }
 
-function infiniteWeaponPool() {
-  const pool = mythicPoolForMode();
-  return pool.length ? pool : lootPoolForMode();
-}
-
-function rollInfiniteGun(base) {
-  if (!infiniteTierOpen()) return null;
-  // the further the run has climbed past the unlock, the more often it pays
-  const chance = base + Math.min(0.05, (infiniteLevel() - INFINITE_LEVEL) * 0.005);
-  if (Math.random() >= chance) return null;
-  return makeWeapon(pick(infiniteWeaponPool()), R_INFINITE);
+/* The gun the run drops with, or '' while the run is not far enough: the
+   starting loadout is the only place it ever comes from. */
+function infiniteRunGun() {
+  return infiniteTierOpen() ? 'infinite' : '';
 }
 
 function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
-  const inf = rollInfiniteGun(0.03);
-  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
@@ -564,8 +557,6 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
-  const inf = rollInfiniteGun(0.05);
-  if (inf) return inf;
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);

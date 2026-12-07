@@ -3,17 +3,21 @@
  * Fetches real, freely licensed recordings into assets/audio/, so the guns are
  * real guns and not noise drawn by a generator.
  *
- * The pack is fetched once: a file that is already there is kept, so your own
- * WAV over one stays. Each source and its licence is written beside them into
- * assets/audio/real.json and listed in CREDITS.md. Run it from the repository
- * root: `node tools/fetch-sounds.mjs`; every build runs it too, and it does
- * nothing when the files are there.
+ * A recording is fetched once and then kept: the file's SHA-256 is written
+ * beside it into assets/audio/real.json, and a file whose bytes no longer
+ * match the one recorded there is fetched again — that is what puts the real
+ * recordings back after a pack has drawn over them, and what keeps a pack that
+ * redraws nothing from ever replacing them. Each source and its licence is
+ * written into real.json and listed in CREDITS.md. Run it from the repository
+ * root: `node tools/fetch-sounds.mjs`; every build runs it too.
  */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
 const OUT = join(ROOT, 'assets', 'audio');
+const RECORD = join(OUT, 'real.json');
 const FORCE = process.argv.includes('--force');
 
 const SOURCES = [
@@ -28,14 +32,37 @@ const SOURCES = [
 
 mkdirSync(OUT, { recursive: true });
 
+let previous = { sounds: [] };
+try { previous = JSON.parse(readFileSync(RECORD, 'utf8')); } catch (e) { previous = { sounds: [] }; }
+const recorded = {};
+(previous.sounds || []).forEach((s) => { if (s && s.file) recorded[s.file] = s; });
+
 const done = [];
+const failed = [];
+
+function hashOf(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
 
 async function grab(source) {
   const file = join(OUT, source.file);
+  const record = {
+    file: source.file, of: source.of, by: source.by, licence: source.licence, url: source.url,
+  };
+
+  /* The recording that was fetched before is kept: only a file whose bytes are
+     not the ones real.json records is fetched again, so a pack that drew over
+     a recording puts the real one back instead of keeping the noise. */
   if (!FORCE && existsSync(file)) {
-    done.push(source);
-    return;
+    const bytes = readFileSync(file);
+    const hash = hashOf(bytes);
+    const was = recorded[source.file];
+    if (was && was.sha256 === hash) {
+      done.push(Object.assign(record, { sha256: hash, bytes: bytes.length }));
+      return;
+    }
   }
+
   try {
     const res = await fetch(source.url, { redirect: 'follow' });
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -43,17 +70,33 @@ async function grab(source) {
     // A page served where a file was expected is not a recording.
     if (bytes.length < 2000 || bytes[0] === 0x3c) throw new Error('not an audio file');
     writeFileSync(file, bytes);
-    done.push(source);
+    const hash = hashOf(bytes);
+    done.push(Object.assign(record, { sha256: hash, bytes: bytes.length }));
+    if (recorded[source.file] && recorded[source.file].sha256 !== hash) {
+      console.log('sounds: ' + source.file + ' was a drawn sound, the real recording is back');
+    }
   } catch (err) {
-    console.log('sounds: ' + source.file + ' was not fetched (' + (err && err.message ? err.message : err) + '), the drawn one stays');
+    const why = err && err.message ? err.message : String(err);
+    failed.push(source.file);
+    console.log('sounds: ' + source.file + ' was not fetched (' + why + '), the drawn one stays');
+    if (existsSync(file)) {
+      const bytes = readFileSync(file);
+      done.push(Object.assign(record, { sha256: hashOf(bytes), bytes: bytes.length }));
+    }
   }
 }
 
 for (const source of SOURCES) await grab(source);
 
-writeFileSync(join(OUT, 'real.json'), JSON.stringify({
-  note: 'Fetched by tools/fetch-sounds.mjs. Each recording, its author and its licence are below, and in CREDITS.md.',
-  sounds: done.map((s) => ({ file: s.file, of: s.of, by: s.by, licence: s.licence, url: s.url })),
+// A recording kept from an earlier run stays in the record
+for (const file of Object.keys(recorded)) {
+  if (!done.some((s) => s.file === file) && existsSync(join(OUT, file))) done.push(recorded[file]);
+}
+
+writeFileSync(RECORD, JSON.stringify({
+  note: 'Fetched by tools/fetch-sounds.mjs, which keeps a file only while its SHA-256 matches the one here. Each recording, its author and its licence are below, and in CREDITS.md.',
+  sounds: done,
 }, null, 2) + '\n');
 
-console.log('sounds: ' + done.length + ' real recordings in assets/audio');
+console.log('sounds: ' + done.length + ' real recordings in assets/audio' +
+  (failed.length ? ', ' + failed.length + ' could not be fetched' : ''));

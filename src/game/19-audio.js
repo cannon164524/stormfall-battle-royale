@@ -47,7 +47,6 @@ function audioInit() {
     damp.connect(masterBus || actx.destination);
   } catch (e) { actx = null; revIn = null; }
   loadSamples();
-  loadShotManifest().then(() => loadSamples());
 }
 
 /* ============================== RIFT ANOMALIES ==============================
@@ -475,22 +474,6 @@ function loadSamples() {
       .then((buffer) => { sampleBank[kind] = buffer; })
       .catch(() => { /* the synthetic sound stays */ });
   });
-}
-
-/* Every gun with its own shot in the pack: the manifest lists the files, so a
-   new gun is a new file and needs no line here. */
-function loadShotManifest() {
-  if (!window.fetch) return Promise.resolve();
-  return fetch('assets/manifest.json')
-    .then((res) => (res.ok ? res.json() : Promise.reject(new Error('no manifest'))))
-    .then((manifest) => {
-      Object.keys(manifest.audio || {}).forEach((file) => {
-        const m = /^shot-(.+)\.wav$/.exec(file);
-        if (!m || SAMPLES[m[1]]) return;
-        SAMPLES[m[1]] = 'shot-' + m[1];
-      });
-    })
-    .catch(() => { /* the guns keep the games's own shot */ });
 }
 
 /* A gun's own numbers, from its name: the pitch and the weight it plays the

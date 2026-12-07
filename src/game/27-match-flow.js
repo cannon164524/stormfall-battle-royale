@@ -118,7 +118,12 @@ function startingLoadout() {
   const chosen = WEAPON_FLAGS.starting.filter((t) => WEAPONS[t] && weaponAllowed(t));
   const list = chosen.length ? chosen : allowedOnly([defaultStartWeapon()]);
   const out = [];
+  // The run's own gun, once the run is past level 10: the spawn loadout is
+  // the only place it is ever handed out, so no loot roll and no chest has it.
+  const runGun = infiniteRunGun();
+  if (runGun) out.push(runGun);
   for (const t of list) {
+    if (t === runGun) continue;
     if (weaponAllowed(t) && out.indexOf(t) < 0) out.push(t);
     if (out.length >= 5) break;
   }
@@ -130,6 +135,8 @@ function startWeaponType() { return isOG() ? 'pistol' : startingLoadout()[0]; }
 /* A starting gun keeps its own class: an Exotic leaves the box Exotic, not a
    plain Common copy of itself. Ordinary guns still start at Common. */
 function startingRarity(type) {
+  // the run's own gun arrives as itself: no other rarity is ever rolled for it
+  if (type === 'infinite') return R_INFINITE;
   if (type.indexOf('exotic_') === 0) return R_EXOTIC;
   if (type.indexOf('mythic_') === 0) return R_MYTHIC;
   return 0;
@@ -1150,8 +1157,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 21 };
-const VERSION_PREV = '10.0.20PT';
+const VERSION = { season: 10, release: 22 };
+const VERSION_PREV = '10.0.21PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {

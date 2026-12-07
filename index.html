@@ -1185,14 +1185,16 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.21PT</b>
+        <b id="wnVersion">v10.0.22PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.0.20PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.0.21PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE TILE MENU STAYS SHUT</b> — the launcher's tile menu asked for a <b>hide</b> the launcher never had (that rule is the game's stylesheet, which the launcher does not load), so its own rule drew the menu open and nothing closed it: every mode's <b>…</b> menu sat open on its poster. Closed means closed now — each tile's menu is shut until its <b>…</b> opens it, one tile's at a time, and a click anywhere else shuts it.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE WHOLE MAP IS PHOTOGRAPHED</b> — the island was one drawn grain multiplied under its palette. It is four real CC0 photographs now — beach sand, meadow grass, cliff and snow — blended by what the ground is at each point and tiled in metres of the world, so the beach is sand, the shallows are wet sand, the slopes are cliff and the peaks are snow. Every house, crate, tree and wall wears a real sheet too, and a build without them keeps the drawn ones.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE GUNS ARE REAL RECORDINGS AGAIN</b> — a pack that redrew the whole pack put its drawn shots over the seven real recordings, so every gun played the same hiss. A recording is kept only while its bytes are the ones <b>real.json</b> records now: the build fetches the real ones back, and <b>make-assets</b> never draws over them. Every gun fires the recording of its body at its own pitch.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE RUN'S GUN COMES FROM THE SPAWN LOADOUT</b> — the Infinite Lance used to drop out of loot and out of chests once the run reached level 10. It is in no pool now: past level 10 of the infinite run it is the first gun of the starting loadout, and that is the only place it is handed out.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
