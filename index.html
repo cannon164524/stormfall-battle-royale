@@ -11069,9 +11069,9 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · SEASON X</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.1</b>
+        <b id="wnVersion">v10.0.0</b>
         <span id="wnLevel">SEASON LAUNCH</span>
-        <div class="wnHist" id="wnHist">FROM v10.0.0</div>
+        <div class="wnHist" id="wnHist">FROM v10.5.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
@@ -27501,16 +27501,15 @@ function setMode(m) {
 /* ---------------- versioning ----------------
    SEASON . RELEASE . 0 — every build on main is a launch build.
    - season is the build number: everything Season X ships reads 10.x
-   - release moves on the launch line, and counts past nine rather than
-     rolling over: 10.9.0 is followed by 10.10.0.
-   - the season's name is X; the number only lives inside the version
-     string, so no screen ever prints the number as a season name.
-   VERSION_PREV is always the version string this build replaced, and the
-   notes card is rewritten with every release so it shows only that update.
+   - release stays 0 on the launch line, by request: the build is 10.0.0
+     whatever ships, and the number is never printed as a season name.
+   - the season's name is X; that is the only thing a screen shows.
+   VERSION_PREV is the last build players were on, so the notes card says
+   where they came from, and it shows only the update that changed.
    ------------------------------------------------- */
 const SEASON_NAME = 'X';
-const VERSION = { season: 10, release: 1 };
-const VERSION_PREV = '10.0.0';
+const VERSION = { season: 10, release: 0 };
+const VERSION_PREV = '10.5.0';
 
 function versionString() {
   return VERSION.season + '.' + VERSION.release + '.0';
