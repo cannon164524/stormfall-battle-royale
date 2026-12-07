@@ -183,7 +183,7 @@
 
   document.getElementById('repair').addEventListener('click', function () {
     var btn = document.getElementById('repair');
-    if (!bridge) { window.location.href = 'index.html'; return; }
+    if (!bridge) { window.location.href = 'index.html' + window.location.search; return; }
     btn.textContent = 'DOWNLOADING…';
     document.getElementById('failFoot').textContent = 'THE NEW BUILD IS DOWNLOADING — THE LAUNCHER SHOWS THE PROGRESS.';
     if (bridge.onUpdate) {
@@ -236,7 +236,8 @@
       fill.style.width = '100%';
       foot.textContent = 'READY';
       await wait(350);
-      window.location.replace('index.html');
+      // the query string carries the mode the launcher picked, through to the lobby
+      window.location.replace('index.html' + window.location.search);
     })();
   }).catch(function () {
     // a check that cannot run is a pass: the build is unchanged

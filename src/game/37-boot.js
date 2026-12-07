@@ -34,9 +34,13 @@ function boot() {
   renderAdmin();
   renderCompetitive();
   renderContracts();
-  // the lobby opens on what you queued last time: the mode and the size
+  // the lobby opens on what you queued last time: the mode and the size — or on
+  // the mode the launcher sent with this launch, which wins for this start only
   if (profile.botsWanted) setBotCount(profile.botsWanted);
-  if (profile.lastMode && MODE_KEYS.indexOf(profile.lastMode) >= 0 && !partyInParty()) {
+  const launchMode = new URLSearchParams(location.search).get('mode') || '';
+  if (MODE_KEYS.indexOf(launchMode) >= 0) {
+    setMode(launchMode);
+  } else if (profile.lastMode && MODE_KEYS.indexOf(profile.lastMode) >= 0 && !partyInParty()) {
     setMode(profile.lastMode);
   }
   state.mods = Object.assign({}, profile.mods || {});

@@ -144,7 +144,17 @@ function dropSplash() {
 }
 
 // ---- the game window ------------------------------------------------------
-function createWindow() {
+/* The sixteen modes the game ships, so a mode the launcher asks for is one the
+   game knows: anything else launches on whatever the game last queued. */
+const LAUNCH_MODES = [
+  'br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble',
+  'ranked', 'rankedduos', 'rankedreload',
+  'gungame', 'sandbox', 'aimtest', 'og',
+  'tiderace', 'riptide', 'relic',
+];
+
+function createWindow(mode) {
+  const pick = LAUNCH_MODES.indexOf(String(mode || '')) >= 0 ? String(mode) : '';
   win = new BrowserWindow({
     width: 1600,
     height: 900,
@@ -199,8 +209,9 @@ function createWindow() {
   win.on('closed', () => { win = null; sendRunning(false); });
 
   // The game window always opens at the anti-cheat: it checks the shipped
-  // files against the build manifest and then walks to the game.
-  win.loadURL(base + 'anticheat.html');
+  // files against the build manifest and then walks to the game. A mode picked
+  // in the launcher rides the query string through to the lobby.
+  win.loadURL(base + 'anticheat.html' + (pick ? '?mode=' + encodeURIComponent(pick) : ''));
 }
 
 // ---- the launcher window ----------------------------------------------------
@@ -286,10 +297,10 @@ function showLauncher() {
   return true;
 }
 
-function launchGame() {
+function launchGame(mode) {
   if (win) return focusGame();
   createSplash();
-  createWindow();
+  createWindow(mode);
   return true;
 }
 
@@ -780,7 +791,7 @@ ipcMain.handle('stormfall:fullscreen', (_event, on) => {
 ipcMain.handle('stormfall:party', () => ({ port: Number(PARTY_PORT), running: !!party }));
 
 // ---- the launcher: it starts the game, and holds the update ---------------
-ipcMain.handle('stormfall:launch', () => launchGame());
+ipcMain.handle('stormfall:launch', (_event, mode) => launchGame(mode));
 ipcMain.handle('stormfall:focusGame', () => focusGame());
 ipcMain.handle('stormfall:quit', () => app.quit());
 ipcMain.handle('stormfall:ready', () => {

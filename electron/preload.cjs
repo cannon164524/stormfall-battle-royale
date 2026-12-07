@@ -17,8 +17,8 @@ contextBridge.exposeInMainWorld('stormfall', {
     return ipcRenderer.invoke('stormfall:party');
   },
   // the launcher: start the game, bring it forward, and know its state
-  launchGame() {
-    return ipcRenderer.invoke('stormfall:launch');
+  launchGame(mode) {
+    return ipcRenderer.invoke('stormfall:launch', mode || '');
   },
   focusGame() {
     return ipcRenderer.invoke('stormfall:focusGame');

@@ -122,6 +122,84 @@
     if (event.key === 'stormfall.session.v2' || event.key === 'stormfall.profile.v1') profileRender();
   });
 
+  // ---- every mode the game ships, straight from the lobby's list ---------------
+  var MODES = [
+    { group: 'BATTLE ROYALE', key: 'br', kicker: 'SOLO', name: 'BATTLE ROYALE', foot: 'DROP · LOOT · OUTLAST' },
+    { group: 'BATTLE ROYALE', key: 'duos', kicker: 'BOT MATE', name: 'DUOS', foot: 'YOU + A MATE · KNOCK & REBOOT' },
+    { group: 'BATTLE ROYALE', key: 'reload', kicker: '3 LIVES', name: 'RELOAD', foot: '15 PLAYERS · 3 LIVES' },
+    { group: 'BATTLE ROYALE', key: 'reloadduos', kicker: 'SURVIVE', name: 'RELOAD DUOS', foot: 'YOUR MATE BRINGS YOU BACK' },
+    { group: 'BATTLE ROYALE', key: 'blitz', kicker: 'FAST', name: 'BLITZ', foot: '7 MINUTES · FAST STORM' },
+    { group: 'BATTLE ROYALE', key: 'rumble', kicker: '2 TEAMS', name: 'TEAM RUMBLE', foot: '6v12 · FIRST TO 30' },
+
+    { group: 'RANKED', key: 'ranked', kicker: 'COMPETITIVE', name: 'RANKED', foot: 'THE LADDER · RP ON THE LINE' },
+    { group: 'RANKED', key: 'rankedduos', kicker: 'RANKED · DUO', name: 'RANKED DUOS', foot: 'RANKED RULES WITH A MATE' },
+    { group: 'RANKED', key: 'rankedreload', kicker: 'SEPARATE LADDER', name: 'RANKED RELOAD', foot: 'ITS OWN RELOAD RP' },
+
+    { group: 'ARCADE', key: 'gungame', kicker: 'ARMS RACE', name: 'GUN GAME', foot: '13 WEAPONS · NO LOOT' },
+    { group: 'ARCADE', key: 'sandbox', kicker: 'CREATIVE', name: 'SANDBOX', foot: 'INFINITE MATS · NO STORM' },
+    { group: 'ARCADE', key: 'aimtest', kicker: 'LAB', name: 'AIM TESTING', foot: 'ZERO BLOOM · LEAD YOUR SHOTS' },
+    { group: 'ARCADE', key: 'og', kicker: 'PLAYTEST', name: 'OG', foot: 'THE NAVY DAY-ONE BUILD' },
+
+    { group: 'SEASON 10 · THE SEA MOVES', key: 'tiderace', kicker: 'NO STORM', name: 'TIDE RACE', foot: 'THE TIDE TO 9 M' },
+    { group: 'SEASON 10 · THE SEA MOVES', key: 'riptide', kicker: 'ON THE WATER', name: 'RIPTIDE', foot: 'A HULL AT SPAWN' },
+    { group: 'SEASON 10 · THE SEA MOVES', key: 'relic', kicker: 'CARRY IT OUT', name: 'RELIC RUN', foot: 'BANK IT FOR 5 SECONDS' },
+  ];
+  var MODE_KEY = 'stormfall.launcher.mode';
+  var mode = '';
+  try { mode = localStorage.getItem(MODE_KEY) || ''; } catch (err) { mode = ''; }
+  // a mode the build no longer ships falls back to GAME DEFAULT
+  var modeKnown = false;
+  for (var i = 0; i < MODES.length; i++) if (MODES[i].key === mode) modeKnown = true;
+  if (!modeKnown) mode = '';
+
+  function modeName() {
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].key === mode) return MODES[i].name;
+    return '';
+  }
+
+  function modeCard(key, kicker, name, foot, isDefault) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'modeCard' + (isDefault ? ' default' : '') + (mode === key ? ' on' : '');
+    b.setAttribute('data-mode', key);
+    var k = document.createElement('span'); k.className = 'mKick'; k.textContent = kicker;
+    var n = document.createElement('b'); n.textContent = name;
+    var f = document.createElement('span'); f.className = 'mFoot'; f.textContent = foot;
+    b.appendChild(k); b.appendChild(n); b.appendChild(f);
+    b.addEventListener('click', function () { pickMode(key); });
+    return b;
+  }
+
+  function modeRender() {
+    var grid = $('#modeGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    var defRow = document.createElement('div'); defRow.className = 'modeRow';
+    defRow.appendChild(modeCard('', 'THE GAME DECIDES', 'GAME DEFAULT', 'WHATEVER YOU LAST QUEUED IN THE GAME', true));
+    grid.appendChild(defRow);
+    var groups = [];
+    MODES.forEach(function (m) { if (groups.indexOf(m.group) < 0) groups.push(m.group); });
+    groups.forEach(function (group) {
+      var label = document.createElement('div'); label.className = 'modeGroupLabel'; label.textContent = group;
+      var row = document.createElement('div'); row.className = 'modeRow';
+      MODES.forEach(function (m) { if (m.group === group) row.appendChild(modeCard(m.key, m.kicker, m.name, m.foot, false)); });
+      grid.appendChild(label);
+      grid.appendChild(row);
+    });
+    var pick = $('#modePick');
+    if (pick) pick.textContent = mode ? modeName() : 'GAME DEFAULT';
+  }
+
+  function pickMode(key) {
+    var known = false;
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].key === key) known = true;
+    mode = known ? key : '';
+    try { localStorage.setItem(MODE_KEY, mode); } catch (err) { /* private mode */ }
+    modeRender();
+    ctaRender();
+    play('ui-switch', 0.3);
+  }
+
   // ---- starting the game -------------------------------------------------------
   function startGame() {
     if (running) { if (bridge) bridge.focusGame(); return; }
@@ -132,8 +210,8 @@
       return;
     }
     if (update.phase === 'failed') { show('downloads'); return; }
-    if (bridge) bridge.launchGame();
-    else window.open(ROOT + 'anticheat.html', '_self');
+    if (bridge) bridge.launchGame(mode);
+    else window.open(ROOT + 'anticheat.html' + (mode ? '?mode=' + encodeURIComponent(mode) : ''), '_self');
     play('ui-open', 0.4);
   }
 
@@ -180,7 +258,9 @@
     cta.classList.remove('update');
     ctaState.className = 'ctaState';
     cta.textContent = 'PLAY';
-    ctaText.textContent = 'Ready to play · Season 10 · Drowned Coast';
+    ctaText.textContent = modeName()
+      ? modeName() + ' · READY TO PLAY'
+      : 'Ready to play · Season 10 · Drowned Coast';
   }
 
   cta.addEventListener('click', startGame);
@@ -486,6 +566,7 @@
   } catch (err) { /* private mode */ }
   show(open);
   libRender();
+  modeRender();
   dlRender();
   notesRender();
   ctaRender();
