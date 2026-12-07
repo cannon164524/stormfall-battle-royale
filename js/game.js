@@ -16530,8 +16530,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 17 };
-const VERSION_PREV = '10.0.16PT';
+const VERSION = { season: 10, release: 18 };
+const VERSION_PREV = '10.0.17PT';
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -22492,9 +22492,13 @@ function boot() {
   renderAdmin();
   renderCompetitive();
   renderContracts();
-  // the lobby opens on what you queued last time: the mode and the size
+  // the lobby opens on what you queued last time: the mode and the size — or on
+  // the mode the launcher sent with this launch, which wins for this start only
   if (profile.botsWanted) setBotCount(profile.botsWanted);
-  if (profile.lastMode && MODE_KEYS.indexOf(profile.lastMode) >= 0 && !partyInParty()) {
+  const launchMode = new URLSearchParams(location.search).get('mode') || '';
+  if (MODE_KEYS.indexOf(launchMode) >= 0) {
+    setMode(launchMode);
+  } else if (profile.lastMode && MODE_KEYS.indexOf(profile.lastMode) >= 0 && !partyInParty()) {
     setMode(profile.lastMode);
   }
   state.mods = Object.assign({}, profile.mods || {});

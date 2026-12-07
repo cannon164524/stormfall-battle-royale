@@ -1,19 +1,19 @@
 {
   "name": "Stormfall build manifest",
-  "version": "10.0.17",
+  "version": "10.0.18",
   "note": "SHA-256 of the shipped files, written by tools/make-manifest.mjs. The anti-cheat hashes them back on every start.",
   "files": {
-    "index.html": "45dab13f5c6c7f8b5277b006849d8947054431fc3bcd6ecb9a65eba4e7c887ca",
+    "index.html": "fdb9fa77d12deac87457f207ed23efffdd00faeda28b72f995a723cb1afe14a7",
     "splash.html": "8b80951460d2aab76b2433244ac479d8c1c3bc1a0639c3b4b9c3fae64997a06b",
-    "launcher.html": "7bba365a5d375e72d15730233fee78a686dc33060ff1a52050a38a67bd401879",
-    "anticheat.html": "00ba5e3268470c4fe7b00a99eb6f61294f1518529259131688b25e1b8ac7fa1e",
+    "launcher.html": "852c4105d32dbddfa28295267a9dd1bab14424e577cc79294e394ab5f5e35beb",
+    "anticheat.html": "be695c9a533c305f4218f4273af55a69f9eefd307cf52eb6fbfc196bd89ab7dc",
     "css/fonts.css": "ba6b41864f9d3b0c1f825db13e1ed97d03b1efb860399a7c81e7100b6f224dc2",
     "css/game.css": "b9632c428233675b7462c89688f9c92fe9c8b83e2f20166e3853f8d85a12d33a",
-    "css/launcher.css": "2570338dbcb83a223c40ae26f0815844fcfa126b3ef4d7ab1283e4120781270c",
+    "css/launcher.css": "f3fd5a2bcb8e5ffd2c013b807753188bbc2078c26b07c82710e96b8eee7f7cc7",
     "js/boot.js": "25b19bf078402a7fd63202739b8b65c9bac5f9d9a5687fc134a4ee3fdc7849c2",
     "js/desktop.js": "931e4230f3abc7672d8e687dbda4ad22b9d643f8b7c1a87a3aaad1d05e05c11b",
-    "js/game.js": "42b3142ac97f9cf7f0d1567f951d0bc7a68909e05811f67f87cbc922a4b55771",
-    "js/launcher.js": "9bd4da37a89f2798ef23b6ab89e3d33b3e8ad693b7947ec7b4fb49de56fa8d7e",
+    "js/game.js": "6f48f13d6d0a19910ab43dbbcd444eeebf202705dca0992c9601fc3a4e38f200",
+    "js/launcher.js": "0e9060659a8d89fe967fef03658682e0427455fc6f0d89b86e1ae4d9bb48eaa3",
     "fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "fonts/archivo-latin-700-normal.woff2": "abada6cd4c92a9a706f6d7ed3189f322ff43dd78b9402c7d1137465b861d2a04",
     "fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
@@ -150,8 +150,8 @@
     "assets/textures/water.png": "4bd2c71896c28934414fe06dae17e70700992124c39355d614dfd9398175a78d",
     "assets/textures/wood.png": "39ed34f6f9909a898eb7534580af4627b678da59b6f88643ba73cce38b820471",
     "assets/tray.png": "36673e39cbd86ec855009cb35f89f18165f71f359c823f5aa1bcf66b9cf8c134",
-    "electron/main.cjs": "2da75c85f8532fec581fcf78fb0555d9b76de53c8b559809c20537462b1100de",
-    "electron/preload.cjs": "31f6ae0d6e5139bd79b6e3457e4439ce5e5794919a54bc6765316e4e1e52eab7",
+    "electron/main.cjs": "80863ce40753fba478996c924a5f74619b142efaa37cd95c4f20308d621161a5",
+    "electron/preload.cjs": "0e9522a47688a04365a6eabc353fcd60a6ff6ff4a8e5e6f28c2c5b2a0c87abfa",
     "server/party-server.js": "c9907667098642859254226bdf4d104dbbb735a42cfc2eff2cab3a955e06537b"
   }
 }
