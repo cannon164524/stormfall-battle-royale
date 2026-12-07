@@ -11069,20 +11069,14 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
         <div class="wnSub">STORMFALL · SEASON X</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.0</b>
+        <b id="wnVersion">v10.0.1</b>
         <span id="wnLevel">SEASON LAUNCH</span>
-        <div class="wnHist" id="wnHist">FROM v10.5.0</div>
+        <div class="wnHist" id="wnHist">FROM v10.0.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>SEASON X IS OPEN</b> — the drowned coast took the last island, and the sea is still moving: <b>tide</b>, <b>breath</b> and the <b>undertow</b>, the deep chests on the sea floor, medallion sets and salvage, and <b>nine modes</b> — Tide Race, Riptide and Relic Run among them. The flooded arsenal is the coast's own.</div></li>
-      <li><span class="wnTag">02</span><div><b>EVERY OPPONENT FIGHTS ITS OWN WAY</b> — five archetypes now: a <b>rusher</b> closes, a <b>sniper</b> holds the horizon, a <b>builder</b> walls up, a <b>flanker</b> arcs in and a <b>scout</b> breaks off. Each carries its own pair of guns, and a harder lobby raises rarity, never the class.</div></li>
-      <li><span class="wnTag">03</span><div><b>MOVE LIKE THE COAST TAUGHT YOU</b> — a <b>dash</b> bursts where you are moving, a <b>slide</b> keeps its momentum low, and a <b>mantle</b> climbs a chest-high wall instead of stopping you. A headshot staggers a bot, and a downed enemy can be finished where they lie.</div></li>
-      <li><span class="wnTag">04</span><div><b>THE INFINITE RUN</b> — a win is a level now, and the run is kept on the account instead of the session: the island falls away into space and the run menu asks whether to go again. At level <b>10</b> the ladder opens an extra tier of drops.</div></li>
-      <li><span class="wnTag">05</span><div><b>THE STORE, THE PASS AND THE PEARL</b> — five new outfits a day, with the line turning over at <b>12:55</b> on your own clock; the battle pass with its ten tiers; and the <b>Deep Pearl</b>, one chest in a hundred, held on the account until you spend it.</div></li>
-      <li><span class="wnTag">06</span><div><b>READY TO PLAY</b> — the match HUD fits a phone, the lobby opens on the mode and size you queued last time, Escape opens a hold with a way out, the minimap taps between your ground and the island, a dry gun hands you an <b>ammo synth</b>, and <b>OG</b> plays the day-one build.</div></li>
-      <li><span class="wnTag">07</span><div><b>THE FLOODED ARSENAL AND THE LOOSE ENDS</b> — twelve Season X guns with their own bodies, and every gun's art is a snapshot of its own model. The <b>GULAG</b> always draws its opponent, no ammo drains when the window loses focus, a reload stays with its gun, and a death is heard only where it fell.</div></li>
+      <li><span class="wnTag">01</span><div><b>EVERYBODY DROPS IN WITH THE ZERO HOUR</b> — to celebrate the launch of Season X, every player, party mate and bot starts a match holding the <b>Exotic Zero Hour</b>, in every mode. A boss keeps the one mythic it carries. The gift begins the moment the doors open.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -20558,7 +20552,7 @@ function rebootMate() {
   m.hp = mod('glass') ? 55 : 100;
   m.shield = 0;
   m.overshield = 50;
-  m.weapon = makeWeapon(startWeaponType(), 0);
+  m.weapon = makeWeapon(startWeaponType(), startingRarity(startWeaponType()));
   m.mag = m.weapon.mag;
   m.nextFire = 0;
   m.target = null;
@@ -20571,7 +20565,7 @@ function rebootMate() {
     m.rig.group.visible = true;
     dynGroup.add(m.rig.group);
     m.rig.group.position.copy(m.pos);
-    if (!state.remoteJoin) setRigWeapon(m.rig, 'tidepistol');
+    if (!state.remoteJoin) setRigWeapon(m.rig, m.weapon.type);
   }
   toast('MATE REBOOTED', 'sub');
   sfx('respawn');
@@ -21363,11 +21357,15 @@ function spawnBot(i) {
      updateBot, how it fights — so two bots are never the same encounter. Roles
      are rolled from the match seed, so the host and the guest agree on every
      one. Labs, OG, Gun Game, mates and bosses keep their fixed spawn rules. */
-  const role = rolePlaying() ? botRoles[Math.floor(roleSpawnRng() * botRoles.length)] : '';
+  const role = !launchGiftActive() && rolePlaying() ? botRoles[Math.floor(roleSpawnRng() * botRoles.length)] : '';
   const specialChance = isGunGame() || isOG() ? 0 : 0.06 + tier * 0.2;
   let w;
   let sidearm = null;
-  if (role && ROLE_LOADOUT[role]) {
+  if (launchGiftActive()) {
+    // the launch gift: every bot drops in with the Zero Hour. A boss is built
+    // by spawnBoss and keeps the one mythic it was given, never this.
+    w = makeWeapon('exotic_zero', R_EXOTIC);
+  } else if (role && ROLE_LOADOUT[role]) {
     // the archetype's own pair: its primary and the gun for the range it does
     // not want to fight at
     const pair = ROLE_LOADOUT[role];
@@ -26467,6 +26465,8 @@ function defaultStartWeapon() {
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
    file order, capped at five slots. Falls back to the mode's default pistol. */
 function startingLoadout() {
+  // the launch gift: EVERYBODY drops in with the Zero Hour
+  if (launchGiftActive()) return ['exotic_zero'];
   if (isGunGame()) return [GUN_ORDER[0]];
   const chosen = WEAPON_FLAGS.starting.filter((t) => WEAPONS[t] && weaponAllowed(t));
   const list = chosen.length ? chosen : allowedOnly([defaultStartWeapon()]);
@@ -26478,7 +26478,10 @@ function startingLoadout() {
   return out.length ? out : [defaultStartWeapon()];
 }
 
-function startWeaponType() { return isOG() ? 'pistol' : startingLoadout()[0]; }
+function startWeaponType() {
+  if (launchGiftActive()) return 'exotic_zero';
+  return isOG() ? 'pistol' : startingLoadout()[0];
+}
 
 /* A starting gun keeps its own class: an Exotic leaves the box Exotic, not a
    plain Common copy of itself. Ordinary guns still start at Common. */
@@ -26489,6 +26492,8 @@ function startingRarity(type) {
 }
 
 function makeStartingInventory() {
+  // the launch gift: the Zero Hour in the first slot and the boxes empty
+  if (launchGiftActive()) return [makeWeapon('exotic_zero', R_EXOTIC), null, null, null, null];
   // OG drops you in with the original day-one sidearm.
   if (isOG()) return [makeWeapon('pistol', 0), null, null, null, null];
   const load = startingLoadout();
@@ -27504,8 +27509,8 @@ function setMode(m) {
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
 const SEASON_NAME = 'X';
-const VERSION = { season: 10, release: 0 };
-const VERSION_PREV = '10.5.0';
+const VERSION = { season: 10, release: 1 };
+const VERSION_PREV = '10.0.0';
 
 function versionString() {
   return VERSION.season + '.' + VERSION.release + '.0';
@@ -27564,6 +27569,14 @@ function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the c
 /* A tester account is never shut out of the season: the gate is for everyone
    else, so the panels behind it can be tested while it is up. */
 function seasonIsClosed() { return !adminAccountActive && (launchMsLeft() > 0 || seasonEnded()); }
+
+/* ---------------- launch gift ----------------
+   The doors open on Season X with the Zero Hour in everybody's hands: the
+   player, a party mate and every bot starts the match holding it, in every
+   mode. A boss is the one exception — it keeps the single mythic it is given.
+   The gift only begins once the gate has lifted, and one switch turns it off. */
+const LAUNCH_GIFT = true;
+function launchGiftActive() { return LAUNCH_GIFT && launchMsLeft() <= 0 && !seasonEnded(); }
 
 function fmtCountdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
