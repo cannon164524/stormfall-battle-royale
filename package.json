@@ -1,6 +1,6 @@
 {
   "name": "stormfall",
-  "version": "11.0.1",
+  "version": "11.0.2",
   "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2: the sea drained.",
   "main": "electron/main.cjs",
   "private": true,

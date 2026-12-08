@@ -120,5 +120,6 @@ jobs:
           cp dist/stormfall.html "$STAGE/Stormfall-$VERSION.html"
           if [ -f dist/latest.yml ]; then cp dist/latest.yml "$STAGE/latest.yml"; fi
           gh release create "v$VERSION" "$STAGE"/* \
+            --target "$GITHUB_SHA" \
             --title "Stormfall $VERSION" \
-            --notes "Season 10, build $VERSION. The window checks for this on every start."
+            --notes "Chapter 2, build $VERSION. The window checks for this on every start."
