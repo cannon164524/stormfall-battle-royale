@@ -1,54 +1,68 @@
 {
-  "note": "Fetched by tools/fetch-sounds.mjs. Each recording, its author and its licence are below, and in CREDITS.md.",
+  "note": "Fetched by tools/fetch-sounds.mjs, which keeps a file only while its SHA-256 matches the one here. Each recording, its author and its licence are below, and in CREDITS.md.",
   "sounds": [
     {
       "file": "shot-pistol.wav",
       "of": "a real .22 pistol",
       "by": "kurt",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/22%20Pistol.wav"
+      "url": "https://opengameart.org/sites/default/files/22%20Pistol.wav",
+      "sha256": "32f12645134c1d8716f84ea984677ba0ae2cceab5fbc7db736c7754c3a9f4ebb",
+      "bytes": 818432
     },
     {
       "file": "shot-rifle.wav",
       "of": "a real .22 magnum rifle",
       "by": "kurt",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/22%20Magnum.wav"
+      "url": "https://opengameart.org/sites/default/files/22%20Magnum.wav",
+      "sha256": "132a491a1e52c30042cac867ff461fc895c1a31b5420dfff24f5af0f2185d5cc",
+      "bytes": 830924
     },
     {
       "file": "shot-shotgun.wav",
       "of": "a real black-powder shotgun",
       "by": "kurt",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/Black%20Powder.wav"
+      "url": "https://opengameart.org/sites/default/files/Black%20Powder.wav",
+      "sha256": "495eadf1c1e41a1264ff75f08a58de9004b3f9792391a174d70fc5c796c41744",
+      "bytes": 1545152
     },
     {
       "file": "shot-sniper.wav",
       "of": "a real heavy rifle",
       "by": "kurt",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/Unkown.wav"
+      "url": "https://opengameart.org/sites/default/files/Unkown.wav",
+      "sha256": "65e22601c25186ca30aac6bf5d6f4220b84d0c7b45e0113cad3e15d36a75f0c1",
+      "bytes": 2200476
     },
     {
       "file": "reload.wav",
       "of": "a real rifle reload",
       "by": "SpringySpringo",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/assaultriflereload1.wav"
+      "url": "https://opengameart.org/sites/default/files/assaultriflereload1.wav",
+      "sha256": "efb2d724d634eabe6ba8d3065686abca848bb7497d4d43a5e4aed5e5ea23016f",
+      "bytes": 274476
     },
     {
       "file": "ui-click.wav",
       "of": "a real UI click",
       "by": "qubodup",
       "licence": "CC0",
-      "url": "https://opengameart.org/sites/default/files/click.wav"
+      "url": "https://opengameart.org/sites/default/files/click.wav",
+      "sha256": "9e8dbbd40836eaa3f8305403e869fbee0752e85fcb86b3a536fb03844f40912e",
+      "bytes": 5144
     },
     {
       "file": "hit-shield.wav",
       "of": "a real metal hit",
       "by": "Vinrax",
       "licence": "CC-BY 3.0",
-      "url": "https://opengameart.org/sites/default/files/Metal_sounds.wav"
+      "url": "https://opengameart.org/sites/default/files/Metal_sounds.wav",
+      "sha256": "ce3116fa9f606781b544d3503fb7b3d82fdd7be3467fc9c0cd29f94c7b1c258b",
+      "bytes": 845868
     }
   ]
 }
