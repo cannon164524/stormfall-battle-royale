@@ -127,6 +127,9 @@ function refreshHotbar() {
     if (weaponUsesAmmo(it)) {
       ammoMagEl.textContent = String(it.mag || 0);
       ammoResEl.textContent = player.reloading ? ' | RELOADING' : ' / ' + ((player.ammo[w.ammo] || 0));
+    } else if (w.melee) {
+      ammoMagEl.textContent = '∞';
+      ammoResEl.textContent = ' | BLADE';
     } else if (w.spin) {
       ammoMagEl.textContent = '∞';
       ammoResEl.textContent = ' | ' + Math.round(lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin || 0)) + ' RPM';
@@ -171,7 +174,7 @@ function renderAttachPouch() {
   for (let i = 0; i < fitted.length; i++) {
     const a = ATTACHMENTS[fitted[i]];
     if (!a) continue;
-    html += '<span class="fit on" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+    html += '<span class="fit on" data-strip="1" title="Click to take it off" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
   }
   for (let i = 0; i < carried.length; i++) {
     const a = ATTACHMENTS[carried[i]];
@@ -193,6 +196,8 @@ function renderAttachPouch() {
   const el = document.getElementById('attachPouch');
   if (!el) return;
   el.addEventListener('click', (e) => {
+    const on = e.target && e.target.closest ? e.target.closest('.fit[data-strip]') : null;
+    if (on) { stripAttachments(currentItem()); return; }
     const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
     if (!chip) return;
     fitAttachment(chip.dataset.fit);
@@ -209,10 +214,11 @@ function updateAmmoReadout() {
       ? ' | RELOADING'
       : ' / ' + ((player.ammo[WEAPONS[it.type].ammo] || 0));
   } else if (it && it.kind === 'weapon') {
+    const sw = gunStats(it) || WEAPONS[it.type];
     if (ammoMagEl) ammoMagEl.textContent = player.reloading ? '—' : '∞';
     if (ammoResEl) {
-      const sw = gunStats(it) || WEAPONS[it.type];
-      if (sw && sw.spin) {
+      if (sw && sw.melee) ammoResEl.textContent = ' | BLADE';
+      else if (sw && sw.spin) {
         ammoResEl.textContent = ' | ' + Math.round(lerp(sw.rpm, sw.spinTop || sw.rpm * 2, it.spin || 0)) + ' RPM';
       } else {
         ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';

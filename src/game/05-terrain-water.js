@@ -67,7 +67,10 @@ const HEAT_WEAPONS = new Set(['minigun']);
 const SPIN_WEAPONS = new Set(['vulcanminigun']);
 
 function weaponUsesAmmo(it) {
-  return !!(it && it.kind === 'weapon' && !HEAT_WEAPONS.has(it.type) && !SPIN_WEAPONS.has(it.type));
+  if (!it || it.kind !== 'weapon') return false;
+  if (HEAT_WEAPONS.has(it.type) || SPIN_WEAPONS.has(it.type)) return false;
+  const w = WEAPONS[it.type];
+  return !(w && w.melee);
 }
 
 /* Ammo is back in every mode. The energy guns run on heat, but a power-hour
