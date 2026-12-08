@@ -500,8 +500,13 @@ const TIDE_MARKS = [
 ];
 const tide = { offset: 0, max: 0, rate: 0, live: false };
 
-/* The sea's surface at a point; everything else measures from here. */
-function waterSurfaceAt(x, z) { return WATER_Y + tide.offset + leveeBias(x, z); }
+/* The sea's surface at a point; everything else measures from here. The
+   caldera is dry inside its rim — the lava is the floor of it — so the crater
+   has no surface to swim on or drown in. */
+function waterSurfaceAt(x, z) {
+  if (activeMap === 'volcanic' && Math.hypot(x, z) < 84) return -40;
+  return WATER_Y + tide.offset + leveeBias(x, z);
+}
 
 /* Work out what the sea does this match: still in the fast and stormless
    modes, climbing everywhere else. */
@@ -1064,8 +1069,10 @@ function buildTerrain(map) {
   }
 
   if (!waterMesh) {
+    // A ring, not a sheet: the caldera is dry inside its rim, so the sea has to
+    // stop at the crater instead of covering the lava with a lake.
     waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, 96, 1),
       new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
     );
     waterMesh.rotation.x = -Math.PI / 2;
@@ -3857,8 +3864,9 @@ function buildBus() {
 function beginStaging() {
   state.phase = 'staging';
   state.stageEnd = state.time + STAGE_TIME;
+  // the lobby stands on the island's flank, not down in the crater
   const ang = Math.random() * TAU;
-  const rad = Math.random() * 18;
+  const rad = 108 + Math.random() * 34;
   player.pos.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
   player.pos.y = Math.max(terrainHeight(player.pos.x, player.pos.z), TERRAIN_FLOOR) + 0.12;
   player.dropping = false;
@@ -7590,7 +7598,8 @@ function makeRelic() {
 function spawnRelic() {
   for (let t = 0; t < 80; t++) {
     const a = Math.random() * TAU;
-    const rad = Math.random() * 44;
+    // anywhere on the island: the caldera has no crown cay to put it on
+    const rad = Math.random() * 150;
     const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
     const y = terrainHeight(x, z);
     if (y < 8) continue;
@@ -9706,6 +9715,8 @@ function safeSpawnPoint() {
     const rad = Math.sqrt(Math.random()) * R;
     const x = cx + Math.cos(ang) * rad;
     const z = cz + Math.sin(ang) * rad;
+    // never inside the caldera: a respawn in the lava is a death sentence
+    if (activeMap === 'volcanic' && Math.hypot(x, z) < 92) continue;
     const h = terrainHeight(x, z);
     if (!best) best = { x, z };
     if (h > 2.5) return { x, z };
@@ -10951,8 +10962,10 @@ function roleGunForClass(cls, tier) {
 
 function spawnBot(i) {
   const name = botNamePool[i % botNamePool.length] || ('Bot' + i);
+  // out on the flanks, never down in the crater: the lava is the player's
+  // problem, but a bot that spawns in it can never be reached
   const ang = Math.random() * TAU;
-  const rad = Math.sqrt(Math.random()) * 205;
+  const rad = 80 + Math.sqrt(Math.random()) * 140;
   const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
   const y = 160 + Math.random() * 90;
   const tier = state.botTier || 0;
@@ -16224,8 +16237,9 @@ document.querySelectorAll('#touchBtns .tbtn').forEach((btn) => {
 const menuScatterDone = false;
 
 function resetPlayerForMatch() {
+  // out past the crater: a ground start in the caldera must not be a lava bath
   const ang = Math.random() * TAU;
-  const rad = Math.sqrt(Math.random()) * 165;
+  const rad = 82 + Math.sqrt(Math.random()) * 100;
   player.pos.set(Math.cos(ang) * rad, 165, Math.sin(ang) * rad);
   player.vel.set(0, 0, 0);
   player.yaw = Math.random() * TAU;
