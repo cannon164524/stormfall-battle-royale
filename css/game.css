@@ -9983,3 +9983,39 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 /* The Warden's medallion: the body reads as the boss it just became. */
 .bossMarked #vitals .bar.health { box-shadow: 0 0 14px rgba(255, 77, 94, .75); }
 .bossMarked #pvName::after { content: ' · THE BOSS'; color: #ff4d5e; }
+
+
+/* ============================== CHAPTER 2 · THE OPTICS ==============================
+   A low-power optic is a sight, not a floating dot: the view sits in a black
+   field with a housing edge round it, a red dot inside, and the reticle's own
+   ticks. The chevron optic swaps the dot for a ^. */
+#scope .lensPort {
+  display: none;
+  position: absolute;
+  inset: 7vh 9vw;
+  border-radius: 3vh;
+  pointer-events: none;
+  /* everything outside the port is the inside of the tube */
+  box-shadow: 0 0 0 9999px rgba(4, 7, 11, .9);
+  border: 2px solid rgba(198, 218, 236, .26);
+}
+#scope[data-scope="reddot"] .lensPort,
+#scope[data-scope="chevron"] .lensPort,
+#scope[data-scope="holo"] .lensPort { display: block; }
+
+/* no floaty ring on a low-power sight: the housing is the border */
+#scope[data-scope="reddot"] .reticle .rRing,
+#scope[data-scope="chevron"] .reticle .rRing,
+#scope[data-scope="holo"] .reticle .rRing { display: none; }
+
+/* the chevron: the dot becomes a ^, with the ticks kept around it */
+#scope[data-scope="chevron"] .reticle b.rDot {
+  width: 26px;
+  height: 15px;
+  border-radius: 0;
+  background: #ff4d4d;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#scope[data-scope="chevron"] .reticle .rTick {
+  background: rgba(255, 255, 255, .55);
+}

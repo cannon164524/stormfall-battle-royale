@@ -490,6 +490,7 @@ SPECIAL_BASE.slagmaw_mythic = 'shotgun';
    ========================================================================= */
 const ATTACHMENTS = {
   reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
+  scope125x: { name: '1.25x Scope', slot: 'optic', set: { scoped: true, scope: 'chevron', zoom: '1.25X', scopedFov: 47 }, colour: '#7fe3ff' },
   scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
   scope3x: { name: '3x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '3X', scopedFov: 36 }, colour: '#7fe3ff' },
   scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },

@@ -130,8 +130,8 @@ function updateCamera(dt) {
   // ---- target view ------------------------------------------------------
   let adsFov = 62;
   if (ads && item && item.kind === 'weapon') {
-    const wd = WEAPONS[item.type];
-    if (wd.scopedFov) adsFov = wd.scopedFov;
+    const wd = gunStats(item);
+    if (wd && wd.scopedFov) adsFov = wd.scopedFov;
   }
   let fov = lerp(76, adsFov, ads);
   if (dropping) fov = 84;
@@ -148,15 +148,17 @@ function updateCamera(dt) {
   const up = new THREE.Vector3().crossVectors(right, fwd);
 
   // ---- scope blend -------------------------------------------------------
-  const scopedNow = !!(!dropping && ads && item && item.kind === 'weapon' && WEAPONS[item.type].scoped);
+  const scopedNow = !!(!dropping && ads && item && item.kind === 'weapon' && gunStats(item).scoped);
   scopeAmount = lerp(scopeAmount, scopedNow ? 1 : 0, 1 - Math.exp(-14 * dt));
   if (scopeLabelEl && scopedNow) {
-    const wNow = WEAPONS[item.type];
+    const wNow = gunStats(item);
     scopeLabelEl.textContent = wNow.scope === 'reddot'
       ? 'RED DOT · ' + (wNow.zoom || '2X')
-      : wNow.scope === 'marksman'
-        ? (wNow.zoom || '4X') + ' MARKSMAN'
-        : (wNow.zoom || '8X') + ' SCOPE';
+      : wNow.scope === 'chevron'
+        ? (wNow.zoom || '2X') + ' CHEVRON'
+        : wNow.scope === 'marksman'
+          ? (wNow.zoom || '4X') + ' MARKSMAN'
+          : (wNow.zoom || '8X') + ' SCOPE';
   }
 
   // ---- rig shape: character pinned to a fixed fraction of the screen ----
