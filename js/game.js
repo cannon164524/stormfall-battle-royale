@@ -4720,6 +4720,7 @@ SPECIAL_BASE.slagmaw_mythic = 'shotgun';
    ========================================================================= */
 const ATTACHMENTS = {
   reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
+  scope125x: { name: '1.25x Scope', slot: 'optic', set: { scoped: true, scope: 'chevron', zoom: '1.25X', scopedFov: 47 }, colour: '#7fe3ff' },
   scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
   scope3x: { name: '3x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '3X', scopedFov: 36 }, colour: '#7fe3ff' },
   scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },
@@ -14441,8 +14442,8 @@ function updateCamera(dt) {
   // ---- target view ------------------------------------------------------
   let adsFov = 62;
   if (ads && item && item.kind === 'weapon') {
-    const wd = WEAPONS[item.type];
-    if (wd.scopedFov) adsFov = wd.scopedFov;
+    const wd = gunStats(item);
+    if (wd && wd.scopedFov) adsFov = wd.scopedFov;
   }
   let fov = lerp(76, adsFov, ads);
   if (dropping) fov = 84;
@@ -14459,15 +14460,17 @@ function updateCamera(dt) {
   const up = new THREE.Vector3().crossVectors(right, fwd);
 
   // ---- scope blend -------------------------------------------------------
-  const scopedNow = !!(!dropping && ads && item && item.kind === 'weapon' && WEAPONS[item.type].scoped);
+  const scopedNow = !!(!dropping && ads && item && item.kind === 'weapon' && gunStats(item).scoped);
   scopeAmount = lerp(scopeAmount, scopedNow ? 1 : 0, 1 - Math.exp(-14 * dt));
   if (scopeLabelEl && scopedNow) {
-    const wNow = WEAPONS[item.type];
+    const wNow = gunStats(item);
     scopeLabelEl.textContent = wNow.scope === 'reddot'
       ? 'RED DOT · ' + (wNow.zoom || '2X')
-      : wNow.scope === 'marksman'
-        ? (wNow.zoom || '4X') + ' MARKSMAN'
-        : (wNow.zoom || '8X') + ' SCOPE';
+      : wNow.scope === 'chevron'
+        ? (wNow.zoom || '2X') + ' CHEVRON'
+        : wNow.scope === 'marksman'
+          ? (wNow.zoom || '4X') + ' MARKSMAN'
+          : (wNow.zoom || '8X') + ' SCOPE';
   }
 
   // ---- rig shape: character pinned to a fixed fraction of the screen ----
@@ -17516,8 +17519,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 6 };
-const VERSION_PREV = '11.05PT';
+const VERSION = { season: 11, release: 7 };
+const VERSION_PREV = '11.06PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
