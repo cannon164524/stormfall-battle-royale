@@ -183,9 +183,9 @@ function renderAttachPouch() {
     html += '<span class="fit" data-fit="' + carried[i] + '" title="Click to fit it to the held gun" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
   }
   // the gun as it actually fires, fitting by fitting, every time you hold one
-  if (gun) {
-    const s = gunStats(gun) || WEAPONS[gun.type];
-    const w = WEAPONS[gun.type];
+  const w = gun ? WEAPONS[gun.type] : null;
+  if (gun && w) {
+    const s = gunStats(gun) || w;
     html += '<span class="fitStats">';
     if (w.melee) {
       html += 'DMG <b>' + Math.round(s.dmg * RARITY[gun.rarity].mult) + '</b> · BLADE · <b>NO FITTINGS</b>';
