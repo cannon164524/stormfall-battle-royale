@@ -247,7 +247,8 @@ function makeRelic() {
 function spawnRelic() {
   for (let t = 0; t < 80; t++) {
     const a = Math.random() * TAU;
-    const rad = Math.random() * 44;
+    // anywhere on the island: the caldera has no crown cay to put it on
+    const rad = Math.random() * 150;
     const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
     const y = terrainHeight(x, z);
     if (y < 8) continue;

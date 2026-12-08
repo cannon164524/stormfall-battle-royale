@@ -176,8 +176,13 @@ const TIDE_MARKS = [
 ];
 const tide = { offset: 0, max: 0, rate: 0, live: false };
 
-/* The sea's surface at a point; everything else measures from here. */
-function waterSurfaceAt(x, z) { return WATER_Y + tide.offset + leveeBias(x, z); }
+/* The sea's surface at a point; everything else measures from here. The
+   caldera is dry inside its rim — the lava is the floor of it — so the crater
+   has no surface to swim on or drown in. */
+function waterSurfaceAt(x, z) {
+  if (activeMap === 'volcanic' && Math.hypot(x, z) < 84) return -40;
+  return WATER_Y + tide.offset + leveeBias(x, z);
+}
 
 /* Work out what the sea does this match: still in the fast and stormless
    modes, climbing everywhere else. */

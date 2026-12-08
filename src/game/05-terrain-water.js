@@ -185,8 +185,10 @@ function buildTerrain(map) {
   }
 
   if (!waterMesh) {
+    // A ring, not a sheet: the caldera is dry inside its rim, so the sea has to
+    // stop at the crater instead of covering the lava with a lake.
     waterMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, 96, 1),
       new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
     );
     waterMesh.rotation.x = -Math.PI / 2;

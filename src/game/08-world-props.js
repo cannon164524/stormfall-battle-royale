@@ -2440,8 +2440,9 @@ function buildBus() {
 function beginStaging() {
   state.phase = 'staging';
   state.stageEnd = state.time + STAGE_TIME;
+  // the lobby stands on the island's flank, not down in the crater
   const ang = Math.random() * TAU;
-  const rad = Math.random() * 18;
+  const rad = 108 + Math.random() * 34;
   player.pos.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
   player.pos.y = Math.max(terrainHeight(player.pos.x, player.pos.z), TERRAIN_FLOOR) + 0.12;
   player.dropping = false;

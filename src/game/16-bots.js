@@ -124,8 +124,10 @@ function roleGunForClass(cls, tier) {
 
 function spawnBot(i) {
   const name = botNamePool[i % botNamePool.length] || ('Bot' + i);
+  // out on the flanks, never down in the crater: the lava is the player's
+  // problem, but a bot that spawns in it can never be reached
   const ang = Math.random() * TAU;
-  const rad = Math.sqrt(Math.random()) * 205;
+  const rad = 80 + Math.sqrt(Math.random()) * 140;
   const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
   const y = 160 + Math.random() * 90;
   const tier = state.botTier || 0;

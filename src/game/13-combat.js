@@ -1644,6 +1644,8 @@ function safeSpawnPoint() {
     const rad = Math.sqrt(Math.random()) * R;
     const x = cx + Math.cos(ang) * rad;
     const z = cz + Math.sin(ang) * rad;
+    // never inside the caldera: a respawn in the lava is a death sentence
+    if (activeMap === 'volcanic' && Math.hypot(x, z) < 92) continue;
     const h = terrainHeight(x, z);
     if (!best) best = { x, z };
     if (h > 2.5) return { x, z };

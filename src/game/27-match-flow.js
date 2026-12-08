@@ -4,8 +4,9 @@
 const menuScatterDone = false;
 
 function resetPlayerForMatch() {
+  // out past the crater: a ground start in the caldera must not be a lava bath
   const ang = Math.random() * TAU;
-  const rad = Math.sqrt(Math.random()) * 165;
+  const rad = 82 + Math.sqrt(Math.random()) * 100;
   player.pos.set(Math.cos(ang) * rad, 165, Math.sin(ang) * rad);
   player.vel.set(0, 0, 0);
   player.yaw = Math.random() * TAU;
