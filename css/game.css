@@ -9935,3 +9935,51 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   .scRunTitle { font-size:24px; }
   .scRunBtns { flex-direction:column; }
 }
+
+
+/* ============================== CHAPTER 2 · FITTINGS ==============================
+   The strip under the hotbar: what the held gun wears (lit) and what the pouch
+   carries (click to fit). Under them, the gun as it actually fires, with every
+   fitting folded in. */
+.attachPouch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 2px 0 6px;
+  pointer-events: auto;
+  max-width: 420px;
+}
+.attachPouch.hide { display: none; }
+.attachPouch .fit {
+  font-family: 'Barlow Condensed', 'Barlow Semi Condensed', Inter, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  color: var(--c, #cfe3ef);
+  background: rgba(10, 18, 26, .74);
+  border: 1px solid rgba(255, 255, 255, .14);
+  opacity: .7;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.attachPouch .fit:hover { opacity: 1; }
+.attachPouch .fit.on {
+  opacity: 1;
+  border-color: var(--c, #cfe3ef);
+  background: rgba(10, 18, 26, .9);
+}
+.attachPouch .fitStats {
+  font-family: 'Barlow Condensed', 'Barlow Semi Condensed', Inter, system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: .06em;
+  color: rgba(220, 236, 246, .82);
+  white-space: nowrap;
+}
+.attachPouch .fitStats b { color: #eaf6ff; }
+
+/* The Warden's medallion: the body reads as the boss it just became. */
+.bossMarked #vitals .bar.health { box-shadow: 0 0 14px rgba(255, 77, 94, .75); }
+.bossMarked #pvName::after { content: ' · THE BOSS'; color: #ff4d5e; }

@@ -268,14 +268,14 @@ function bankRelic() {
 }
 
 function lootWeaponType() {
-  if (mod('snipers')) return pick(allowedOnly(['deepwater', 'squall', 'floodlance', 'deepwater', 'squall']));
-  if (mod('shotguns')) return pick(allowedOnly(['saltburst', 'coralgun', 'driftwood', 'saltwind', 'riptide', 'driftwood']));
+  if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'sniper', 'scopedar', 'magma']));
+  if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   return pick(lootPoolForMode());
 }
 
 /* Ammo the player actually needs: types of the guns they carry, then the driest. */
 function ammoTypeForPlayer() {
-  const types = ['light', 'medium', 'heavy', 'shells'];
+  const types = ['light', 'medium', 'heavy', 'shells', 'cells'];
   const held = [];
   for (let i = 0; i < player.inv.length; i++) {
     const it = player.inv[i];
@@ -284,7 +284,7 @@ function ammoTypeForPlayer() {
   let best = 'medium', bestScore = -1e9;
   for (let i = 0; i < types.length; i++) {
     const k = types[i];
-    const score = (held.indexOf(k) >= 0 ? 1000 : 0) - player.ammo[k];
+    const score = (held.indexOf(k) >= 0 ? 1000 : 0) - (player.ammo[k] || 0);
     if (score > bestScore) { bestScore = score; best = k; }
   }
   return best;
@@ -322,6 +322,8 @@ function rollLootItem(rng, bonus) {
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
   if (!isOG() && Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
+  // fittings are floor loot like anything else: three fill the pouch
+  if (!isOG() && Math.random() < 0.10) return makeAttachment(pick(ATTACH_IDS));
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -330,7 +332,7 @@ function rollLootItem(rng, bonus) {
     return makeWeapon(lootWeaponType(), rarityRoll((bonus || 0) + infiniteLootBonus()));
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
-  if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield']), 1);
+  if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1);
   if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag']), 1);
   if (r < 0.84) return makeHeal(pick(['mini', 'shield']), 2);
   if (r < 0.94) return makeHeal(pick(['slurp', 'chug']), 1);
@@ -354,7 +356,7 @@ function scatterLoot(rng) {
 /* Season 6 runs on long guns, so every match seeds a handful of guaranteed
    ones across the whole island — and one within a short walk of where you land,
    so a scoped rifle is never a whole-match search. */
-const SEED_LONG_GUNS = ['squall', 'deepwater', 'squall', 'deepwater', 'floodlance', 'squall'];
+const SEED_LONG_GUNS = ['magma', 'magma', 'sporecaster', 'scopedar', 'sniper', 'magma'];
 
 function longGunSeeds() {
   return allowedOnly(SEED_LONG_GUNS);
@@ -377,7 +379,7 @@ function seedLongGunLoot() {
 }
 
 function seedLongGunNear(pos) {
-  const type = pick(allowedOnly(['deepwater', 'squall', 'floodlance']));
+  const type = pick(allowedOnly(['magma', 'sporecaster', 'scopedar']));
   let fallback = null;
   for (let t = 0; t < 80; t++) {
     const ang = Math.random() * TAU;
@@ -545,6 +547,13 @@ function pickupLoot(l) {
     toast('BOON · ' + BOONS[l.item.type].name.toUpperCase(), 'sub');
     return;
   }
+  if (l.item.kind === 'attach') {
+    if (!collectAttachment(l.item)) return;   // pouch full or already carried
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    sfx('pickup');
+    return;
+  }
   l.dead = true;
   if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
   const res = giveItem(l.item);
@@ -594,10 +603,12 @@ function openChest(c, extra) {
     drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
     drops.push(makeAmmo(ammoTypeForPlayer(), randInt(45, 90)));
   } else if (Math.random() < 0.5) {
-    drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
+    drops.push(makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1));
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
+  // a chest in three carries a fitting for whatever you are holding
+  if (!isOG() && Math.random() < 0.34) drops.push(makeAttachment(pick(ATTACH_IDS)));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has

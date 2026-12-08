@@ -27,6 +27,9 @@ const player = {
   breath: 18, drowning: false, drownAcc: 0,
   inv: [null, null, null, null, null],
   boons: [],
+  attach: [],
+  marked: false,
+  lock: null,
   slot: 0,
   ammo: { light: 0, medium: 0, heavy: 0, shells: 0 },
   wood: 400,
@@ -438,6 +441,20 @@ const FLOOD_GUN_3D = {
   spillway:   { rw:.11, rh:.15, rl:.44, bl:.3, br:.032, stock:'solid', mag:'drumSide', mh:.2, sight:'reddot', tint:0x46383a, extra:'vents', tip:.78 },
   sluice:     { rw:.08, rh:.12, rl:.6, bl:.52, br:.018, stock:'solid', mag:'box', mh:.12, sight:'scopeBig', tint:0x35434a, extra:'bipod', tip:1.1 },
   beacon:     { rw:.08, rh:.12, rl:.54, bl:.46, br:.019, stock:'solid', mag:'box', mh:.16, sight:'scope', tint:0x3d4550, extra:'antenna', tip:.98 },
+  /* Chapter 2 — the caldera's arsenal, with bodies of its own: a fast rifle,
+     a hard SMG, the long red-eye rifle, the burst pistol, the pump, the cells
+     bank, the spore launcher, the minigun and the three boss mythics. */
+  scoria:        { rw:.088, rh:.13, rl:.5, bl:.3, br:.021, stock:'solid', mag:'box', mh:.22, sight:'reddot', tint:0x3e3430, extra:'rail', tip:.78 },
+  cinder:        { rw:.1, rh:.16, rl:.4, bl:.2, br:.025, stock:'fold', mag:'box', mh:.24, sight:'reddot', tint:0x452f2a, extra:'vents', tip:.56 },
+  magma:         { rw:.08, rh:.12, rl:.62, bl:.5, br:.018, stock:'solid', mag:'box', mh:.16, sight:'scope', tint:0x4a352c, extra:'bipod', tip:1.08 },
+  emberburst:    { rw:.075, rh:.11, rl:.26, bl:.12, br:.02, stock:'none', mag:'box', mh:.16, sight:'iron', tint:0x4b332c, extra:'hook', tip:.4 },
+  trenchbreaker: { rw:.1, rh:.15, rl:.42, bl:.36, br:.03, stock:'solid', mag:'tube', mh:.17, sight:'iron', tint:0x46352a, extra:'pump', tip:.76 },
+  pulseblaster:  { rw:.09, rh:.13, rl:.44, bl:.28, br:.022, stock:'skeleton', mag:'box', mh:.2, sight:'reddot', tint:0x2f4a4e, extra:'rail', tip:.7 },
+  sporecaster:   { rw:.12, rh:.17, rl:.36, bl:.16, br:.04, stock:'solid', mag:'drumSide', mh:.22, sight:'iron', tint:0x3d4a32, extra:'vents', tip:.56 },
+  vulcanminigun: { rw:.14, rh:.2, rl:.5, bl:.36, br:.036, stock:'solid', mag:'drumSide', mh:.28, sight:'carry', tint:0x4a2f2a, extra:'bipod', tip:.9 },
+  warden_mythic: { rw:.1, rh:.15, rl:.56, bl:.34, br:.024, stock:'skeleton', mag:'boxBig', mh:.26, sight:'scope', tint:0x3a2f34, extra:'rail', tip:.86 },
+  ash_mythic:    { rw:.13, rh:.18, rl:.34, bl:.14, br:.05, stock:'solid', mag:'drumSide', mh:.24, sight:'iron', tint:0x4a2a20, extra:'vents', tip:.54 },
+  slagmaw_mythic: { rw:.12, rh:.17, rl:.4, bl:.34, br:.038, stock:'solid', mag:'tube', mh:.19, sight:'reddot', tint:0x502b22, extra:'pump', tip:.76 },
 };
 
 function buildWeaponModel(type) {
@@ -1191,7 +1208,7 @@ function createPlayerRig() {
   player.rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent, sk.id);
   player.rig.group.position.copy(player.pos);
   dynGroup.add(player.rig.group);
-  setRigWeapon(player.rig, 'tidepistol');
+  setRigWeapon(player.rig, 'emberburst');
 }
 
 function animateRig(rig, speed, t) {

@@ -18,7 +18,7 @@ const TAU = Math.PI * 2;
 // Bump this whenever a drawing below changes: a pack that was drawn by an older
 // one is redrawn whole. A pack of this one is left alone, so your own file in
 // assets/ stays; --force redraws the whole pack whatever it says.
-const PACK = 5;
+const PACK = 6;
 
 let previous = null;
 try { previous = JSON.parse(readFileSync(join(ROOT, 'assets', 'manifest.json'), 'utf8')); } catch (e) { previous = null; }
@@ -202,6 +202,13 @@ const TEX = {
     bands: (u, v) => (Math.abs(((u * 4) % 1) - 0.5) < 0.035 || Math.abs(((v * 3) % 1) - 0.5) < 0.05 ? 0.18 : 0.78) },
   'light-snow.png': { colors: ['#c9dbe8', '#edf5fa', '#ffffff'], seed: 27, sx: 4, sy: 4, octaves: 3, salt: 0.05,
     bands: (u, v) => 0.55 + 0.3 * Math.sin(TAU * (u * 2 + v * 0.6)) },
+  // Chapter 2: the lava standing in the caldera. Black crust broken by seams of
+  // molten rock, so the disc reads as lava once it scrolls under the island.
+  'lava.png': { colors: ['#1c0a05', '#6b1f06', '#ff8a24'], seed: 28, sx: 6, sy: 6, octaves: 5, salt: 0.05,
+    bands: (u, v) => {
+      const seam = Math.abs(Math.sin(TAU * (u * 3 + v * 2 + 0.35 * Math.sin(TAU * v * 2))));
+      return seam < 0.10 ? 0.95 : 0.20 + 0.08 * Math.sin(TAU * u * 4);
+    } },
 };
 
 function draw(texture, size) {
@@ -465,7 +472,7 @@ function poster(width, height) {
   const px = nightSea(width, height, 43);
   boltAt(px, width, width / 2, Math.round(height * 0.3), Math.round(width * 0.46));
   wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.6), Math.floor(width / 56), [245, 245, 245]);
-  wordmark(px, width, 'SEASON 10', width / 2, Math.round(height * 0.68), Math.max(1, Math.floor(width / 110)), [156, 156, 156]);
+  wordmark(px, width, 'CHAPTER 2', width / 2, Math.round(height * 0.68), Math.max(1, Math.floor(width / 110)), [156, 156, 156]);
   wordmark(px, width, 'PLAYTEST', width / 2, Math.round(height * 0.73), Math.max(1, Math.floor(width / 130)), [194, 255, 61]);
   return png(width, height, px);
 }
@@ -496,7 +503,7 @@ function heroBanner(width, height) {
   boltAt(px, width, width / 2, Math.round(height * 0.34), Math.round(height * 0.52));
   const scale = Math.max(3, Math.floor((width * 0.42) / 54));
   wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.62), scale, [245, 245, 245]);
-  wordmark(px, width, 'SEASON 10 · DROWNED COAST', width / 2, Math.round(height * 0.8), 2, [156, 156, 156]);
+  wordmark(px, width, 'CHAPTER 2 · THE CALDERA', width / 2, Math.round(height * 0.8), 2, [156, 156, 156]);
   return png(width, height, px);
 }
 

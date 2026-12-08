@@ -524,8 +524,8 @@ function dropBotLoot(b, mine) {
     }
   }
   if (b.boss) {
-    // a boss leaves exactly what it carried: one mythic, and one medallion
-    const med = makeBoon(pick(MEDALLIONS));
+    // a boss leaves exactly what it carried: one mythic, and its own medallion
+    const med = makeBoon(BOSS_MEDALS[b.bossIndex || 0] || pick(MEDALLIONS));
     spawnLoot(b.pos.x + rand(-0.7, 0.7), b.pos.y + 0.6, b.pos.z + rand(-0.7, 0.7), med);
     if (mine) showRareFind(med, 'MEDALLION', 'BOSS DROP · ' + BOONS[med.type].name.toUpperCase());
     items.push(makeGold(250));

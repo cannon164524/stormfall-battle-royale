@@ -1,12 +1,22 @@
 /* =========================================================================
    MINIMAP BASE IMAGE
    ========================================================================= */
+/* One relief per island, built once and kept: the caldera and the OG island
+   are both drawn from their own height field, so the map always matches the
+   ground under the arrow. */
+const mapBaseCache = Object.create(null);
 let mapBaseCanvas = null;
 /* The base is the island's own relief: the map is drawn close around you now,
    so it is sampled four times as finely and shaded as if the sun stood in the
    north-west — a slope facing it reads bright, a slope turned away dark — and
    the water runs deep navy out past the wet sand. */
-function buildMinimapBase() {
+function buildMinimapBase(map) {
+  const key = mapOf(map);
+  if (mapBaseCache[key]) {
+    mapBaseCanvas = mapBaseCache[key];
+    return mapBaseCanvas;
+  }
+  const volcanic = key === 'volcanic';
   const size = 512;
   const cv = document.createElement('canvas');
   cv.width = size; cv.height = size;
@@ -17,7 +27,8 @@ function buildMinimapBase() {
   const hs = new Float32Array(size * size);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      hs[py * size + px] = terrainHeight((px / (size - 1) - 0.5) * MAPSPAN,
+      hs[py * size + px] = terrainHeightFor(key,
+        (px / (size - 1) - 0.5) * MAPSPAN,
         (py / (size - 1) - 0.5) * MAPSPAN);
     }
   }
@@ -25,7 +36,21 @@ function buildMinimapBase() {
     for (let px = 0; px < size; px++) {
       const h = hs[py * size + px];
       let r, g, b;
-      if (h < 0.4) {
+      if (volcanic) {
+        if (h < -4.2) {
+          // the caldera floor: lava, hot in the middle and crusting at the edge
+          const t = clamp((h + 6) / 2, 0, 1);
+          r = 232 - t * 70; g = 96 - t * 54; b = 32 - t * 18;
+        } else if (h < 0.4) {
+          const d = clamp(-h / 16, 0, 1);
+          r = 18 - d * 10; g = 40 - d * 18; b = 44 - d * 18;
+        } else if (h < 2.4) {
+          r = 44; g = 40; b = 36;                     // wet black sand
+        } else {
+          const t = clamp((h - 2) / 40, 0, 1);
+          r = 46 + t * 74; g = 42 + t * 58; b = 40 + t * 26;
+        }
+      } else if (h < 0.4) {
         const d = clamp(-h / 16, 0, 1);
         r = 22 - d * 12; g = 68 - d * 26; b = 80 - d * 28;
       } else if (h < 2.4) {
@@ -47,7 +72,8 @@ function buildMinimapBase() {
     }
   }
   ctx.putImageData(img, 0, 0);
+  mapBaseCache[key] = cv;
   mapBaseCanvas = cv;
+  return cv;
 }
-buildMinimapBase();
 

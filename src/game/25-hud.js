@@ -123,15 +123,18 @@ function refreshHotbar() {
 
   const it = currentItem();
   if (it && it.kind === 'weapon') {
-    const w = WEAPONS[it.type];
+    const w = gunStats(it) || WEAPONS[it.type];
     if (weaponUsesAmmo(it)) {
       ammoMagEl.textContent = String(it.mag || 0);
       ammoResEl.textContent = player.reloading ? ' | RELOADING' : ' / ' + ((player.ammo[w.ammo] || 0));
+    } else if (w.spin) {
+      ammoMagEl.textContent = '∞';
+      ammoResEl.textContent = ' | ' + Math.round(lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin || 0)) + ' RPM';
     } else {
       ammoMagEl.textContent = player.reloading ? '—' : '∞';
       ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
     }
-    weaponNameEl.textContent = RARITY[it.rarity].name + ' ' + w.name;
+    weaponNameEl.textContent = RARITY[it.rarity].name + ' ' + WEAPONS[it.type].name;
     weaponNameEl.style.color = RARITY[it.rarity].color;
   } else if (it && (it.kind === 'heal' || it.kind === 'grenade')) {
     ammoMagEl.textContent = 'x' + it.count;
@@ -145,7 +148,56 @@ function refreshHotbar() {
     weaponNameEl.style.color = '';
   }
   updateAmmoDial();
+  renderAttachPouch();
 }
+
+/* ---- fittings: what the held gun wears, and what is in the pouch ----------
+   The strip under the hotbar: the fitted chips are lit, the carried ones are
+   clickable and go on the held gun. The line under them is the gun as it
+   actually fires, with every fitting folded in. */
+function renderAttachPouch() {
+  const el = document.getElementById('attachPouch');
+  if (!el) return;
+  const held = currentItem();
+  const fitted = (held && held.kind === 'weapon' && held.attach) ? held.attach : [];
+  const carried = player.attach || [];
+  if (!fitted.length && !carried.length) {
+    el.classList.add('hide');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hide');
+  let html = '';
+  for (let i = 0; i < fitted.length; i++) {
+    const a = ATTACHMENTS[fitted[i]];
+    if (!a) continue;
+    html += '<span class="fit on" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+  }
+  for (let i = 0; i < carried.length; i++) {
+    const a = ATTACHMENTS[carried[i]];
+    if (!a) continue;
+    html += '<span class="fit" data-fit="' + carried[i] + '" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+  }
+  if (held && held.kind === 'weapon' && !WEAPONS[held.type].melee) {
+    const s = gunStats(held);
+    html += '<span class="fitStats">DMG <b>' + Math.round(s.dmg * RARITY[held.rarity].mult) +
+      '</b> · RPS <b>' + (s.rpm / 60).toFixed(1) +
+      '</b> · MAG <b>' + s.mag +
+      '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>' +
+      (WEAPONS[held.type].noMods ? ' · <b>NO FITTINGS</b>' : '') + '</span>';
+  }
+  el.innerHTML = html;
+}
+
+(function wireAttachPouch() {
+  const el = document.getElementById('attachPouch');
+  if (!el) return;
+  el.addEventListener('click', (e) => {
+    const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
+    if (!chip) return;
+    fitAttachment(chip.dataset.fit);
+  });
+})();
 
 /* Per-shot ammo refresh: only the numbers that change, because a 750 rpm
    weapon calls this twelve times a second and the full bar is DOM work. */
@@ -158,7 +210,14 @@ function updateAmmoReadout() {
       : ' / ' + ((player.ammo[WEAPONS[it.type].ammo] || 0));
   } else if (it && it.kind === 'weapon') {
     if (ammoMagEl) ammoMagEl.textContent = player.reloading ? '—' : '∞';
-    if (ammoResEl) ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
+    if (ammoResEl) {
+      const sw = gunStats(it) || WEAPONS[it.type];
+      if (sw && sw.spin) {
+        ammoResEl.textContent = ' | ' + Math.round(lerp(sw.rpm, sw.spinTop || sw.rpm * 2, it.spin || 0)) + ' RPM';
+      } else {
+        ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
+      }
+    }
   } else if (it && (it.kind === 'heal' || it.kind === 'grenade')) {
     if (ammoMagEl) ammoMagEl.textContent = 'x' + it.count;
     if (ammoResEl) ammoResEl.textContent = '';
@@ -464,17 +523,23 @@ const PIRATE_SECTOR_NAMES = [
   'LUCKLESS SHORE', 'JUNGLE VEIL', 'STORM ANCHOR', 'TALLOW CREEK', 'DRY DOCK', 'LAST LIGHT',
 ];
 
+/* Chapter 2's grid: the caldera's own place names, so a bearing reads even
+   between the five towns. */
+const CALDERA_SECTOR_NAMES = [
+  'CALDERA RIM', 'BASALT SPINE', 'ASH FLATS', 'SLAG WORKS', 'EMBER DOCKS', 'OBSIDIAN ROW',
+  'BLACK SANDS', 'SCORIA SHELF', 'MAGMA CUT', 'CINDER PEAK', 'THE VENT', 'SMOKE HOLLOW',
+  'LAVA SHORE', 'IRON FLANK', 'SOOT RIDGE', 'FUMAROLE', 'TEPHRA WALK', 'THE CRUST',
+  'QUARRY NINE', 'BOILER DECK', 'RED HILL', 'GLASS FIELD', 'PUMICE RUN', 'THE KILN',
+  'ANVIL POINT', 'SLAG HEAP', 'BLACK RIDGE', 'THE FORGE', 'DUST BOWL', 'ASHEN GATE',
+  'MOLTEN STEP', 'THE CALDERA', 'SMOULDER BAY', 'IRONCAPE', 'LAST EMBER', 'SOUTH VENT',
+];
+
 let MIXED_SECTOR_NAMES = null;
 
 function sectorNamesForMode() {
   const t = mapTheme();
-  if (t === 'classic') return CLASSIC_SECTOR_NAMES;
-  if (t === 'pirate') return PIRATE_SECTOR_NAMES;
-  if (t === 'future') return SECTOR_NAMES;
-  if (!MIXED_SECTOR_NAMES) {
-    MIXED_SECTOR_NAMES = PIRATE_SECTOR_NAMES.map((n, i) => (i % 2 ? CLASSIC_SECTOR_NAMES[i] : n));
-  }
-  return MIXED_SECTOR_NAMES;
+  if (t === 'og') return CLASSIC_SECTOR_NAMES;
+  return CALDERA_SECTOR_NAMES;
 }
 
 function buildCompass() {
@@ -1196,5 +1261,14 @@ function drawMinimap() {
   ctx.shadowBlur = 4;
   ctx.fill();
   ctx.restore();
+
+  // the boss mark: a ring round your own arrow while the Warden's medallion is on
+  if (player.marked) {
+    ctx.beginPath();
+    ctx.arc(px, py, 14, 0, TAU);
+    ctx.strokeStyle = 'rgba(255,77,94,.92)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
 }
 

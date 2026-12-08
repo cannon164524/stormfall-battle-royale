@@ -73,40 +73,86 @@ function distToLink(x, z, L) {
   return Math.hypot(x - (L.x1 + dx * t), z - (L.z1 + dz * t));
 }
 
-function terrainHeight(x, z) {
+/* =========================================================================
+   CHAPTER 2 · TWO ISLANDS, ONE GAME
+   The sea drained out of the Drowned Coast and left a live caldera; the Reload
+   modes went back to the day-one island. Both are analytic height fields and
+   one of them is live at a time, so the mesh, the minimap, the collision grid,
+   the spawns and the storm all read the same ground. The drowned archipelago
+   above is kept as data history: no map uses it any more.
+   ========================================================================= */
+
+/* Three ash flats: level ground on the caldera's flank, where the fighting
+   settles. They are also where the loot is thickest. */
+const ASH_FLATS = [
+  { x: 168, z: 52, r: 46 },
+  { x: -128, z: -128, r: 42 },
+  { x: -22, z: 196, r: 44 },
+];
+
+/* THE CALDERA. A live volcano standing in what is left of the sea: a black-sand
+   apron from 300 m in, a rim at 44 m round the crater, basalt spines down the
+   flanks, and a lava floor at −6 inside it. The ground outside the island falls
+   away to the old sea floor, so the coast still reads as a coast. */
+function calderaHeight(x, z) {
+  const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
   const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
-  let h = -9;                                  // the sea floor between islands
-  for (let i = 0; i < DROWNED_ISLES.length; i++) {
-    const isle = DROWNED_ISLES[i];
-    const d = Math.hypot(x - isle.x, z - isle.z) / isle.r;
-    if (d > 1.45) continue;
-    // a rounded shelf: the crown is a plateau, the rim falls away into water
-    const t = clamp((1.35 - d) / 0.9, 0, 1);
-    const shelf = t * t * (3 - 2 * t);
-    let v = -9 + (isle.peak + 9) * shelf;
-    // hills and grit only where there is actually land to shape
-    if (shelf > 0.2) {
-      v += (detail - 0.5) * 11 * shelf;
-      v += (ripple - 0.5) * 3.2 * shelf;
-    }
-    if (v > h) h = v;
+  // the outer flank: sea at 300 m, the rim at 86 m
+  const outer = clamp((300 - r) / 214, 0, 1);
+  const oS = outer * outer * (3 - 2 * outer);
+  // inside the rim the ground breaks away into the crater
+  const inner = clamp((r - 58) / 28, 0, 1);
+  const iS = inner * inner * (3 - 2 * inner);
+  let h = -9 + 53 * oS * iS;
+  if (r < 58) h = -6 - (1 - r / 58) * 1.2;      // the lava floor, a shallow bowl
+  // hills on the flank, and grit only where there is land to shape
+  const land = clamp(h / 3, 0, 1);
+  h += (detail - 0.5) * 12 * oS * (0.3 + 0.7 * iS);
+  h += (ripple - 0.5) * 3.4 * land;
+  // three basalt spines running down from the rim
+  const ang = Math.atan2(z, x);
+  const spine = Math.pow(Math.max(0, Math.cos(ang * 3 + 0.6)), 8);
+  const band = clamp((r - 92) / 54, 0, 1) * (1 - clamp((r - 208) / 86, 0, 1));
+  h += spine * band * 16;
+  // the ash flats: levelled ground at 7 m
+  for (let i = 0; i < ASH_FLATS.length; i++) {
+    const f = ASH_FLATS[i];
+    const d = Math.hypot(x - f.x, z - f.z) / f.r;
+    if (d >= 1) continue;
+    const t = 1 - d;
+    h = lerp(h, 7, t * t * (3 - 2 * t) * 0.8);
   }
-  // the causeways: sandbars that bridge the gaps between the islands
-  for (let i = 0; i < DROWNED_LINKS.length; i++) {
-    const L = DROWNED_LINKS[i];
-    const span = L.w * 2.2;
-    const d = distToLink(x, z, L);
-    if (d > span) continue;
-    const t = clamp(1 - d / span, 0, 1);
-    const ridge = t * t * (3 - 2 * t);
-    const v = -9 + ridge * 13 + (detail - 0.5) * 2.4 * ridge;
-    if (v > h) h = v;
-  }
-  // nothing to stand on far past the ring
-  const edge = Math.max(0, (Math.hypot(x, z) - 300) / 70);
+  // nothing to stand on far past the island
+  const edge = Math.max(0, (r - 300) / 70);
   return h - edge * edge * 26;
 }
+
+/* THE OG ISLAND. One island of radius ISLAND_R with hills: the day-one shape
+   the classic palette was painted for, and where the Reload modes play now. */
+function ogHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
+  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
+  const d = r / ISLAND_R;
+  const shelf = clamp((1.18 - d) / 0.62, 0, 1);
+  const t = shelf * shelf * (3 - 2 * shelf);
+  let h = -9 + 35 * t;
+  if (t > 0.03) {
+    h += (detail - 0.5) * 14 * t;
+    h += (ripple - 0.5) * 3.4 * t;
+    // a roll of low hills, so it is an island and not a dome
+    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 8 * t;
+  }
+  const edge = Math.max(0, (r - 320) / 60);
+  return h - edge * edge * 24;
+}
+
+const MAPS = { volcanic: calderaHeight, og: ogHeight };
+let activeMap = 'volcanic';
+function mapOf(name) { return name === 'og' ? 'og' : 'volcanic'; }
+function terrainHeightFor(map, x, z) { return MAPS[mapOf(map)](x, z); }
+function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
 
 /* =========================================================================
    SEASON 10 · THE SEA MOVES

@@ -141,9 +141,9 @@
     { group: 'ARCADE', key: 'aimtest', kicker: 'LAB', name: 'AIM TESTING', foot: 'ZERO BLOOM · LEAD YOUR SHOTS' },
     { group: 'ARCADE', key: 'og', kicker: 'PLAYTEST', name: 'OG', foot: 'THE NAVY DAY-ONE BUILD' },
 
-    { group: 'SEASON 10 · THE SEA MOVES', key: 'tiderace', kicker: 'NO STORM', name: 'TIDE RACE', foot: 'THE TIDE TO 9 M' },
-    { group: 'SEASON 10 · THE SEA MOVES', key: 'riptide', kicker: 'ON THE WATER', name: 'RIPTIDE', foot: 'A HULL AT SPAWN' },
-    { group: 'SEASON 10 · THE SEA MOVES', key: 'relic', kicker: 'CARRY IT OUT', name: 'RELIC RUN', foot: 'BANK IT FOR 5 SECONDS' },
+    { group: 'CHAPTER 2 · THE CALDERA', key: 'tiderace', kicker: 'NO STORM', name: 'TIDE RACE', foot: 'THE TIDE TO 9 M' },
+    { group: 'CHAPTER 2 · THE CALDERA', key: 'riptide', kicker: 'ON THE WATER', name: 'RIPTIDE', foot: 'A HULL AT SPAWN' },
+    { group: 'CHAPTER 2 · THE CALDERA', key: 'relic', kicker: 'CARRY IT OUT', name: 'RELIC RUN', foot: 'BANK IT FOR 5 SECONDS' },
   ];
   var MODE_KEY = 'stormfall.launcher.mode';
   var mode = '';
@@ -261,7 +261,7 @@
     cta.textContent = 'PLAY';
     ctaText.textContent = modeName()
       ? modeName() + ' · READY TO PLAY'
-      : 'Ready to play · Season 10 · Drowned Coast';
+      : 'Ready to play · Chapter 2 · The Caldera';
   }
 
   cta.addEventListener('click', startGame);
@@ -285,7 +285,7 @@
   function games() {
     var list = [{
       id: 'stormfall', mode: '', name: 'Stormfall', kicker: 'THE GAME',
-      foot: 'SEASON 10 · DROWNED COAST', cover: 'cover.png',
+      foot: 'CHAPTER 2 · THE CALDERA', cover: 'cover.png',
     }];
     MODES.forEach(function (m) {
       list.push({

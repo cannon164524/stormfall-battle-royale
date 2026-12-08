@@ -781,8 +781,8 @@ function makeGalleon(x, z, rot, rng, wreck) {
 }
 
 function placeCoastalProps(rng, theme) {
-  // the old island stays as it was; the fleet only beached on this season's coast
-  if (theme === 'classic') return;
+  // the OG island stays as it was; the fleet only ever beached on the coast
+  if (theme === 'og' || theme === 'classic') return;
 
   // one galleon, run aground on a beach
   for (let t = 0; t < 40; t++) {
@@ -1048,12 +1048,12 @@ function makeBeacon(x, z, rng) {
    stocked with one weapon at a fixed price, all marked on the minimap. ---- */
 const VEND_PRICE = 250;
 const vendingMachines = [];
-const VEND_TYPES = ['jetsam', 'silt', 'maelstrom', 'gutter', 'sump', 'ranger', 'spillway', 'flotsam', 'wreck', 'seawall', 'sluice'];
-const VEND_TYPES_CLASSIC = ['tidepistol', 'riptide', 'coralgun', 'saltburst', 'driftwood', 'saltwind', 'undertow', 'brine', 'tideshot', 'whirlpool', 'floodlance'];
+const VEND_TYPES = ['emberburst', 'cinder', 'scoria', 'magma', 'trenchbreaker', 'sporecaster', 'pulseblaster', 'ar', 'shotgun', 'smg', 'revolver', 'sniper'];
+const VEND_TYPES_CLASSIC = ['pistol', 'ar', 'smg', 'shotgun', 'scopedar', 'revolver', 'sniper', 'doublebarrel', 'heavyar'];
 
 function vendTypesForMode() {
   const t = mapTheme();
-  const base = t === 'classic' ? VEND_TYPES_CLASSIC : t === 'mix' ? VEND_TYPES.concat(VEND_TYPES_CLASSIC) : VEND_TYPES;
+  const base = t === 'og' ? VEND_TYPES_CLASSIC : VEND_TYPES;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) {
     if (id.indexOf('mythic_') === 0 || id.indexOf('exotic_') === 0) continue;
@@ -1271,14 +1271,12 @@ const SITE_GAP = 2.5;
    printed across the minimap, Fortnite-style, so a drop has a destination. */
 const worldPOIs = [];
 const POI_NAMES = {
-  pirate: ['DROWNED DOCKS', 'KELP HOLLOW', 'THE SHALLOWS', 'WRECK STREET', 'LOW TIDE'],
-  classic: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN'],
-  future: ['NEON STRIP', 'RELAY NINE', 'HELIX DOCK'],
-  mix: ['DROWNED DOCKS', 'OLD TOWN', 'THE SHALLOWS'],
+  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS'],
+  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW'],
 };
 
 function poiNamesForTheme(theme) {
-  return POI_NAMES[theme] || POI_NAMES.pirate;
+  return POI_NAMES[theme] || POI_NAMES.volcanic;
 }
 
 /* Season 10 · THE DROWNED QUARTER
@@ -1287,10 +1285,8 @@ function poiNamesForTheme(theme) {
    they refuse until it drops again. It is named on the minimap like the towns,
    so a drop has a place to read from the air. */
 const DROWNED_QUARTER_NAMES = {
-  pirate: 'THE DROWNED QUARTER',
-  classic: 'LOW TOWN',
-  future: 'THE FLOODPLAIN',
-  mix: 'THE DROWNED QUARTER',
+  volcanic: 'THE LOW QUARTER',
+  og: 'LOW TOWN',
 };
 const drownedQuarter = { x: 0, z: 0, y: 0, built: false };
 
@@ -1339,10 +1335,9 @@ function buildDrownedQuarter(theme, rng) {
     if (!siteFreeAt(ox, oz, rad2)) continue;
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'classic') makeClassicHouse(ox, oz, rot, rng, dims);
-    else if (theme === 'future') makeHouse(ox, oz, rot, rng, dims);
-    else makePirateHut(ox, oz, rot, rng, dims);
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    if (theme === 'og') makeClassicHouse(ox, oz, rot, rng, dims);
+    else makeHouse(ox, oz, rot, rng, dims);
     claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
   // three chests on the floor of the quarter, all of them under the tide line
@@ -1383,24 +1378,35 @@ function houseRadius(dims) { return Math.hypot(dims.w / 2, dims.d / 2) + 0.6; }
 const APARTMENT_R = Math.hypot(13 / 2, 12 / 2) + 0.7;
 const CONTAINER_R = Math.hypot(6.2 / 2, 2.7 / 2) + 0.4;
 
+/* Chapter 2's five places. The caldera's sit on the rim and the ash flats,
+   never in the lava; the OG island's ring the middle of its map. */
+const CALDERA_POIS = [
+  { x: 0, z: 96, ring: 6, spread: 24, crates: 4 },      // CALDERA RIM
+  { x: 168, z: 52, ring: 5, spread: 26, crates: 4 },    // SLAG WORKS, on the ash flat
+  { x: -128, z: -128, ring: 4, spread: 22, crates: 3 }, // ASH FLATS
+  { x: -176, z: 44, ring: 4, spread: 18, crates: 2 },   // BASALT SPINE
+  { x: 46, z: 206, ring: 3, spread: 16, crates: 2 },    // EMBER DOCKS
+];
+const OG_POIS = [
+  { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
+  { x: 150, z: 110, ring: 6, spread: 24, crates: 4 },
+  { x: -140, z: 120, ring: 5, spread: 22, crates: 3 },
+  { x: 90, z: -170, ring: 4, spread: 20, crates: 2 },
+  { x: -150, z: -120, ring: 3, spread: 16, crates: 2 },
+];
+
 function populateWorld() {
   const theme = mapTheme();
   const shrink = isBlitz() ? 0.62 : 1;
-  const rng = mulberry32(theme === 'classic' ? 20220914 : theme === 'mix' ? 20231105 : theme === 'pirate' ? 20270107 : 20240607);
+  const rng = mulberry32(theme === 'og' ? 20220914 : 20260211);
   worldSites.length = 0;
   worldPOIs.length = 0;
   drownedQuarter.built = false;
 
-  // ---- the drowned archipelago: five named places, one per island, each laid
-  // out differently so a drop reads the moment the skyline comes up.
+  // ---- five named places, one per part of the island, each laid out
+  // differently so a drop reads the moment the skyline comes up.
   const townNames = poiNamesForTheme(theme);
-  const POIS = [
-    { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
-    { x: 96, z: -176, ring: 6, spread: 24, crates: 4 },
-    { x: 168, z: 74, ring: 5, spread: 22, crates: 3 },
-    { x: -172, z: 58, ring: 4, spread: 20, crates: 2 },
-    { x: -140, z: -166, ring: 3, spread: 16, crates: 2 },
-  ];
+  const POIS = theme === 'og' ? OG_POIS : CALDERA_POIS;
   for (let p = 0; p < POIS.length; p++) {
     const poi = POIS[p];
     const px = poi.x, pz = poi.z;
@@ -1420,10 +1426,9 @@ function populateWorld() {
       if (!placed) continue;
       const rot = Math.floor(rng() * 4) * (Math.PI / 2);
       const swap = Math.abs(Math.sin(rot)) > 0.5;
-      siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-      if (theme === 'classic') makeClassicHouse(ox, oz, rot, rng, dims);
-      else if (theme === 'future') makeHouse(ox, oz, rot, rng, dims);
-      else makePirateHut(ox, oz, rot, rng, dims);
+      siteThemeMode = theme === 'og' ? 'classic' : 'future';
+      if (theme === 'og') makeClassicHouse(ox, oz, rot, rng, dims);
+      else makeHouse(ox, oz, rot, rng, dims);
       claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
     }
     // crates, cargo and cover scattered through the square
@@ -1437,10 +1442,9 @@ function populateWorld() {
         if (terrainHeight(ox, oz) > 2.0 && siteFreeAt(ox, oz, CONTAINER_R)) { placed = true; break; }
       }
       if (!placed) continue;
-      siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-      if (theme === 'classic') makeClassicCrate(ox, oz, rng);
-      else if (theme === 'future') makeContainer(ox, oz, rng);
-      else makePirateCrate(ox, oz, rng);
+      siteThemeMode = theme === 'og' ? 'classic' : 'future';
+      if (theme === 'og') makeClassicCrate(ox, oz, rng);
+      else makeContainer(ox, oz, rng);
       claimSite(ox, oz, CONTAINER_R);
     }
     worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: 40 });
@@ -1461,9 +1465,8 @@ function populateWorld() {
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
     siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'classic') makeClassicHouse(x, z, rot, rng, dims);
-    else if (theme === 'future') makeHouse(x, z, rot, rng, dims);
-    else makePirateHut(x, z, rot, rng, dims);
+    if (theme === 'og') makeClassicHouse(x, z, rot, rng, dims);
+    else makeHouse(x, z, rot, rng, dims);
     claimSite(x, z, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
 
@@ -1477,9 +1480,8 @@ function populateWorld() {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.6) continue;
     if (!siteFreeAt(x, z, 2.4)) continue;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'mix' ? (rng() < 0.5 ? 'classic' : 'pirate') : theme === 'future' ? 'future' : 'pirate';
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
     if (isClassicSite()) makeClassicTree(x, z, rng);
-    else if (isPirateSite()) makePalm(x, z, rng);
     else makeTree(x, z, rng);
   }
 
@@ -1490,16 +1492,14 @@ function populateWorld() {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.0) continue;
     if (!siteFreeAt(x, z, 1.6)) continue;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'mix' ? (rng() < 0.5 ? 'classic' : 'pirate') : theme === 'future' ? 'future' : 'pirate';
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
     if (isClassicSite()) makeClassicRock(x, z, rng);
-    else if (isPirateSite()) makeJungleRock(x, z, rng);
     else makeRock(x, z, rng);
   }
 
-  // relay beacons — charged landmarks, only on a charged island
-  if (theme === 'future' || theme === 'mix') {
+  // relay beacons — charged landmarks, only on the caldera
+  if (theme !== 'og') {
     for (let i = 0; i < 11; i++) {
-      if (theme === 'mix' && i % 2 === 1) continue;
       const ang = rng() * TAU;
       const rad = 45 + Math.sqrt(rng()) * 225 * shrink;
       const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
@@ -1918,11 +1918,13 @@ function spawnVehicles(rng) {
   // the day-one build has no boats, and a gun ladder has no room for them
   if (isOG() || isGunGame()) return;
   for (let i = 0; i < 400 && vehicles.length < VEHICLE_SEATS; i++) {
+    // both islands are one landmass, so the hulls are moored in the ring of
+    // open water past the shore, not between islands
     const ang = rng() * TAU;
-    const rad = 35 + rng() * 210;
+    const rad = 285 + rng() * 58;
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
-    if (Math.hypot(x, z) > 305) continue;
+    if (Math.hypot(x, z) > WORLD_EDGE - 12) continue;
     if (!vehicleSpotFree(x, z)) continue;
     addVehicle(x, WATER_Y - 0.12, z, rng() * TAU, pick(HULL_ROLL));
   }

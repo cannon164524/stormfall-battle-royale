@@ -171,6 +171,7 @@ function animate(now) {
     updateRenderDistance(dt);
     updateLootVisuals(dt);
     updateFX(dt);
+    updateLava(dt);
     updateAntiCheat(dtBase);
     renderer.render(scene, camera);
     return;
@@ -239,6 +240,9 @@ function animate(now) {
   updateBreath(dt);
   updateAnomaly(dt);
   updateVehicles(dt);
+  updateLava(dt);
+  updateAimLock(dt);
+  updateLockMark();
   updateBossBars();
   updateChests(dt);
   updatePendingDrops(dt);

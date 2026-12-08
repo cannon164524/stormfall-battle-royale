@@ -101,8 +101,7 @@ function updateDrop(dt) {
     hideGliderCanopy();
     player.onGround = false;
     player.swimming = true;
-    if (impact > GLIDE_FALL + 4) {
-      // a drop landing costs health, never the match: the first one is capped
+    if (impact > GLIDE_FALL + 4 && state.time >= (player.noFallUntil || 0)) {
       const fall = Math.min(40, (impact - (GLIDE_FALL + 4)) * 2.4);
       shake(clamp(impact / 110, 0.12, 0.45));
       toast('NO GLIDER · HARD SPLASH', 'sub');
@@ -126,7 +125,8 @@ function updateDrop(dt) {
     player.glider = false;
     hideGliderCanopy();
     player.onGround = true;
-    if (impact > GLIDE_FALL + 4) {
+    if (impact > GLIDE_FALL + 4 && state.time >= (player.noFallUntil || 0)) {
+      // a drop landing costs health, never the match: the first one is capped
       const fall = Math.min(100, (impact - (GLIDE_FALL + 4)) * 2.4);
       camRig.landDip = clamp(impact * 0.05, 0, 0.8);
       shake(clamp(impact / 110, 0.12, 0.45));
@@ -298,12 +298,26 @@ function updatePlayer(dt) {
   player.pocketCd = Math.max(0, (player.pocketCd || 0) - dt);
 
   // Emitter heat is per weapon: only the held gun cools, every other one keeps
-  // the charge it was put away with.
+  // the charge it was put away with. A cells bank that overheated stays locked
+  // until its own vent ends, and the minigun's spin winds down when it is holstered.
   const heldIt = currentItem();
-  const heldW = (heldIt && heldIt.kind === 'weapon') ? WEAPONS[heldIt.type] : null;
+  const heldW = (heldIt && heldIt.kind === 'weapon') ? gunStats(heldIt) : null;
   if (!heldW || weaponUsesAmmo(heldIt)) {
     player.heat = 0;
-    player.overheated = false;
+    if (heldW && heldW.overheat) {
+      const lockEnd = player.ventEnd || 0;
+      if (state.time >= lockEnd) {
+        player.overheated = false;
+        heldIt.overheated = false;
+      }
+      // the cone closes again a beat after the trigger comes off
+      if (state.time - (player.lastShotAt || -99) > 0.55) heldIt.rampShots = 0;
+    } else {
+      player.overheated = false;
+    }
+    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
+      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * 0.9);
+    }
   } else {
     player.heat = itemHeat(heldIt);
     player.overheated = !!heldIt.overheated;
@@ -397,8 +411,10 @@ function updatePlayer(dt) {
       camRig.landDip = clamp(-player.vel.y * 0.035, 0, 0.6);
     }
     // fall damage: anything past a jump's own landing speed is a bill, and a
-    // long one is most of a health bar
-    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop) {
+    // long one is most of a health bar. A shockwave or the grappler carries the
+    // drop for a few seconds; an impulse does not.
+    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop &&
+        state.time >= (player.noFallUntil || 0)) {
       const fall = Math.min(80, (-player.vel.y - 14) * 3.4);
       if (fall > 1) {
         camRig.landDip = clamp(-player.vel.y * 0.05, 0, 0.8);

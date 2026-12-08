@@ -50,7 +50,8 @@ const REVIVE_TIME = 3.4;
 const REVIVE_RANGE = 3.6;
 const REBOOT_TIME = 10;
 const SURVIVE_TIME = 20;   // Reload Duos: how long your mate must stay alive
-const GUN_ORDER = ['tidepistol', 'riptide', 'coralgun', 'driftwood', 'saltburst', 'undertow', 'saltwind', 'brine', 'tideshot', 'floodlance', 'squall', 'deepwater', 'geyser'];
+/* The Gun Game ladder: Chapter 2's own set, one rung per elimination. */
+const GUN_ORDER = ['emberburst', 'cinder', 'scoria', 'trenchbreaker', 'magma', 'sporecaster', 'pulseblaster', 'revolver', 'sniper', 'scopedar', 'ar', 'shotgun', 'warden_mythic'];
 
 const MODE_DEFS = {
   br: {
@@ -141,7 +142,7 @@ const MODE_DEFS = {
     queue: (n) => n + ' OPPONENTS · OG RULES',
   },
   tiderace: {
-    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON 10',
+    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'THE CALDERA',
     desc: 'No storm at all: the sea comes in for nine metres and does not stop. Take the high ground, hold it, and outlast everyone who did not.',
     rules: ['NO STORM', 'THE TIDE TO <b>9</b> M', 'LAST ONE STANDING'],
     adjustable: true,
@@ -189,13 +190,23 @@ function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox'
 const SIPHON_AMOUNT = 100;
 function siphonActive() { return isRanked() || !!state.tourneyId; }
 function mod(key) { return !!state.mods[key]; }
-function gravityNow() { return GRAVITY * ((mod('lowgrav') || anomaly.type === 'moongrav') ? 0.45 : 1); }
+/* A gun can lighten you: the Volcanic Minigun carries its holder on a longer
+   arc for as long as it is the gun in their hands. */
+function heldLowGrav() {
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') return false;
+  const w = gunStats(it);
+  return !!(w && w.lowGrav);
+}
+function gravityNow() {
+  return GRAVITY * ((mod('lowgrav') || anomaly.type === 'moongrav' || heldLowGrav()) ? 0.45 : 1);
+}
 /* The storm clock. The big-lobby battle royale stretches every wait and
    every close so a full lobby has room to breathe; Reload and Blitz keep
    their quick tempo, and the faststorm modifier overrides it all. */
 function stormScale() {
   let s = mod('faststorm') ? 0.5 : 1;
-  if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'classic' && !isGunGame()) s *= 1.5;
+  if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'og' && !isGunGame()) s *= 1.5;
   return s;
 }
 

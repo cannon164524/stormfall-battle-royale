@@ -49,6 +49,9 @@ function textureSpecs() {
     'real-wood': 'assets/textures/real/wood.jpg',
     'real-metal': 'assets/textures/real/metal.jpg',
     'real-leaves': 'assets/textures/real/leaves.jpg',
+    // Chapter 2: the lava standing in the caldera. Drawn by the pack, or drawn
+    // in the page by fallbackTexture() in the single-file build.
+    lava: 'assets/textures/lava.png',
   };
 }
 
@@ -164,6 +167,22 @@ function drawnSheetCanvas(key) {
       c.beginPath();
       c.ellipse(x, y, r, r * 0.5, rnd() * TAU, 0, TAU);
       c.fill();
+    }
+  } else if (key === 'lava') {
+    grain('#3a1206', 'rgba(120,30,6,.6)', 'rgba(255,150,40,.5)', 900, 2.2);
+    // the crust breaks: hot seams running through the black
+    c.strokeStyle = 'rgba(255,170,60,.85)';
+    c.lineWidth = 2.2;
+    for (let i = 0; i < 26; i++) {
+      let x = rnd() * size, y = rnd() * size;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let k = 0; k < 5; k++) {
+        x += (rnd() - 0.5) * 46;
+        y += (rnd() - 0.5) * 46;
+        c.lineTo(x, y);
+      }
+      c.stroke();
     }
   } else if (key === 'ripple') {
     grain('#2e7d88', 'rgba(18,58,68,.4)', 'rgba(140,214,222,.35)', 700, 1.3);
@@ -349,6 +368,7 @@ function splatTerrainMaterial() {
     shader.uniforms.grassMap = { value: TEX['real-grass'] };
     shader.uniforms.rockMap = { value: TEX['real-rock'] };
     shader.uniforms.snowMap = { value: TEX['real-snow'] };
+    shader.uniforms.uMap = splatMap;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundN = normal;');
@@ -359,6 +379,7 @@ function splatTerrainMaterial() {
         'uniform sampler2D grassMap;',
         'uniform sampler2D rockMap;',
         'uniform sampler2D snowMap;',
+        'uniform float uMap;',
         'varying vec3 vGround;',
         'varying vec3 vGroundN;',
       ].join('\n'))
@@ -366,12 +387,22 @@ function splatTerrainMaterial() {
         'vec2 gUv = vGround.xz;',
         'float gH = vGround.y;',
         'float gSlope = 1.0 - clamp(normalize(vGroundN).y, 0.0, 1.0);',
-        // what the ground is here: a beach at the waterline, a meadow inland,
-        // rock where it climbs or breaks into a slope, snow on the peaks
-        'float wSand = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
-        'float wGrass = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
-        'float wRock = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
-        'float wSnow = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        // the OG island: a beach at the waterline, a meadow inland, rock where
+        // it climbs or breaks into a slope, snow on the peaks
+        'float wSandO = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
+        'float wGrassO = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
+        'float wRockO = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
+        'float wSnowO = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        // the caldera: black sand at the waterline, ash across the flats,
+        // basalt where it is steep, and the scorched ochre of the rim
+        'float wSandV = max(0.0, 1.0 - smoothstep(0.2, 3.0, gH));',
+        'float wAshV = max(0.0, smoothstep(0.8, 4.5, gH) * (1.0 - smoothstep(18.0, 34.0, gH)));',
+        'float wRockV = max(0.0, smoothstep(10.0, 26.0, gH) + smoothstep(0.40, 0.80, gSlope));',
+        'float wCrustV = max(0.0, smoothstep(34.0, 44.0, gH) * (1.0 - smoothstep(0.5, 0.9, gSlope)));',
+        'float wSand = mix(wSandO, wSandV, uMap);',
+        'float wGrass = mix(wGrassO, wAshV, uMap);',
+        'float wRock = mix(wRockO, wRockV, uMap);',
+        'float wSnow = mix(wSnowO, wCrustV, uMap);',
         'float wSum = wSand + wGrass + wRock + wSnow;',
         'if (wSum < 0.001) { wGrass = 1.0; wSum = 1.0; }',
         // each photograph is repeated at its own size in the world, so the map
@@ -381,11 +412,13 @@ function splatTerrainMaterial() {
         '  texture2D(grassMap, gUv * 0.10).rgb * wGrass +',
         '  texture2D(rockMap, gUv * 0.06).rgb * wRock +',
         '  texture2D(snowMap, gUv * 0.09).rgb * wSnow) / wSum;',
-        // the shallows are wet sand, and the palette is a tint over all of it
+        // the shallows are wet sand, and the palette is a tint over all of it;
+        // the caldera is drawn dark, so black sand reads black
         'float wet = 1.0 - smoothstep(0.0, 1.1, gH);',
         'ground *= mix(1.0, 0.55, wet);',
+        'float dark = mix(1.0, 0.62, uMap);',
         'vec3 tint = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 0.001);',
-        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground;',
+        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground * dark;',
       ].join('\n'))
       // the palette is mixed in above instead of multiplied under it, so a
       // bright photograph is not crushed to a flat colour
@@ -404,6 +437,19 @@ function applyTextures() {
     t.colorSpace = THREE.SRGBColorSpace;
     waterMesh.material.map = t;
     waterMesh.material.needsUpdate = true;
+  }
+
+  // the caldera's lava: the same sheet the pack draws, scrolling in updateLava
+  if (TEX.lava && lavaMesh && lavaMesh.material) {
+    const lv = TEX.lava;
+    lv.wrapS = lv.wrapT = THREE.RepeatWrapping;
+    lv.repeat.set(3, 3);
+    lv.colorSpace = THREE.SRGBColorSpace;
+    lv.needsUpdate = true;
+    lavaMesh.material.map = lv;
+    lavaMesh.material.color.setHex(0xffffff);
+    lavaMesh.material.needsUpdate = true;
+    lavaTex = lv;
   }
 
   /* The island wears the four real photographs when the pack has them — the

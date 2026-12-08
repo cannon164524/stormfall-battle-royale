@@ -57,7 +57,7 @@ function tracerFX(from, to, color) {
    while the round was in the air, it is a miss — so a travelling shot has to
    be led, not just delayed. `resolve` re-traces the ray at impact time. */
 const bullets = [];
-function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
+function spawnTravelBullet(from, to, speed, onLand, color, resolve, homing) {
   const dist = from.distanceTo(to);
   const settle = () => {
     if (onLand) onLand(resolve ? resolve() : null);
@@ -73,7 +73,11 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
   bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   bolt.position.copy(from);
   fxGroup.add(bolt);
-  bullets.push({ mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0, travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle });
+  bullets.push({
+    mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0,
+    travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle,
+    speed: speed, homing: homing || null, travelled: 0,
+  });
 }
 
 /* A landing burst for the infinite run: light, dust and a ring, no damage. */
@@ -139,6 +143,35 @@ function updateFX(dt) {
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.t += dt;
+    if (b.homing) {
+      /* A locked round steers: it flies itself along its own heading and bends
+         toward the target each frame, so a dodge has to be a real one. */
+      const ref = b.homing.ref;
+      const target = (ref && ref.alive && !ref.out && !ref.dropping) ? ref.pos : null;
+      let close = false;
+      if (target) {
+        const want = new THREE.Vector3(target.x, target.y + 1.0, target.z);
+        const to = want.clone().sub(b.mesh.position);
+        const dist = to.length();
+        if (dist > 0.001) {
+          const turn = 1 - Math.exp(-2.8 * dt);
+          b.dir.lerp(to.normalize(), turn).normalize();
+        }
+        close = dist < 1.6;
+      }
+      const step = (b.homing.speed || b.speed || 78) * dt;
+      b.mesh.position.addScaledVector(b.dir, step);
+      b.travelled += step;
+      b.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.dir);
+      if (close || b.travelled >= (b.homing.range || 220) || b.t > 8) {
+        if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
+        if (b.mesh.geometry) b.mesh.geometry.dispose();
+        if (b.mesh.material) b.mesh.material.dispose();
+        bullets.splice(i, 1);
+        if (b.onLand) b.onLand(null);
+      }
+      continue;
+    }
     const k = clamp(b.t / b.travel, 0, 1);
     b.mesh.position.lerpVectors(b.from, b.to, k).addScaledVector(b.dir, -b.half);
     if (k >= 1) {

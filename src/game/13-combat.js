@@ -317,15 +317,31 @@ function bloomCap(w) {
 function playerFire() {
   if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
   if (!player.alive || player.dropping || player.knocked) return;
-  if (player.using || player.reloading) return;
+  if (player.using) return;
+  // A one-shell-at-a-time reload is interrupted by the trigger: that is the
+  // point of loading a pump shell by shell.
+  if (player.reloading) {
+    const rl = player.reloadItem;
+    const pump = !!(rl && rl.kind === 'weapon' && WEAPONS[rl.type] && WEAPONS[rl.type].perPellet);
+    if (!pump) return;
+    player.reloading = false;
+    player.reloadItem = null;
+    player.reloadEnd = 0;
+  }
   const it = currentItem();
   if (!it || it.kind !== 'weapon') return;
   if (state.time < player.nextFire) return;
-  const w = WEAPONS[it.type];
+  // the gun as it actually fires: base numbers plus whatever is fitted
+  const w = gunStats(it);
   const wt = SPECIAL_BASE[it.type] || it.type;
+  // a melee weapon swings instead of firing: an arc in front, no rounds
+  if (w.melee) { swingMelee(it, w); return; }
   const usesAmmo = weaponUsesAmmo(it);
   if (usesAmmo) {
     if ((it.mag || 0) <= 0) { startReload(); return; }
+  } else if (w.spin) {
+    // the Volcanic Minigun: no magazine and no heat, it only spins up
+    if (player.ventEnd && state.time < player.ventEnd) return;
   } else {
     // Infinite cells: the only thing that can stop the trigger is heat.
     if (player.ventEnd && state.time < player.ventEnd) return;
@@ -342,8 +358,29 @@ function playerFire() {
       }
     }
   }
+  // The Pulse Blaster runs a bank of cells: the shot counter opens the cone and
+  // locks the emitter out when the bank is empty.
+  if (w.overheat) {
+    it.rampShots = (it.rampShots || 0) + 1;
+    if (!adminOn('infAmmo') && it.rampShots >= w.overheat.shots) {
+      it.rampShots = 0;
+      it.overheated = true;
+      player.overheated = true;
+      player.ventEnd = state.time + (w.overheat.lock || 0.9);
+      player.overheatWarnAt = state.time;
+      sfx('overheat');
+      toast('OVERHEATED · THE BANK IS DRY', 'sub');
+    }
+  }
   if (usesAmmo && !adminOn('infAmmo')) it.mag = Math.max(0, (it.mag || 0) - 1);
-  player.nextFire = state.time + 60 / (w.rpm * (hasSpritePower('rpm') ? 1.15 : 1));
+  // The minigun spins up while it is held, so the same trigger gets faster.
+  let rpm = w.rpm;
+  if (w.spin) {
+    it.spin = clamp((it.spin || 0) + 0.05, 0, 1);
+    rpm = lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin);
+    it.spinCount = (it.spinCount || 0) + 1;
+  }
+  player.nextFire = state.time + 60 / (rpm * (hasSpritePower('rpm') ? 1.15 : 1));
 
   const origin = camera.position.clone();
   const base = new THREE.Vector3();
@@ -398,7 +435,11 @@ function playerFire() {
     }
     dir.normalize();
     const hit = hitTest(origin, dir, w.range, null, player.team);
-    const dmg = w.dmg * RARITY[it.rarity].mult * (adminOn('oneShot') ? 100 : 1) * spriteMul;
+    // the medallions and the sets are damage, not defence
+    const champion = (hasBoon('med_ember') ? 1.12 : 1) * (hasSet('warden') ? 1.1 : 1);
+    const dmg = w.dmg * RARITY[it.rarity].mult * (adminOn('oneShot') ? 100 : 1) * spriteMul * champion;
+    // a locked Sporecaster round steers to the target it was locked on
+    const seek = (w.homing && player.lock && player.lock.ready) ? player.lock.target : null;
     const land = (resolved) => {
       // A travelling round re-traces the line on arrival; a hitscan shot uses
       // the hit it already had.
@@ -413,9 +454,19 @@ function playerFire() {
           at: net.lastSnapAt,
         });
         if (h.kind === 'bot' && h.bot) hitmarker(false, true);
+      } else if (seek) {
+        // the locked round lands on the one it was locked to, wherever they ran
+        const point = seek.pos.clone().setY(seek.pos.y + 1.0);
+        applyShotDamage({ kind: 'bot', bot: seek, head: false, point, dist: 0 }, dmg, w.hs, 'You', 0, false);
+        weaponSpecial(w, { kind: 'bot', bot: seek, point, head: false }, dir, dmg);
+        hitmarker(false);
       } else {
         applyShotDamage(h, dmg, w.hs, 'You', h.dist, SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff);
         weaponSpecial(w, h, dir, dmg);
+        // the Volcanic Minigun: every twentieth round in the belt detonates
+        if (w.every && it.spinCount && it.spinCount % w.every === 0 && h.point) {
+          blastDamage(h.point, w.blastR || 3, w.blastDmg || 30, h.bot);
+        }
         // Feeling Unstoppable: any hit shoves the target flying.
         if (anomalyUnstoppable() && h.kind === 'bot' && h.bot) {
           const b = h.bot;
@@ -434,7 +485,8 @@ function playerFire() {
       const end = origin.clone().addScaledVector(dir, flight);
       spawnTravelBullet(
         muzzle, end, speed, land, laserTint(it.type),
-        () => hitTest(origin, dir, w.range, null, player.team)
+        () => hitTest(origin, dir, w.range, null, player.team),
+        seek ? { ref: seek, range: w.range, speed: speed } : null
       );
     } else {
       tracerFX(muzzle, hit.point, laserTint(it.type));
@@ -490,7 +542,8 @@ function startReload() {
   if (!player.alive || player.knocked) return;
   if (player.reloading) return;
   if (weaponUsesAmmo(it)) {
-    const def = WEAPONS[it.type];
+    // the gun's own numbers, with whatever is fitted folded in
+    const def = gunStats(it);
     if ((it.mag || 0) >= def.mag) return;
     const at = def.ammo;
     // a noAmmo gun (the Endless Pistol) tops itself up for free: it must never
@@ -504,7 +557,12 @@ function startReload() {
     player.ventEnd = 0;
     player.reloadItem = it;    // the gun this reload belongs to
     player.reloadStart = state.time;
-    player.reloadEnd = state.time + (def.reload || 2);
+    // A pump loads one shell at a time: this cycle is one shell, and the next
+    // starts itself the moment this one lands.
+    player.shellLoad = !!def.perPellet;
+    player.reloadEnd = state.time + (def.perPellet
+      ? Math.max(0.28, (def.reload || 2) / Math.max(1, def.mag))
+      : (def.reload || 2));
     player.bloom = 0;
     sfx('reload');
     updateAmmoReadout();
@@ -528,11 +586,47 @@ function finishReload() {
   const it = currentItem();
   // A gun picked up or swapped into the held slot mid-reload must not have its
   // reserve spent finishing someone else's reload.
-  if (player.reloadItem && it !== player.reloadItem) { player.reloadItem = null; return; }
+  if (player.reloadItem && it !== player.reloadItem) {
+    player.reloadItem = null;
+    player.shellLoad = false;
+    return;
+  }
   player.reloadItem = null;
+
   if (it && it.kind === 'weapon' && weaponUsesAmmo(it)) {
-    const def = WEAPONS[it.type];
+    const def = gunStats(it);
     const at = def.ammo;
+    if (def.perPellet) {
+      // one shell in — the click is the reload sound — and the next one starts
+      // by itself until the tube is full or the reserve runs out
+      if (def.noAmmo) {
+        it.mag = Math.min(def.mag, (it.mag || 0) + 1);
+      } else if ((player.ammo[at] || 0) > 0) {
+        it.mag = Math.min(def.mag, (it.mag || 0) + 1);
+        player.ammo[at] = Math.max(0, (player.ammo[at] || 0) - 1);
+      }
+      const full = (it.mag || 0) >= def.mag;
+      const dry = !def.noAmmo && (player.ammo[at] || 0) <= 0;
+      if (!full && !dry) {
+        player.reloading = true;
+        player.reloadItem = it;
+        player.reloadStart = state.time;
+        player.shellLoad = true;
+        player.reloadEnd = state.time + Math.max(0.28, (def.reload || 2) / Math.max(1, def.mag));
+        sfx('reload');
+        refreshHotbar();
+        updateAmmoReadout();
+        return;
+      }
+      player.shellLoad = false;
+      player.heat = 0;
+      player.overheated = false;
+      refreshHotbar();
+      updateAmmoReadout();
+      updateAmmoDial();
+      return;
+    }
+    player.shellLoad = false;
     const need = Math.max(0, def.mag - (it.mag || 0));
     if (def.noAmmo) {
       it.mag = def.mag;                 // its own supply: the reserve is untouched
@@ -543,17 +637,139 @@ function finishReload() {
     }
     player.heat = 0;
     player.overheated = false;
+    it.overheated = false;
+    it.rampShots = 0;
     refreshHotbar();
     updateAmmoReadout();
     updateAmmoDial();
     return;
   }
+  player.shellLoad = false;
   if (it && it.kind === 'weapon') { it.heat = 0; it.overheated = false; }
   player.heat = 0;
   player.overheated = false;
   refreshHotbar();
   updateAmmoReadout();
   updateAmmoDial();
+}
+
+/* =========================================================================
+   MELEE — the Infinite Edge
+   A swing, not a shot: an arc in front of you, no reserve, and a blade that
+   bites harder with every elimination it takes. It never takes a fitting.
+   ========================================================================= */
+function swingMelee(it, w) {
+  player.nextFire = state.time + 60 / (w.rpm || 110);
+  it.lastShotAt = state.time;
+  player.lastShotAt = state.time;
+  player.bloom = 0;
+  sfx(w.sfx || 'throw');
+  camRig.recoil += 0.06;
+  flashMuzzle(player.rig);
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
+  let hitAny = false;
+  let killed = false;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
+    const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
+    if (dot < 0.45) continue;                       // roughly in front of you
+    const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
+    const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
+    damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
+    tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
+    hitAny = true;
+    if (!b.alive) killed = true;
+  }
+  if (killed) {
+    it.edgeKills = Math.min(11, (it.edgeKills || 0) + 1);
+    toast('THE EDGE BITES DEEPER · +18%', 'sub');
+  }
+  if (hitAny) {
+    hitmarker(false);
+    sfx('hit');
+  }
+  shake(0.05);
+  updateAmmoReadout();
+}
+
+/* =========================================================================
+   LOCK-ON — the Sporecaster
+   Hold the reticle on one target for two seconds and the mushroom locks: the
+   reticle fills, the target gets a bracket, and the next round steers to them.
+   ========================================================================= */
+function lockTargetUnderReticle(w) {
+  if (!w || !w.homing) return null;
+  if (!player.alive || player.dropping || player.knocked) return null;
+  const origin = camera.position.clone();
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const hit = hitTest(origin, dir, w.range, null, player.team);
+  if (hit.kind === 'bot' && hit.bot && hit.bot.alive) return hit.bot;
+  return null;
+}
+
+function updateAimLock(dt) {
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
+  if (!player.lock) player.lock = { target: null, t: 0, ready: false };
+  const lock = player.lock;
+  if (!w || !w.homing) {
+    lock.target = null;
+    lock.t = 0;
+    lock.ready = false;
+    return;
+  }
+  const seen = lockTargetUnderReticle(w);
+  if (!seen) {
+    lock.target = null;
+    lock.t = 0;
+    lock.ready = false;
+    return;
+  }
+  if (lock.target !== seen) {
+    lock.target = seen;
+    lock.t = 0;
+    lock.ready = false;
+    sfx('switch');
+  }
+  if (lock.ready) return;
+  lock.t += dt;
+  if (lock.t >= (w.lockTime || 2)) {
+    lock.ready = true;
+    sfx('unlock');
+    toast('LOCKED · THE SPORE WILL FIND THEM', 'sub');
+  }
+}
+
+/* The bracket on a locked target: a ring that closes as the lock fills. */
+let lockMark = null;
+function updateLockMark() {
+  const lock = player.lock;
+  if (!lock || !lock.target || !lock.target.alive || lock.target.out) {
+    if (lockMark) { lockMark.visible = false; }
+    return;
+  }
+  if (!lockMark) {
+    lockMark = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.7, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffd451, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+    );
+    lockMark.renderOrder = 15;
+    fxGroup.add(lockMark);
+  }
+  const t = lock.target;
+  lockMark.visible = true;
+  lockMark.position.set(t.pos.x, t.pos.y + 1.4, t.pos.z);
+  lockMark.quaternion.copy(camera.quaternion);
+  const frac = lock.ready ? 1 : clamp(lock.t / 2, 0, 1);
+  lockMark.scale.setScalar(1.9 - frac * 0.9);
+  lockMark.material.color.setHex(lock.ready ? 0x7dffb0 : 0xffd451);
 }
 
 function startUse() {
@@ -620,6 +836,9 @@ function hurtPlayer(dmg, sourceName, fromStorm, fromPos) {
   let d = dmg;
   if (!fromStorm && hasBoon('plate')) d *= 0.85;
   if (!fromStorm && hasBoon('med_shell')) d *= 0.75;
+  if (!fromStorm && hasBoon('med_crust')) d *= 0.8;
+  // the caldera's own set pays on top of either medallion alone
+  if (!fromStorm && hasSet('vent')) d *= 0.9;
   // both halves of the hunt pay together on top of each medallion alone
   if (!fromStorm && hasSet('hunt')) d *= 0.9;
   if (fromStorm && hasBoon('med_storm')) d *= 0.5;
@@ -1097,6 +1316,16 @@ function gulagHit(b, amount, attackerName, head, point) {
 
 function playerDie(killer) {
   if (!player.alive) return;
+  // the boss mark dies with the body: the medallion drops with the loot
+  dropBossMark();
+  // ... and it is put back on the floor, so the next hand can take it
+  if (hasBoon('med_warden')) {
+    const bi = (player.boons || []).indexOf('med_warden');
+    if (bi >= 0) player.boons.splice(bi, 1);
+    spawnLoot(player.pos.x + rand(-0.8, 0.8), player.pos.y + 0.5, player.pos.z + rand(-0.8, 0.8), makeBoon('med_warden'));
+    renderBoons();
+    renderBoonList();
+  }
   // a death the first time round is the GULAG, not the end
   if (gulag.active) gulagLose();
   else if (gulagStart(killer)) return;

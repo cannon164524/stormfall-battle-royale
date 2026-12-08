@@ -234,11 +234,14 @@ function spawnBots(n) {
 }
 
 /* =========================================================================
-   BOSSES — named bruisers that hold the named places. They are bots
+   BOSSES — the caldera's three, each holding a named place. They are bots
    underneath, so every system already knows how to hit them, but they carry
-   nine hundred health, never get knocked down, and drop vault-grade loot.
+   nine hundred health, never get knocked down, wear a noMods mythic of their
+   own, and leave a medallion behind when they fall.
    ========================================================================= */
-const BOSS_NAMES = ['THE DROWNED KING', 'SALT MOTHER', 'WRECK WARDEN', 'TIDE COLOSSUS'];
+const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW'];
+const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic'];
+const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust'];
 
 /* A boss soaks five hundred and fifty points of damage, so it pays for that in
    the fight: a quarter of the damage of a normal bot, and three times the spray.
@@ -250,8 +253,7 @@ function spawnBosses(rng) {
   rng = rng || Math.random;
   if (isOG() || isGunGame() || isAimTest() || isSandbox()) return;
   const spots = worldPOIs.slice();
-  const want = clamp(Math.round(bots.length / 12), 1, 3);
-  const bossGuns = ['mythic_sluice', 'mythic_silt', 'exotic_seawall', 'mythic_ranger'];
+  const want = Math.min(BOSS_NAMES.length, spots.length);
   for (let i = 0; i < want && spots.length; i++) {
     const poi = spots.splice(Math.floor(rng() * spots.length), 1)[0];
     const before = bots.length;
@@ -264,15 +266,17 @@ function spawnBosses(rng) {
     b.vel.set(0, 0, 0);
     b.dropping = false;
     b.boss = true;
+    // which of the three it is decides its gun, its medallion and its name
+    b.bossIndex = i;
     b.role = '';   // a boss holds its ground; it never reads as an archetype
-    b.name = BOSS_NAMES[i % BOSS_NAMES.length];
+    b.name = BOSS_NAMES[i] || BOSS_NAMES[0];
     b.skill = 0.95;
     b.hp = 550;
     b.shield = 50;
     b.overshield = 50;
     b.team = 1;
     b.mate = false;
-    b.weapon = makeWeapon(bossGuns[Math.floor(rng() * bossGuns.length)], R_MYTHIC);
+    b.weapon = makeWeapon(BOSS_GUNS[i] || 'warden_mythic', R_MYTHIC);
     b.mag = WEAPONS[b.weapon.type].mag;
     // a boss carries only the mythic it was given: no role pair, no second gun
     b.loadout = [b.weapon];
@@ -381,6 +385,10 @@ function acquireTarget(b) {
 
   const playerOk = player.alive && !player.dropping && !player.knocked && !player.out && !player.inBus &&
     (!state.teamMode || player.team !== b.team);
+
+  // A marked player is the boss: the whole lobby knows where they are, and the
+  // nearest fighters come for them instead of trading with each other.
+  if (playerOk && player.marked && b.pos.distanceTo(player.pos) < 140) return player;
 
   // The human should not be the whole lobby's target. The cap is deliberately
   // low: a couple of bots can pressure you, the rest fight each other.

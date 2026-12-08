@@ -19,7 +19,7 @@ const ROOT = process.cwd();
 const OUT = join(ROOT, 'assets', 'models');
 // Bump this whenever a drawing below changes: a pack from an older one is
 // redrawn whole. A pack of this one is left alone, so your own .glb stays.
-const PACK = 2;
+const PACK = 3;
 
 let previous = null;
 try { previous = JSON.parse(readFileSync(join(OUT, 'manifest.json'), 'utf8')); } catch (e) { previous = null; }

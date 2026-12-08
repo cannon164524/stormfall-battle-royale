@@ -43,6 +43,11 @@ function resetPlayerForMatch() {
   player.inv = makeStartingInventory();
   const sw = player.inv[0] ? player.inv[0].type : defaultStartWeapon();
   player.boons = [];
+  player.attach = [];
+  player.lock = { target: null, t: 0, ready: false };
+  player.marked = false;
+  player.noFallUntil = 0;
+  document.body.classList.remove('bossMarked');
   pixelScale = 1;
   qualityDrops = 0;
   qualityAcc = 0;
@@ -106,9 +111,9 @@ function plannedBotCount() {
 
 function defaultStartWeapon() {
   if (isOG()) return 'pistol';   // OG drops you in with the day-one sidearm
-  if (mod('snipers')) return 'deepwater';
-  if (mod('shotguns')) return 'sump';
-  return 'jetsam';
+  if (mod('snipers')) return 'magma';
+  if (mod('shotguns')) return 'trenchbreaker';
+  return 'emberburst';
 }
 
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
@@ -327,7 +332,11 @@ function startMatch() {
   net.botShots.length = 0;
   clearWorld();
   resetDeathCine();
+  // The island this mode plays on: the mesh, the map art, the collision grid
+  // and every spawn read the same height field.
+  buildTerrain(mapTheme());
   paintTerrain(mapTheme());
+  buildMinimapBase(mapTheme());
   populateWorld();
   setTideForMatch();
   // the drowned quarter sits at the waterline: every match starts with it dry
@@ -1116,7 +1125,7 @@ function setMode(m) {
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
-  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + VERSION.season + '</b>';
+  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'CHAPTER <b>' + CHAPTER + '</b>';
   const def = modeDef();
   document.querySelectorAll('.modeBtn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === state.mode);
@@ -1157,8 +1166,11 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 23 };
-const VERSION_PREV = '10.0.22PT';
+const VERSION = { season: 11, release: 1 };
+const VERSION_PREV = '10.0.23PT';
+/* The chapter's own number: everything on screen reads CHAPTER 2, while the
+   version stays 11.x so a 10.x copy still sees an update it can take. */
+const CHAPTER = 2;
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -1186,12 +1198,12 @@ function setVersionUI() {
   }
   const kicker = document.getElementById('heroKicker');
   if (kicker) {
-    kicker.textContent = 'SEASON ' + VERSION.season + (IS_PLAYTEST ? ' PLAYTEST' : '');
+    kicker.textContent = 'CHAPTER ' + CHAPTER + (IS_PLAYTEST ? ' · PLAYTEST' : '');
   }
   // the playtest chips only belong on a playtest build
   document.body.classList.toggle('playtest', IS_PLAYTEST);
-  // the season tag on the in-game mode badge reads the same number
-  document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
+  // the season tag on the in-game mode badge reads the chapter
+  document.body.style.setProperty('--seasonTag', '"C' + CHAPTER + '"');
   // the infinite run level is a life-time count of wins
   const inf = document.getElementById('infLevelTag');
   if (inf) {
@@ -1256,7 +1268,7 @@ function updateSeasonTimer() {
   if (IS_PLAYTEST) {
     const line = document.getElementById('seasonTimer');
     if (line) {
-      const text = 'SEASON ' + VERSION.season + ' PLAYTEST · <b>v' + versionString() + '</b>';
+      const text = 'CHAPTER ' + CHAPTER + ' PLAYTEST · <b>v' + versionString() + '</b>';
       if (line.dataset.t !== text) {
         line.dataset.t = text;
         line.innerHTML = text;

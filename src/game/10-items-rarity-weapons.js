@@ -193,15 +193,48 @@ const WEAPONS = {
   mythic_reaper: { name: 'Reaper Sniper', ammo: 'heavy', dmg: 150, rpm: 30, mag: 3, reload: 3.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 480, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper', pierce: true, bulletSpeed: 430 },
   mythic_heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 46, rpm: 400, mag: 30, reload: 2.2, spread: 0.038, ads: 0.012, pellets: 1, hs: 1.8, range: 300, auto: true, sfx: 'ar' },
   exotic_zero: { name: 'Zero Hour', ammo: 'medium', dmg: 52, rpm: 400, mag: 40, reload: 1.2, spread: 0.008, ads: 0.003, pellets: 1, hs: 3.0, range: 460, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 44, scope: 'reddot', bulletSpeed: 950, onHit: 'annihilate', blastR: 8, blastDmg: 110, freezeTime: 2.6, knockForce: 26, siphon: 12, pierce: true, ricochet: true, ricochetR: 7, ricochetMul: 0.5 },
+  /* =======================================================================
+     CHAPTER 2 ARSENAL — forged on the ash flats. The caldera's own set: a
+     fast rifle, a hard-hitting SMG, a slow rifle with a red-eye optic, a
+     burst pistol, the Trench Breaker's one-shell-at-a-time pump, the Pulse
+     Blaster's cells, the Sporecaster's lock and the Volcanic Minigun. The
+     drowned arsenal stays in this table but in no pool, so old loadouts and
+     saved profiles still resolve.
+     ======================================================================= */
+  scoria: { name: 'Scoria AR', ammo: 'medium', dmg: 23, rpm: 470, mag: 32, reload: 2.2, spread: 0.028, ads: 0.011, pellets: 1, hs: 1.6, range: 240, auto: true, sfx: 'ar' },
+  cinder: { name: 'Cinder SMG', ammo: 'light', dmg: 27, rpm: 600, mag: 28, reload: 2.0, spread: 0.050, ads: 0.028, pellets: 1, hs: 1.5, range: 130, auto: true, sfx: 'smg' },
+  magma: { name: 'Magma Rifle', ammo: 'medium', dmg: 45, rpm: 190, mag: 20, reload: 2.6, spread: 0.020, ads: 0.0001, pellets: 1, hs: 1.8, range: 300, auto: false, sfx: 'ar', scoped: true, zoom: '1.25X', scopedFov: 46, scope: 'reddot', bulletSpeed: 640 },
+  emberburst: { name: 'Ember Burst', ammo: 'light', dmg: 24, rpm: 300, mag: 24, reload: 1.8, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.8, range: 200, auto: true, sfx: 'pistol' },
+  /* 92 at Common over five pellets: the number is the whole pattern, so the
+     plan's damage is split across the buck. perPellet loads one shell at a
+     time, which is the base mechanic the chapter is built on. */
+  trenchbreaker: { name: 'Trench Breaker', ammo: 'shells', dmg: 18.4, rpm: 51, mag: 5, reload: 2.6, spread: 0.058, ads: 0.040, pellets: 5, perPellet: true, hs: 1.7, range: 72, auto: false, sfx: 'shotgun' },
+  /* Cells, not cartridges: a thirty-shot bank that heats as it is held. The
+     first six shots are tight, the cone opens to .060 by the twentieth, and a
+     full bank locks the emitter out for 0.9 s. */
+  pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 18, rpm: 540, mag: 30, reload: 2.1, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.5, range: 220, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.060 }, overheat: { shots: 30, lock: 0.9 } },
+  mythic_pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 22, rpm: 560, mag: 34, reload: 1.9, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 235, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.055 }, overheat: { shots: 34, lock: 0.8 } },
+  exotic_pulseblaster: { name: 'Siphoning Pulse Blaster', ammo: 'cells', dmg: 24, rpm: 580, mag: 36, reload: 1.8, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 245, auto: true, sfx: 'pulse', onHit: 'siphon', siphon: 4, spreadRamp: { shots: 6, to: 20, max: 0.052 }, overheat: { shots: 36, lock: 0.8 } },
+  /* The Sporecaster: hold the reticle on one target for two seconds and the
+     mushroom locks; the round then steers to it. */
+  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 2.0, noFalloff: true },
+  /* Exotic: no magazine at all, and it spins up while the trigger is held. */
+  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
+  /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
+     harder — up to three times. */
+  infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },
 };
 
 /* No emitters survived the vault: every gun uses cartridges again. */
 /* Season 9's forged set: still defined, but out of every pool since the flood. */
 const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
 const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
-/* Season 10 rolls its own flooded set instead. */
-const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
-const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
+/* Season 10's flooded set: vaulted with the coast it came from. */
+const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
+const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
+/* CHAPTER 2: the caldera's forged guns, and the Reaper back out of the vault. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper'];
+const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* Which blocky gun body each water weapon wears. */
 const SPECIAL_BASE = {
@@ -258,6 +291,18 @@ const SPECIAL_BASE = {
   exotic_maelstrom: 'smg',
   exotic_beacon: 'hunting',
   exotic_seawall: 'lmg',
+  /* Chapter 2 rides the bodies the chapter's guns were drawn on */
+  scoria: 'ar',
+  cinder: 'smg',
+  magma: 'redeye',
+  emberburst: 'pulsepistol',
+  trenchbreaker: 'shotgun',
+  pulseblaster: 'pulse',
+  mythic_pulseblaster: 'pulse',
+  exotic_pulseblaster: 'pulse',
+  sporecaster: 'nova',
+  vulcanminigun: 'minigun',
+  infiniteedge: 'harpoon',
 };
 
 /* Anything still sitting in the vaulted table is gone for good. */
@@ -307,16 +352,39 @@ const FLOOD_WEAPON_POOL = [
   'sluice', 'sluice',
 ];
 
-const LOOT_WEAPON_POOL = FLOOD_WEAPON_POOL;
+/* CHAPTER 2 loot table: the caldera's own hardware, the Reaper back out of the
+   vault, and a curated set of day-one classics. Nothing from the drowned or
+   flooded sets is in it — those guns are still in WEAPONS so an old loadout
+   still resolves, but no floor, chest, bot or shop hands one out. */
+const CHAPTER2_WEAPON_POOL = [
+  // sidearms and close range
+  'emberburst', 'emberburst',
+  'cinder', 'cinder', 'cinder',
+  'trenchbreaker', 'trenchbreaker',
+  // mid range
+  'scoria', 'scoria', 'scoria',
+  'magma', 'magma',
+  'sporecaster',
+  'pulseblaster', 'pulseblaster',
+  'vulcanminigun',
+  // the curated returning set
+  'pistol', 'ar', 'smg', 'shotgun',
+  'scopedar', 'sniper', 'revolver', 'doublebarrel',
+  'reaper',
+];
 
-/* Reload and Blitz both run the mixed pool: the whole arsenal blended
-   together, plus anything released through weapons.json. */
-const CLASSIC_WEAPON_POOL = WATER_WEAPON_POOL.slice();
+const LOOT_WEAPON_POOL = CHAPTER2_WEAPON_POOL;
+
+/* Reload runs on the OG island, so it loots the day-one set with the new
+   chapter's guns mixed through it: everything released through weapons.json
+   lands in both pools. */
+const CLASSIC_WEAPON_POOL = ['pistol', 'ar', 'smg', 'shotgun', 'scopedar',
+  'sniper', 'revolver', 'doublebarrel', 'heavyar', 'reaper', 'sporecaster', 'scoria'];
 
 const BLITZ_WEAPON_POOL = LOOT_WEAPON_POOL.concat(CLASSIC_WEAPON_POOL);
 
-const CLASSIC_MYTHIC_WEAPONS = WATER_MYTHIC_WEAPONS.slice();
-const CLASSIC_EXOTIC_WEAPONS = WATER_EXOTIC_WEAPONS.slice();
+const CLASSIC_MYTHIC_WEAPONS = ['mythic_reaper', 'mythic_pulseblaster'];
+const CLASSIC_EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* OG mode: the original thirteen guns from day one. Hitscan, scoped rifles
    weighted up in the loot, and nothing above Legendary rarity. */
@@ -368,9 +436,9 @@ function lootPoolForMode() {
   // OG mode loots the original thirteen: scoped rifles weighted up.
   if (isOG()) return allowedOnly(OG_FLAT.concat(OG_SCOPED, OG_SCOPED));
   const t = mapTheme();
-  // Reload runs the mixed pool, same as Blitz: the whole arsenal blended
-  // together, plus anything released through weapons.json.
-  const base = t === 'mix' || t === 'classic' ? BLITZ_WEAPON_POOL : LOOT_WEAPON_POOL;
+  // Reload runs on the OG island and loots the classic pool with the new set
+  // mixed through it; the caldera loots the chapter's own pool.
+  const base = t === 'og' ? BLITZ_WEAPON_POOL : LOOT_WEAPON_POOL;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) {
     if (id.indexOf('mythic_') === 0 || id.indexOf('exotic_') === 0) continue;
@@ -381,7 +449,7 @@ function lootPoolForMode() {
 function mythicPoolForMode() {
   if (isOG()) return [];   // Season 1 had no mythics
   const t = mapTheme();
-  const base = t === 'classic' ? CLASSIC_MYTHIC_WEAPONS : t === 'mix' ? MYTHIC_WEAPONS.concat(CLASSIC_MYTHIC_WEAPONS) : MYTHIC_WEAPONS;
+  const base = t === 'og' ? CLASSIC_MYTHIC_WEAPONS : MYTHIC_WEAPONS;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) if (id.indexOf('mythic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
   return pool;
@@ -389,10 +457,152 @@ function mythicPoolForMode() {
 function exoticPoolForMode() {
   if (isOG()) return [];   // Season 1 had no exotics
   const t = mapTheme();
-  const base = t === 'classic' ? CLASSIC_EXOTIC_WEAPONS : t === 'mix' ? EXOTIC_WEAPONS.concat(CLASSIC_EXOTIC_WEAPONS) : EXOTIC_WEAPONS;
+  const base = t === 'og' ? CLASSIC_EXOTIC_WEAPONS : EXOTIC_WEAPONS;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) if (id.indexOf('exotic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
   return pool;
+}
+
+/* =========================================================================
+   BOSS MYTHICS — the three caldera bosses carry one each. They are the only
+   guns in the game marked noMods besides the Infinite Edge: no fitting, no
+   scope, nothing bolted on. The Warden's is also the gun a player is handed
+   when they wear its medallion and become the boss.
+   ========================================================================= */
+Object.assign(WEAPONS, {
+  warden_mythic: { name: "Warden's Judgement", ammo: 'medium', dmg: 40, rpm: 420, mag: 32, reload: 1.9, spread: 0.020, ads: 0.009, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'chain', chainR: 10, chainMul: 0.5, noMods: true },
+  ash_mythic: { name: 'Ashfall Cannon', ammo: 'medium', dmg: 70, rpm: 70, mag: 6, reload: 2.6, spread: 0.030, ads: 0.014, pellets: 1, hs: 1.5, range: 240, auto: false, sfx: 'geyser', onHit: 'explode', blastR: 4, blastDmg: 45, bulletSpeed: 220, noMods: true },
+  slagmaw_mythic: { name: 'Slagmaw Ripper', ammo: 'shells', dmg: 22, rpm: 90, mag: 8, reload: 2.8, spread: 0.050, ads: 0.036, pellets: 8, hs: 1.8, range: 78, auto: false, sfx: 'shotgun', onHit: 'knock', knockForce: 10, noMods: true },
+});
+SPECIAL_BASE.warden_mythic = 'ar';
+SPECIAL_BASE.ash_mythic = 'nova';
+SPECIAL_BASE.slagmaw_mythic = 'shotgun';
+
+/* =========================================================================
+   ATTACHMENTS — twelve fittings, a three-slot pouch, and one stat fold.
+   Everything that reads a gun's damage, rate, spread, magazine, reload or
+   range reads it through gunStats(item): the base numbers when nothing is
+   fitted, and the folded numbers when something is. Boss mythics and the
+   Infinite Edge refuse all of it — noMods — and the panel says why.
+   ========================================================================= */
+const ATTACHMENTS = {
+  reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
+  scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
+  scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },
+  suppressor: { name: 'Suppressor', slot: 'muzzle', mul: { spread: 0.88, range: 0.94, dmg: 0.97 }, colour: '#a8b2bd' },
+  compensator: { name: 'Compensator', slot: 'muzzle', mul: { spread: 0.82, ads: 0.85 }, colour: '#a8b2bd' },
+  longbarrel: { name: 'Long Barrel', slot: 'muzzle', mul: { range: 1.18, bulletSpeed: 1.12 }, colour: '#a8b2bd' },
+  quickdraw: { name: 'Quickdraw', slot: 'grip', mul: { reload: 0.86 }, colour: '#5ad63a' },
+  verticalgrip: { name: 'Vertical Grip', slot: 'grip', mul: { spread: 0.90, ads: 0.90 }, colour: '#5ad63a' },
+  angledgrip: { name: 'Angled Grip', slot: 'grip', mul: { spread: 0.93, reload: 0.94 }, colour: '#5ad63a' },
+  extmag: { name: 'Extended Mag', slot: 'mag', add: { mag: 8 }, colour: '#f2a72b' },
+  stock: { name: 'Stock', slot: 'stock', mul: { spread: 0.95, ads: 0.88 }, colour: '#b45cf0' },
+  laser: { name: 'Laser', slot: 'under', mul: { spread: 0.92 }, colour: '#ff7ae0' },
+};
+const ATTACH_IDS = Object.keys(ATTACHMENTS);
+const ATTACH_MAX = 3;
+
+function makeAttachment(id) {
+  const key = ATTACHMENTS[id] ? id : 'reddot';
+  return { kind: 'attach', type: key, name: ATTACHMENTS[key].name };
+}
+
+/* The numbers a gun actually fires with. The base table is returned untouched
+   when nothing is fitted, so the hot path costs one property read. */
+function gunStats(it) {
+  const w = (it && it.kind === 'weapon' && WEAPONS[it.type]) || null;
+  if (!w) return null;
+  if (!it.attach || !it.attach.length || w.noMods) return w;
+  let out = null;
+  for (let i = 0; i < it.attach.length; i++) {
+    const a = ATTACHMENTS[it.attach[i]];
+    if (!a) continue;
+    if (!out) out = Object.assign({}, w);
+    if (a.set) for (const k in a.set) out[k] = a.set[k];
+    if (a.mul) for (const k in a.mul) out[k] = (out[k] === undefined ? w[k] : out[k]) * a.mul[k];
+    if (a.add) for (const k in a.add) out[k] = (out[k] === undefined ? w[k] : out[k]) + a.add[k];
+  }
+  return out || w;
+}
+function gunStat(it, key) {
+  const s = gunStats(it);
+  return s ? s[key] : 0;
+}
+
+/* Does this gun take fittings, and what is already on it? */
+function gunTakesMods(it) {
+  const w = it && WEAPONS[it.type];
+  return !!(w && !w.noMods && it.kind === 'weapon' && !w.melee);
+}
+
+/* Fit one carried attachment to the held gun: one per slot, three at most. */
+function fitAttachment(id) {
+  const a = ATTACHMENTS[id];
+  const it = currentItem();
+  if (!a) return false;
+  if (!it || it.kind !== 'weapon') { toast('HOLD A GUN FIRST', 'sub'); sfx('reload'); return false; }
+  if (!gunTakesMods(it)) {
+    toast('BOSS WEAPONS AND THE EDGE TAKE NO FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  if (!it.attach) it.attach = [];
+  for (let i = 0; i < it.attach.length; i++) {
+    const other = ATTACHMENTS[it.attach[i]];
+    if (other && other.slot === a.slot) {
+      toast('THAT SLOT IS ALREADY FITTED · ' + other.name.toUpperCase(), 'sub');
+      sfx('reload');
+      return false;
+    }
+  }
+  if (it.attach.length >= ATTACH_MAX) {
+    toast('THAT GUN HOLDS THREE FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  const at = (player.attach || []).indexOf(id);
+  if (at < 0) return false;
+  player.attach.splice(at, 1);
+  it.attach.push(id);
+  const before = it.mag || 0;
+  const after = gunStat(it, 'mag');
+  if (after > before) it.mag = Math.min(after, before + (after - before));
+  sfx('unlock');
+  toast(a.name.toUpperCase() + ' FITTED', 'sub');
+  refreshHotbar();
+  renderAttachPouch();
+  if (invOpen) renderInventory();
+  return true;
+}
+
+/* Take every fitting off the held gun and put them back in the pouch. */
+function stripAttachments(it) {
+  if (!it || !it.attach || !it.attach.length) return;
+  const keep = it.attach.slice();
+  it.attach.length = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if ((player.attach || []).length < ATTACH_MAX) player.attach.push(keep[i]);
+    else dropLoot([makeAttachment(keep[i])], player.pos.x, player.pos.y + 0.4, player.pos.z);
+  }
+  it.mag = Math.min(it.mag || 0, gunStat(it, 'mag'));
+  sfx('switch');
+  refreshHotbar();
+  renderAttachPouch();
+  if (invOpen) renderInventory();
+}
+
+function collectAttachment(item) {
+  if (!player.attach) player.attach = [];
+  if (player.attach.length >= ATTACH_MAX) {
+    toast('POUCH FULL · THREE FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  if (player.attach.indexOf(item.type) >= 0) return false;
+  player.attach.push(item.type);
+  renderAttachPouch();
+  toast('FITTING · ' + item.name.toUpperCase(), 'sub');
+  return true;
 }
 
 const GUN_ICONS = {
@@ -505,6 +715,22 @@ GUN_ICONS.exotic_chain = GUN_ICONS.tactical;
 GUN_ICONS.exotic_siphonhunt = GUN_ICONS.sniper;
 GUN_ICONS.exotic_minigun = GUN_ICONS.ar;
 GUN_ICONS.exotic_lever = GUN_ICONS.marksman;
+/* Chapter 2 rides the bodies it was drawn on */
+GUN_ICONS.scoria = GUN_ICONS.ar;
+GUN_ICONS.cinder = GUN_ICONS.smg;
+GUN_ICONS.magma = GUN_ICONS.redeye;
+GUN_ICONS.emberburst = GUN_ICONS.pulsepistol;
+GUN_ICONS.trenchbreaker = GUN_ICONS.shotgun;
+GUN_ICONS.pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.mythic_pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.exotic_pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.sporecaster = GUN_ICONS.nova;
+GUN_ICONS.vulcanminigun = GUN_ICONS.ar;
+GUN_ICONS.infiniteedge = GUN_ICONS.harpoon;
+GUN_ICONS.warden_mythic = GUN_ICONS.ar;
+GUN_ICONS.ash_mythic = GUN_ICONS.nova;
+GUN_ICONS.slagmaw_mythic = GUN_ICONS.shotgun;
+GUN_ICONS.attach = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="24" width="32" height="8" rx="3"/><rect x="22" y="18" width="8" height="6" rx="2"/><rect x="34" y="32" width="8" height="12" rx="2"/><circle cx="48" cy="28" r="5"/></svg>';
 
 /* Season 7 pirate hardware — every gun gets a drawn silhouette instead of a
    stand-in: curved stock, hammer, muzzle flare, drum or tube, and the small
@@ -1184,6 +1410,9 @@ for (const key in MEDAL_ART) {
     '<path d="M22 6h20l-10 12z" fill="currentColor" stroke="none"/>' +
     MEDAL_ART[key] + '</svg>';
 }
+/* A boon names its icon medal_*; the drawn art is keyed med_*. One alias each,
+   so a medallion is never a blank chip in the boon row. */
+for (const key in MEDAL_ART) GUN_ICONS['medal_' + key.slice(4)] = GUN_ICONS[key];
 GUN_ICONS.regen = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="16" width="32" height="40" rx="7"/><rect x="25" y="9" width="14" height="8" rx="3"/><rect x="29" y="26" width="6" height="22" fill="#0b1a2b"/><rect x="21" y="34" width="22" height="6" fill="#0b1a2b"/><rect x="20" y="22" width="24" height="3" opacity=".35"/></svg>';
 GUN_ICONS.boots = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M22 8h14v24h9c8 0 13 6 13 14v10H22z"/><rect x="16" y="50" width="40" height="6" rx="3" opacity=".6"/><rect x="26" y="14" width="6" height="3" rx="1.5" fill="#0b1a2b" opacity=".5"/></svg>';
 GUN_ICONS.plate = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 6l21 9v17c0 12-9 21-21 26-12-5-21-14-21-26V15z"/><rect x="28" y="21" width="8" height="24" fill="#0b1a2b"/><rect x="20" y="29" width="24" height="8" fill="#0b1a2b"/></svg>';
@@ -1198,10 +1427,13 @@ const HEALS = {
   shield: { name: 'Shield Potion', icon: 'shield', time: 2.6, shield: 50, color: '#3fa9f5' },
   slurp: { name: 'Slurp Juice', icon: 'chugjug', time: 2.0, hp: 25, shield: 25, color: '#b06bff' },
   chug: { name: 'Chug Jug', icon: 'chugjug', time: 4.2, hp: 100, shield: 100, color: '#7d5bff' },
+  /* Chapter 2's heal: sixty health over four seconds, interrupted by damage
+     like every other channel, and it takes a slot of its own. */
+  medkit: { name: 'Med Kit', icon: 'medkit', time: 4.0, hp: 60, color: '#e8e0d0' },
 };
 
 const GRENADES = {
-  shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54 },
+  shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54, noFall: true },
   impulse: { name: 'Impulse Grenade', icon: 'impulse', color: '#5eead4', radius: 9, force: 68, selfOnly: true },
   frag: { name: 'Frag Grenade', icon: 'frag', color: '#ff8c42', radius: 7.5, force: 26, dmg: 72 },
 };
@@ -1400,16 +1632,25 @@ const BOONS = {
   med_storm: { name: 'Storm Eye Medallion', color: '#b48cff', icon: 'medal_storm', medal: true, desc: 'HALVES STORM DAMAGE' },
   med_hunt: { name: 'Hunter Medallion', color: '#ffd27a', icon: 'medal_hunt', medal: true, desc: 'EVERY ENEMY ON THE MINIMAP' },
   med_shell: { name: 'Ironshell Medallion', color: '#ff9f6a', icon: 'medal_shell', medal: true, desc: '-25% DAMAGE TAKEN, ON TOP OF A PLATE' },
+  // ---- Chapter 2: the caldera's four, one per boss and one for the lava ----
+  med_warden: { name: 'Warden Medallion', color: '#ff4d5e', icon: 'medal_shell', medal: true, desc: 'BECOME THE BOSS · HIS GUN, A BIGGER SHIELD, MARKED UNTIL YOU FALL' },
+  med_ember: { name: 'Ember Medallion', color: '#ff8c42', icon: 'medal_storm', medal: true, desc: '+12% WEAPON DAMAGE' },
+  med_crust: { name: 'Crust Medallion', color: '#9a8f84', icon: 'medal_shell', medal: true, desc: '-20% DAMAGE TAKEN' },
+  med_vent: { name: 'Vent Medallion', color: '#ffb04a', icon: 'medal_tide', medal: true, desc: 'THE LAVA DOES NOT BURN YOU' },
 };
 /* The token never rolls as a random boon — it only comes out of a chest. */
 const BOON_TYPES = ['radar', 'regen', 'boots', 'plate', 'scav', 'synth'];
-/* Medallions never roll either: a boss leaves one behind when it falls. */
-const MEDALLIONS = ['med_tide', 'med_storm', 'med_hunt', 'med_shell'];
+/* Medallions never roll: a boss leaves one behind when it falls. The drowned
+   four are kept as data so an old save still resolves, but they are in no
+   list, so nothing hands one out any more. */
+const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent'];
 
 /* Two medallions that only pay when you wear both of them. */
 const MEDAL_SETS = {
   tide: { name: 'TIDE SET', needs: ['med_tide', 'med_storm'], desc: 'SWIM FASTER · NO UNDERTOW DAMAGE' },
   hunt: { name: 'HUNT SET', needs: ['med_hunt', 'med_shell'], desc: '-10% DAMAGE TAKEN' },
+  warden: { name: 'WARDEN SET', needs: ['med_warden', 'med_ember'], desc: 'THE MARKED ONE HITS HARDER' },
+  vent: { name: 'VENT SET', needs: ['med_crust', 'med_vent'], desc: 'THE CALDERA CANNOT TOUCH YOU' },
 };
 
 function hasSet(id) {
@@ -1435,9 +1676,44 @@ function addBoon(type) {
   if (!player.boons) player.boons = [];
   if (player.boons.indexOf(key) >= 0) return false;
   player.boons.push(key);
+  // the Warden's medallion does more than sit in the row: you become him
+  if (key === 'med_warden') becomeBoss();
   renderBoons();
   renderBoonList();
   return true;
+}
+
+/* =========================================================================
+   BECOME THE BOSS — the Warden's medallion
+   Wearing it hands you his gun, a bigger shield, and a mark: every other
+   fighter can see where you are until you fall, and the medallion drops with
+   your loot when you do.
+   ========================================================================= */
+function becomeBoss() {
+  if (player.marked) return;
+  player.marked = true;
+  player.maxOvershield = Math.max(player.maxOvershield || 50, 100);
+  player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 50);
+  let slot = -1;
+  for (let i = 0; i < player.inv.length; i++) if (!player.inv[i]) { slot = i; break; }
+  if (slot < 0) slot = player.slot;
+  if (player.inv[slot]) dropItem(player.inv[slot]);
+  player.inv[slot] = makeWeapon('warden_mythic', R_MYTHIC);
+  player.slot = slot;
+  document.body.classList.add('bossMarked');
+  refreshHotbar();
+  toast('YOU ARE THE BOSS · MARKED ON THE MINIMAP', '');
+  announce({
+    kind: 'good', kicker: 'THE MEDALLION', title: 'YOU ARE THE BOSS',
+    sub: 'HIS GUN, HIS SHIELD, AND EVERY EYE ON YOU', icon: GUN_ICONS.warden_mythic, dur: 3200,
+  });
+  sfx('unlock');
+}
+
+function dropBossMark() {
+  if (!player.marked) return;
+  player.marked = false;
+  document.body.classList.remove('bossMarked');
 }
 
 function hasBoon(type) {
@@ -1502,6 +1778,7 @@ function itemIconHTML(item) {
   if (item.kind === 'grenade') return GUN_ICONS[GRENADES[item.type].icon];
   if (item.kind === 'grappler') return GUN_ICONS.grappler;
   if (item.kind === 'boon') return GUN_ICONS[BOONS[item.type].icon] || GUN_ICONS.ammo;
+  if (item.kind === 'attach') return GUN_ICONS.attach;
   if (item.kind === 'sprite') return spriteArt(item.spriteId, false);
   if (item.kind === 'token') return GUN_ICONS.token;
   return GUN_ICONS.ammo;
@@ -1524,6 +1801,7 @@ function itemColor(item) {
   if (item.kind === 'grappler') return '#7dffb0';
   if (item.kind === 'gold') return '#ffc844';
   if (item.kind === 'boon') return BOONS[item.type].color;
+  if (item.kind === 'attach') return (ATTACHMENTS[item.type] || {}).colour || '#a8b2bd';
   if (item.kind === 'sprite') return SPRITES[item.spriteId].color;
   if (item.kind === 'token') return '#ffd451';
   if (item.kind === 'relic') return '#ffe066';
@@ -1538,6 +1816,7 @@ function itemLabel(item) {
   if (item.kind === 'ammo') return item.ammoType ? String(item.ammoType).toUpperCase() + ' Ammo' : 'Ammo';
   if (item.kind === 'gold') return 'Gold Bars';
   if (item.kind === 'boon') return BOONS[item.type].name;
+  if (item.kind === 'attach') return (ATTACHMENTS[item.type] || {}).name || 'Fitting';
   if (item.kind === 'sprite') return SPRITES[item.spriteId].name + ' Sprite';
   if (item.kind === 'token') return 'Deep Pearl';
   if (item.kind === 'relic') return 'The Relic';
@@ -1549,6 +1828,7 @@ function itemMeta(item) {
   if (item.kind === 'gold') return item.amount + ' gold bars';
   if (item.kind === 'heal' || item.kind === 'grenade' || item.kind === 'grappler') return 'x' + item.count;
   if (item.kind === 'boon') return 'BOON · ' + BOONS[item.type].desc;
+  if (item.kind === 'attach') return 'FITTING · ' + String((ATTACHMENTS[item.type] || {}).slot || '').toUpperCase();
   if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
   if (item.kind === 'token') return 'PICK IT UP TO MAKE TODAY\'S SHOP FREE';
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';

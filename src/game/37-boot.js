@@ -15,7 +15,10 @@ function boot() {
   buildHotbarDOM();
   setBotCount(state.botsWanted);
   setMode(state.mode);
-  paintTerrain('pirate');   // the menu backdrop is this season's island
+  // the menu backdrop is the island the next match will play on
+  buildTerrain(mapTheme());
+  paintTerrain(mapTheme());
+  buildMinimapBase(mapTheme());
   populateWorld();
   resetStorm();
   resetRoll();

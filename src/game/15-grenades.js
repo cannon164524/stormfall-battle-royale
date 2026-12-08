@@ -30,6 +30,17 @@ function currentSpread(w) {
     if (spd > 2) s += w.spread * clamp((spd - 2) / 6, 0, 1) * 0.4;
     if (!player.onGround && !player.dropping) s += w.spread * 0.7;
   }
+  // The Pulse Blaster's cone opens as the bank empties: tight for the first
+  // few shots, wide by the twentieth, and the reticle reads the same number.
+  if (w.spreadRamp) {
+    const held = currentItem();
+    const shots = (held && held.rampShots) || 0;
+    if (shots > w.spreadRamp.shots) {
+      const t = clamp((shots - w.spreadRamp.shots) /
+        Math.max(1, w.spreadRamp.to - w.spreadRamp.shots), 0, 1);
+      s = lerp(s, w.spreadRamp.max, t);
+    }
+  }
   return s;
 }
 
@@ -63,6 +74,8 @@ function grappleFire() {
   player.vel.y = Math.max(8.5, to.y * pull * 0.8 + 8);
   player.grappleUntil = state.time + clamp(0.35 + dist / 45, 0.35, 1.6);
   player.grappleTo = target.clone();
+  // the grappler is a movement tool, not a fall: the drop off the hook is free
+  player.noFallUntil = state.time + 8;
   player.onGround = false;
   camRig.landDip = Math.max(camRig.landDip, 0.22);
   shake(0.1);
@@ -313,6 +326,9 @@ function detonateShockwave(pos, def) {
       player.vel.z += nz * F * fall * 1.3;
       player.vel.y = Math.max(player.vel.y, 12 + fall * 14);
       player.onGround = false;
+      // shockwaves carry you: no fall damage for the next few seconds. An
+      // impulse launches you just as hard and keeps its bill.
+      if (def.noFall) player.noFallUntil = state.time + 8;
       camRig.landDip = Math.max(camRig.landDip, 0.3 + fall * 0.4);
       shake(0.1 + fall * 0.22);
     } else {

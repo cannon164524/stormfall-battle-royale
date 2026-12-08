@@ -224,6 +224,7 @@
 
   <div id="weaponCluster">
     <div id="ammoBox"><b id="ammoMag">0</b><span id="ammoRes">/ 0</span><i id="weaponName">—</i><div id="boons"></div></div>
+    <div id="attachPouch" class="attachPouch hide"></div>
     <div id="slotRow">
       <div id="pocketSlot" class="ready">
         <span class="pkey">F</span>
@@ -266,7 +267,7 @@
   <div class="menuTop">
     <div class="brand">
       <div class="logo">STORMFALL</div>
-      <div class="tagline">SEASON <b>10</b></div>
+      <div class="tagline">CHAPTER <b>2</b></div>
     </div>
     <nav class="tabs">
       <button class="tab active" data-tab="play">PLAY</button>
@@ -293,9 +294,9 @@
       <div class="heroGlow"></div>
       <div class="heroFig" id="lobbyHeroFig"></div>
       <div class="heroMeta">
-        <span class="heroKicker" id="heroKicker">SEASON 10 PLAYTEST</span>
+        <span class="heroKicker" id="heroKicker">CHAPTER 2 · PLAYTEST</span>
         <div class="heroName" id="lobbyHeroName">SPRITE RUNNER</div>
-        <span class="heroTag">DROWNED COAST</span>
+        <span class="heroTag">THE CALDERA</span>
         <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
       </div>
     </div>
@@ -405,7 +406,7 @@
       </div>
 
       <div class="modeGroup">
-        <div class="modeGroupLabel">SEASON 10 · THE SEA MOVES</div>
+        <div class="modeGroupLabel">CHAPTER 2 · THE CALDERA</div>
         <button class="modeBtn" data-mode="tiderace">
           <span class="modeKicker new">NO STORM</span>
           <span class="modeName">TIDE RACE</span>
@@ -555,7 +556,7 @@
       <div class="queueMode" id="queueMode">SOLO — <span id="queueBots">24</span> OPPONENTS</div>
       <div class="queueSub" id="queueSub">Survive the storm. Take the crown.</div>
     </div>
-    <div class="seasonTimer" id="seasonTimer">SEASON 10 PLAYTEST</div>
+    <div class="seasonTimer" id="seasonTimer">CHAPTER 2 PLAYTEST</div>
     <button id="playBtn">DEPLOY</button>
   </div>
 
@@ -565,7 +566,7 @@
         <div class="mpKicker">STORE<span class="ptTag">PLAYTEST</span></div>
         <div class="mpTitle">ITEM SHOP</div>
       </div>
-      <div class="mpMeta">SEASON 10 · DROWNED COAST</div>
+      <div class="mpMeta">CHAPTER 2 · THE CALDERA</div>
     </div>
     <div class="mpRot"><span>NEW LINE IN</span><b id="shopTimer">—</b></div>
     <div class="mpScroll"><div class="cardGrid" id="shopGrid"></div></div>
@@ -587,7 +588,7 @@
   <section id="panelPass" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">SEASON 10<span class="ptTag">PLAYTEST</span></div>
+        <div class="mpKicker">CHAPTER 2<span class="ptTag">PLAYTEST</span></div>
         <div class="mpTitle">BATTLE PASS</div>
       </div>
       <div class="passState" id="passState">NOT OWNED</div>
@@ -1185,15 +1186,19 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.23PT</b>
-        <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.0.22PT</div>
+        <b id="wnVersion">v11.01PT</b>
+        <span id="wnLevel">CHAPTER 2 OPENS</span>
+        <div class="wnHist" id="wnHist">FROM v10.0.23PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GAME SHIPS AS ONE FILE AGAIN</b> — every build now comes out of this one source twice: the Windows app you already have, and <b>Stormfall-&lt;version&gt;.html</b>, a single page with the whole game inlined and three.js from the CDN. It is on the release page beside the two exes and in the Actions run's artifacts, and it plays the same game with no launcher and no install. The repo stays source-only: the file is built, never committed.</div></li>
-      <li><span class="wnTag">02</span><div><b>A BUILD WITH NO PACK IS STILL TEXTURED</b> — the single page has no <b>assets/</b> folder beside it, so every sheet it cannot fetch is now drawn in the page instead: sand, grass, rock, snow, planks, steel, leaves and the sea's own surface. The island keeps its blend and the houses keep their grain; the exe still prefers the real photographs.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SEA DRAINED</b> — the Drowned Coast is gone. What is left is a live caldera standing in the shallows: black sand at the waterline, basalt spines down the flanks, three ash flats where the fighting settles, and a lava floor in the crater that burns whoever stands in it. The map is Chapter 2's whole new island, built from its own height field, and the minimap is drawn from the same one.</div></li>
+      <li><span class="wnTag">02</span><div><b>RELOAD WENT BACK TO THE OG ISLAND</b> — Reload, Reload Duos and Ranked Reload play the day-one island again, so the chapter runs two maps, one per mode. The bus, the loot, the collision and the map art all follow whichever one the mode picked.</div></li>
+      <li><span class="wnTag">03</span><div><b>A NEW ARSENAL</b> — the Scoria AR, the Cinder SMG, the Magma Rifle with its red-eye optic, the Ember Burst pistol, the Trench Breaker pump, the Pulse Blaster on cells and the Sporecaster that locks on are all in the loot. The Reaper is back out of the vault with a curated set of classics, and the drowned and flooded guns are vaulted: still in the code, in no pool.</div></li>
+      <li><span class="wnTag">04</span><div><b>FITTINGS</b> — twelve attachments: red dot, 2x and 4x optics, suppressor, compensator, long barrel, quickdraw, vertical and angled grips, extended mag, stock and laser. They are floor loot, they ride in a three-slot pouch under the hotbar, and one click fits them to the gun in your hands. Boss weapons and the Infinite Edge refuse them.</div></li>
+      <li><span class="wnTag">05</span><div><b>THREE BOSSES, AND BECOME ONE</b> — the Caldera Warden, the Ash Tyrant and Slagmaw hold the caldera's named places, each with a noMods mythic and its own medallion. Wear the Warden's and you become the boss: his gun, a hundred-point overshield, and every fighter on the island knows where you are until you fall.</div></li>
+      <li><span class="wnTag">06</span><div><b>NEW BASE MECHANICS</b> — the Trench Breaker loads one shell at a time, the Pulse Blaster runs a thirty-shot bank that opens its cone and overheats, the Volcanic Minigun spins up with no magazine and every twentieth round explodes, the Infinite Edge is a melee blade that bites harder per elimination, shockwaves and the grappler carry their fall and impulses do not, and the med kit heals sixty over four seconds.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1203,7 +1208,7 @@
 <div id="seasonClosed" class="hide" role="dialog" aria-modal="true">
   <div class="scCard">
     <div class="scWord">STORMFALL</div>
-    <div class="scKicker" id="scKicker">SEASON 10</div>
+    <div class="scKicker" id="scKicker">CHAPTER 2</div>
     <div class="scTitle" id="scTitle">IT'S TIME FOR A NEW ERA OF STORMFALL.</div>
     <div class="scClock" id="scClock">—</div>
     <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>

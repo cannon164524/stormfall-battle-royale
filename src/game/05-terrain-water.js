@@ -34,13 +34,24 @@ const PIRATE_COLOR = {
   snow: new THREE.Color(0xf2ecd8),
 };
 
-/* Which island a mode gets: the season ships the pirate coast, Reload keeps the
-   old overgrown island, and Blitz drops into a mix of both. */
+/* Chapter 2's palette: black sand at the waterline, ash on the flats, basalt on
+   the ridges, and the scorched ochre of the rim standing in for snow. */
+const VOLCANIC_COLOR = {
+  sandWet: new THREE.Color(0x191817),
+  sand: new THREE.Color(0x2c2825),
+  grassA: new THREE.Color(0x3b3733),
+  grassB: new THREE.Color(0x4d453b),
+  grassC: new THREE.Color(0x24242a),
+  rock: new THREE.Color(0x3a383c),
+  snow: new THREE.Color(0x8a6641),
+};
+
+/* Which island a mode gets: the caldera is the chapter's map, and the Reload
+   modes went back to the day-one island they were painted for. */
 function mapTheme() {
-  if (isBlitz()) return 'mix';
-  if (isOG()) return 'classic';
-  if (isReload() || isReloadDuos() || isRankedReload()) return 'classic';
-  return 'pirate';
+  if (isOG()) return 'og';
+  if (isReload() || isReloadDuos()) return 'og';
+  return 'volcanic';
 }
 
 let siteThemeMode = 'future';
@@ -49,11 +60,14 @@ function isPirateSite() { return siteThemeMode === 'pirate'; }
 
 /* One gun runs on heat instead of a magazine: the minigun. It never reloads —
    the trigger heats the cells until they lock, and R vents a whole bank in one
-   second. Every other gun loads cartridges and draws on the reserve ammo. */
+   second. Every other gun loads cartridges and draws on the reserve ammo.
+   The Volcanic Minigun is its own kind: no magazine and no heat, it only spins
+   up, so it is listed beside the heat guns and never draws a reserve. */
 const HEAT_WEAPONS = new Set(['minigun']);
+const SPIN_WEAPONS = new Set(['vulcanminigun']);
 
 function weaponUsesAmmo(it) {
-  return !!(it && it.kind === 'weapon' && !HEAT_WEAPONS.has(it.type));
+  return !!(it && it.kind === 'weapon' && !HEAT_WEAPONS.has(it.type) && !SPIN_WEAPONS.has(it.type));
 }
 
 /* Ammo is back in every mode. The energy guns run on heat, but a power-hour
@@ -65,24 +79,62 @@ function modeHasAmmoWeapons() {
 }
 
 function ammoDropChance() {
-  if (mapTheme() !== 'future') return 0.18;
-  const ammoGunInPlay = WEAPON_FLAGS.extra.some((t) => !HEAT_WEAPONS.has(t)) ||
-    WEAPON_FLAGS.starting.some((t) => !HEAT_WEAPONS.has(t));
-  return ammoGunInPlay ? 0.18 : 0.08;
+  return 0.18;
 }
 
 let waterMesh = null;
 let terrainMesh = null;
+let seabedMesh = null;
+let lavaMesh = null;
+let lavaTex = null;
 
-function buildTerrain() {
+/* The lava in the crater: a disc that scrolls and pulses, and burns whoever
+   stands in it. It is built with the island but only shown on the caldera. */
+const LAVA_Y = -4.6;
+const LAVA_R = 60;
+const LAVA_TICK = 6;          // damage per half second in the lava
+/* 1 on the caldera, 0 on the OG island: the splat shader blends its weights
+   with this, so one island material paints both maps. */
+const splatMap = { value: 1 };
+
+function buildLava() {
+  if (lavaMesh) return;
+  lavaMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(LAVA_R, 64),
+    new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.96 })
+  );
+  lavaMesh.rotation.x = -Math.PI / 2;
+  lavaMesh.position.y = LAVA_Y;
+  terrainGroup.add(lavaMesh);
+}
+
+/* The one island mesh. Heights and colours are filled per map, so switching
+   between the caldera and the OG island rebuilds the same buffer instead of
+   leaking a geometry every match. */
+function buildTerrain(map) {
+  activeMap = mapOf(map);
+  splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   const segs = COARSE ? 140 : 200;
-  const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
-  geo.rotateX(-Math.PI / 2);
+  if (!terrainMesh) {
+    const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    mesh.receiveShadow = true;
+    terrainMesh = mesh;
+    terrainGroup.add(mesh);
+  }
+  const geo = terrainMesh.geometry;
   const pos = geo.attributes.position;
-  const colorsFuture = new Float32Array(pos.count * 3);
-  const colorsClassic = new Float32Array(pos.count * 3);
-  const colorsPirate = new Float32Array(pos.count * 3);
-  const colorsMix = new Float32Array(pos.count * 3);
+  if (!geo.userData.terrainColors) {
+    geo.userData.terrainColors = {
+      volcanic: new Float32Array(pos.count * 3),
+      classic: new Float32Array(pos.count * 3),
+      pirate: new Float32Array(pos.count * 3),
+      mix: new Float32Array(pos.count * 3),
+    };
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+  }
+  const colors = geo.userData.terrainColors;
   const c = new THREE.Color();
   const cc = new THREE.Color();
   const cp = new THREE.Color();
@@ -103,59 +155,93 @@ function buildTerrain() {
     const slope = Math.hypot(terrainHeight(x + 2.4, z) - h, terrainHeight(x, z + 2.4) - h) / 2.4;
     const n = fbm(x * 0.02 + 5, z * 0.02 - 2, 2);
 
-    samplePalette(COLOR, h, slope, n, c);
+    samplePalette(VOLCANIC_COLOR, h, slope, n, c);
     samplePalette(CLASSIC_COLOR, h, slope, n, cc);
     samplePalette(PIRATE_COLOR, h, slope, n, cp);
 
-    colorsFuture[i * 3] = c.r; colorsFuture[i * 3 + 1] = c.g; colorsFuture[i * 3 + 2] = c.b;
-    colorsClassic[i * 3] = cc.r; colorsClassic[i * 3 + 1] = cc.g; colorsClassic[i * 3 + 2] = cc.b;
-    colorsPirate[i * 3] = cp.r; colorsPirate[i * 3 + 1] = cp.g; colorsPirate[i * 3 + 2] = cp.b;
+    colors.volcanic[i * 3] = c.r; colors.volcanic[i * 3 + 1] = c.g; colors.volcanic[i * 3 + 2] = c.b;
+    colors.classic[i * 3] = cc.r; colors.classic[i * 3 + 1] = cc.g; colors.classic[i * 3 + 2] = cc.b;
+    colors.pirate[i * 3] = cp.r; colors.pirate[i * 3 + 1] = cp.g; colors.pirate[i * 3 + 2] = cp.b;
 
     // A patchwork blend: the west side keeps the old island's colours, the
     // east side runs tropical, with a wavy border between them.
     const futureSide = Math.sin(x * 0.021) + Math.cos(z * 0.017) > 0;
     const mc = futureSide ? cp : cc;
-    colorsMix[i * 3] = mc.r; colorsMix[i * 3 + 1] = mc.g; colorsMix[i * 3 + 2] = mc.b;
+    colors.mix[i * 3] = mc.r; colors.mix[i * 3 + 1] = mc.g; colors.mix[i * 3 + 2] = mc.b;
   }
 
-  geo.setAttribute('color', new THREE.BufferAttribute(colorsFuture, 3));
+  pos.needsUpdate = true;
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  mesh.receiveShadow = true;
-  mesh.userData.terrainColors = { future: colorsFuture, classic: colorsClassic, pirate: colorsPirate, mix: colorsMix };
-  terrainMesh = mesh;
-  terrainGroup.add(mesh);
+  if (!seabedMesh) {
+    seabedMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
+      mat(0x0a242c)
+    );
+    seabedMesh.rotation.x = -Math.PI / 2;
+    seabedMesh.position.y = -36;
+    terrainGroup.add(seabedMesh);
+  }
 
-  const seabed = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
-    mat(0x0a242c)
-  );
-  seabed.rotation.x = -Math.PI / 2;
-  seabed.position.y = -36;
-  terrainGroup.add(seabed);
+  if (!waterMesh) {
+    waterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
+      new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
+    );
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.y = WATER_Y;
+    terrainGroup.add(waterMesh);
+  }
 
-  waterMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
-    new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
-  );
-  waterMesh.rotation.x = -Math.PI / 2;
-  waterMesh.position.y = WATER_Y;
-  terrainGroup.add(waterMesh);
+  buildLava();
+  if (lavaMesh) lavaMesh.visible = activeMap === 'volcanic';
+
+  // the active map's colours go on now; paintTerrain() can swap them after
+  const arr = colors[activeMap === 'og' ? 'classic' : 'volcanic'];
+  const attr = geo.getAttribute('color');
+  if (attr && arr) {
+    attr.array.set(arr);
+    attr.needsUpdate = true;
+  }
+  return terrainMesh;
 }
-buildTerrain();
+buildTerrain('volcanic');
+
+/* The lava scrolls and pulses, and standing in it costs health every half
+   second. The vent medallion makes you immune. */
+function updateLava(dt) {
+  if (!lavaMesh || !lavaMesh.visible) return;
+  if (lavaTex) {
+    lavaTex.offset.x = (lavaTex.offset.x + dt * 0.018) % 1;
+    lavaTex.offset.y = (lavaTex.offset.y + dt * 0.011) % 1;
+  }
+  lavaMesh.material.opacity = 0.9 + Math.sin(state.time * 1.7) * 0.06;
+  if (state.phase !== 'play' && state.phase !== 'drop') return;
+  if (!player.alive || player.dropping || player.inBus || player.knocked) return;
+  const p = player.pos;
+  if (p.y > -2.4) return;                       // over it, not in it
+  if (terrainHeight(p.x, p.z) > -4.2) return;   // on the crater's black sand
+  if (hasBoon('med_vent')) return;
+  player.lavaAcc = (player.lavaAcc || 0) + dt;
+  if (player.lavaAcc < 0.5) return;
+  player.lavaAcc = 0;
+  hurtPlayer(LAVA_TICK, 'The Caldera', false, p.clone());
+  toast('BURNING · GET OUT OF THE LAVA', 'sub');
+}
 
 /* Swap the island's palette without rebuilding the geometry. */
 function paintTerrain(theme) {
   if (!terrainMesh) return;
   const palettes = terrainMesh.geometry.userData.terrainColors;
   if (!palettes) return;
-  const arr = palettes[theme] || palettes.future;
+  const key = theme === 'og' ? 'classic' : (palettes[theme] ? theme : 'volcanic');
+  const arr = palettes[key] || palettes.volcanic;
   const attr = terrainMesh.geometry.getAttribute('color');
   attr.array.set(arr);
   attr.needsUpdate = true;
 
-  if (theme === 'classic') {
+  if (key === 'classic') {
     scene.fog.color.setHex(0xcfe3f2);
     if (waterMesh) waterMesh.material.color.setHex(0x2f7fa3);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x5b7a45); }
@@ -165,7 +251,7 @@ function paintTerrain(theme) {
       skyMat.uniforms.uHor.value.setHex(0xcfe3f2);
       skyMat.uniforms.uLow.value.setHex(0x9fb9c8);
     }
-  } else if (theme === 'mix') {
+  } else if (key === 'mix') {
     scene.fog.color.setHex(0x8fc9c9);
     if (waterMesh) waterMesh.material.color.setHex(0x1c6f80);
     if (hemi) { hemi.color.setHex(0xd9f5f0); hemi.groundColor.setHex(0x3d6156); }
@@ -175,7 +261,7 @@ function paintTerrain(theme) {
       skyMat.uniforms.uHor.value.setHex(0x8fc9c9);
       skyMat.uniforms.uLow.value.setHex(0x4f7f84);
     }
-  } else if (theme === 'pirate') {
+  } else if (key === 'pirate') {
     scene.fog.color.setHex(0xd2e8ef);
     if (waterMesh) waterMesh.material.color.setHex(0x2ba7b8);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x4c7a3a); }
@@ -184,6 +270,17 @@ function paintTerrain(theme) {
       skyMat.uniforms.uTop.value.setHex(0x2f8ad0);
       skyMat.uniforms.uHor.value.setHex(0xd2e8ef);
       skyMat.uniforms.uLow.value.setHex(0x9dc6cf);
+    }
+  } else if (key === 'volcanic') {
+    // the caldera: an ash-grey sky, an iron sea, a low sun through the smoke
+    scene.fog.color.setHex(0x6b5a52);
+    if (waterMesh) waterMesh.material.color.setHex(0x1d3b40);
+    if (hemi) { hemi.color.setHex(0xffd9bb); hemi.groundColor.setHex(0x2a2320); }
+    if (sun) sun.color.setHex(0xffd2a1);
+    if (skyMat) {
+      skyMat.uniforms.uTop.value.setHex(0x2a1c1c);
+      skyMat.uniforms.uHor.value.setHex(0x8c6552);
+      skyMat.uniforms.uLow.value.setHex(0x392a28);
     }
   } else {
     scene.fog.color.setHex(0x1b3c42);
