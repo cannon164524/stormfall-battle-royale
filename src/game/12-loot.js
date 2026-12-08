@@ -328,7 +328,7 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
   // fittings are floor loot like anything else — and common, because they are
   // the chapter's whole build: about one drop in four
-  if (!isOG() && Math.random() < 0.24) return makeAttachment(pick(ATTACH_IDS));
+  if (!isOG() && Math.random() < 0.24) return makeAttachment(pickAttachment());
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -412,7 +412,7 @@ function seedLandingFitting(pos) {
     const z = pos.z + Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
-    spawnLoot(x, y, z, makeAttachment(pick(ATTACH_IDS)));
+    spawnLoot(x, y, z, makeAttachment(pickAttachment()));
     return;
   }
 }
@@ -630,7 +630,7 @@ function openChest(c, extra) {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
   // a chest in two carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pick(ATTACH_IDS)));
+  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has

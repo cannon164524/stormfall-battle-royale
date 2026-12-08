@@ -491,7 +491,11 @@ SPECIAL_BASE.slagmaw_mythic = 'shotgun';
 const ATTACHMENTS = {
   reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
   scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
+  scope3x: { name: '3x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '3X', scopedFov: 36 }, colour: '#7fe3ff' },
   scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },
+  scope6x: { name: '6x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '6X', scopedFov: 24 }, colour: '#7fe3ff' },
+  scope8x: { name: '8x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '8X', scopedFov: 20 }, colour: '#c58bff' },
+  scope10x: { name: '10x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '10X', scopedFov: 16 }, colour: '#c58bff' },
   suppressor: { name: 'Suppressor', slot: 'muzzle', mul: { spread: 0.88, range: 0.94, dmg: 0.97 }, colour: '#a8b2bd' },
   compensator: { name: 'Compensator', slot: 'muzzle', mul: { spread: 0.82, ads: 0.85 }, colour: '#a8b2bd' },
   longbarrel: { name: 'Long Barrel', slot: 'muzzle', mul: { range: 1.18, bulletSpeed: 1.12 }, colour: '#a8b2bd' },
@@ -504,6 +508,22 @@ const ATTACHMENTS = {
 };
 const ATTACH_IDS = Object.keys(ATTACHMENTS);
 const ATTACH_MAX = 3;
+
+/* A weighted bag: optics are the fitting people fit first, so they come out of
+   the floor three times as often as anything else — and the high-power ones
+   (6x, 8x, 10x) less often than the short ones. */
+const ATTACH_BAG = (function () {
+  const bag = [];
+  for (const id of ATTACH_IDS) {
+    const a = ATTACHMENTS[id];
+    let w = 2;
+    if (a.slot === 'optic') w = (id === 'scope6x' || id === 'scope8x') ? 2 : (id === 'scope10x' ? 1 : 4);
+    else if (a.slot === 'mag') w = 1;
+    for (let i = 0; i < w; i++) bag.push(id);
+  }
+  return bag;
+})();
+function pickAttachment() { return pick(ATTACH_BAG); }
 
 function makeAttachment(id) {
   const key = ATTACHMENTS[id] ? id : 'reddot';

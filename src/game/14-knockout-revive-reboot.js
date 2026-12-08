@@ -536,7 +536,7 @@ function dropBotLoot(b, mine) {
   // a bot carries a fitting now and then, so the floor is not the only place
   // they come from
   if (!b.boss && !isOG() && Math.random() < 0.22) {
-    items.push(makeAttachment(pick(ATTACH_IDS)));
+    items.push(makeAttachment(pickAttachment()));
   }
   // a body holding something rare lifts it out over a beat instead of popping it
   dropLoot(items, b.pos.x, b.pos.y, b.pos.z, !!mine);
