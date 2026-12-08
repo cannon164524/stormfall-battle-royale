@@ -4721,7 +4721,11 @@ SPECIAL_BASE.slagmaw_mythic = 'shotgun';
 const ATTACHMENTS = {
   reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
   scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
+  scope3x: { name: '3x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '3X', scopedFov: 36 }, colour: '#7fe3ff' },
   scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },
+  scope6x: { name: '6x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '6X', scopedFov: 24 }, colour: '#7fe3ff' },
+  scope8x: { name: '8x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '8X', scopedFov: 20 }, colour: '#c58bff' },
+  scope10x: { name: '10x Scope', slot: 'optic', set: { scoped: true, scope: 'sniper', zoom: '10X', scopedFov: 16 }, colour: '#c58bff' },
   suppressor: { name: 'Suppressor', slot: 'muzzle', mul: { spread: 0.88, range: 0.94, dmg: 0.97 }, colour: '#a8b2bd' },
   compensator: { name: 'Compensator', slot: 'muzzle', mul: { spread: 0.82, ads: 0.85 }, colour: '#a8b2bd' },
   longbarrel: { name: 'Long Barrel', slot: 'muzzle', mul: { range: 1.18, bulletSpeed: 1.12 }, colour: '#a8b2bd' },
@@ -4734,6 +4738,22 @@ const ATTACHMENTS = {
 };
 const ATTACH_IDS = Object.keys(ATTACHMENTS);
 const ATTACH_MAX = 3;
+
+/* A weighted bag: optics are the fitting people fit first, so they come out of
+   the floor three times as often as anything else — and the high-power ones
+   (6x, 8x, 10x) less often than the short ones. */
+const ATTACH_BAG = (function () {
+  const bag = [];
+  for (const id of ATTACH_IDS) {
+    const a = ATTACHMENTS[id];
+    let w = 2;
+    if (a.slot === 'optic') w = (id === 'scope6x' || id === 'scope8x') ? 2 : (id === 'scope10x' ? 1 : 4);
+    else if (a.slot === 'mag') w = 1;
+    for (let i = 0; i < w; i++) bag.push(id);
+  }
+  return bag;
+})();
+function pickAttachment() { return pick(ATTACH_BAG); }
 
 function makeAttachment(id) {
   const key = ATTACHMENTS[id] ? id : 'reddot';
@@ -7716,7 +7736,7 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
   // fittings are floor loot like anything else — and common, because they are
   // the chapter's whole build: about one drop in four
-  if (!isOG() && Math.random() < 0.24) return makeAttachment(pick(ATTACH_IDS));
+  if (!isOG() && Math.random() < 0.24) return makeAttachment(pickAttachment());
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -7800,7 +7820,7 @@ function seedLandingFitting(pos) {
     const z = pos.z + Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
-    spawnLoot(x, y, z, makeAttachment(pick(ATTACH_IDS)));
+    spawnLoot(x, y, z, makeAttachment(pickAttachment()));
     return;
   }
 }
@@ -8018,7 +8038,7 @@ function openChest(c, extra) {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
   // a chest in two carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pick(ATTACH_IDS)));
+  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has
@@ -10548,7 +10568,7 @@ function dropBotLoot(b, mine) {
   // a bot carries a fitting now and then, so the floor is not the only place
   // they come from
   if (!b.boss && !isOG() && Math.random() < 0.22) {
-    items.push(makeAttachment(pick(ATTACH_IDS)));
+    items.push(makeAttachment(pickAttachment()));
   }
   // a body holding something rare lifts it out over a beat instead of popping it
   dropLoot(items, b.pos.x, b.pos.y, b.pos.z, !!mine);
@@ -17496,8 +17516,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 5 };
-const VERSION_PREV = '11.04PT';
+const VERSION = { season: 11, release: 6 };
+const VERSION_PREV = '11.05PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
