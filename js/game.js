@@ -414,39 +414,47 @@ const ASH_FLATS = [
   { x: -22, z: 196, r: 44 },
 ];
 
-/* THE CALDERA. A live volcano standing in what is left of the sea: a black-sand
-   apron from 300 m in, a rim at 44 m round the crater, basalt spines down the
-   flanks, and a lava floor at −6 inside it. The ground outside the island falls
-   away to the old sea floor, so the coast still reads as a coast. */
+/* THE CALDERA. A live volcano standing in what is left of the sea: a broad cone
+   from the black-sand shore at 300 m up to a summit plateau, hills and basalt
+   spines over the whole flank, three ash flats, and the vent's lava pool set
+   into the top. There is no crater and no hole in the middle of it. */
 function calderaHeight(x, z) {
   const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
-  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
-  // the outer flank: sea at 300 m, the rim at 86 m
-  const outer = clamp((300 - r) / 214, 0, 1);
+  const hills = fbm(x * 0.021 - 5.3, z * 0.021 + 1.7, 3);
+  const ripple = fbm(x * 0.045 + 2.2, z * 0.045 - 4.1, 2);
+  // the island: a cone from the sea at 300 m to the summit
+  const outer = clamp((300 - r) / 204, 0, 1);
   const oS = outer * outer * (3 - 2 * outer);
-  // inside the rim the ground breaks away into the crater
-  const inner = clamp((r - 58) / 28, 0, 1);
-  const iS = inner * inner * (3 - 2 * inner);
-  let h = -9 + 53 * oS * iS;
-  if (r < 58) h = -6 - (1 - r / 58) * 1.2;      // the lava floor, a shallow bowl
-  // hills on the flank, and grit only where there is land to shape
-  const land = clamp(h / 3, 0, 1);
-  h += (detail - 0.5) * 12 * oS * (0.3 + 0.7 * iS);
-  h += (ripple - 0.5) * 3.4 * land;
-  // three basalt spines running down from the rim
+  const dome = clamp((170 - r) / 110, 0, 1);
+  const dS = dome * dome * (3 - 2 * dome);
+  let h = -9 + 40 * oS + 20 * dS * oS;
+  // hills over the whole flank: this island is a mountain range, not a bowl
+  h += (detail - 0.5) * 22 * oS;
+  h += (hills - 0.5) * 17 * oS * (0.3 + 0.7 * dS);
+  h += (ripple - 0.5) * 4.4 * clamp(h / 3, 0, 1);
+  // five basalt spines running down from the summit
   const ang = Math.atan2(z, x);
-  const spine = Math.pow(Math.max(0, Math.cos(ang * 3 + 0.6)), 8);
-  const band = clamp((r - 92) / 54, 0, 1) * (1 - clamp((r - 208) / 86, 0, 1));
-  h += spine * band * 16;
-  // the ash flats: levelled ground at 7 m
+  for (let i = 0; i < 5; i++) {
+    const a = 0.4 + i * (TAU / 5);
+    const spine = Math.pow(Math.max(0, Math.cos(ang - a)), 10);
+    const band = clamp((r - 74) / 54, 0, 1) * (1 - clamp((r - 206) / 88, 0, 1));
+    h += spine * band * (11 + (i % 3) * 5);
+  }
+  // the ash flats: levelled ground at 9 m, where the fighting settles
   for (let i = 0; i < ASH_FLATS.length; i++) {
     const f = ASH_FLATS[i];
     const d = Math.hypot(x - f.x, z - f.z) / f.r;
     if (d >= 1) continue;
     const t = 1 - d;
-    h = lerp(h, 7, t * t * (3 - 2 * t) * 0.8);
+    h = lerp(h, 9, t * t * (3 - 2 * t) * 0.8);
   }
+  // the summit: the highest ground on the island, flat-topped, with the vent's
+  // pool set into it — the middle of this island is solid ground, never a crater
+  const flat = clamp((80 - r) / 44, 0, 1);
+  const fS = flat * flat * (3 - 2 * flat);
+  h = lerp(h, 68, fS);
+  if (r < 30) h = 67.5;                     // the pool floor, a shallow bowl
   // nothing to stand on far past the island
   const edge = Math.max(0, (r - 300) / 70);
   return h - edge * edge * 26;
@@ -457,16 +465,18 @@ function calderaHeight(x, z) {
 function ogHeight(x, z) {
   const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
-  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
+  const hills = fbm(x * 0.019 - 2.7, z * 0.019 + 5.1, 3);
+  const ripple = fbm(x * 0.045 + 1.3, z * 0.045 - 3.3, 2);
   const d = r / ISLAND_R;
   const shelf = clamp((1.18 - d) / 0.62, 0, 1);
   const t = shelf * shelf * (3 - 2 * shelf);
   let h = -9 + 35 * t;
   if (t > 0.03) {
-    h += (detail - 0.5) * 14 * t;
+    h += (detail - 0.5) * 18 * t;
+    h += (hills - 0.5) * 14 * t;
     h += (ripple - 0.5) * 3.4 * t;
     // a roll of low hills, so it is an island and not a dome
-    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 8 * t;
+    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 11 * t;
   }
   const edge = Math.max(0, (r - 320) / 60);
   return h - edge * edge * 24;
@@ -500,13 +510,8 @@ const TIDE_MARKS = [
 ];
 const tide = { offset: 0, max: 0, rate: 0, live: false };
 
-/* The sea's surface at a point; everything else measures from here. The
-   caldera is dry inside its rim — the lava is the floor of it — so the crater
-   has no surface to swim on or drown in. */
-function waterSurfaceAt(x, z) {
-  if (activeMap === 'volcanic' && Math.hypot(x, z) < 84) return -40;
-  return WATER_Y + tide.offset + leveeBias(x, z);
-}
+/* The sea's surface at a point; everything else measures from here. */
+function waterSurfaceAt(x, z) { return WATER_Y + tide.offset + leveeBias(x, z); }
 
 /* Work out what the sea does this match: still in the fast and stormless
    modes, climbing everywhere else. */
@@ -975,10 +980,11 @@ let seabedMesh = null;
 let lavaMesh = null;
 let lavaTex = null;
 
-/* The lava in the crater: a disc that scrolls and pulses, and burns whoever
-   stands in it. It is built with the island but only shown on the caldera. */
-const LAVA_Y = -4.6;
-const LAVA_R = 60;
+/* The lava standing in the vent at the summit: a pool set into the top of the
+   mountain, not a crater. It scrolls and pulses, and burns whoever stands in
+   it. */
+const LAVA_Y = 67.98;
+const LAVA_R = 30;
 const LAVA_TICK = 6;          // damage per half second in the lava
 /* 1 on the caldera, 0 on the OG island: the splat shader blends its weights
    with this, so one island material paints both maps. */
@@ -1109,8 +1115,9 @@ function updateLava(dt) {
   if (state.phase !== 'play' && state.phase !== 'drop') return;
   if (!player.alive || player.dropping || player.inBus || player.knocked) return;
   const p = player.pos;
-  if (p.y > -2.4) return;                       // over it, not in it
-  if (terrainHeight(p.x, p.z) > -4.2) return;   // on the crater's black sand
+  if (Math.hypot(p.x, p.z) > LAVA_R) return;      // not over the vent
+  if (terrainHeight(p.x, p.z) > LAVA_Y - 0.35) return;  // on the lip, not in it
+  if (p.y > LAVA_Y + 0.9) return;                 // jumped over it
   if (hasBoon('med_vent')) return;
   player.lavaAcc = (player.lavaAcc || 0) + dt;
   if (player.lavaAcc < 0.5) return;
@@ -4168,10 +4175,12 @@ function buildMinimapBase(map) {
       const h = hs[py * size + px];
       let r, g, b;
       if (volcanic) {
-        if (h < -4.2) {
-          // the caldera floor: lava, hot in the middle and crusting at the edge
-          const t = clamp((h + 6) / 2, 0, 1);
-          r = 232 - t * 70; g = 96 - t * 54; b = 32 - t * 18;
+        const wx = (px / (size - 1) - 0.5) * MAPSPAN;
+        const wz = (py / (size - 1) - 0.5) * MAPSPAN;
+        if (Math.hypot(wx, wz) < LAVA_R) {
+          // the vent at the summit: molten rock, crusting at its lip
+          const t = clamp((h - 67) / 1.6, 0, 1);
+          r = 236 - t * 40; g = 104 - t * 30; b = 34 - t * 12;
         } else if (h < 0.4) {
           const d = clamp(-h / 16, 0, 1);
           r = 18 - d * 10; g = 40 - d * 18; b = 44 - d * 18;
@@ -4442,8 +4451,9 @@ const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geys
 /* Season 10's flooded set: vaulted with the coast it came from. */
 const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
-/* CHAPTER 2: the caldera's forged guns, and the Reaper back out of the vault. */
-const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper'];
+/* CHAPTER 2: the caldera's forged guns, the Reaper back out of the vault, and
+   the Infinite Edge — a melee mythic, so it is a rare roll too. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge'];
 const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* Which blocky gun body each water weapon wears. */
@@ -4576,7 +4586,8 @@ const CHAPTER2_WEAPON_POOL = [
   'magma', 'magma',
   'sporecaster',
   'pulseblaster', 'pulseblaster',
-  'vulcanminigun',
+  // the Volcanic Minigun is not in the pool: it is a rare roll of its own
+  // (rollLootItem and rollChestWeapon), so it stays a find and not a habit
   // the curated returning set
   'pistol', 'ar', 'smg', 'shotgun',
   'scopedar', 'sniper', 'revolver', 'doublebarrel',
@@ -4772,13 +4783,24 @@ function fitAttachment(id) {
   }
   const at = (player.attach || []).indexOf(id);
   if (at < 0) return false;
+  const before = gunStats(it);
   player.attach.splice(at, 1);
   it.attach.push(id);
-  const before = it.mag || 0;
-  const after = gunStat(it, 'mag');
-  if (after > before) it.mag = Math.min(after, before + (after - before));
+  const after = gunStats(it);
+  // the numbers move in front of you, so a fitting is never a mystery
+  const n = (v) => String(Math.round(v * 100) / 100);
+  const bits = [];
+  if (after.dmg !== before.dmg) bits.push('DMG ' + n(before.dmg) + '>' + n(after.dmg));
+  if (after.rpm !== before.rpm) bits.push('RPM ' + n(before.rpm) + '>' + n(after.rpm));
+  if (after.spread !== before.spread) bits.push('SPREAD ' + n(before.spread * 1000) + '>' + n(after.spread * 1000));
+  if (after.mag !== before.mag) bits.push('MAG ' + before.mag + '>' + after.mag);
+  if (after.reload !== before.reload) bits.push('RELOAD ' + n(before.reload) + 's>' + n(after.reload) + 's');
+  if (after.range !== before.range) bits.push('RANGE ' + n(before.range) + '>' + n(after.range));
+  if (after.scoped && !before.scoped) bits.push('SCOPE ' + String(after.zoom || ''));
+  // the extended magazine is a count on the gun as well as a number on the table
+  if (after.mag > before.mag) it.mag = Math.min(after.mag, (it.mag || 0) + (after.mag - before.mag));
   sfx('unlock');
-  toast(a.name.toUpperCase() + ' FITTED', 'sub');
+  toast(a.name.toUpperCase() + ' FITTED' + (bits.length ? ' · ' + bits.join(' · ') : ''), 'sub');
   refreshHotbar();
   renderAttachPouch();
   if (invOpen) renderInventory();
@@ -7674,11 +7696,15 @@ function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+  // the Volcanic Minigun is its own roll, and a rare one: about one floor drop
+  // in ninety, so seeing one still means something
+  if (!isOG() && Math.random() < 0.011) return makeWeapon('vulcanminigun', R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
   if (!isOG() && Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
-  // fittings are floor loot like anything else: three fill the pouch
-  if (!isOG() && Math.random() < 0.10) return makeAttachment(pick(ATTACH_IDS));
+  // fittings are floor loot like anything else — and common, because they are
+  // the chapter's whole build: about one drop in four
+  if (!isOG() && Math.random() < 0.24) return makeAttachment(pick(ATTACH_IDS));
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -7750,6 +7776,21 @@ function seedLongGunNear(pos) {
   }
   // landed inside a POI: put it down anyway rather than skip the guarantee
   if (fallback) spawnLoot(fallback.x, fallback.y, fallback.z, makeWeapon(type, rarityRoll(0.15)));
+}
+
+/* One fitting lands with you: the chapter's build should be in your hands from
+   the first minute, not hidden in a chest across the island. */
+function seedLandingFitting(pos) {
+  for (let t = 0; t < 40; t++) {
+    const ang = Math.random() * TAU;
+    const rad = 2.5 + Math.random() * 4;
+    const x = pos.x + Math.cos(ang) * rad;
+    const z = pos.z + Math.sin(ang) * rad;
+    const y = terrainHeight(x, z);
+    if (y < 2) continue;
+    spawnLoot(x, y, z, makeAttachment(pick(ATTACH_IDS)));
+    return;
+  }
 }
 
 function giveItem(item) {
@@ -7923,6 +7964,8 @@ function pickupLoot(l) {
 function rollChestWeapon() {
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+  // a chest in fifty holds the minigun; it is a find, not a guarantee
+  if (!isOG() && Math.random() < 0.02) return makeWeapon('vulcanminigun', R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   return makeWeapon(lootWeaponType(), rarityRoll(0.18 + infiniteLootBonus()));
 }
@@ -7962,8 +8005,8 @@ function openChest(c, extra) {
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
-  // a chest in three carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.34) drops.push(makeAttachment(pick(ATTACH_IDS)));
+  // a chest in two carries a fitting for whatever you are holding
+  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pick(ATTACH_IDS)));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has
@@ -10859,10 +10902,11 @@ let botNamePool = [];
 let botPhase = 0;
 
 function botWeaponType(level) {
-  if (mod('snipers')) return pick(allowedOnly(['deepwater', 'squall', 'floodlance', 'deepwater']));
-  if (mod('shotguns')) return pick(allowedOnly(['saltburst', 'coralgun', 'driftwood', 'saltwind', 'riptide']));
+  if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'scopedar', 'magma']));
+  if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   if (isGunGame()) return GUN_ORDER[Math.min(GUN_ORDER.length - 1, level || 0)];
-  return pick(lootPoolForMode());
+  // a bot never picks up a blade: it only knows how to shoot
+  return pick(lootPoolForMode().filter((t) => !WEAPONS[t].melee));
 }
 
 function botDmgMul() { return 0.42 + state.botTier * 0.3; }
@@ -10938,7 +10982,7 @@ const ROLE_LOADOUT = {
 /* Every gun of a class in the live pool. Filtered from the actual loot table,
    so a vaulted or disabled gun never rolls in. */
 function roleClassPool(cls) {
-  return lootPoolForMode().filter((t) => gunRoleClass(t) === cls);
+  return lootPoolForMode().filter((t) => !WEAPONS[t].melee && gunRoleClass(t) === cls);
 }
 
 /* One gun of a class at the current tier. A role's special weapon stays inside
@@ -13805,6 +13849,7 @@ function updateDrop(dt) {
     if (!state.landGunSeeded && !isGunGame()) {
       state.landGunSeeded = true;
       seedLongGunNear(p);
+      if (!isOG()) seedLandingFitting(p);
     }
   }
 
@@ -14697,9 +14742,10 @@ function renderAttachPouch() {
   const el = document.getElementById('attachPouch');
   if (!el) return;
   const held = currentItem();
-  const fitted = (held && held.kind === 'weapon' && held.attach) ? held.attach : [];
+  const gun = (held && held.kind === 'weapon') ? held : null;
+  const fitted = (gun && gun.attach) ? gun.attach : [];
   const carried = player.attach || [];
-  if (!fitted.length && !carried.length) {
+  if (!gun && !carried.length) {
     el.classList.add('hide');
     el.innerHTML = '';
     return;
@@ -14714,28 +14760,48 @@ function renderAttachPouch() {
   for (let i = 0; i < carried.length; i++) {
     const a = ATTACHMENTS[carried[i]];
     if (!a) continue;
-    html += '<span class="fit" data-fit="' + carried[i] + '" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+    html += '<span class="fit" data-fit="' + carried[i] + '" title="Click to fit it to the held gun" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
   }
-  if (held && held.kind === 'weapon' && !WEAPONS[held.type].melee) {
-    const s = gunStats(held);
-    html += '<span class="fitStats">DMG <b>' + Math.round(s.dmg * RARITY[held.rarity].mult) +
-      '</b> · RPS <b>' + (s.rpm / 60).toFixed(1) +
-      '</b> · MAG <b>' + s.mag +
-      '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>' +
-      (WEAPONS[held.type].noMods ? ' · <b>NO FITTINGS</b>' : '') + '</span>';
+  // the gun as it actually fires, fitting by fitting, every time you hold one
+  if (gun) {
+    const s = gunStats(gun) || WEAPONS[gun.type];
+    const w = WEAPONS[gun.type];
+    html += '<span class="fitStats">';
+    if (w.melee) {
+      html += 'DMG <b>' + Math.round(s.dmg * RARITY[gun.rarity].mult) + '</b> · BLADE · <b>NO FITTINGS</b>';
+    } else {
+      html += 'DMG <b>' + Math.round(s.dmg * RARITY[gun.rarity].mult) +
+        '</b> · RPM <b>' + Math.round(s.rpm) +
+        '</b> · SPREAD <b>' + (s.spread * 1000).toFixed(1) +
+        '</b> · MAG <b>' + s.mag +
+        '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>';
+      if (w.noMods) html += ' · <b>NO FITTINGS</b>';
+      else if (carried.length) html += ' · <b>V</b> OR CLICK ONE TO FIT';
+    }
+    html += '</span>';
   }
   el.innerHTML = html;
 }
 
 (function wireAttachPouch() {
   const el = document.getElementById('attachPouch');
-  if (!el) return;
-  el.addEventListener('click', (e) => {
-    const on = e.target && e.target.closest ? e.target.closest('.fit[data-strip]') : null;
-    if (on) { stripAttachments(currentItem()); return; }
-    const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
-    if (!chip) return;
-    fitAttachment(chip.dataset.fit);
+  if (el) {
+    el.addEventListener('click', (e) => {
+      const on = e.target && e.target.closest ? e.target.closest('.fit[data-strip]') : null;
+      if (on) { stripAttachments(currentItem()); return; }
+      const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
+      if (!chip) return;
+      fitAttachment(chip.dataset.fit);
+    });
+  }
+  // a key as well as a click, so a fitting is never stuck in the pouch
+  window.addEventListener('keydown', (e) => {
+    if (invOpen) return;
+    if (state.phase !== 'play' && state.phase !== 'drop') return;
+    if (e.code !== 'KeyV' && e.key !== 'v' && e.key !== 'V') return;
+    if (!player.attach || !player.attach.length) return;
+    e.preventDefault();
+    fitAttachment(player.attach[0]);
   });
 })();
 
@@ -16627,6 +16693,7 @@ function startMatch() {
   state.landGunSeeded = false;
   if (!player.dropping && !isGunGame()) {
     seedLongGunNear(player.pos);
+    if (!isOG()) seedLandingFitting(player.pos);
     state.landGunSeeded = true;
   }
   state.alive = bots.filter((b) => !b.boss).length + 1;
@@ -17409,8 +17476,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 3 };
-const VERSION_PREV = '11.02PT';
+const VERSION = { season: 11, release: 4 };
+const VERSION_PREV = '11.03PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

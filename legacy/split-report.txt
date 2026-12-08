@@ -1,6 +1,6 @@
 Stormfall — the split of the single-file Season 10 build
 
-index.html         58841 bytes, 1263 lines, CRLF on disk
+index.html         58395 bytes, 1263 lines, CRLF on disk
 <style>            line —
 module script      line —
 boot watchdog      line —
