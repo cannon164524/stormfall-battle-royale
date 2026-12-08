@@ -1,6 +1,6 @@
 {
   "name": "Stormfall gun models",
-  "pack": 2,
+  "pack": 3,
   "note": "Binary glTF, one gun per file, drawn by tools/make-models.mjs. Put your own .glb over one and the game wears it.",
   "guns": {
     "silt": {
@@ -62,6 +62,61 @@
       "file": "beacon.glb",
       "tip": 0.98,
       "size": 27432
+    },
+    "scoria": {
+      "file": "scoria.glb",
+      "tip": 0.78,
+      "size": 21292
+    },
+    "cinder": {
+      "file": "cinder.glb",
+      "tip": 0.56,
+      "size": 20284
+    },
+    "magma": {
+      "file": "magma.glb",
+      "tip": 1.08,
+      "size": 26460
+    },
+    "emberburst": {
+      "file": "emberburst.glb",
+      "tip": 0.4,
+      "size": 17268
+    },
+    "trenchbreaker": {
+      "file": "trenchbreaker.glb",
+      "tip": 0.76,
+      "size": 21880
+    },
+    "pulseblaster": {
+      "file": "pulseblaster.glb",
+      "tip": 0.7,
+      "size": 22308
+    },
+    "sporecaster": {
+      "file": "sporecaster.glb",
+      "tip": 0.56,
+      "size": 26484
+    },
+    "vulcanminigun": {
+      "file": "vulcanminigun.glb",
+      "tip": 0.9,
+      "size": 26488
+    },
+    "warden_mythic": {
+      "file": "warden_mythic.glb",
+      "tip": 0.86,
+      "size": 29508
+    },
+    "ash_mythic": {
+      "file": "ash_mythic.glb",
+      "tip": 0.54,
+      "size": 26480
+    },
+    "slagmaw_mythic": {
+      "file": "slagmaw_mythic.glb",
+      "tip": 0.76,
+      "size": 21880
     }
   }
 }
