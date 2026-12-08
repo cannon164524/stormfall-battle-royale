@@ -65,7 +65,8 @@ const REVIVE_TIME = 3.4;
 const REVIVE_RANGE = 3.6;
 const REBOOT_TIME = 10;
 const SURVIVE_TIME = 20;   // Reload Duos: how long your mate must stay alive
-const GUN_ORDER = ['tidepistol', 'riptide', 'coralgun', 'driftwood', 'saltburst', 'undertow', 'saltwind', 'brine', 'tideshot', 'floodlance', 'squall', 'deepwater', 'geyser'];
+/* The Gun Game ladder: Chapter 2's own set, one rung per elimination. */
+const GUN_ORDER = ['emberburst', 'cinder', 'scoria', 'trenchbreaker', 'magma', 'sporecaster', 'pulseblaster', 'revolver', 'sniper', 'scopedar', 'ar', 'shotgun', 'warden_mythic'];
 
 const MODE_DEFS = {
   br: {
@@ -156,7 +157,7 @@ const MODE_DEFS = {
     queue: (n) => n + ' OPPONENTS · OG RULES',
   },
   tiderace: {
-    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'SEASON 10',
+    name: 'TIDE RACE', short: 'TIDE RACE', kicker: 'THE CALDERA',
     desc: 'No storm at all: the sea comes in for nine metres and does not stop. Take the high ground, hold it, and outlast everyone who did not.',
     rules: ['NO STORM', 'THE TIDE TO <b>9</b> M', 'LAST ONE STANDING'],
     adjustable: true,
@@ -204,13 +205,23 @@ function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox'
 const SIPHON_AMOUNT = 100;
 function siphonActive() { return isRanked() || !!state.tourneyId; }
 function mod(key) { return !!state.mods[key]; }
-function gravityNow() { return GRAVITY * ((mod('lowgrav') || anomaly.type === 'moongrav') ? 0.45 : 1); }
+/* A gun can lighten you: the Volcanic Minigun carries its holder on a longer
+   arc for as long as it is the gun in their hands. */
+function heldLowGrav() {
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') return false;
+  const w = gunStats(it);
+  return !!(w && w.lowGrav);
+}
+function gravityNow() {
+  return GRAVITY * ((mod('lowgrav') || anomaly.type === 'moongrav' || heldLowGrav()) ? 0.45 : 1);
+}
 /* The storm clock. The big-lobby battle royale stretches every wait and
    every close so a full lobby has room to breathe; Reload and Blitz keep
    their quick tempo, and the faststorm modifier overrides it all. */
 function stormScale() {
   let s = mod('faststorm') ? 0.5 : 1;
-  if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'classic' && !isGunGame()) s *= 1.5;
+  if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'og' && !isGunGame()) s *= 1.5;
   return s;
 }
 
@@ -386,40 +397,86 @@ function distToLink(x, z, L) {
   return Math.hypot(x - (L.x1 + dx * t), z - (L.z1 + dz * t));
 }
 
-function terrainHeight(x, z) {
+/* =========================================================================
+   CHAPTER 2 · TWO ISLANDS, ONE GAME
+   The sea drained out of the Drowned Coast and left a live caldera; the Reload
+   modes went back to the day-one island. Both are analytic height fields and
+   one of them is live at a time, so the mesh, the minimap, the collision grid,
+   the spawns and the storm all read the same ground. The drowned archipelago
+   above is kept as data history: no map uses it any more.
+   ========================================================================= */
+
+/* Three ash flats: level ground on the caldera's flank, where the fighting
+   settles. They are also where the loot is thickest. */
+const ASH_FLATS = [
+  { x: 168, z: 52, r: 46 },
+  { x: -128, z: -128, r: 42 },
+  { x: -22, z: 196, r: 44 },
+];
+
+/* THE CALDERA. A live volcano standing in what is left of the sea: a black-sand
+   apron from 300 m in, a rim at 44 m round the crater, basalt spines down the
+   flanks, and a lava floor at −6 inside it. The ground outside the island falls
+   away to the old sea floor, so the coast still reads as a coast. */
+function calderaHeight(x, z) {
+  const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
   const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
-  let h = -9;                                  // the sea floor between islands
-  for (let i = 0; i < DROWNED_ISLES.length; i++) {
-    const isle = DROWNED_ISLES[i];
-    const d = Math.hypot(x - isle.x, z - isle.z) / isle.r;
-    if (d > 1.45) continue;
-    // a rounded shelf: the crown is a plateau, the rim falls away into water
-    const t = clamp((1.35 - d) / 0.9, 0, 1);
-    const shelf = t * t * (3 - 2 * t);
-    let v = -9 + (isle.peak + 9) * shelf;
-    // hills and grit only where there is actually land to shape
-    if (shelf > 0.2) {
-      v += (detail - 0.5) * 11 * shelf;
-      v += (ripple - 0.5) * 3.2 * shelf;
-    }
-    if (v > h) h = v;
+  // the outer flank: sea at 300 m, the rim at 86 m
+  const outer = clamp((300 - r) / 214, 0, 1);
+  const oS = outer * outer * (3 - 2 * outer);
+  // inside the rim the ground breaks away into the crater
+  const inner = clamp((r - 58) / 28, 0, 1);
+  const iS = inner * inner * (3 - 2 * inner);
+  let h = -9 + 53 * oS * iS;
+  if (r < 58) h = -6 - (1 - r / 58) * 1.2;      // the lava floor, a shallow bowl
+  // hills on the flank, and grit only where there is land to shape
+  const land = clamp(h / 3, 0, 1);
+  h += (detail - 0.5) * 12 * oS * (0.3 + 0.7 * iS);
+  h += (ripple - 0.5) * 3.4 * land;
+  // three basalt spines running down from the rim
+  const ang = Math.atan2(z, x);
+  const spine = Math.pow(Math.max(0, Math.cos(ang * 3 + 0.6)), 8);
+  const band = clamp((r - 92) / 54, 0, 1) * (1 - clamp((r - 208) / 86, 0, 1));
+  h += spine * band * 16;
+  // the ash flats: levelled ground at 7 m
+  for (let i = 0; i < ASH_FLATS.length; i++) {
+    const f = ASH_FLATS[i];
+    const d = Math.hypot(x - f.x, z - f.z) / f.r;
+    if (d >= 1) continue;
+    const t = 1 - d;
+    h = lerp(h, 7, t * t * (3 - 2 * t) * 0.8);
   }
-  // the causeways: sandbars that bridge the gaps between the islands
-  for (let i = 0; i < DROWNED_LINKS.length; i++) {
-    const L = DROWNED_LINKS[i];
-    const span = L.w * 2.2;
-    const d = distToLink(x, z, L);
-    if (d > span) continue;
-    const t = clamp(1 - d / span, 0, 1);
-    const ridge = t * t * (3 - 2 * t);
-    const v = -9 + ridge * 13 + (detail - 0.5) * 2.4 * ridge;
-    if (v > h) h = v;
-  }
-  // nothing to stand on far past the ring
-  const edge = Math.max(0, (Math.hypot(x, z) - 300) / 70);
+  // nothing to stand on far past the island
+  const edge = Math.max(0, (r - 300) / 70);
   return h - edge * edge * 26;
 }
+
+/* THE OG ISLAND. One island of radius ISLAND_R with hills: the day-one shape
+   the classic palette was painted for, and where the Reload modes play now. */
+function ogHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
+  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
+  const d = r / ISLAND_R;
+  const shelf = clamp((1.18 - d) / 0.62, 0, 1);
+  const t = shelf * shelf * (3 - 2 * shelf);
+  let h = -9 + 35 * t;
+  if (t > 0.03) {
+    h += (detail - 0.5) * 14 * t;
+    h += (ripple - 0.5) * 3.4 * t;
+    // a roll of low hills, so it is an island and not a dome
+    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 8 * t;
+  }
+  const edge = Math.max(0, (r - 320) / 60);
+  return h - edge * edge * 24;
+}
+
+const MAPS = { volcanic: calderaHeight, og: ogHeight };
+let activeMap = 'volcanic';
+function mapOf(name) { return name === 'og' ? 'og' : 'volcanic'; }
+function terrainHeightFor(map, x, z) { return MAPS[mapOf(map)](x, z); }
+function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
 
 /* =========================================================================
    SEASON 10 · THE SEA MOVES
@@ -856,13 +913,24 @@ const PIRATE_COLOR = {
   snow: new THREE.Color(0xf2ecd8),
 };
 
-/* Which island a mode gets: the season ships the pirate coast, Reload keeps the
-   old overgrown island, and Blitz drops into a mix of both. */
+/* Chapter 2's palette: black sand at the waterline, ash on the flats, basalt on
+   the ridges, and the scorched ochre of the rim standing in for snow. */
+const VOLCANIC_COLOR = {
+  sandWet: new THREE.Color(0x191817),
+  sand: new THREE.Color(0x2c2825),
+  grassA: new THREE.Color(0x3b3733),
+  grassB: new THREE.Color(0x4d453b),
+  grassC: new THREE.Color(0x24242a),
+  rock: new THREE.Color(0x3a383c),
+  snow: new THREE.Color(0x8a6641),
+};
+
+/* Which island a mode gets: the caldera is the chapter's map, and the Reload
+   modes went back to the day-one island they were painted for. */
 function mapTheme() {
-  if (isBlitz()) return 'mix';
-  if (isOG()) return 'classic';
-  if (isReload() || isReloadDuos() || isRankedReload()) return 'classic';
-  return 'pirate';
+  if (isOG()) return 'og';
+  if (isReload() || isReloadDuos()) return 'og';
+  return 'volcanic';
 }
 
 let siteThemeMode = 'future';
@@ -871,11 +939,14 @@ function isPirateSite() { return siteThemeMode === 'pirate'; }
 
 /* One gun runs on heat instead of a magazine: the minigun. It never reloads —
    the trigger heats the cells until they lock, and R vents a whole bank in one
-   second. Every other gun loads cartridges and draws on the reserve ammo. */
+   second. Every other gun loads cartridges and draws on the reserve ammo.
+   The Volcanic Minigun is its own kind: no magazine and no heat, it only spins
+   up, so it is listed beside the heat guns and never draws a reserve. */
 const HEAT_WEAPONS = new Set(['minigun']);
+const SPIN_WEAPONS = new Set(['vulcanminigun']);
 
 function weaponUsesAmmo(it) {
-  return !!(it && it.kind === 'weapon' && !HEAT_WEAPONS.has(it.type));
+  return !!(it && it.kind === 'weapon' && !HEAT_WEAPONS.has(it.type) && !SPIN_WEAPONS.has(it.type));
 }
 
 /* Ammo is back in every mode. The energy guns run on heat, but a power-hour
@@ -887,24 +958,62 @@ function modeHasAmmoWeapons() {
 }
 
 function ammoDropChance() {
-  if (mapTheme() !== 'future') return 0.18;
-  const ammoGunInPlay = WEAPON_FLAGS.extra.some((t) => !HEAT_WEAPONS.has(t)) ||
-    WEAPON_FLAGS.starting.some((t) => !HEAT_WEAPONS.has(t));
-  return ammoGunInPlay ? 0.18 : 0.08;
+  return 0.18;
 }
 
 let waterMesh = null;
 let terrainMesh = null;
+let seabedMesh = null;
+let lavaMesh = null;
+let lavaTex = null;
 
-function buildTerrain() {
+/* The lava in the crater: a disc that scrolls and pulses, and burns whoever
+   stands in it. It is built with the island but only shown on the caldera. */
+const LAVA_Y = -4.6;
+const LAVA_R = 60;
+const LAVA_TICK = 6;          // damage per half second in the lava
+/* 1 on the caldera, 0 on the OG island: the splat shader blends its weights
+   with this, so one island material paints both maps. */
+const splatMap = { value: 1 };
+
+function buildLava() {
+  if (lavaMesh) return;
+  lavaMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(LAVA_R, 64),
+    new THREE.MeshBasicMaterial({ color: 0xff7a2a, transparent: true, opacity: 0.96 })
+  );
+  lavaMesh.rotation.x = -Math.PI / 2;
+  lavaMesh.position.y = LAVA_Y;
+  terrainGroup.add(lavaMesh);
+}
+
+/* The one island mesh. Heights and colours are filled per map, so switching
+   between the caldera and the OG island rebuilds the same buffer instead of
+   leaking a geometry every match. */
+function buildTerrain(map) {
+  activeMap = mapOf(map);
+  splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   const segs = COARSE ? 140 : 200;
-  const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
-  geo.rotateX(-Math.PI / 2);
+  if (!terrainMesh) {
+    const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    mesh.receiveShadow = true;
+    terrainMesh = mesh;
+    terrainGroup.add(mesh);
+  }
+  const geo = terrainMesh.geometry;
   const pos = geo.attributes.position;
-  const colorsFuture = new Float32Array(pos.count * 3);
-  const colorsClassic = new Float32Array(pos.count * 3);
-  const colorsPirate = new Float32Array(pos.count * 3);
-  const colorsMix = new Float32Array(pos.count * 3);
+  if (!geo.userData.terrainColors) {
+    geo.userData.terrainColors = {
+      volcanic: new Float32Array(pos.count * 3),
+      classic: new Float32Array(pos.count * 3),
+      pirate: new Float32Array(pos.count * 3),
+      mix: new Float32Array(pos.count * 3),
+    };
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
+  }
+  const colors = geo.userData.terrainColors;
   const c = new THREE.Color();
   const cc = new THREE.Color();
   const cp = new THREE.Color();
@@ -925,59 +1034,93 @@ function buildTerrain() {
     const slope = Math.hypot(terrainHeight(x + 2.4, z) - h, terrainHeight(x, z + 2.4) - h) / 2.4;
     const n = fbm(x * 0.02 + 5, z * 0.02 - 2, 2);
 
-    samplePalette(COLOR, h, slope, n, c);
+    samplePalette(VOLCANIC_COLOR, h, slope, n, c);
     samplePalette(CLASSIC_COLOR, h, slope, n, cc);
     samplePalette(PIRATE_COLOR, h, slope, n, cp);
 
-    colorsFuture[i * 3] = c.r; colorsFuture[i * 3 + 1] = c.g; colorsFuture[i * 3 + 2] = c.b;
-    colorsClassic[i * 3] = cc.r; colorsClassic[i * 3 + 1] = cc.g; colorsClassic[i * 3 + 2] = cc.b;
-    colorsPirate[i * 3] = cp.r; colorsPirate[i * 3 + 1] = cp.g; colorsPirate[i * 3 + 2] = cp.b;
+    colors.volcanic[i * 3] = c.r; colors.volcanic[i * 3 + 1] = c.g; colors.volcanic[i * 3 + 2] = c.b;
+    colors.classic[i * 3] = cc.r; colors.classic[i * 3 + 1] = cc.g; colors.classic[i * 3 + 2] = cc.b;
+    colors.pirate[i * 3] = cp.r; colors.pirate[i * 3 + 1] = cp.g; colors.pirate[i * 3 + 2] = cp.b;
 
     // A patchwork blend: the west side keeps the old island's colours, the
     // east side runs tropical, with a wavy border between them.
     const futureSide = Math.sin(x * 0.021) + Math.cos(z * 0.017) > 0;
     const mc = futureSide ? cp : cc;
-    colorsMix[i * 3] = mc.r; colorsMix[i * 3 + 1] = mc.g; colorsMix[i * 3 + 2] = mc.b;
+    colors.mix[i * 3] = mc.r; colors.mix[i * 3 + 1] = mc.g; colors.mix[i * 3 + 2] = mc.b;
   }
 
-  geo.setAttribute('color', new THREE.BufferAttribute(colorsFuture, 3));
+  pos.needsUpdate = true;
   geo.computeVertexNormals();
+  geo.computeBoundingSphere();
 
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-  mesh.receiveShadow = true;
-  mesh.userData.terrainColors = { future: colorsFuture, classic: colorsClassic, pirate: colorsPirate, mix: colorsMix };
-  terrainMesh = mesh;
-  terrainGroup.add(mesh);
+  if (!seabedMesh) {
+    seabedMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
+      mat(0x0a242c)
+    );
+    seabedMesh.rotation.x = -Math.PI / 2;
+    seabedMesh.position.y = -36;
+    terrainGroup.add(seabedMesh);
+  }
 
-  const seabed = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
-    mat(0x0a242c)
-  );
-  seabed.rotation.x = -Math.PI / 2;
-  seabed.position.y = -36;
-  terrainGroup.add(seabed);
+  if (!waterMesh) {
+    waterMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
+      new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
+    );
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.y = WATER_Y;
+    terrainGroup.add(waterMesh);
+  }
 
-  waterMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3, 1, 1),
-    new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
-  );
-  waterMesh.rotation.x = -Math.PI / 2;
-  waterMesh.position.y = WATER_Y;
-  terrainGroup.add(waterMesh);
+  buildLava();
+  if (lavaMesh) lavaMesh.visible = activeMap === 'volcanic';
+
+  // the active map's colours go on now; paintTerrain() can swap them after
+  const arr = colors[activeMap === 'og' ? 'classic' : 'volcanic'];
+  const attr = geo.getAttribute('color');
+  if (attr && arr) {
+    attr.array.set(arr);
+    attr.needsUpdate = true;
+  }
+  return terrainMesh;
 }
-buildTerrain();
+buildTerrain('volcanic');
+
+/* The lava scrolls and pulses, and standing in it costs health every half
+   second. The vent medallion makes you immune. */
+function updateLava(dt) {
+  if (!lavaMesh || !lavaMesh.visible) return;
+  if (lavaTex) {
+    lavaTex.offset.x = (lavaTex.offset.x + dt * 0.018) % 1;
+    lavaTex.offset.y = (lavaTex.offset.y + dt * 0.011) % 1;
+  }
+  lavaMesh.material.opacity = 0.9 + Math.sin(state.time * 1.7) * 0.06;
+  if (state.phase !== 'play' && state.phase !== 'drop') return;
+  if (!player.alive || player.dropping || player.inBus || player.knocked) return;
+  const p = player.pos;
+  if (p.y > -2.4) return;                       // over it, not in it
+  if (terrainHeight(p.x, p.z) > -4.2) return;   // on the crater's black sand
+  if (hasBoon('med_vent')) return;
+  player.lavaAcc = (player.lavaAcc || 0) + dt;
+  if (player.lavaAcc < 0.5) return;
+  player.lavaAcc = 0;
+  hurtPlayer(LAVA_TICK, 'The Caldera', false, p.clone());
+  toast('BURNING · GET OUT OF THE LAVA', 'sub');
+}
 
 /* Swap the island's palette without rebuilding the geometry. */
 function paintTerrain(theme) {
   if (!terrainMesh) return;
   const palettes = terrainMesh.geometry.userData.terrainColors;
   if (!palettes) return;
-  const arr = palettes[theme] || palettes.future;
+  const key = theme === 'og' ? 'classic' : (palettes[theme] ? theme : 'volcanic');
+  const arr = palettes[key] || palettes.volcanic;
   const attr = terrainMesh.geometry.getAttribute('color');
   attr.array.set(arr);
   attr.needsUpdate = true;
 
-  if (theme === 'classic') {
+  if (key === 'classic') {
     scene.fog.color.setHex(0xcfe3f2);
     if (waterMesh) waterMesh.material.color.setHex(0x2f7fa3);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x5b7a45); }
@@ -987,7 +1130,7 @@ function paintTerrain(theme) {
       skyMat.uniforms.uHor.value.setHex(0xcfe3f2);
       skyMat.uniforms.uLow.value.setHex(0x9fb9c8);
     }
-  } else if (theme === 'mix') {
+  } else if (key === 'mix') {
     scene.fog.color.setHex(0x8fc9c9);
     if (waterMesh) waterMesh.material.color.setHex(0x1c6f80);
     if (hemi) { hemi.color.setHex(0xd9f5f0); hemi.groundColor.setHex(0x3d6156); }
@@ -997,7 +1140,7 @@ function paintTerrain(theme) {
       skyMat.uniforms.uHor.value.setHex(0x8fc9c9);
       skyMat.uniforms.uLow.value.setHex(0x4f7f84);
     }
-  } else if (theme === 'pirate') {
+  } else if (key === 'pirate') {
     scene.fog.color.setHex(0xd2e8ef);
     if (waterMesh) waterMesh.material.color.setHex(0x2ba7b8);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x4c7a3a); }
@@ -1006,6 +1149,17 @@ function paintTerrain(theme) {
       skyMat.uniforms.uTop.value.setHex(0x2f8ad0);
       skyMat.uniforms.uHor.value.setHex(0xd2e8ef);
       skyMat.uniforms.uLow.value.setHex(0x9dc6cf);
+    }
+  } else if (key === 'volcanic') {
+    // the caldera: an ash-grey sky, an iron sea, a low sun through the smoke
+    scene.fog.color.setHex(0x6b5a52);
+    if (waterMesh) waterMesh.material.color.setHex(0x1d3b40);
+    if (hemi) { hemi.color.setHex(0xffd9bb); hemi.groundColor.setHex(0x2a2320); }
+    if (sun) sun.color.setHex(0xffd2a1);
+    if (skyMat) {
+      skyMat.uniforms.uTop.value.setHex(0x2a1c1c);
+      skyMat.uniforms.uHor.value.setHex(0x8c6552);
+      skyMat.uniforms.uLow.value.setHex(0x392a28);
     }
   } else {
     scene.fog.color.setHex(0x1b3c42);
@@ -2044,8 +2198,8 @@ function makeGalleon(x, z, rot, rng, wreck) {
 }
 
 function placeCoastalProps(rng, theme) {
-  // the old island stays as it was; the fleet only beached on this season's coast
-  if (theme === 'classic') return;
+  // the OG island stays as it was; the fleet only ever beached on the coast
+  if (theme === 'og' || theme === 'classic') return;
 
   // one galleon, run aground on a beach
   for (let t = 0; t < 40; t++) {
@@ -2311,12 +2465,12 @@ function makeBeacon(x, z, rng) {
    stocked with one weapon at a fixed price, all marked on the minimap. ---- */
 const VEND_PRICE = 250;
 const vendingMachines = [];
-const VEND_TYPES = ['jetsam', 'silt', 'maelstrom', 'gutter', 'sump', 'ranger', 'spillway', 'flotsam', 'wreck', 'seawall', 'sluice'];
-const VEND_TYPES_CLASSIC = ['tidepistol', 'riptide', 'coralgun', 'saltburst', 'driftwood', 'saltwind', 'undertow', 'brine', 'tideshot', 'whirlpool', 'floodlance'];
+const VEND_TYPES = ['emberburst', 'cinder', 'scoria', 'magma', 'trenchbreaker', 'sporecaster', 'pulseblaster', 'ar', 'shotgun', 'smg', 'revolver', 'sniper'];
+const VEND_TYPES_CLASSIC = ['pistol', 'ar', 'smg', 'shotgun', 'scopedar', 'revolver', 'sniper', 'doublebarrel', 'heavyar'];
 
 function vendTypesForMode() {
   const t = mapTheme();
-  const base = t === 'classic' ? VEND_TYPES_CLASSIC : t === 'mix' ? VEND_TYPES.concat(VEND_TYPES_CLASSIC) : VEND_TYPES;
+  const base = t === 'og' ? VEND_TYPES_CLASSIC : VEND_TYPES;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) {
     if (id.indexOf('mythic_') === 0 || id.indexOf('exotic_') === 0) continue;
@@ -2534,14 +2688,12 @@ const SITE_GAP = 2.5;
    printed across the minimap, Fortnite-style, so a drop has a destination. */
 const worldPOIs = [];
 const POI_NAMES = {
-  pirate: ['DROWNED DOCKS', 'KELP HOLLOW', 'THE SHALLOWS', 'WRECK STREET', 'LOW TIDE'],
-  classic: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN'],
-  future: ['NEON STRIP', 'RELAY NINE', 'HELIX DOCK'],
-  mix: ['DROWNED DOCKS', 'OLD TOWN', 'THE SHALLOWS'],
+  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS'],
+  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW'],
 };
 
 function poiNamesForTheme(theme) {
-  return POI_NAMES[theme] || POI_NAMES.pirate;
+  return POI_NAMES[theme] || POI_NAMES.volcanic;
 }
 
 /* Season 10 · THE DROWNED QUARTER
@@ -2550,10 +2702,8 @@ function poiNamesForTheme(theme) {
    they refuse until it drops again. It is named on the minimap like the towns,
    so a drop has a place to read from the air. */
 const DROWNED_QUARTER_NAMES = {
-  pirate: 'THE DROWNED QUARTER',
-  classic: 'LOW TOWN',
-  future: 'THE FLOODPLAIN',
-  mix: 'THE DROWNED QUARTER',
+  volcanic: 'THE LOW QUARTER',
+  og: 'LOW TOWN',
 };
 const drownedQuarter = { x: 0, z: 0, y: 0, built: false };
 
@@ -2602,10 +2752,9 @@ function buildDrownedQuarter(theme, rng) {
     if (!siteFreeAt(ox, oz, rad2)) continue;
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'classic') makeClassicHouse(ox, oz, rot, rng, dims);
-    else if (theme === 'future') makeHouse(ox, oz, rot, rng, dims);
-    else makePirateHut(ox, oz, rot, rng, dims);
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    if (theme === 'og') makeClassicHouse(ox, oz, rot, rng, dims);
+    else makeHouse(ox, oz, rot, rng, dims);
     claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
   // three chests on the floor of the quarter, all of them under the tide line
@@ -2646,24 +2795,35 @@ function houseRadius(dims) { return Math.hypot(dims.w / 2, dims.d / 2) + 0.6; }
 const APARTMENT_R = Math.hypot(13 / 2, 12 / 2) + 0.7;
 const CONTAINER_R = Math.hypot(6.2 / 2, 2.7 / 2) + 0.4;
 
+/* Chapter 2's five places. The caldera's sit on the rim and the ash flats,
+   never in the lava; the OG island's ring the middle of its map. */
+const CALDERA_POIS = [
+  { x: 0, z: 96, ring: 6, spread: 24, crates: 4 },      // CALDERA RIM
+  { x: 168, z: 52, ring: 5, spread: 26, crates: 4 },    // SLAG WORKS, on the ash flat
+  { x: -128, z: -128, ring: 4, spread: 22, crates: 3 }, // ASH FLATS
+  { x: -176, z: 44, ring: 4, spread: 18, crates: 2 },   // BASALT SPINE
+  { x: 46, z: 206, ring: 3, spread: 16, crates: 2 },    // EMBER DOCKS
+];
+const OG_POIS = [
+  { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
+  { x: 150, z: 110, ring: 6, spread: 24, crates: 4 },
+  { x: -140, z: 120, ring: 5, spread: 22, crates: 3 },
+  { x: 90, z: -170, ring: 4, spread: 20, crates: 2 },
+  { x: -150, z: -120, ring: 3, spread: 16, crates: 2 },
+];
+
 function populateWorld() {
   const theme = mapTheme();
   const shrink = isBlitz() ? 0.62 : 1;
-  const rng = mulberry32(theme === 'classic' ? 20220914 : theme === 'mix' ? 20231105 : theme === 'pirate' ? 20270107 : 20240607);
+  const rng = mulberry32(theme === 'og' ? 20220914 : 20260211);
   worldSites.length = 0;
   worldPOIs.length = 0;
   drownedQuarter.built = false;
 
-  // ---- the drowned archipelago: five named places, one per island, each laid
-  // out differently so a drop reads the moment the skyline comes up.
+  // ---- five named places, one per part of the island, each laid out
+  // differently so a drop reads the moment the skyline comes up.
   const townNames = poiNamesForTheme(theme);
-  const POIS = [
-    { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
-    { x: 96, z: -176, ring: 6, spread: 24, crates: 4 },
-    { x: 168, z: 74, ring: 5, spread: 22, crates: 3 },
-    { x: -172, z: 58, ring: 4, spread: 20, crates: 2 },
-    { x: -140, z: -166, ring: 3, spread: 16, crates: 2 },
-  ];
+  const POIS = theme === 'og' ? OG_POIS : CALDERA_POIS;
   for (let p = 0; p < POIS.length; p++) {
     const poi = POIS[p];
     const px = poi.x, pz = poi.z;
@@ -2683,10 +2843,9 @@ function populateWorld() {
       if (!placed) continue;
       const rot = Math.floor(rng() * 4) * (Math.PI / 2);
       const swap = Math.abs(Math.sin(rot)) > 0.5;
-      siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-      if (theme === 'classic') makeClassicHouse(ox, oz, rot, rng, dims);
-      else if (theme === 'future') makeHouse(ox, oz, rot, rng, dims);
-      else makePirateHut(ox, oz, rot, rng, dims);
+      siteThemeMode = theme === 'og' ? 'classic' : 'future';
+      if (theme === 'og') makeClassicHouse(ox, oz, rot, rng, dims);
+      else makeHouse(ox, oz, rot, rng, dims);
       claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
     }
     // crates, cargo and cover scattered through the square
@@ -2700,10 +2859,9 @@ function populateWorld() {
         if (terrainHeight(ox, oz) > 2.0 && siteFreeAt(ox, oz, CONTAINER_R)) { placed = true; break; }
       }
       if (!placed) continue;
-      siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-      if (theme === 'classic') makeClassicCrate(ox, oz, rng);
-      else if (theme === 'future') makeContainer(ox, oz, rng);
-      else makePirateCrate(ox, oz, rng);
+      siteThemeMode = theme === 'og' ? 'classic' : 'future';
+      if (theme === 'og') makeClassicCrate(ox, oz, rng);
+      else makeContainer(ox, oz, rng);
       claimSite(ox, oz, CONTAINER_R);
     }
     worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: 40 });
@@ -2724,9 +2882,8 @@ function populateWorld() {
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
     siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'classic') makeClassicHouse(x, z, rot, rng, dims);
-    else if (theme === 'future') makeHouse(x, z, rot, rng, dims);
-    else makePirateHut(x, z, rot, rng, dims);
+    if (theme === 'og') makeClassicHouse(x, z, rot, rng, dims);
+    else makeHouse(x, z, rot, rng, dims);
     claimSite(x, z, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
 
@@ -2740,9 +2897,8 @@ function populateWorld() {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.6) continue;
     if (!siteFreeAt(x, z, 2.4)) continue;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'mix' ? (rng() < 0.5 ? 'classic' : 'pirate') : theme === 'future' ? 'future' : 'pirate';
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
     if (isClassicSite()) makeClassicTree(x, z, rng);
-    else if (isPirateSite()) makePalm(x, z, rng);
     else makeTree(x, z, rng);
   }
 
@@ -2753,16 +2909,14 @@ function populateWorld() {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.0) continue;
     if (!siteFreeAt(x, z, 1.6)) continue;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'mix' ? (rng() < 0.5 ? 'classic' : 'pirate') : theme === 'future' ? 'future' : 'pirate';
+    siteThemeMode = theme === 'og' ? 'classic' : 'future';
     if (isClassicSite()) makeClassicRock(x, z, rng);
-    else if (isPirateSite()) makeJungleRock(x, z, rng);
     else makeRock(x, z, rng);
   }
 
-  // relay beacons — charged landmarks, only on a charged island
-  if (theme === 'future' || theme === 'mix') {
+  // relay beacons — charged landmarks, only on the caldera
+  if (theme !== 'og') {
     for (let i = 0; i < 11; i++) {
-      if (theme === 'mix' && i % 2 === 1) continue;
       const ang = rng() * TAU;
       const rad = 45 + Math.sqrt(rng()) * 225 * shrink;
       const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
@@ -3181,11 +3335,13 @@ function spawnVehicles(rng) {
   // the day-one build has no boats, and a gun ladder has no room for them
   if (isOG() || isGunGame()) return;
   for (let i = 0; i < 400 && vehicles.length < VEHICLE_SEATS; i++) {
+    // both islands are one landmass, so the hulls are moored in the ring of
+    // open water past the shore, not between islands
     const ang = rng() * TAU;
-    const rad = 35 + rng() * 210;
+    const rad = 285 + rng() * 58;
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
-    if (Math.hypot(x, z) > 305) continue;
+    if (Math.hypot(x, z) > WORLD_EDGE - 12) continue;
     if (!vehicleSpotFree(x, z)) continue;
     addVehicle(x, WATER_Y - 0.12, z, rng() * TAU, pick(HULL_ROLL));
   }
@@ -3965,12 +4121,22 @@ function clearWorld() {
 /* =========================================================================
    MINIMAP BASE IMAGE
    ========================================================================= */
+/* One relief per island, built once and kept: the caldera and the OG island
+   are both drawn from their own height field, so the map always matches the
+   ground under the arrow. */
+const mapBaseCache = Object.create(null);
 let mapBaseCanvas = null;
 /* The base is the island's own relief: the map is drawn close around you now,
    so it is sampled four times as finely and shaded as if the sun stood in the
    north-west — a slope facing it reads bright, a slope turned away dark — and
    the water runs deep navy out past the wet sand. */
-function buildMinimapBase() {
+function buildMinimapBase(map) {
+  const key = mapOf(map);
+  if (mapBaseCache[key]) {
+    mapBaseCanvas = mapBaseCache[key];
+    return mapBaseCanvas;
+  }
+  const volcanic = key === 'volcanic';
   const size = 512;
   const cv = document.createElement('canvas');
   cv.width = size; cv.height = size;
@@ -3981,7 +4147,8 @@ function buildMinimapBase() {
   const hs = new Float32Array(size * size);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      hs[py * size + px] = terrainHeight((px / (size - 1) - 0.5) * MAPSPAN,
+      hs[py * size + px] = terrainHeightFor(key,
+        (px / (size - 1) - 0.5) * MAPSPAN,
         (py / (size - 1) - 0.5) * MAPSPAN);
     }
   }
@@ -3989,7 +4156,21 @@ function buildMinimapBase() {
     for (let px = 0; px < size; px++) {
       const h = hs[py * size + px];
       let r, g, b;
-      if (h < 0.4) {
+      if (volcanic) {
+        if (h < -4.2) {
+          // the caldera floor: lava, hot in the middle and crusting at the edge
+          const t = clamp((h + 6) / 2, 0, 1);
+          r = 232 - t * 70; g = 96 - t * 54; b = 32 - t * 18;
+        } else if (h < 0.4) {
+          const d = clamp(-h / 16, 0, 1);
+          r = 18 - d * 10; g = 40 - d * 18; b = 44 - d * 18;
+        } else if (h < 2.4) {
+          r = 44; g = 40; b = 36;                     // wet black sand
+        } else {
+          const t = clamp((h - 2) / 40, 0, 1);
+          r = 46 + t * 74; g = 42 + t * 58; b = 40 + t * 26;
+        }
+      } else if (h < 0.4) {
         const d = clamp(-h / 16, 0, 1);
         r = 22 - d * 12; g = 68 - d * 26; b = 80 - d * 28;
       } else if (h < 2.4) {
@@ -4011,9 +4192,10 @@ function buildMinimapBase() {
     }
   }
   ctx.putImageData(img, 0, 0);
+  mapBaseCache[key] = cv;
   mapBaseCanvas = cv;
+  return cv;
 }
-buildMinimapBase();
 
 /* =========================================================================
    ITEMS / RARITY / WEAPONS
@@ -4210,15 +4392,48 @@ const WEAPONS = {
   mythic_reaper: { name: 'Reaper Sniper', ammo: 'heavy', dmg: 150, rpm: 30, mag: 3, reload: 3.6, spread: 0.030, ads: 0.0001, pellets: 1, hs: 2.6, range: 480, auto: false, sfx: 'sniper', scoped: true, zoom: '8X', scopedFov: 20, scope: 'sniper', pierce: true, bulletSpeed: 430 },
   mythic_heavyar: { name: 'Heavy Assault Rifle', ammo: 'medium', dmg: 46, rpm: 400, mag: 30, reload: 2.2, spread: 0.038, ads: 0.012, pellets: 1, hs: 1.8, range: 300, auto: true, sfx: 'ar' },
   exotic_zero: { name: 'Zero Hour', ammo: 'medium', dmg: 52, rpm: 400, mag: 40, reload: 1.2, spread: 0.008, ads: 0.003, pellets: 1, hs: 3.0, range: 460, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 44, scope: 'reddot', bulletSpeed: 950, onHit: 'annihilate', blastR: 8, blastDmg: 110, freezeTime: 2.6, knockForce: 26, siphon: 12, pierce: true, ricochet: true, ricochetR: 7, ricochetMul: 0.5 },
+  /* =======================================================================
+     CHAPTER 2 ARSENAL — forged on the ash flats. The caldera's own set: a
+     fast rifle, a hard-hitting SMG, a slow rifle with a red-eye optic, a
+     burst pistol, the Trench Breaker's one-shell-at-a-time pump, the Pulse
+     Blaster's cells, the Sporecaster's lock and the Volcanic Minigun. The
+     drowned arsenal stays in this table but in no pool, so old loadouts and
+     saved profiles still resolve.
+     ======================================================================= */
+  scoria: { name: 'Scoria AR', ammo: 'medium', dmg: 23, rpm: 470, mag: 32, reload: 2.2, spread: 0.028, ads: 0.011, pellets: 1, hs: 1.6, range: 240, auto: true, sfx: 'ar' },
+  cinder: { name: 'Cinder SMG', ammo: 'light', dmg: 27, rpm: 600, mag: 28, reload: 2.0, spread: 0.050, ads: 0.028, pellets: 1, hs: 1.5, range: 130, auto: true, sfx: 'smg' },
+  magma: { name: 'Magma Rifle', ammo: 'medium', dmg: 45, rpm: 190, mag: 20, reload: 2.6, spread: 0.020, ads: 0.0001, pellets: 1, hs: 1.8, range: 300, auto: false, sfx: 'ar', scoped: true, zoom: '1.25X', scopedFov: 46, scope: 'reddot', bulletSpeed: 640 },
+  emberburst: { name: 'Ember Burst', ammo: 'light', dmg: 24, rpm: 300, mag: 24, reload: 1.8, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.8, range: 200, auto: true, sfx: 'pistol' },
+  /* 92 at Common over five pellets: the number is the whole pattern, so the
+     plan's damage is split across the buck. perPellet loads one shell at a
+     time, which is the base mechanic the chapter is built on. */
+  trenchbreaker: { name: 'Trench Breaker', ammo: 'shells', dmg: 18.4, rpm: 51, mag: 5, reload: 2.6, spread: 0.058, ads: 0.040, pellets: 5, perPellet: true, hs: 1.7, range: 72, auto: false, sfx: 'shotgun' },
+  /* Cells, not cartridges: a thirty-shot bank that heats as it is held. The
+     first six shots are tight, the cone opens to .060 by the twentieth, and a
+     full bank locks the emitter out for 0.9 s. */
+  pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 18, rpm: 540, mag: 30, reload: 2.1, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.5, range: 220, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.060 }, overheat: { shots: 30, lock: 0.9 } },
+  mythic_pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 22, rpm: 560, mag: 34, reload: 1.9, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 235, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.055 }, overheat: { shots: 34, lock: 0.8 } },
+  exotic_pulseblaster: { name: 'Siphoning Pulse Blaster', ammo: 'cells', dmg: 24, rpm: 580, mag: 36, reload: 1.8, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 245, auto: true, sfx: 'pulse', onHit: 'siphon', siphon: 4, spreadRamp: { shots: 6, to: 20, max: 0.052 }, overheat: { shots: 36, lock: 0.8 } },
+  /* The Sporecaster: hold the reticle on one target for two seconds and the
+     mushroom locks; the round then steers to it. */
+  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 2.0, noFalloff: true },
+  /* Exotic: no magazine at all, and it spins up while the trigger is held. */
+  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
+  /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
+     harder — up to three times. */
+  infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },
 };
 
 /* No emitters survived the vault: every gun uses cartridges again. */
 /* Season 9's forged set: still defined, but out of every pool since the flood. */
 const WATER_MYTHIC_WEAPONS = ['mythic_tidepistol', 'mythic_saltburst', 'mythic_brine', 'mythic_deepwater'];
 const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geyser', 'exotic_squall'];
-/* Season 10 rolls its own flooded set instead. */
-const MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
-const EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
+/* Season 10's flooded set: vaulted with the coast it came from. */
+const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
+const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
+/* CHAPTER 2: the caldera's forged guns, and the Reaper back out of the vault. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper'];
+const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* Which blocky gun body each water weapon wears. */
 const SPECIAL_BASE = {
@@ -4275,6 +4490,18 @@ const SPECIAL_BASE = {
   exotic_maelstrom: 'smg',
   exotic_beacon: 'hunting',
   exotic_seawall: 'lmg',
+  /* Chapter 2 rides the bodies the chapter's guns were drawn on */
+  scoria: 'ar',
+  cinder: 'smg',
+  magma: 'redeye',
+  emberburst: 'pulsepistol',
+  trenchbreaker: 'shotgun',
+  pulseblaster: 'pulse',
+  mythic_pulseblaster: 'pulse',
+  exotic_pulseblaster: 'pulse',
+  sporecaster: 'nova',
+  vulcanminigun: 'minigun',
+  infiniteedge: 'harpoon',
 };
 
 /* Anything still sitting in the vaulted table is gone for good. */
@@ -4324,16 +4551,39 @@ const FLOOD_WEAPON_POOL = [
   'sluice', 'sluice',
 ];
 
-const LOOT_WEAPON_POOL = FLOOD_WEAPON_POOL;
+/* CHAPTER 2 loot table: the caldera's own hardware, the Reaper back out of the
+   vault, and a curated set of day-one classics. Nothing from the drowned or
+   flooded sets is in it — those guns are still in WEAPONS so an old loadout
+   still resolves, but no floor, chest, bot or shop hands one out. */
+const CHAPTER2_WEAPON_POOL = [
+  // sidearms and close range
+  'emberburst', 'emberburst',
+  'cinder', 'cinder', 'cinder',
+  'trenchbreaker', 'trenchbreaker',
+  // mid range
+  'scoria', 'scoria', 'scoria',
+  'magma', 'magma',
+  'sporecaster',
+  'pulseblaster', 'pulseblaster',
+  'vulcanminigun',
+  // the curated returning set
+  'pistol', 'ar', 'smg', 'shotgun',
+  'scopedar', 'sniper', 'revolver', 'doublebarrel',
+  'reaper',
+];
 
-/* Reload and Blitz both run the mixed pool: the whole arsenal blended
-   together, plus anything released through weapons.json. */
-const CLASSIC_WEAPON_POOL = WATER_WEAPON_POOL.slice();
+const LOOT_WEAPON_POOL = CHAPTER2_WEAPON_POOL;
+
+/* Reload runs on the OG island, so it loots the day-one set with the new
+   chapter's guns mixed through it: everything released through weapons.json
+   lands in both pools. */
+const CLASSIC_WEAPON_POOL = ['pistol', 'ar', 'smg', 'shotgun', 'scopedar',
+  'sniper', 'revolver', 'doublebarrel', 'heavyar', 'reaper', 'sporecaster', 'scoria'];
 
 const BLITZ_WEAPON_POOL = LOOT_WEAPON_POOL.concat(CLASSIC_WEAPON_POOL);
 
-const CLASSIC_MYTHIC_WEAPONS = WATER_MYTHIC_WEAPONS.slice();
-const CLASSIC_EXOTIC_WEAPONS = WATER_EXOTIC_WEAPONS.slice();
+const CLASSIC_MYTHIC_WEAPONS = ['mythic_reaper', 'mythic_pulseblaster'];
+const CLASSIC_EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* OG mode: the original thirteen guns from day one. Hitscan, scoped rifles
    weighted up in the loot, and nothing above Legendary rarity. */
@@ -4385,9 +4635,9 @@ function lootPoolForMode() {
   // OG mode loots the original thirteen: scoped rifles weighted up.
   if (isOG()) return allowedOnly(OG_FLAT.concat(OG_SCOPED, OG_SCOPED));
   const t = mapTheme();
-  // Reload runs the mixed pool, same as Blitz: the whole arsenal blended
-  // together, plus anything released through weapons.json.
-  const base = t === 'mix' || t === 'classic' ? BLITZ_WEAPON_POOL : LOOT_WEAPON_POOL;
+  // Reload runs on the OG island and loots the classic pool with the new set
+  // mixed through it; the caldera loots the chapter's own pool.
+  const base = t === 'og' ? BLITZ_WEAPON_POOL : LOOT_WEAPON_POOL;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) {
     if (id.indexOf('mythic_') === 0 || id.indexOf('exotic_') === 0) continue;
@@ -4398,7 +4648,7 @@ function lootPoolForMode() {
 function mythicPoolForMode() {
   if (isOG()) return [];   // Season 1 had no mythics
   const t = mapTheme();
-  const base = t === 'classic' ? CLASSIC_MYTHIC_WEAPONS : t === 'mix' ? MYTHIC_WEAPONS.concat(CLASSIC_MYTHIC_WEAPONS) : MYTHIC_WEAPONS;
+  const base = t === 'og' ? CLASSIC_MYTHIC_WEAPONS : MYTHIC_WEAPONS;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) if (id.indexOf('mythic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
   return pool;
@@ -4406,10 +4656,152 @@ function mythicPoolForMode() {
 function exoticPoolForMode() {
   if (isOG()) return [];   // Season 1 had no exotics
   const t = mapTheme();
-  const base = t === 'classic' ? CLASSIC_EXOTIC_WEAPONS : t === 'mix' ? EXOTIC_WEAPONS.concat(CLASSIC_EXOTIC_WEAPONS) : EXOTIC_WEAPONS;
+  const base = t === 'og' ? CLASSIC_EXOTIC_WEAPONS : EXOTIC_WEAPONS;
   const pool = allowedOnly(base);
   for (const id of weaponExtras()) if (id.indexOf('exotic_') === 0 && pool.indexOf(id) < 0) pool.push(id);
   return pool;
+}
+
+/* =========================================================================
+   BOSS MYTHICS — the three caldera bosses carry one each. They are the only
+   guns in the game marked noMods besides the Infinite Edge: no fitting, no
+   scope, nothing bolted on. The Warden's is also the gun a player is handed
+   when they wear its medallion and become the boss.
+   ========================================================================= */
+Object.assign(WEAPONS, {
+  warden_mythic: { name: "Warden's Judgement", ammo: 'medium', dmg: 40, rpm: 420, mag: 32, reload: 1.9, spread: 0.020, ads: 0.009, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'chain', chainR: 10, chainMul: 0.5, noMods: true },
+  ash_mythic: { name: 'Ashfall Cannon', ammo: 'medium', dmg: 70, rpm: 70, mag: 6, reload: 2.6, spread: 0.030, ads: 0.014, pellets: 1, hs: 1.5, range: 240, auto: false, sfx: 'geyser', onHit: 'explode', blastR: 4, blastDmg: 45, bulletSpeed: 220, noMods: true },
+  slagmaw_mythic: { name: 'Slagmaw Ripper', ammo: 'shells', dmg: 22, rpm: 90, mag: 8, reload: 2.8, spread: 0.050, ads: 0.036, pellets: 8, hs: 1.8, range: 78, auto: false, sfx: 'shotgun', onHit: 'knock', knockForce: 10, noMods: true },
+});
+SPECIAL_BASE.warden_mythic = 'ar';
+SPECIAL_BASE.ash_mythic = 'nova';
+SPECIAL_BASE.slagmaw_mythic = 'shotgun';
+
+/* =========================================================================
+   ATTACHMENTS — twelve fittings, a three-slot pouch, and one stat fold.
+   Everything that reads a gun's damage, rate, spread, magazine, reload or
+   range reads it through gunStats(item): the base numbers when nothing is
+   fitted, and the folded numbers when something is. Boss mythics and the
+   Infinite Edge refuse all of it — noMods — and the panel says why.
+   ========================================================================= */
+const ATTACHMENTS = {
+  reddot: { name: 'Red Dot', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '1.5X', scopedFov: 44 }, colour: '#7fe3ff' },
+  scope2x: { name: '2x Scope', slot: 'optic', set: { scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40 }, colour: '#7fe3ff' },
+  scope4x: { name: '4x Scope', slot: 'optic', set: { scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30 }, colour: '#7fe3ff' },
+  suppressor: { name: 'Suppressor', slot: 'muzzle', mul: { spread: 0.88, range: 0.94, dmg: 0.97 }, colour: '#a8b2bd' },
+  compensator: { name: 'Compensator', slot: 'muzzle', mul: { spread: 0.82, ads: 0.85 }, colour: '#a8b2bd' },
+  longbarrel: { name: 'Long Barrel', slot: 'muzzle', mul: { range: 1.18, bulletSpeed: 1.12 }, colour: '#a8b2bd' },
+  quickdraw: { name: 'Quickdraw', slot: 'grip', mul: { reload: 0.86 }, colour: '#5ad63a' },
+  verticalgrip: { name: 'Vertical Grip', slot: 'grip', mul: { spread: 0.90, ads: 0.90 }, colour: '#5ad63a' },
+  angledgrip: { name: 'Angled Grip', slot: 'grip', mul: { spread: 0.93, reload: 0.94 }, colour: '#5ad63a' },
+  extmag: { name: 'Extended Mag', slot: 'mag', add: { mag: 8 }, colour: '#f2a72b' },
+  stock: { name: 'Stock', slot: 'stock', mul: { spread: 0.95, ads: 0.88 }, colour: '#b45cf0' },
+  laser: { name: 'Laser', slot: 'under', mul: { spread: 0.92 }, colour: '#ff7ae0' },
+};
+const ATTACH_IDS = Object.keys(ATTACHMENTS);
+const ATTACH_MAX = 3;
+
+function makeAttachment(id) {
+  const key = ATTACHMENTS[id] ? id : 'reddot';
+  return { kind: 'attach', type: key, name: ATTACHMENTS[key].name };
+}
+
+/* The numbers a gun actually fires with. The base table is returned untouched
+   when nothing is fitted, so the hot path costs one property read. */
+function gunStats(it) {
+  const w = (it && it.kind === 'weapon' && WEAPONS[it.type]) || null;
+  if (!w) return null;
+  if (!it.attach || !it.attach.length || w.noMods) return w;
+  let out = null;
+  for (let i = 0; i < it.attach.length; i++) {
+    const a = ATTACHMENTS[it.attach[i]];
+    if (!a) continue;
+    if (!out) out = Object.assign({}, w);
+    if (a.set) for (const k in a.set) out[k] = a.set[k];
+    if (a.mul) for (const k in a.mul) out[k] = (out[k] === undefined ? w[k] : out[k]) * a.mul[k];
+    if (a.add) for (const k in a.add) out[k] = (out[k] === undefined ? w[k] : out[k]) + a.add[k];
+  }
+  return out || w;
+}
+function gunStat(it, key) {
+  const s = gunStats(it);
+  return s ? s[key] : 0;
+}
+
+/* Does this gun take fittings, and what is already on it? */
+function gunTakesMods(it) {
+  const w = it && WEAPONS[it.type];
+  return !!(w && !w.noMods && it.kind === 'weapon' && !w.melee);
+}
+
+/* Fit one carried attachment to the held gun: one per slot, three at most. */
+function fitAttachment(id) {
+  const a = ATTACHMENTS[id];
+  const it = currentItem();
+  if (!a) return false;
+  if (!it || it.kind !== 'weapon') { toast('HOLD A GUN FIRST', 'sub'); sfx('reload'); return false; }
+  if (!gunTakesMods(it)) {
+    toast('BOSS WEAPONS AND THE EDGE TAKE NO FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  if (!it.attach) it.attach = [];
+  for (let i = 0; i < it.attach.length; i++) {
+    const other = ATTACHMENTS[it.attach[i]];
+    if (other && other.slot === a.slot) {
+      toast('THAT SLOT IS ALREADY FITTED · ' + other.name.toUpperCase(), 'sub');
+      sfx('reload');
+      return false;
+    }
+  }
+  if (it.attach.length >= ATTACH_MAX) {
+    toast('THAT GUN HOLDS THREE FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  const at = (player.attach || []).indexOf(id);
+  if (at < 0) return false;
+  player.attach.splice(at, 1);
+  it.attach.push(id);
+  const before = it.mag || 0;
+  const after = gunStat(it, 'mag');
+  if (after > before) it.mag = Math.min(after, before + (after - before));
+  sfx('unlock');
+  toast(a.name.toUpperCase() + ' FITTED', 'sub');
+  refreshHotbar();
+  renderAttachPouch();
+  if (invOpen) renderInventory();
+  return true;
+}
+
+/* Take every fitting off the held gun and put them back in the pouch. */
+function stripAttachments(it) {
+  if (!it || !it.attach || !it.attach.length) return;
+  const keep = it.attach.slice();
+  it.attach.length = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if ((player.attach || []).length < ATTACH_MAX) player.attach.push(keep[i]);
+    else dropLoot([makeAttachment(keep[i])], player.pos.x, player.pos.y + 0.4, player.pos.z);
+  }
+  it.mag = Math.min(it.mag || 0, gunStat(it, 'mag'));
+  sfx('switch');
+  refreshHotbar();
+  renderAttachPouch();
+  if (invOpen) renderInventory();
+}
+
+function collectAttachment(item) {
+  if (!player.attach) player.attach = [];
+  if (player.attach.length >= ATTACH_MAX) {
+    toast('POUCH FULL · THREE FITTINGS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  if (player.attach.indexOf(item.type) >= 0) return false;
+  player.attach.push(item.type);
+  renderAttachPouch();
+  toast('FITTING · ' + item.name.toUpperCase(), 'sub');
+  return true;
 }
 
 const GUN_ICONS = {
@@ -4522,6 +4914,22 @@ GUN_ICONS.exotic_chain = GUN_ICONS.tactical;
 GUN_ICONS.exotic_siphonhunt = GUN_ICONS.sniper;
 GUN_ICONS.exotic_minigun = GUN_ICONS.ar;
 GUN_ICONS.exotic_lever = GUN_ICONS.marksman;
+/* Chapter 2 rides the bodies it was drawn on */
+GUN_ICONS.scoria = GUN_ICONS.ar;
+GUN_ICONS.cinder = GUN_ICONS.smg;
+GUN_ICONS.magma = GUN_ICONS.redeye;
+GUN_ICONS.emberburst = GUN_ICONS.pulsepistol;
+GUN_ICONS.trenchbreaker = GUN_ICONS.shotgun;
+GUN_ICONS.pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.mythic_pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.exotic_pulseblaster = GUN_ICONS.pulse;
+GUN_ICONS.sporecaster = GUN_ICONS.nova;
+GUN_ICONS.vulcanminigun = GUN_ICONS.ar;
+GUN_ICONS.infiniteedge = GUN_ICONS.harpoon;
+GUN_ICONS.warden_mythic = GUN_ICONS.ar;
+GUN_ICONS.ash_mythic = GUN_ICONS.nova;
+GUN_ICONS.slagmaw_mythic = GUN_ICONS.shotgun;
+GUN_ICONS.attach = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="24" width="32" height="8" rx="3"/><rect x="22" y="18" width="8" height="6" rx="2"/><rect x="34" y="32" width="8" height="12" rx="2"/><circle cx="48" cy="28" r="5"/></svg>';
 
 /* Season 7 pirate hardware — every gun gets a drawn silhouette instead of a
    stand-in: curved stock, hammer, muzzle flare, drum or tube, and the small
@@ -5201,6 +5609,9 @@ for (const key in MEDAL_ART) {
     '<path d="M22 6h20l-10 12z" fill="currentColor" stroke="none"/>' +
     MEDAL_ART[key] + '</svg>';
 }
+/* A boon names its icon medal_*; the drawn art is keyed med_*. One alias each,
+   so a medallion is never a blank chip in the boon row. */
+for (const key in MEDAL_ART) GUN_ICONS['medal_' + key.slice(4)] = GUN_ICONS[key];
 GUN_ICONS.regen = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="16" width="32" height="40" rx="7"/><rect x="25" y="9" width="14" height="8" rx="3"/><rect x="29" y="26" width="6" height="22" fill="#0b1a2b"/><rect x="21" y="34" width="22" height="6" fill="#0b1a2b"/><rect x="20" y="22" width="24" height="3" opacity=".35"/></svg>';
 GUN_ICONS.boots = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M22 8h14v24h9c8 0 13 6 13 14v10H22z"/><rect x="16" y="50" width="40" height="6" rx="3" opacity=".6"/><rect x="26" y="14" width="6" height="3" rx="1.5" fill="#0b1a2b" opacity=".5"/></svg>';
 GUN_ICONS.plate = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 6l21 9v17c0 12-9 21-21 26-12-5-21-14-21-26V15z"/><rect x="28" y="21" width="8" height="24" fill="#0b1a2b"/><rect x="20" y="29" width="24" height="8" fill="#0b1a2b"/></svg>';
@@ -5215,10 +5626,13 @@ const HEALS = {
   shield: { name: 'Shield Potion', icon: 'shield', time: 2.6, shield: 50, color: '#3fa9f5' },
   slurp: { name: 'Slurp Juice', icon: 'chugjug', time: 2.0, hp: 25, shield: 25, color: '#b06bff' },
   chug: { name: 'Chug Jug', icon: 'chugjug', time: 4.2, hp: 100, shield: 100, color: '#7d5bff' },
+  /* Chapter 2's heal: sixty health over four seconds, interrupted by damage
+     like every other channel, and it takes a slot of its own. */
+  medkit: { name: 'Med Kit', icon: 'medkit', time: 4.0, hp: 60, color: '#e8e0d0' },
 };
 
 const GRENADES = {
-  shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54 },
+  shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54, noFall: true },
   impulse: { name: 'Impulse Grenade', icon: 'impulse', color: '#5eead4', radius: 9, force: 68, selfOnly: true },
   frag: { name: 'Frag Grenade', icon: 'frag', color: '#ff8c42', radius: 7.5, force: 26, dmg: 72 },
 };
@@ -5417,16 +5831,25 @@ const BOONS = {
   med_storm: { name: 'Storm Eye Medallion', color: '#b48cff', icon: 'medal_storm', medal: true, desc: 'HALVES STORM DAMAGE' },
   med_hunt: { name: 'Hunter Medallion', color: '#ffd27a', icon: 'medal_hunt', medal: true, desc: 'EVERY ENEMY ON THE MINIMAP' },
   med_shell: { name: 'Ironshell Medallion', color: '#ff9f6a', icon: 'medal_shell', medal: true, desc: '-25% DAMAGE TAKEN, ON TOP OF A PLATE' },
+  // ---- Chapter 2: the caldera's four, one per boss and one for the lava ----
+  med_warden: { name: 'Warden Medallion', color: '#ff4d5e', icon: 'medal_shell', medal: true, desc: 'BECOME THE BOSS · HIS GUN, A BIGGER SHIELD, MARKED UNTIL YOU FALL' },
+  med_ember: { name: 'Ember Medallion', color: '#ff8c42', icon: 'medal_storm', medal: true, desc: '+12% WEAPON DAMAGE' },
+  med_crust: { name: 'Crust Medallion', color: '#9a8f84', icon: 'medal_shell', medal: true, desc: '-20% DAMAGE TAKEN' },
+  med_vent: { name: 'Vent Medallion', color: '#ffb04a', icon: 'medal_tide', medal: true, desc: 'THE LAVA DOES NOT BURN YOU' },
 };
 /* The token never rolls as a random boon — it only comes out of a chest. */
 const BOON_TYPES = ['radar', 'regen', 'boots', 'plate', 'scav', 'synth'];
-/* Medallions never roll either: a boss leaves one behind when it falls. */
-const MEDALLIONS = ['med_tide', 'med_storm', 'med_hunt', 'med_shell'];
+/* Medallions never roll: a boss leaves one behind when it falls. The drowned
+   four are kept as data so an old save still resolves, but they are in no
+   list, so nothing hands one out any more. */
+const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent'];
 
 /* Two medallions that only pay when you wear both of them. */
 const MEDAL_SETS = {
   tide: { name: 'TIDE SET', needs: ['med_tide', 'med_storm'], desc: 'SWIM FASTER · NO UNDERTOW DAMAGE' },
   hunt: { name: 'HUNT SET', needs: ['med_hunt', 'med_shell'], desc: '-10% DAMAGE TAKEN' },
+  warden: { name: 'WARDEN SET', needs: ['med_warden', 'med_ember'], desc: 'THE MARKED ONE HITS HARDER' },
+  vent: { name: 'VENT SET', needs: ['med_crust', 'med_vent'], desc: 'THE CALDERA CANNOT TOUCH YOU' },
 };
 
 function hasSet(id) {
@@ -5452,9 +5875,44 @@ function addBoon(type) {
   if (!player.boons) player.boons = [];
   if (player.boons.indexOf(key) >= 0) return false;
   player.boons.push(key);
+  // the Warden's medallion does more than sit in the row: you become him
+  if (key === 'med_warden') becomeBoss();
   renderBoons();
   renderBoonList();
   return true;
+}
+
+/* =========================================================================
+   BECOME THE BOSS — the Warden's medallion
+   Wearing it hands you his gun, a bigger shield, and a mark: every other
+   fighter can see where you are until you fall, and the medallion drops with
+   your loot when you do.
+   ========================================================================= */
+function becomeBoss() {
+  if (player.marked) return;
+  player.marked = true;
+  player.maxOvershield = Math.max(player.maxOvershield || 50, 100);
+  player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 50);
+  let slot = -1;
+  for (let i = 0; i < player.inv.length; i++) if (!player.inv[i]) { slot = i; break; }
+  if (slot < 0) slot = player.slot;
+  if (player.inv[slot]) dropItem(player.inv[slot]);
+  player.inv[slot] = makeWeapon('warden_mythic', R_MYTHIC);
+  player.slot = slot;
+  document.body.classList.add('bossMarked');
+  refreshHotbar();
+  toast('YOU ARE THE BOSS · MARKED ON THE MINIMAP', '');
+  announce({
+    kind: 'good', kicker: 'THE MEDALLION', title: 'YOU ARE THE BOSS',
+    sub: 'HIS GUN, HIS SHIELD, AND EVERY EYE ON YOU', icon: GUN_ICONS.warden_mythic, dur: 3200,
+  });
+  sfx('unlock');
+}
+
+function dropBossMark() {
+  if (!player.marked) return;
+  player.marked = false;
+  document.body.classList.remove('bossMarked');
 }
 
 function hasBoon(type) {
@@ -5519,6 +5977,7 @@ function itemIconHTML(item) {
   if (item.kind === 'grenade') return GUN_ICONS[GRENADES[item.type].icon];
   if (item.kind === 'grappler') return GUN_ICONS.grappler;
   if (item.kind === 'boon') return GUN_ICONS[BOONS[item.type].icon] || GUN_ICONS.ammo;
+  if (item.kind === 'attach') return GUN_ICONS.attach;
   if (item.kind === 'sprite') return spriteArt(item.spriteId, false);
   if (item.kind === 'token') return GUN_ICONS.token;
   return GUN_ICONS.ammo;
@@ -5541,6 +6000,7 @@ function itemColor(item) {
   if (item.kind === 'grappler') return '#7dffb0';
   if (item.kind === 'gold') return '#ffc844';
   if (item.kind === 'boon') return BOONS[item.type].color;
+  if (item.kind === 'attach') return (ATTACHMENTS[item.type] || {}).colour || '#a8b2bd';
   if (item.kind === 'sprite') return SPRITES[item.spriteId].color;
   if (item.kind === 'token') return '#ffd451';
   if (item.kind === 'relic') return '#ffe066';
@@ -5555,6 +6015,7 @@ function itemLabel(item) {
   if (item.kind === 'ammo') return item.ammoType ? String(item.ammoType).toUpperCase() + ' Ammo' : 'Ammo';
   if (item.kind === 'gold') return 'Gold Bars';
   if (item.kind === 'boon') return BOONS[item.type].name;
+  if (item.kind === 'attach') return (ATTACHMENTS[item.type] || {}).name || 'Fitting';
   if (item.kind === 'sprite') return SPRITES[item.spriteId].name + ' Sprite';
   if (item.kind === 'token') return 'Deep Pearl';
   if (item.kind === 'relic') return 'The Relic';
@@ -5566,6 +6027,7 @@ function itemMeta(item) {
   if (item.kind === 'gold') return item.amount + ' gold bars';
   if (item.kind === 'heal' || item.kind === 'grenade' || item.kind === 'grappler') return 'x' + item.count;
   if (item.kind === 'boon') return 'BOON · ' + BOONS[item.type].desc;
+  if (item.kind === 'attach') return 'FITTING · ' + String((ATTACHMENTS[item.type] || {}).slot || '').toUpperCase();
   if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
   if (item.kind === 'token') return 'PICK IT UP TO MAKE TODAY\'S SHOP FREE';
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
@@ -5604,6 +6066,9 @@ const player = {
   breath: 18, drowning: false, drownAcc: 0,
   inv: [null, null, null, null, null],
   boons: [],
+  attach: [],
+  marked: false,
+  lock: null,
   slot: 0,
   ammo: { light: 0, medium: 0, heavy: 0, shells: 0 },
   wood: 400,
@@ -6015,6 +6480,20 @@ const FLOOD_GUN_3D = {
   spillway:   { rw:.11, rh:.15, rl:.44, bl:.3, br:.032, stock:'solid', mag:'drumSide', mh:.2, sight:'reddot', tint:0x46383a, extra:'vents', tip:.78 },
   sluice:     { rw:.08, rh:.12, rl:.6, bl:.52, br:.018, stock:'solid', mag:'box', mh:.12, sight:'scopeBig', tint:0x35434a, extra:'bipod', tip:1.1 },
   beacon:     { rw:.08, rh:.12, rl:.54, bl:.46, br:.019, stock:'solid', mag:'box', mh:.16, sight:'scope', tint:0x3d4550, extra:'antenna', tip:.98 },
+  /* Chapter 2 — the caldera's arsenal, with bodies of its own: a fast rifle,
+     a hard SMG, the long red-eye rifle, the burst pistol, the pump, the cells
+     bank, the spore launcher, the minigun and the three boss mythics. */
+  scoria:        { rw:.088, rh:.13, rl:.5, bl:.3, br:.021, stock:'solid', mag:'box', mh:.22, sight:'reddot', tint:0x3e3430, extra:'rail', tip:.78 },
+  cinder:        { rw:.1, rh:.16, rl:.4, bl:.2, br:.025, stock:'fold', mag:'box', mh:.24, sight:'reddot', tint:0x452f2a, extra:'vents', tip:.56 },
+  magma:         { rw:.08, rh:.12, rl:.62, bl:.5, br:.018, stock:'solid', mag:'box', mh:.16, sight:'scope', tint:0x4a352c, extra:'bipod', tip:1.08 },
+  emberburst:    { rw:.075, rh:.11, rl:.26, bl:.12, br:.02, stock:'none', mag:'box', mh:.16, sight:'iron', tint:0x4b332c, extra:'hook', tip:.4 },
+  trenchbreaker: { rw:.1, rh:.15, rl:.42, bl:.36, br:.03, stock:'solid', mag:'tube', mh:.17, sight:'iron', tint:0x46352a, extra:'pump', tip:.76 },
+  pulseblaster:  { rw:.09, rh:.13, rl:.44, bl:.28, br:.022, stock:'skeleton', mag:'box', mh:.2, sight:'reddot', tint:0x2f4a4e, extra:'rail', tip:.7 },
+  sporecaster:   { rw:.12, rh:.17, rl:.36, bl:.16, br:.04, stock:'solid', mag:'drumSide', mh:.22, sight:'iron', tint:0x3d4a32, extra:'vents', tip:.56 },
+  vulcanminigun: { rw:.14, rh:.2, rl:.5, bl:.36, br:.036, stock:'solid', mag:'drumSide', mh:.28, sight:'carry', tint:0x4a2f2a, extra:'bipod', tip:.9 },
+  warden_mythic: { rw:.1, rh:.15, rl:.56, bl:.34, br:.024, stock:'skeleton', mag:'boxBig', mh:.26, sight:'scope', tint:0x3a2f34, extra:'rail', tip:.86 },
+  ash_mythic:    { rw:.13, rh:.18, rl:.34, bl:.14, br:.05, stock:'solid', mag:'drumSide', mh:.24, sight:'iron', tint:0x4a2a20, extra:'vents', tip:.54 },
+  slagmaw_mythic: { rw:.12, rh:.17, rl:.4, bl:.34, br:.038, stock:'solid', mag:'tube', mh:.19, sight:'reddot', tint:0x502b22, extra:'pump', tip:.76 },
 };
 
 function buildWeaponModel(type) {
@@ -6768,7 +7247,7 @@ function createPlayerRig() {
   player.rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent, sk.id);
   player.rig.group.position.copy(player.pos);
   dynGroup.add(player.rig.group);
-  setRigWeapon(player.rig, 'tidepistol');
+  setRigWeapon(player.rig, 'emberburst');
 }
 
 function animateRig(rig, speed, t) {
@@ -7132,14 +7611,14 @@ function bankRelic() {
 }
 
 function lootWeaponType() {
-  if (mod('snipers')) return pick(allowedOnly(['deepwater', 'squall', 'floodlance', 'deepwater', 'squall']));
-  if (mod('shotguns')) return pick(allowedOnly(['saltburst', 'coralgun', 'driftwood', 'saltwind', 'riptide', 'driftwood']));
+  if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'sniper', 'scopedar', 'magma']));
+  if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   return pick(lootPoolForMode());
 }
 
 /* Ammo the player actually needs: types of the guns they carry, then the driest. */
 function ammoTypeForPlayer() {
-  const types = ['light', 'medium', 'heavy', 'shells'];
+  const types = ['light', 'medium', 'heavy', 'shells', 'cells'];
   const held = [];
   for (let i = 0; i < player.inv.length; i++) {
     const it = player.inv[i];
@@ -7148,7 +7627,7 @@ function ammoTypeForPlayer() {
   let best = 'medium', bestScore = -1e9;
   for (let i = 0; i < types.length; i++) {
     const k = types[i];
-    const score = (held.indexOf(k) >= 0 ? 1000 : 0) - player.ammo[k];
+    const score = (held.indexOf(k) >= 0 ? 1000 : 0) - (player.ammo[k] || 0);
     if (score > bestScore) { bestScore = score; best = k; }
   }
   return best;
@@ -7186,6 +7665,8 @@ function rollLootItem(rng, bonus) {
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
   if (!isOG() && Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
+  // fittings are floor loot like anything else: three fill the pouch
+  if (!isOG() && Math.random() < 0.10) return makeAttachment(pick(ATTACH_IDS));
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -7194,7 +7675,7 @@ function rollLootItem(rng, bonus) {
     return makeWeapon(lootWeaponType(), rarityRoll((bonus || 0) + infiniteLootBonus()));
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
-  if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield']), 1);
+  if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1);
   if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag']), 1);
   if (r < 0.84) return makeHeal(pick(['mini', 'shield']), 2);
   if (r < 0.94) return makeHeal(pick(['slurp', 'chug']), 1);
@@ -7218,7 +7699,7 @@ function scatterLoot(rng) {
 /* Season 6 runs on long guns, so every match seeds a handful of guaranteed
    ones across the whole island — and one within a short walk of where you land,
    so a scoped rifle is never a whole-match search. */
-const SEED_LONG_GUNS = ['squall', 'deepwater', 'squall', 'deepwater', 'floodlance', 'squall'];
+const SEED_LONG_GUNS = ['magma', 'magma', 'sporecaster', 'scopedar', 'sniper', 'magma'];
 
 function longGunSeeds() {
   return allowedOnly(SEED_LONG_GUNS);
@@ -7241,7 +7722,7 @@ function seedLongGunLoot() {
 }
 
 function seedLongGunNear(pos) {
-  const type = pick(allowedOnly(['deepwater', 'squall', 'floodlance']));
+  const type = pick(allowedOnly(['magma', 'sporecaster', 'scopedar']));
   let fallback = null;
   for (let t = 0; t < 80; t++) {
     const ang = Math.random() * TAU;
@@ -7409,6 +7890,13 @@ function pickupLoot(l) {
     toast('BOON · ' + BOONS[l.item.type].name.toUpperCase(), 'sub');
     return;
   }
+  if (l.item.kind === 'attach') {
+    if (!collectAttachment(l.item)) return;   // pouch full or already carried
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    sfx('pickup');
+    return;
+  }
   l.dead = true;
   if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
   const res = giveItem(l.item);
@@ -7458,10 +7946,12 @@ function openChest(c, extra) {
     drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
     drops.push(makeAmmo(ammoTypeForPlayer(), randInt(45, 90)));
   } else if (Math.random() < 0.5) {
-    drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
+    drops.push(makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1));
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
+  // a chest in three carries a fitting for whatever you are holding
+  if (!isOG() && Math.random() < 0.34) drops.push(makeAttachment(pick(ATTACH_IDS)));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has
@@ -7889,15 +8379,31 @@ function bloomCap(w) {
 function playerFire() {
   if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
   if (!player.alive || player.dropping || player.knocked) return;
-  if (player.using || player.reloading) return;
+  if (player.using) return;
+  // A one-shell-at-a-time reload is interrupted by the trigger: that is the
+  // point of loading a pump shell by shell.
+  if (player.reloading) {
+    const rl = player.reloadItem;
+    const pump = !!(rl && rl.kind === 'weapon' && WEAPONS[rl.type] && WEAPONS[rl.type].perPellet);
+    if (!pump) return;
+    player.reloading = false;
+    player.reloadItem = null;
+    player.reloadEnd = 0;
+  }
   const it = currentItem();
   if (!it || it.kind !== 'weapon') return;
   if (state.time < player.nextFire) return;
-  const w = WEAPONS[it.type];
+  // the gun as it actually fires: base numbers plus whatever is fitted
+  const w = gunStats(it);
   const wt = SPECIAL_BASE[it.type] || it.type;
+  // a melee weapon swings instead of firing: an arc in front, no rounds
+  if (w.melee) { swingMelee(it, w); return; }
   const usesAmmo = weaponUsesAmmo(it);
   if (usesAmmo) {
     if ((it.mag || 0) <= 0) { startReload(); return; }
+  } else if (w.spin) {
+    // the Volcanic Minigun: no magazine and no heat, it only spins up
+    if (player.ventEnd && state.time < player.ventEnd) return;
   } else {
     // Infinite cells: the only thing that can stop the trigger is heat.
     if (player.ventEnd && state.time < player.ventEnd) return;
@@ -7914,8 +8420,29 @@ function playerFire() {
       }
     }
   }
+  // The Pulse Blaster runs a bank of cells: the shot counter opens the cone and
+  // locks the emitter out when the bank is empty.
+  if (w.overheat) {
+    it.rampShots = (it.rampShots || 0) + 1;
+    if (!adminOn('infAmmo') && it.rampShots >= w.overheat.shots) {
+      it.rampShots = 0;
+      it.overheated = true;
+      player.overheated = true;
+      player.ventEnd = state.time + (w.overheat.lock || 0.9);
+      player.overheatWarnAt = state.time;
+      sfx('overheat');
+      toast('OVERHEATED · THE BANK IS DRY', 'sub');
+    }
+  }
   if (usesAmmo && !adminOn('infAmmo')) it.mag = Math.max(0, (it.mag || 0) - 1);
-  player.nextFire = state.time + 60 / (w.rpm * (hasSpritePower('rpm') ? 1.15 : 1));
+  // The minigun spins up while it is held, so the same trigger gets faster.
+  let rpm = w.rpm;
+  if (w.spin) {
+    it.spin = clamp((it.spin || 0) + 0.05, 0, 1);
+    rpm = lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin);
+    it.spinCount = (it.spinCount || 0) + 1;
+  }
+  player.nextFire = state.time + 60 / (rpm * (hasSpritePower('rpm') ? 1.15 : 1));
 
   const origin = camera.position.clone();
   const base = new THREE.Vector3();
@@ -7970,7 +8497,11 @@ function playerFire() {
     }
     dir.normalize();
     const hit = hitTest(origin, dir, w.range, null, player.team);
-    const dmg = w.dmg * RARITY[it.rarity].mult * (adminOn('oneShot') ? 100 : 1) * spriteMul;
+    // the medallions and the sets are damage, not defence
+    const champion = (hasBoon('med_ember') ? 1.12 : 1) * (hasSet('warden') ? 1.1 : 1);
+    const dmg = w.dmg * RARITY[it.rarity].mult * (adminOn('oneShot') ? 100 : 1) * spriteMul * champion;
+    // a locked Sporecaster round steers to the target it was locked on
+    const seek = (w.homing && player.lock && player.lock.ready) ? player.lock.target : null;
     const land = (resolved) => {
       // A travelling round re-traces the line on arrival; a hitscan shot uses
       // the hit it already had.
@@ -7985,9 +8516,19 @@ function playerFire() {
           at: net.lastSnapAt,
         });
         if (h.kind === 'bot' && h.bot) hitmarker(false, true);
+      } else if (seek) {
+        // the locked round lands on the one it was locked to, wherever they ran
+        const point = seek.pos.clone().setY(seek.pos.y + 1.0);
+        applyShotDamage({ kind: 'bot', bot: seek, head: false, point, dist: 0 }, dmg, w.hs, 'You', 0, false);
+        weaponSpecial(w, { kind: 'bot', bot: seek, point, head: false }, dir, dmg);
+        hitmarker(false);
       } else {
         applyShotDamage(h, dmg, w.hs, 'You', h.dist, SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff);
         weaponSpecial(w, h, dir, dmg);
+        // the Volcanic Minigun: every twentieth round in the belt detonates
+        if (w.every && it.spinCount && it.spinCount % w.every === 0 && h.point) {
+          blastDamage(h.point, w.blastR || 3, w.blastDmg || 30, h.bot);
+        }
         // Feeling Unstoppable: any hit shoves the target flying.
         if (anomalyUnstoppable() && h.kind === 'bot' && h.bot) {
           const b = h.bot;
@@ -8006,7 +8547,8 @@ function playerFire() {
       const end = origin.clone().addScaledVector(dir, flight);
       spawnTravelBullet(
         muzzle, end, speed, land, laserTint(it.type),
-        () => hitTest(origin, dir, w.range, null, player.team)
+        () => hitTest(origin, dir, w.range, null, player.team),
+        seek ? { ref: seek, range: w.range, speed: speed } : null
       );
     } else {
       tracerFX(muzzle, hit.point, laserTint(it.type));
@@ -8062,7 +8604,8 @@ function startReload() {
   if (!player.alive || player.knocked) return;
   if (player.reloading) return;
   if (weaponUsesAmmo(it)) {
-    const def = WEAPONS[it.type];
+    // the gun's own numbers, with whatever is fitted folded in
+    const def = gunStats(it);
     if ((it.mag || 0) >= def.mag) return;
     const at = def.ammo;
     // a noAmmo gun (the Endless Pistol) tops itself up for free: it must never
@@ -8076,7 +8619,12 @@ function startReload() {
     player.ventEnd = 0;
     player.reloadItem = it;    // the gun this reload belongs to
     player.reloadStart = state.time;
-    player.reloadEnd = state.time + (def.reload || 2);
+    // A pump loads one shell at a time: this cycle is one shell, and the next
+    // starts itself the moment this one lands.
+    player.shellLoad = !!def.perPellet;
+    player.reloadEnd = state.time + (def.perPellet
+      ? Math.max(0.28, (def.reload || 2) / Math.max(1, def.mag))
+      : (def.reload || 2));
     player.bloom = 0;
     sfx('reload');
     updateAmmoReadout();
@@ -8100,11 +8648,47 @@ function finishReload() {
   const it = currentItem();
   // A gun picked up or swapped into the held slot mid-reload must not have its
   // reserve spent finishing someone else's reload.
-  if (player.reloadItem && it !== player.reloadItem) { player.reloadItem = null; return; }
+  if (player.reloadItem && it !== player.reloadItem) {
+    player.reloadItem = null;
+    player.shellLoad = false;
+    return;
+  }
   player.reloadItem = null;
+
   if (it && it.kind === 'weapon' && weaponUsesAmmo(it)) {
-    const def = WEAPONS[it.type];
+    const def = gunStats(it);
     const at = def.ammo;
+    if (def.perPellet) {
+      // one shell in — the click is the reload sound — and the next one starts
+      // by itself until the tube is full or the reserve runs out
+      if (def.noAmmo) {
+        it.mag = Math.min(def.mag, (it.mag || 0) + 1);
+      } else if ((player.ammo[at] || 0) > 0) {
+        it.mag = Math.min(def.mag, (it.mag || 0) + 1);
+        player.ammo[at] = Math.max(0, (player.ammo[at] || 0) - 1);
+      }
+      const full = (it.mag || 0) >= def.mag;
+      const dry = !def.noAmmo && (player.ammo[at] || 0) <= 0;
+      if (!full && !dry) {
+        player.reloading = true;
+        player.reloadItem = it;
+        player.reloadStart = state.time;
+        player.shellLoad = true;
+        player.reloadEnd = state.time + Math.max(0.28, (def.reload || 2) / Math.max(1, def.mag));
+        sfx('reload');
+        refreshHotbar();
+        updateAmmoReadout();
+        return;
+      }
+      player.shellLoad = false;
+      player.heat = 0;
+      player.overheated = false;
+      refreshHotbar();
+      updateAmmoReadout();
+      updateAmmoDial();
+      return;
+    }
+    player.shellLoad = false;
     const need = Math.max(0, def.mag - (it.mag || 0));
     if (def.noAmmo) {
       it.mag = def.mag;                 // its own supply: the reserve is untouched
@@ -8115,17 +8699,139 @@ function finishReload() {
     }
     player.heat = 0;
     player.overheated = false;
+    it.overheated = false;
+    it.rampShots = 0;
     refreshHotbar();
     updateAmmoReadout();
     updateAmmoDial();
     return;
   }
+  player.shellLoad = false;
   if (it && it.kind === 'weapon') { it.heat = 0; it.overheated = false; }
   player.heat = 0;
   player.overheated = false;
   refreshHotbar();
   updateAmmoReadout();
   updateAmmoDial();
+}
+
+/* =========================================================================
+   MELEE — the Infinite Edge
+   A swing, not a shot: an arc in front of you, no reserve, and a blade that
+   bites harder with every elimination it takes. It never takes a fitting.
+   ========================================================================= */
+function swingMelee(it, w) {
+  player.nextFire = state.time + 60 / (w.rpm || 110);
+  it.lastShotAt = state.time;
+  player.lastShotAt = state.time;
+  player.bloom = 0;
+  sfx(w.sfx || 'throw');
+  camRig.recoil += 0.06;
+  flashMuzzle(player.rig);
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
+  let hitAny = false;
+  let killed = false;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
+    const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
+    if (dot < 0.45) continue;                       // roughly in front of you
+    const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
+    const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
+    damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
+    tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
+    hitAny = true;
+    if (!b.alive) killed = true;
+  }
+  if (killed) {
+    it.edgeKills = Math.min(11, (it.edgeKills || 0) + 1);
+    toast('THE EDGE BITES DEEPER · +18%', 'sub');
+  }
+  if (hitAny) {
+    hitmarker(false);
+    sfx('hit');
+  }
+  shake(0.05);
+  updateAmmoReadout();
+}
+
+/* =========================================================================
+   LOCK-ON — the Sporecaster
+   Hold the reticle on one target for two seconds and the mushroom locks: the
+   reticle fills, the target gets a bracket, and the next round steers to them.
+   ========================================================================= */
+function lockTargetUnderReticle(w) {
+  if (!w || !w.homing) return null;
+  if (!player.alive || player.dropping || player.knocked) return null;
+  const origin = camera.position.clone();
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+  const hit = hitTest(origin, dir, w.range, null, player.team);
+  if (hit.kind === 'bot' && hit.bot && hit.bot.alive) return hit.bot;
+  return null;
+}
+
+function updateAimLock(dt) {
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
+  if (!player.lock) player.lock = { target: null, t: 0, ready: false };
+  const lock = player.lock;
+  if (!w || !w.homing) {
+    lock.target = null;
+    lock.t = 0;
+    lock.ready = false;
+    return;
+  }
+  const seen = lockTargetUnderReticle(w);
+  if (!seen) {
+    lock.target = null;
+    lock.t = 0;
+    lock.ready = false;
+    return;
+  }
+  if (lock.target !== seen) {
+    lock.target = seen;
+    lock.t = 0;
+    lock.ready = false;
+    sfx('switch');
+  }
+  if (lock.ready) return;
+  lock.t += dt;
+  if (lock.t >= (w.lockTime || 2)) {
+    lock.ready = true;
+    sfx('unlock');
+    toast('LOCKED · THE SPORE WILL FIND THEM', 'sub');
+  }
+}
+
+/* The bracket on a locked target: a ring that closes as the lock fills. */
+let lockMark = null;
+function updateLockMark() {
+  const lock = player.lock;
+  if (!lock || !lock.target || !lock.target.alive || lock.target.out) {
+    if (lockMark) { lockMark.visible = false; }
+    return;
+  }
+  if (!lockMark) {
+    lockMark = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.7, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffd451, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false })
+    );
+    lockMark.renderOrder = 15;
+    fxGroup.add(lockMark);
+  }
+  const t = lock.target;
+  lockMark.visible = true;
+  lockMark.position.set(t.pos.x, t.pos.y + 1.4, t.pos.z);
+  lockMark.quaternion.copy(camera.quaternion);
+  const frac = lock.ready ? 1 : clamp(lock.t / 2, 0, 1);
+  lockMark.scale.setScalar(1.9 - frac * 0.9);
+  lockMark.material.color.setHex(lock.ready ? 0x7dffb0 : 0xffd451);
 }
 
 function startUse() {
@@ -8192,6 +8898,9 @@ function hurtPlayer(dmg, sourceName, fromStorm, fromPos) {
   let d = dmg;
   if (!fromStorm && hasBoon('plate')) d *= 0.85;
   if (!fromStorm && hasBoon('med_shell')) d *= 0.75;
+  if (!fromStorm && hasBoon('med_crust')) d *= 0.8;
+  // the caldera's own set pays on top of either medallion alone
+  if (!fromStorm && hasSet('vent')) d *= 0.9;
   // both halves of the hunt pay together on top of each medallion alone
   if (!fromStorm && hasSet('hunt')) d *= 0.9;
   if (fromStorm && hasBoon('med_storm')) d *= 0.5;
@@ -8669,6 +9378,16 @@ function gulagHit(b, amount, attackerName, head, point) {
 
 function playerDie(killer) {
   if (!player.alive) return;
+  // the boss mark dies with the body: the medallion drops with the loot
+  dropBossMark();
+  // ... and it is put back on the floor, so the next hand can take it
+  if (hasBoon('med_warden')) {
+    const bi = (player.boons || []).indexOf('med_warden');
+    if (bi >= 0) player.boons.splice(bi, 1);
+    spawnLoot(player.pos.x + rand(-0.8, 0.8), player.pos.y + 0.5, player.pos.z + rand(-0.8, 0.8), makeBoon('med_warden'));
+    renderBoons();
+    renderBoonList();
+  }
   // a death the first time round is the GULAG, not the end
   if (gulag.active) gulagLose();
   else if (gulagStart(killer)) return;
@@ -9729,8 +10448,8 @@ function dropBotLoot(b, mine) {
     }
   }
   if (b.boss) {
-    // a boss leaves exactly what it carried: one mythic, and one medallion
-    const med = makeBoon(pick(MEDALLIONS));
+    // a boss leaves exactly what it carried: one mythic, and its own medallion
+    const med = makeBoon(BOSS_MEDALS[b.bossIndex || 0] || pick(MEDALLIONS));
     spawnLoot(b.pos.x + rand(-0.7, 0.7), b.pos.y + 0.6, b.pos.z + rand(-0.7, 0.7), med);
     if (mine) showRareFind(med, 'MEDALLION', 'BOSS DROP · ' + BOONS[med.type].name.toUpperCase());
     items.push(makeGold(250));
@@ -9774,6 +10493,17 @@ function currentSpread(w) {
     if (spd > 2) s += w.spread * clamp((spd - 2) / 6, 0, 1) * 0.4;
     if (!player.onGround && !player.dropping) s += w.spread * 0.7;
   }
+  // The Pulse Blaster's cone opens as the bank empties: tight for the first
+  // few shots, wide by the twentieth, and the reticle reads the same number.
+  if (w.spreadRamp) {
+    const held = currentItem();
+    const shots = (held && held.rampShots) || 0;
+    if (shots > w.spreadRamp.shots) {
+      const t = clamp((shots - w.spreadRamp.shots) /
+        Math.max(1, w.spreadRamp.to - w.spreadRamp.shots), 0, 1);
+      s = lerp(s, w.spreadRamp.max, t);
+    }
+  }
   return s;
 }
 
@@ -9807,6 +10537,8 @@ function grappleFire() {
   player.vel.y = Math.max(8.5, to.y * pull * 0.8 + 8);
   player.grappleUntil = state.time + clamp(0.35 + dist / 45, 0.35, 1.6);
   player.grappleTo = target.clone();
+  // the grappler is a movement tool, not a fall: the drop off the hook is free
+  player.noFallUntil = state.time + 8;
   player.onGround = false;
   camRig.landDip = Math.max(camRig.landDip, 0.22);
   shake(0.1);
@@ -10057,6 +10789,9 @@ function detonateShockwave(pos, def) {
       player.vel.z += nz * F * fall * 1.3;
       player.vel.y = Math.max(player.vel.y, 12 + fall * 14);
       player.onGround = false;
+      // shockwaves carry you: no fall damage for the next few seconds. An
+      // impulse launches you just as hard and keeps its bill.
+      if (def.noFall) player.noFallUntil = state.time + 8;
       camRig.landDip = Math.max(camRig.landDip, 0.3 + fall * 0.4);
       shake(0.1 + fall * 0.22);
     } else {
@@ -10326,11 +11061,14 @@ function spawnBots(n) {
 }
 
 /* =========================================================================
-   BOSSES — named bruisers that hold the named places. They are bots
+   BOSSES — the caldera's three, each holding a named place. They are bots
    underneath, so every system already knows how to hit them, but they carry
-   nine hundred health, never get knocked down, and drop vault-grade loot.
+   nine hundred health, never get knocked down, wear a noMods mythic of their
+   own, and leave a medallion behind when they fall.
    ========================================================================= */
-const BOSS_NAMES = ['THE DROWNED KING', 'SALT MOTHER', 'WRECK WARDEN', 'TIDE COLOSSUS'];
+const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW'];
+const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic'];
+const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust'];
 
 /* A boss soaks five hundred and fifty points of damage, so it pays for that in
    the fight: a quarter of the damage of a normal bot, and three times the spray.
@@ -10342,8 +11080,7 @@ function spawnBosses(rng) {
   rng = rng || Math.random;
   if (isOG() || isGunGame() || isAimTest() || isSandbox()) return;
   const spots = worldPOIs.slice();
-  const want = clamp(Math.round(bots.length / 12), 1, 3);
-  const bossGuns = ['mythic_sluice', 'mythic_silt', 'exotic_seawall', 'mythic_ranger'];
+  const want = Math.min(BOSS_NAMES.length, spots.length);
   for (let i = 0; i < want && spots.length; i++) {
     const poi = spots.splice(Math.floor(rng() * spots.length), 1)[0];
     const before = bots.length;
@@ -10356,15 +11093,17 @@ function spawnBosses(rng) {
     b.vel.set(0, 0, 0);
     b.dropping = false;
     b.boss = true;
+    // which of the three it is decides its gun, its medallion and its name
+    b.bossIndex = i;
     b.role = '';   // a boss holds its ground; it never reads as an archetype
-    b.name = BOSS_NAMES[i % BOSS_NAMES.length];
+    b.name = BOSS_NAMES[i] || BOSS_NAMES[0];
     b.skill = 0.95;
     b.hp = 550;
     b.shield = 50;
     b.overshield = 50;
     b.team = 1;
     b.mate = false;
-    b.weapon = makeWeapon(bossGuns[Math.floor(rng() * bossGuns.length)], R_MYTHIC);
+    b.weapon = makeWeapon(BOSS_GUNS[i] || 'warden_mythic', R_MYTHIC);
     b.mag = WEAPONS[b.weapon.type].mag;
     // a boss carries only the mythic it was given: no role pair, no second gun
     b.loadout = [b.weapon];
@@ -10473,6 +11212,10 @@ function acquireTarget(b) {
 
   const playerOk = player.alive && !player.dropping && !player.knocked && !player.out && !player.inBus &&
     (!state.teamMode || player.team !== b.team);
+
+  // A marked player is the boss: the whole lobby knows where they are, and the
+  // nearest fighters come for them instead of trading with each other.
+  if (playerOk && player.marked && b.pos.distanceTo(player.pos) < 140) return player;
 
   // The human should not be the whole lobby's target. The cap is deliberately
   // low: a couple of bots can pressure you, the rest fight each other.
@@ -12427,7 +13170,7 @@ function tracerFX(from, to, color) {
    while the round was in the air, it is a miss — so a travelling shot has to
    be led, not just delayed. `resolve` re-traces the ray at impact time. */
 const bullets = [];
-function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
+function spawnTravelBullet(from, to, speed, onLand, color, resolve, homing) {
   const dist = from.distanceTo(to);
   const settle = () => {
     if (onLand) onLand(resolve ? resolve() : null);
@@ -12443,7 +13186,11 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve) {
   bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
   bolt.position.copy(from);
   fxGroup.add(bolt);
-  bullets.push({ mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0, travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle });
+  bullets.push({
+    mesh: bolt, dir, half: 1.6, from: from.clone(), to: to.clone(), t: 0,
+    travel: Math.max(0.02, dist / Math.max(1, speed)), onLand: settle,
+    speed: speed, homing: homing || null, travelled: 0,
+  });
 }
 
 /* A landing burst for the infinite run: light, dust and a ring, no damage. */
@@ -12509,6 +13256,35 @@ function updateFX(dt) {
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.t += dt;
+    if (b.homing) {
+      /* A locked round steers: it flies itself along its own heading and bends
+         toward the target each frame, so a dodge has to be a real one. */
+      const ref = b.homing.ref;
+      const target = (ref && ref.alive && !ref.out && !ref.dropping) ? ref.pos : null;
+      let close = false;
+      if (target) {
+        const want = new THREE.Vector3(target.x, target.y + 1.0, target.z);
+        const to = want.clone().sub(b.mesh.position);
+        const dist = to.length();
+        if (dist > 0.001) {
+          const turn = 1 - Math.exp(-2.8 * dt);
+          b.dir.lerp(to.normalize(), turn).normalize();
+        }
+        close = dist < 1.6;
+      }
+      const step = (b.homing.speed || b.speed || 78) * dt;
+      b.mesh.position.addScaledVector(b.dir, step);
+      b.travelled += step;
+      b.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.dir);
+      if (close || b.travelled >= (b.homing.range || 220) || b.t > 8) {
+        if (b.mesh.parent) b.mesh.parent.remove(b.mesh);
+        if (b.mesh.geometry) b.mesh.geometry.dispose();
+        if (b.mesh.material) b.mesh.material.dispose();
+        bullets.splice(i, 1);
+        if (b.onLand) b.onLand(null);
+      }
+      continue;
+    }
     const k = clamp(b.t / b.travel, 0, 1);
     b.mesh.position.lerpVectors(b.from, b.to, k).addScaledVector(b.dir, -b.half);
     if (k >= 1) {
@@ -12971,8 +13747,7 @@ function updateDrop(dt) {
     hideGliderCanopy();
     player.onGround = false;
     player.swimming = true;
-    if (impact > GLIDE_FALL + 4) {
-      // a drop landing costs health, never the match: the first one is capped
+    if (impact > GLIDE_FALL + 4 && state.time >= (player.noFallUntil || 0)) {
       const fall = Math.min(40, (impact - (GLIDE_FALL + 4)) * 2.4);
       shake(clamp(impact / 110, 0.12, 0.45));
       toast('NO GLIDER · HARD SPLASH', 'sub');
@@ -12996,7 +13771,8 @@ function updateDrop(dt) {
     player.glider = false;
     hideGliderCanopy();
     player.onGround = true;
-    if (impact > GLIDE_FALL + 4) {
+    if (impact > GLIDE_FALL + 4 && state.time >= (player.noFallUntil || 0)) {
+      // a drop landing costs health, never the match: the first one is capped
       const fall = Math.min(100, (impact - (GLIDE_FALL + 4)) * 2.4);
       camRig.landDip = clamp(impact * 0.05, 0, 0.8);
       shake(clamp(impact / 110, 0.12, 0.45));
@@ -13168,12 +13944,26 @@ function updatePlayer(dt) {
   player.pocketCd = Math.max(0, (player.pocketCd || 0) - dt);
 
   // Emitter heat is per weapon: only the held gun cools, every other one keeps
-  // the charge it was put away with.
+  // the charge it was put away with. A cells bank that overheated stays locked
+  // until its own vent ends, and the minigun's spin winds down when it is holstered.
   const heldIt = currentItem();
-  const heldW = (heldIt && heldIt.kind === 'weapon') ? WEAPONS[heldIt.type] : null;
+  const heldW = (heldIt && heldIt.kind === 'weapon') ? gunStats(heldIt) : null;
   if (!heldW || weaponUsesAmmo(heldIt)) {
     player.heat = 0;
-    player.overheated = false;
+    if (heldW && heldW.overheat) {
+      const lockEnd = player.ventEnd || 0;
+      if (state.time >= lockEnd) {
+        player.overheated = false;
+        heldIt.overheated = false;
+      }
+      // the cone closes again a beat after the trigger comes off
+      if (state.time - (player.lastShotAt || -99) > 0.55) heldIt.rampShots = 0;
+    } else {
+      player.overheated = false;
+    }
+    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
+      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * 0.9);
+    }
   } else {
     player.heat = itemHeat(heldIt);
     player.overheated = !!heldIt.overheated;
@@ -13267,8 +14057,10 @@ function updatePlayer(dt) {
       camRig.landDip = clamp(-player.vel.y * 0.035, 0, 0.6);
     }
     // fall damage: anything past a jump's own landing speed is a bill, and a
-    // long one is most of a health bar
-    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop) {
+    // long one is most of a health bar. A shockwave or the grappler carries the
+    // drop for a few seconds; an impulse does not.
+    if (!player.onGround && player.vel.y < -14 && !player.gulagDrop &&
+        state.time >= (player.noFallUntil || 0)) {
       const fall = Math.min(80, (-player.vel.y - 14) * 3.4);
       if (fall > 1) {
         camRig.landDip = clamp(-player.vel.y * 0.05, 0, 0.8);
@@ -13850,15 +14642,18 @@ function refreshHotbar() {
 
   const it = currentItem();
   if (it && it.kind === 'weapon') {
-    const w = WEAPONS[it.type];
+    const w = gunStats(it) || WEAPONS[it.type];
     if (weaponUsesAmmo(it)) {
       ammoMagEl.textContent = String(it.mag || 0);
       ammoResEl.textContent = player.reloading ? ' | RELOADING' : ' / ' + ((player.ammo[w.ammo] || 0));
+    } else if (w.spin) {
+      ammoMagEl.textContent = '∞';
+      ammoResEl.textContent = ' | ' + Math.round(lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin || 0)) + ' RPM';
     } else {
       ammoMagEl.textContent = player.reloading ? '—' : '∞';
       ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
     }
-    weaponNameEl.textContent = RARITY[it.rarity].name + ' ' + w.name;
+    weaponNameEl.textContent = RARITY[it.rarity].name + ' ' + WEAPONS[it.type].name;
     weaponNameEl.style.color = RARITY[it.rarity].color;
   } else if (it && (it.kind === 'heal' || it.kind === 'grenade')) {
     ammoMagEl.textContent = 'x' + it.count;
@@ -13872,7 +14667,56 @@ function refreshHotbar() {
     weaponNameEl.style.color = '';
   }
   updateAmmoDial();
+  renderAttachPouch();
 }
+
+/* ---- fittings: what the held gun wears, and what is in the pouch ----------
+   The strip under the hotbar: the fitted chips are lit, the carried ones are
+   clickable and go on the held gun. The line under them is the gun as it
+   actually fires, with every fitting folded in. */
+function renderAttachPouch() {
+  const el = document.getElementById('attachPouch');
+  if (!el) return;
+  const held = currentItem();
+  const fitted = (held && held.kind === 'weapon' && held.attach) ? held.attach : [];
+  const carried = player.attach || [];
+  if (!fitted.length && !carried.length) {
+    el.classList.add('hide');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.remove('hide');
+  let html = '';
+  for (let i = 0; i < fitted.length; i++) {
+    const a = ATTACHMENTS[fitted[i]];
+    if (!a) continue;
+    html += '<span class="fit on" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+  }
+  for (let i = 0; i < carried.length; i++) {
+    const a = ATTACHMENTS[carried[i]];
+    if (!a) continue;
+    html += '<span class="fit" data-fit="' + carried[i] + '" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+  }
+  if (held && held.kind === 'weapon' && !WEAPONS[held.type].melee) {
+    const s = gunStats(held);
+    html += '<span class="fitStats">DMG <b>' + Math.round(s.dmg * RARITY[held.rarity].mult) +
+      '</b> · RPS <b>' + (s.rpm / 60).toFixed(1) +
+      '</b> · MAG <b>' + s.mag +
+      '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>' +
+      (WEAPONS[held.type].noMods ? ' · <b>NO FITTINGS</b>' : '') + '</span>';
+  }
+  el.innerHTML = html;
+}
+
+(function wireAttachPouch() {
+  const el = document.getElementById('attachPouch');
+  if (!el) return;
+  el.addEventListener('click', (e) => {
+    const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
+    if (!chip) return;
+    fitAttachment(chip.dataset.fit);
+  });
+})();
 
 /* Per-shot ammo refresh: only the numbers that change, because a 750 rpm
    weapon calls this twelve times a second and the full bar is DOM work. */
@@ -13885,7 +14729,14 @@ function updateAmmoReadout() {
       : ' / ' + ((player.ammo[WEAPONS[it.type].ammo] || 0));
   } else if (it && it.kind === 'weapon') {
     if (ammoMagEl) ammoMagEl.textContent = player.reloading ? '—' : '∞';
-    if (ammoResEl) ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
+    if (ammoResEl) {
+      const sw = gunStats(it) || WEAPONS[it.type];
+      if (sw && sw.spin) {
+        ammoResEl.textContent = ' | ' + Math.round(lerp(sw.rpm, sw.spinTop || sw.rpm * 2, it.spin || 0)) + ' RPM';
+      } else {
+        ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
+      }
+    }
   } else if (it && (it.kind === 'heal' || it.kind === 'grenade')) {
     if (ammoMagEl) ammoMagEl.textContent = 'x' + it.count;
     if (ammoResEl) ammoResEl.textContent = '';
@@ -14191,17 +15042,23 @@ const PIRATE_SECTOR_NAMES = [
   'LUCKLESS SHORE', 'JUNGLE VEIL', 'STORM ANCHOR', 'TALLOW CREEK', 'DRY DOCK', 'LAST LIGHT',
 ];
 
+/* Chapter 2's grid: the caldera's own place names, so a bearing reads even
+   between the five towns. */
+const CALDERA_SECTOR_NAMES = [
+  'CALDERA RIM', 'BASALT SPINE', 'ASH FLATS', 'SLAG WORKS', 'EMBER DOCKS', 'OBSIDIAN ROW',
+  'BLACK SANDS', 'SCORIA SHELF', 'MAGMA CUT', 'CINDER PEAK', 'THE VENT', 'SMOKE HOLLOW',
+  'LAVA SHORE', 'IRON FLANK', 'SOOT RIDGE', 'FUMAROLE', 'TEPHRA WALK', 'THE CRUST',
+  'QUARRY NINE', 'BOILER DECK', 'RED HILL', 'GLASS FIELD', 'PUMICE RUN', 'THE KILN',
+  'ANVIL POINT', 'SLAG HEAP', 'BLACK RIDGE', 'THE FORGE', 'DUST BOWL', 'ASHEN GATE',
+  'MOLTEN STEP', 'THE CALDERA', 'SMOULDER BAY', 'IRONCAPE', 'LAST EMBER', 'SOUTH VENT',
+];
+
 let MIXED_SECTOR_NAMES = null;
 
 function sectorNamesForMode() {
   const t = mapTheme();
-  if (t === 'classic') return CLASSIC_SECTOR_NAMES;
-  if (t === 'pirate') return PIRATE_SECTOR_NAMES;
-  if (t === 'future') return SECTOR_NAMES;
-  if (!MIXED_SECTOR_NAMES) {
-    MIXED_SECTOR_NAMES = PIRATE_SECTOR_NAMES.map((n, i) => (i % 2 ? CLASSIC_SECTOR_NAMES[i] : n));
-  }
-  return MIXED_SECTOR_NAMES;
+  if (t === 'og') return CLASSIC_SECTOR_NAMES;
+  return CALDERA_SECTOR_NAMES;
 }
 
 function buildCompass() {
@@ -14923,6 +15780,15 @@ function drawMinimap() {
   ctx.shadowBlur = 4;
   ctx.fill();
   ctx.restore();
+
+  // the boss mark: a ring round your own arrow while the Warden's medallion is on
+  if (player.marked) {
+    ctx.beginPath();
+    ctx.arc(px, py, 14, 0, TAU);
+    ctx.strokeStyle = 'rgba(255,77,94,.92)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
 }
 
 /* =========================================================================
@@ -15397,6 +16263,11 @@ function resetPlayerForMatch() {
   player.inv = makeStartingInventory();
   const sw = player.inv[0] ? player.inv[0].type : defaultStartWeapon();
   player.boons = [];
+  player.attach = [];
+  player.lock = { target: null, t: 0, ready: false };
+  player.marked = false;
+  player.noFallUntil = 0;
+  document.body.classList.remove('bossMarked');
   pixelScale = 1;
   qualityDrops = 0;
   qualityAcc = 0;
@@ -15460,9 +16331,9 @@ function plannedBotCount() {
 
 function defaultStartWeapon() {
   if (isOG()) return 'pistol';   // OG drops you in with the day-one sidearm
-  if (mod('snipers')) return 'deepwater';
-  if (mod('shotguns')) return 'sump';
-  return 'jetsam';
+  if (mod('snipers')) return 'magma';
+  if (mod('shotguns')) return 'trenchbreaker';
+  return 'emberburst';
 }
 
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
@@ -15681,7 +16552,11 @@ function startMatch() {
   net.botShots.length = 0;
   clearWorld();
   resetDeathCine();
+  // The island this mode plays on: the mesh, the map art, the collision grid
+  // and every spawn read the same height field.
+  buildTerrain(mapTheme());
   paintTerrain(mapTheme());
+  buildMinimapBase(mapTheme());
   populateWorld();
   setTideForMatch();
   // the drowned quarter sits at the waterline: every match starts with it dry
@@ -16470,7 +17345,7 @@ function setMode(m) {
   // OG mode reskins the whole interface to the navy day-one build.
   document.body.classList.toggle('og-ui', state.mode === 'og');
   const tag = document.querySelector('.tagline');
-  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'SEASON <b>' + VERSION.season + '</b>';
+  if (tag) tag.innerHTML = state.mode === 'og' ? 'OG BUILD · <b>v1.0.0</b>' : 'CHAPTER <b>' + CHAPTER + '</b>';
   const def = modeDef();
   document.querySelectorAll('.modeBtn').forEach((b) => {
     b.classList.toggle('active', b.dataset.mode === state.mode);
@@ -16511,8 +17386,11 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 10, release: 23 };
-const VERSION_PREV = '10.0.22PT';
+const VERSION = { season: 11, release: 1 };
+const VERSION_PREV = '10.0.23PT';
+/* The chapter's own number: everything on screen reads CHAPTER 2, while the
+   version stays 11.x so a 10.x copy still sees an update it can take. */
+const CHAPTER = 2;
 const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
@@ -16540,12 +17418,12 @@ function setVersionUI() {
   }
   const kicker = document.getElementById('heroKicker');
   if (kicker) {
-    kicker.textContent = 'SEASON ' + VERSION.season + (IS_PLAYTEST ? ' PLAYTEST' : '');
+    kicker.textContent = 'CHAPTER ' + CHAPTER + (IS_PLAYTEST ? ' · PLAYTEST' : '');
   }
   // the playtest chips only belong on a playtest build
   document.body.classList.toggle('playtest', IS_PLAYTEST);
-  // the season tag on the in-game mode badge reads the same number
-  document.body.style.setProperty('--seasonTag', '"S' + VERSION.season + '"');
+  // the season tag on the in-game mode badge reads the chapter
+  document.body.style.setProperty('--seasonTag', '"C' + CHAPTER + '"');
   // the infinite run level is a life-time count of wins
   const inf = document.getElementById('infLevelTag');
   if (inf) {
@@ -16610,7 +17488,7 @@ function updateSeasonTimer() {
   if (IS_PLAYTEST) {
     const line = document.getElementById('seasonTimer');
     if (line) {
-      const text = 'SEASON ' + VERSION.season + ' PLAYTEST · <b>v' + versionString() + '</b>';
+      const text = 'CHAPTER ' + CHAPTER + ' PLAYTEST · <b>v' + versionString() + '</b>';
       if (line.dataset.t !== text) {
         line.dataset.t = text;
         line.innerHTML = text;
@@ -19343,6 +20221,7 @@ function animate(now) {
     updateRenderDistance(dt);
     updateLootVisuals(dt);
     updateFX(dt);
+    updateLava(dt);
     updateAntiCheat(dtBase);
     renderer.render(scene, camera);
     return;
@@ -19411,6 +20290,9 @@ function animate(now) {
   updateBreath(dt);
   updateAnomaly(dt);
   updateVehicles(dt);
+  updateLava(dt);
+  updateAimLock(dt);
+  updateLockMark();
   updateBossBars();
   updateChests(dt);
   updatePendingDrops(dt);
@@ -20798,6 +21680,9 @@ function textureSpecs() {
     'real-wood': 'assets/textures/real/wood.jpg',
     'real-metal': 'assets/textures/real/metal.jpg',
     'real-leaves': 'assets/textures/real/leaves.jpg',
+    // Chapter 2: the lava standing in the caldera. Drawn by the pack, or drawn
+    // in the page by fallbackTexture() in the single-file build.
+    lava: 'assets/textures/lava.png',
   };
 }
 
@@ -20913,6 +21798,22 @@ function drawnSheetCanvas(key) {
       c.beginPath();
       c.ellipse(x, y, r, r * 0.5, rnd() * TAU, 0, TAU);
       c.fill();
+    }
+  } else if (key === 'lava') {
+    grain('#3a1206', 'rgba(120,30,6,.6)', 'rgba(255,150,40,.5)', 900, 2.2);
+    // the crust breaks: hot seams running through the black
+    c.strokeStyle = 'rgba(255,170,60,.85)';
+    c.lineWidth = 2.2;
+    for (let i = 0; i < 26; i++) {
+      let x = rnd() * size, y = rnd() * size;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let k = 0; k < 5; k++) {
+        x += (rnd() - 0.5) * 46;
+        y += (rnd() - 0.5) * 46;
+        c.lineTo(x, y);
+      }
+      c.stroke();
     }
   } else if (key === 'ripple') {
     grain('#2e7d88', 'rgba(18,58,68,.4)', 'rgba(140,214,222,.35)', 700, 1.3);
@@ -21098,6 +21999,7 @@ function splatTerrainMaterial() {
     shader.uniforms.grassMap = { value: TEX['real-grass'] };
     shader.uniforms.rockMap = { value: TEX['real-rock'] };
     shader.uniforms.snowMap = { value: TEX['real-snow'] };
+    shader.uniforms.uMap = splatMap;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGround;\nvarying vec3 vGroundN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position;\nvGroundN = normal;');
@@ -21108,6 +22010,7 @@ function splatTerrainMaterial() {
         'uniform sampler2D grassMap;',
         'uniform sampler2D rockMap;',
         'uniform sampler2D snowMap;',
+        'uniform float uMap;',
         'varying vec3 vGround;',
         'varying vec3 vGroundN;',
       ].join('\n'))
@@ -21115,12 +22018,22 @@ function splatTerrainMaterial() {
         'vec2 gUv = vGround.xz;',
         'float gH = vGround.y;',
         'float gSlope = 1.0 - clamp(normalize(vGroundN).y, 0.0, 1.0);',
-        // what the ground is here: a beach at the waterline, a meadow inland,
-        // rock where it climbs or breaks into a slope, snow on the peaks
-        'float wSand = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
-        'float wGrass = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
-        'float wRock = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
-        'float wSnow = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        // the OG island: a beach at the waterline, a meadow inland, rock where
+        // it climbs or breaks into a slope, snow on the peaks
+        'float wSandO = max(0.0, 1.0 - smoothstep(0.3, 2.2, gH));',
+        'float wGrassO = max(0.0, smoothstep(0.7, 2.6, gH) * (1.0 - smoothstep(21.0, 34.0, gH)));',
+        'float wRockO = max(0.0, smoothstep(18.0, 33.0, gH) + smoothstep(0.5, 0.9, gSlope));',
+        'float wSnowO = max(0.0, smoothstep(33.0, 46.0, gH) * (1.0 - smoothstep(0.55, 0.95, gSlope)));',
+        // the caldera: black sand at the waterline, ash across the flats,
+        // basalt where it is steep, and the scorched ochre of the rim
+        'float wSandV = max(0.0, 1.0 - smoothstep(0.2, 3.0, gH));',
+        'float wAshV = max(0.0, smoothstep(0.8, 4.5, gH) * (1.0 - smoothstep(18.0, 34.0, gH)));',
+        'float wRockV = max(0.0, smoothstep(10.0, 26.0, gH) + smoothstep(0.40, 0.80, gSlope));',
+        'float wCrustV = max(0.0, smoothstep(34.0, 44.0, gH) * (1.0 - smoothstep(0.5, 0.9, gSlope)));',
+        'float wSand = mix(wSandO, wSandV, uMap);',
+        'float wGrass = mix(wGrassO, wAshV, uMap);',
+        'float wRock = mix(wRockO, wRockV, uMap);',
+        'float wSnow = mix(wSnowO, wCrustV, uMap);',
         'float wSum = wSand + wGrass + wRock + wSnow;',
         'if (wSum < 0.001) { wGrass = 1.0; wSum = 1.0; }',
         // each photograph is repeated at its own size in the world, so the map
@@ -21130,11 +22043,13 @@ function splatTerrainMaterial() {
         '  texture2D(grassMap, gUv * 0.10).rgb * wGrass +',
         '  texture2D(rockMap, gUv * 0.06).rgb * wRock +',
         '  texture2D(snowMap, gUv * 0.09).rgb * wSnow) / wSum;',
-        // the shallows are wet sand, and the palette is a tint over all of it
+        // the shallows are wet sand, and the palette is a tint over all of it;
+        // the caldera is drawn dark, so black sand reads black
         'float wet = 1.0 - smoothstep(0.0, 1.1, gH);',
         'ground *= mix(1.0, 0.55, wet);',
+        'float dark = mix(1.0, 0.62, uMap);',
         'vec3 tint = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 0.001);',
-        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground;',
+        'diffuseColor.rgb *= mix(vec3(1.0), tint, 0.55) * ground * dark;',
       ].join('\n'))
       // the palette is mixed in above instead of multiplied under it, so a
       // bright photograph is not crushed to a flat colour
@@ -21153,6 +22068,19 @@ function applyTextures() {
     t.colorSpace = THREE.SRGBColorSpace;
     waterMesh.material.map = t;
     waterMesh.material.needsUpdate = true;
+  }
+
+  // the caldera's lava: the same sheet the pack draws, scrolling in updateLava
+  if (TEX.lava && lavaMesh && lavaMesh.material) {
+    const lv = TEX.lava;
+    lv.wrapS = lv.wrapT = THREE.RepeatWrapping;
+    lv.repeat.set(3, 3);
+    lv.colorSpace = THREE.SRGBColorSpace;
+    lv.needsUpdate = true;
+    lavaMesh.material.map = lv;
+    lavaMesh.material.color.setHex(0xffffff);
+    lavaMesh.material.needsUpdate = true;
+    lavaTex = lv;
   }
 
   /* The island wears the four real photographs when the pack has them — the
@@ -22714,7 +23642,10 @@ function boot() {
   buildHotbarDOM();
   setBotCount(state.botsWanted);
   setMode(state.mode);
-  paintTerrain('pirate');   // the menu backdrop is this season's island
+  // the menu backdrop is the island the next match will play on
+  buildTerrain(mapTheme());
+  paintTerrain(mapTheme());
+  buildMinimapBase(mapTheme());
   populateWorld();
   resetStorm();
   resetRoll();

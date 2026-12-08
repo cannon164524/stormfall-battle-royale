@@ -1,7 +1,7 @@
 {
   "name": "Stormfall asset pack",
   "version": "10.0.15",
-  "pack": 5,
+  "pack": 6,
   "note": "Drawn by tools/make-assets.mjs. Put your own file over one of these and the game uses it.",
   "textures": {
     "sand.png": 71851,
@@ -20,15 +20,16 @@
     "light-grass.png": 120441,
     "light-rock.png": 86881,
     "light-hull.png": 95386,
-    "light-snow.png": 81357
+    "light-snow.png": 81357,
+    "lava.png": 117580
   },
   "art": {
     "splash.png": 588709,
     "menu.png": 1153729,
     "tray.png": 195,
     "icon.png": 1402,
-    "cover.png": 331614,
-    "hero.png": 605674,
+    "cover.png": 331596,
+    "hero.png": 605711,
     "cover-br.png": 329686,
     "cover-duos.png": 318303,
     "cover-reload.png": 315538,
@@ -42,9 +43,9 @@
     "cover-sandbox.png": 290111,
     "cover-aimtest.png": 303006,
     "cover-og.png": 280946,
-    "cover-tiderace.png": 306947,
-    "cover-riptide.png": 302849,
-    "cover-relic.png": 321397
+    "cover-tiderace.png": 306888,
+    "cover-riptide.png": 302874,
+    "cover-relic.png": 321404
   },
   "audio": {
     "shot-pistol.wav": 818432,
