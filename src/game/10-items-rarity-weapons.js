@@ -215,9 +215,10 @@ const WEAPONS = {
   pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 18, rpm: 540, mag: 30, reload: 2.1, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.5, range: 220, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.060 }, overheat: { shots: 30, lock: 0.9 } },
   mythic_pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 22, rpm: 560, mag: 34, reload: 1.9, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 235, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.055 }, overheat: { shots: 34, lock: 0.8 } },
   exotic_pulseblaster: { name: 'Siphoning Pulse Blaster', ammo: 'cells', dmg: 24, rpm: 580, mag: 36, reload: 1.8, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 245, auto: true, sfx: 'pulse', onHit: 'siphon', siphon: 4, spreadRamp: { shots: 6, to: 20, max: 0.052 }, overheat: { shots: 36, lock: 0.8 } },
-  /* The Sporecaster: hold the reticle on one target for two seconds and the
-     mushroom locks; the round then steers to it. */
-  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 2.0, noFalloff: true },
+  /* The Sporecaster: keep one target in your sights for a second, anywhere
+     within the gun's range, and the mushroom locks; the round then steers to
+     them. Aim near them, not pinned on them. */
+  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 1.0, noFalloff: true },
   /* Exotic: no magazine at all, and it spins up while the trigger is held. */
   vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit

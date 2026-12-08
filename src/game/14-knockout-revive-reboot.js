@@ -533,6 +533,11 @@ function dropBotLoot(b, mine) {
   } else if (Math.random() < 0.6) {
     items.push(makeHeal(pick(['bandage', 'mini', 'shield', 'slurp']), 1));
   }
+  // a bot carries a fitting now and then, so the floor is not the only place
+  // they come from
+  if (!b.boss && !isOG() && Math.random() < 0.22) {
+    items.push(makeAttachment(pick(ATTACH_IDS)));
+  }
   // a body holding something rare lifts it out over a beat instead of popping it
   dropLoot(items, b.pos.x, b.pos.y, b.pos.z, !!mine);
 }

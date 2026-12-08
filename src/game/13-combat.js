@@ -700,24 +700,42 @@ function swingMelee(it, w) {
 
 /* =========================================================================
    LOCK-ON — the Sporecaster
-   Hold the reticle on one target for two seconds and the mushroom locks: the
-   reticle fills, the target gets a bracket, and the next round steers to them.
+   Keep one target in your sights for a second — just in the gun's range and
+   roughly in front of you, not pinned under the dot — and the mushroom locks:
+   the reticle fills, the target gets a bracket, and the next round steers.
    ========================================================================= */
+const LOCK_CONE = 0.19;   // about 11° either side: aim near them, not on them
 function lockTargetUnderReticle(w) {
   if (!w || !w.homing) return null;
   if (!player.alive || player.dropping || player.knocked) return null;
   const origin = camera.position.clone();
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
-  const hit = hitTest(origin, dir, w.range, null, player.team);
-  if (hit.kind === 'bot' && hit.bot && hit.bot.alive) return hit.bot;
-  return null;
+  const to = new THREE.Vector3();
+  let best = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping || b.knocked) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    to.set(b.pos.x - origin.x, b.pos.y + 1.0 - origin.y, b.pos.z - origin.z);
+    const dist = to.length();
+    if (dist < 0.5 || dist > w.range) continue;
+    const dot = to.normalize().dot(dir);
+    if (dot <= 0) continue;
+    // Their own width at this range, plus the slack: the reticle has to be in
+    // their direction, not exactly on their chest.
+    const slack = Math.atan2(b.boss ? 1.7 : 1.15, Math.max(1, dist)) + LOCK_CONE;
+    if (Math.acos(clamp(dot, -1, 1)) > slack) continue;
+    if (dist < bestDist) { bestDist = dist; best = b; }
+  }
+  return best;
 }
 
 function updateAimLock(dt) {
   const it = currentItem();
   const w = it && it.kind === 'weapon' ? gunStats(it) : null;
-  if (!player.lock) player.lock = { target: null, t: 0, ready: false };
+  if (!player.lock) player.lock = { target: null, t: 0, time: 1, ready: false };
   const lock = player.lock;
   if (!w || !w.homing) {
     lock.target = null;
@@ -735,12 +753,13 @@ function updateAimLock(dt) {
   if (lock.target !== seen) {
     lock.target = seen;
     lock.t = 0;
+    lock.time = w.lockTime || 1;
     lock.ready = false;
     sfx('switch');
   }
   if (lock.ready) return;
   lock.t += dt;
-  if (lock.t >= (w.lockTime || 2)) {
+  if (lock.t >= (w.lockTime || 1)) {
     lock.ready = true;
     sfx('unlock');
     toast('LOCKED · THE SPORE WILL FIND THEM', 'sub');
@@ -767,7 +786,7 @@ function updateLockMark() {
   lockMark.visible = true;
   lockMark.position.set(t.pos.x, t.pos.y + 1.4, t.pos.z);
   lockMark.quaternion.copy(camera.quaternion);
-  const frac = lock.ready ? 1 : clamp(lock.t / 2, 0, 1);
+  const frac = lock.ready ? 1 : clamp(lock.t / (lock.time || 1), 0, 1);
   lockMark.scale.setScalar(1.9 - frac * 0.9);
   lockMark.material.color.setHex(lock.ready ? 0x7dffb0 : 0xffd451);
 }

@@ -1271,8 +1271,10 @@ const SITE_GAP = 2.5;
    printed across the minimap, Fortnite-style, so a drop has a destination. */
 const worldPOIs = [];
 const POI_NAMES = {
-  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS'],
-  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW'],
+  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS',
+    'SMOKE HOLLOW', 'THE KILN', 'OBSIDIAN ROW', 'ANVIL POINT'],
+  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW',
+    'MAPLE RIDGE', 'STONE CROSSING', 'WILLOW FARM'],
 };
 
 function poiNamesForTheme(theme) {
@@ -1372,27 +1374,36 @@ function siteFreeAt(x, z, r) {
 function claimSite(x, z, r, hx, hz) { worldSites.push({ x, z, r, hx: hx || r, hz: hz || r }); }
 
 function rollHouseDims(rng) {
-  return { w: 9 + Math.floor(rng() * 4) * 2, d: 8 + Math.floor(rng() * 3) * 2 };
+  // a town is a town: the buildings are big enough to fight through, not sheds
+  return { w: 11 + Math.floor(rng() * 4) * 2, d: 10 + Math.floor(rng() * 3) * 2 };
 }
 function houseRadius(dims) { return Math.hypot(dims.w / 2, dims.d / 2) + 0.6; }
 const APARTMENT_R = Math.hypot(13 / 2, 12 / 2) + 0.7;
 const CONTAINER_R = Math.hypot(6.2 / 2, 2.7 / 2) + 0.4;
 
-/* Chapter 2's five places. The caldera's sit on the rim and the ash flats,
-   never in the lava; the OG island's ring the middle of its map. */
+/* Chapter 2's places. The caldera's ring the summit on the flank and the ash
+   flats, nine of them, each a proper town: a ring of buildings round a square
+   with crates and cargo through it. The OG island's eight do the same. */
 const CALDERA_POIS = [
-  { x: 0, z: 96, ring: 6, spread: 24, crates: 4 },      // CALDERA RIM
-  { x: 168, z: 52, ring: 5, spread: 26, crates: 4 },    // SLAG WORKS, on the ash flat
-  { x: -128, z: -128, ring: 4, spread: 22, crates: 3 }, // ASH FLATS
-  { x: -176, z: 44, ring: 4, spread: 18, crates: 2 },   // BASALT SPINE
-  { x: 46, z: 206, ring: 3, spread: 16, crates: 2 },    // EMBER DOCKS
+  { x: 0, z: 96, ring: 9, spread: 42, crates: 8 },        // CALDERA RIM
+  { x: 168, z: 52, ring: 8, spread: 40, crates: 7 },      // SLAG WORKS
+  { x: -128, z: -128, ring: 7, spread: 38, crates: 6 },   // ASH FLATS
+  { x: -176, z: 44, ring: 7, spread: 32, crates: 6 },     // BASALT SPINE
+  { x: 46, z: 206, ring: 6, spread: 32, crates: 5 },      // EMBER DOCKS
+  { x: 198, z: -96, ring: 6, spread: 32, crates: 5 },     // SMOKE HOLLOW
+  { x: -60, z: -214, ring: 6, spread: 30, crates: 5 },    // THE KILN
+  { x: 120, z: 170, ring: 7, spread: 36, crates: 6 },     // OBSIDIAN ROW
+  { x: -212, z: -40, ring: 5, spread: 28, crates: 4 },    // ANVIL POINT
 ];
 const OG_POIS = [
-  { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
-  { x: 150, z: 110, ring: 6, spread: 24, crates: 4 },
-  { x: -140, z: 120, ring: 5, spread: 22, crates: 3 },
-  { x: 90, z: -170, ring: 4, spread: 20, crates: 2 },
-  { x: -150, z: -120, ring: 3, spread: 16, crates: 2 },
+  { x: 0, z: 0, ring: 9, spread: 42, crates: 8 },
+  { x: 150, z: 110, ring: 8, spread: 40, crates: 7 },
+  { x: -140, z: 120, ring: 7, spread: 38, crates: 6 },
+  { x: 90, z: -170, ring: 7, spread: 34, crates: 6 },
+  { x: -150, z: -120, ring: 6, spread: 32, crates: 5 },
+  { x: 0, z: -252, ring: 6, spread: 32, crates: 5 },
+  { x: 252, z: 0, ring: 6, spread: 30, crates: 5 },
+  { x: -250, z: 60, ring: 5, spread: 28, crates: 4 },
 ];
 
 function populateWorld() {

@@ -388,11 +388,10 @@ const lastSoundAt = {};
 /* Real sound files, from assets/audio: a kind that has a file plays the file,
    and a kind without one keeps the synthetic sound below. The files are drawn
    by tools/make-assets.mjs — put your own WAV over one and it is the sound.
-   A gun's kind is its own body, so the rifle, the shotgun and the sniper each
-   have their own shot. */
+   The guns are the exception: they play the game's own synthesised shot, as
+   the single file did, so the shot-* recordings in the pack are left unused. */
 const SAMPLES = {
-  // The guns, by body: each plays the real recording of its class, at its own
-  // pitch and weight (see playSample), so no two guns sound the same.
+  // The guns are synthesised by playSound(), one recipe per body below.
   pistol: 'shot-pistol',
   revolver: 'shot-pistol',
   smg: 'shot-pistol',
@@ -467,6 +466,9 @@ function loadSamples() {
   if (!actx || !window.fetch) return;
   Object.keys(SAMPLES).forEach((kind) => {
     if (kind in sampleBank) return;
+    // The guns are synthesised, not played from the pack: a "shot-*" recording
+    // stays in assets/audio, and is never fetched here.
+    if (SAMPLES[kind].indexOf('shot-') === 0) return;
     sampleBank[kind] = null;
     fetch('assets/audio/' + SAMPLES[kind] + '.wav')
       .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('missing'))))
@@ -476,34 +478,16 @@ function loadSamples() {
   });
 }
 
-/* A gun's own numbers, from its name: the pitch and the weight it plays the
-   recording of its body at, so two guns on one body never sound the same. */
-function hashSound(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 /* True when the file played: the caller then leaves the synth silent. */
 function playSample(kind, vol) {
+  // A gun keeps the game's own shot, as the single file had it.
+  if (SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0) return false;
   const buffer = sampleBank[kind];
   if (!buffer) return false;
-  const shot = SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0;
-  const h = hashSound(kind);
   const source = actx.createBufferSource();
   const gain = actx.createGain();
   source.buffer = buffer;
-  // A gun plays the take at its own pitch and weight; everything else plays
-  // its recording as it was.
-  if (shot && source.playbackRate) {
-    source.playbackRate.value = 0.9 + ((h % 200) / 200) * 0.24;
-    gain.gain.value = clamp(vol, 0, 1) * (0.86 + (((h >>> 9) % 100) / 100) * 0.28);
-  } else {
-    gain.gain.value = clamp(vol, 0, 1);
-  }
+  gain.gain.value = clamp(vol, 0, 1);
   source.connect(gain);
   gain.connect(masterBus || actx.destination);
   source.start();
