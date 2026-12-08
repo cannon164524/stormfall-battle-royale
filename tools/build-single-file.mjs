@@ -44,9 +44,9 @@ if (game.indexOf(THREE_IMPORT) < 0) {
 
 /* three.js goes in as it is, wrapped: its one `export { … }` becomes the object
    the wrapper returns, so the game reads `const THREE` exactly as it did from
-   the module. Nothing is fetched — not three, not a font, not a texture — so
-   the file plays offline and from a file:// path, where a remote module import
-   is what used to leave it on "the 3D engine could not be loaded". */
+   the module. Nothing is imported, so the file boots from a file:// path with
+   no network — a remote module import is what used to leave it on "the 3D
+   engine could not be loaded". */
 function threeSource(source) {
   const at = source.lastIndexOf('\nexport {');
   if (at < 0) {
@@ -157,4 +157,4 @@ writeFileSync(out, html);
 
 const mb = (Buffer.byteLength(html) / (1024 * 1024)).toFixed(2);
 console.log('single file: dist/stormfall.html — ' + mb + ' MB, Stormfall ' + version +
-  ' (three.js inlined, nothing fetched)');
+  ' (three.js inlined, no import and no CDN)');

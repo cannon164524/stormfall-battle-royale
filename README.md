@@ -33,9 +33,11 @@ stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
 double-click it and play. It is built, never committed — `dist/` is ignored.
-Nothing is fetched, so it plays offline; with no `assets/` folder beside it,
-every texture it cannot fetch is drawn in the page instead, so the island and
-the props are still textured, and the exe keeps the real photographs.
+three.js is inlined, so there is no module import and no CDN: the file boots
+from a `file://` path with the network off, falling back to the system fonts.
+With no `assets/` folder beside it, every texture it cannot fetch is drawn in
+the page instead, so the island and the props are still textured, and the exe
+keeps the real photographs.
 
 The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
