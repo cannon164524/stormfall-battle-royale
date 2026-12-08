@@ -366,7 +366,9 @@ const CHAPTER2_WEAPON_POOL = [
   // mid range
   'scoria', 'scoria', 'scoria',
   'magma', 'magma',
-  'sporecaster',
+  // the Sporecaster is a gun people go looking for: it is a normal roll now,
+  // not the one ticket it used to be
+  'sporecaster', 'sporecaster', 'sporecaster',
   'pulseblaster', 'pulseblaster',
   // the Volcanic Minigun is not in the pool: it is a rare roll of its own
   // (rollLootItem and rollChestWeapon), so it stays a find and not a habit

@@ -361,7 +361,7 @@ function scatterLoot(rng) {
 /* Season 6 runs on long guns, so every match seeds a handful of guaranteed
    ones across the whole island — and one within a short walk of where you land,
    so a scoped rifle is never a whole-match search. */
-const SEED_LONG_GUNS = ['magma', 'magma', 'sporecaster', 'scopedar', 'sniper', 'magma'];
+const SEED_LONG_GUNS = ['magma', 'sporecaster', 'sporecaster', 'scopedar', 'sniper', 'magma', 'sporecaster'];
 
 function longGunSeeds() {
   return allowedOnly(SEED_LONG_GUNS);
@@ -384,7 +384,7 @@ function seedLongGunLoot() {
 }
 
 function seedLongGunNear(pos) {
-  const type = pick(allowedOnly(['magma', 'sporecaster', 'scopedar']));
+  const type = pick(allowedOnly(['magma', 'sporecaster', 'sporecaster', 'scopedar']));
   let fallback = null;
   for (let t = 0; t < 80; t++) {
     const ang = Math.random() * TAU;
