@@ -37,10 +37,12 @@ function buildMinimapBase(map) {
       const h = hs[py * size + px];
       let r, g, b;
       if (volcanic) {
-        if (h < -4.2) {
-          // the caldera floor: lava, hot in the middle and crusting at the edge
-          const t = clamp((h + 6) / 2, 0, 1);
-          r = 232 - t * 70; g = 96 - t * 54; b = 32 - t * 18;
+        const wx = (px / (size - 1) - 0.5) * MAPSPAN;
+        const wz = (py / (size - 1) - 0.5) * MAPSPAN;
+        if (Math.hypot(wx, wz) < LAVA_R) {
+          // the vent at the summit: molten rock, crusting at its lip
+          const t = clamp((h - 67) / 1.6, 0, 1);
+          r = 236 - t * 40; g = 104 - t * 30; b = 34 - t * 12;
         } else if (h < 0.4) {
           const d = clamp(-h / 16, 0, 1);
           r = 18 - d * 10; g = 40 - d * 18; b = 44 - d * 18;

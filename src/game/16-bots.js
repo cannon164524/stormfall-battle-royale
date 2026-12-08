@@ -18,10 +18,11 @@ let botNamePool = [];
 let botPhase = 0;
 
 function botWeaponType(level) {
-  if (mod('snipers')) return pick(allowedOnly(['deepwater', 'squall', 'floodlance', 'deepwater']));
-  if (mod('shotguns')) return pick(allowedOnly(['saltburst', 'coralgun', 'driftwood', 'saltwind', 'riptide']));
+  if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'scopedar', 'magma']));
+  if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   if (isGunGame()) return GUN_ORDER[Math.min(GUN_ORDER.length - 1, level || 0)];
-  return pick(lootPoolForMode());
+  // a bot never picks up a blade: it only knows how to shoot
+  return pick(lootPoolForMode().filter((t) => !WEAPONS[t].melee));
 }
 
 function botDmgMul() { return 0.42 + state.botTier * 0.3; }
@@ -97,7 +98,7 @@ const ROLE_LOADOUT = {
 /* Every gun of a class in the live pool. Filtered from the actual loot table,
    so a vaulted or disabled gun never rolls in. */
 function roleClassPool(cls) {
-  return lootPoolForMode().filter((t) => gunRoleClass(t) === cls);
+  return lootPoolForMode().filter((t) => !WEAPONS[t].melee && gunRoleClass(t) === cls);
 }
 
 /* One gun of a class at the current tier. A role's special weapon stays inside

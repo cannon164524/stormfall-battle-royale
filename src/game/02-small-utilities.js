@@ -90,39 +90,47 @@ const ASH_FLATS = [
   { x: -22, z: 196, r: 44 },
 ];
 
-/* THE CALDERA. A live volcano standing in what is left of the sea: a black-sand
-   apron from 300 m in, a rim at 44 m round the crater, basalt spines down the
-   flanks, and a lava floor at −6 inside it. The ground outside the island falls
-   away to the old sea floor, so the coast still reads as a coast. */
+/* THE CALDERA. A live volcano standing in what is left of the sea: a broad cone
+   from the black-sand shore at 300 m up to a summit plateau, hills and basalt
+   spines over the whole flank, three ash flats, and the vent's lava pool set
+   into the top. There is no crater and no hole in the middle of it. */
 function calderaHeight(x, z) {
   const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
-  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
-  // the outer flank: sea at 300 m, the rim at 86 m
-  const outer = clamp((300 - r) / 214, 0, 1);
+  const hills = fbm(x * 0.021 - 5.3, z * 0.021 + 1.7, 3);
+  const ripple = fbm(x * 0.045 + 2.2, z * 0.045 - 4.1, 2);
+  // the island: a cone from the sea at 300 m to the summit
+  const outer = clamp((300 - r) / 204, 0, 1);
   const oS = outer * outer * (3 - 2 * outer);
-  // inside the rim the ground breaks away into the crater
-  const inner = clamp((r - 58) / 28, 0, 1);
-  const iS = inner * inner * (3 - 2 * inner);
-  let h = -9 + 53 * oS * iS;
-  if (r < 58) h = -6 - (1 - r / 58) * 1.2;      // the lava floor, a shallow bowl
-  // hills on the flank, and grit only where there is land to shape
-  const land = clamp(h / 3, 0, 1);
-  h += (detail - 0.5) * 12 * oS * (0.3 + 0.7 * iS);
-  h += (ripple - 0.5) * 3.4 * land;
-  // three basalt spines running down from the rim
+  const dome = clamp((170 - r) / 110, 0, 1);
+  const dS = dome * dome * (3 - 2 * dome);
+  let h = -9 + 40 * oS + 20 * dS * oS;
+  // hills over the whole flank: this island is a mountain range, not a bowl
+  h += (detail - 0.5) * 22 * oS;
+  h += (hills - 0.5) * 17 * oS * (0.3 + 0.7 * dS);
+  h += (ripple - 0.5) * 4.4 * clamp(h / 3, 0, 1);
+  // five basalt spines running down from the summit
   const ang = Math.atan2(z, x);
-  const spine = Math.pow(Math.max(0, Math.cos(ang * 3 + 0.6)), 8);
-  const band = clamp((r - 92) / 54, 0, 1) * (1 - clamp((r - 208) / 86, 0, 1));
-  h += spine * band * 16;
-  // the ash flats: levelled ground at 7 m
+  for (let i = 0; i < 5; i++) {
+    const a = 0.4 + i * (TAU / 5);
+    const spine = Math.pow(Math.max(0, Math.cos(ang - a)), 10);
+    const band = clamp((r - 74) / 54, 0, 1) * (1 - clamp((r - 206) / 88, 0, 1));
+    h += spine * band * (11 + (i % 3) * 5);
+  }
+  // the ash flats: levelled ground at 9 m, where the fighting settles
   for (let i = 0; i < ASH_FLATS.length; i++) {
     const f = ASH_FLATS[i];
     const d = Math.hypot(x - f.x, z - f.z) / f.r;
     if (d >= 1) continue;
     const t = 1 - d;
-    h = lerp(h, 7, t * t * (3 - 2 * t) * 0.8);
+    h = lerp(h, 9, t * t * (3 - 2 * t) * 0.8);
   }
+  // the summit: the highest ground on the island, flat-topped, with the vent's
+  // pool set into it — the middle of this island is solid ground, never a crater
+  const flat = clamp((80 - r) / 44, 0, 1);
+  const fS = flat * flat * (3 - 2 * flat);
+  h = lerp(h, 68, fS);
+  if (r < 30) h = 67.5;                     // the pool floor, a shallow bowl
   // nothing to stand on far past the island
   const edge = Math.max(0, (r - 300) / 70);
   return h - edge * edge * 26;
@@ -133,16 +141,18 @@ function calderaHeight(x, z) {
 function ogHeight(x, z) {
   const r = Math.hypot(x, z);
   const detail = fbm(x * 0.0105 + 3.1, z * 0.0105 - 7.4, 3);
-  const ripple = fbm(x * 0.030 - 1.7, z * 0.030 + 2.9, 2);
+  const hills = fbm(x * 0.019 - 2.7, z * 0.019 + 5.1, 3);
+  const ripple = fbm(x * 0.045 + 1.3, z * 0.045 - 3.3, 2);
   const d = r / ISLAND_R;
   const shelf = clamp((1.18 - d) / 0.62, 0, 1);
   const t = shelf * shelf * (3 - 2 * shelf);
   let h = -9 + 35 * t;
   if (t > 0.03) {
-    h += (detail - 0.5) * 14 * t;
+    h += (detail - 0.5) * 18 * t;
+    h += (hills - 0.5) * 14 * t;
     h += (ripple - 0.5) * 3.4 * t;
     // a roll of low hills, so it is an island and not a dome
-    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 8 * t;
+    h += Math.max(0, Math.sin(x * 0.011) * Math.cos(z * 0.013)) * 11 * t;
   }
   const edge = Math.max(0, (r - 320) / 60);
   return h - edge * edge * 24;
@@ -176,13 +186,8 @@ const TIDE_MARKS = [
 ];
 const tide = { offset: 0, max: 0, rate: 0, live: false };
 
-/* The sea's surface at a point; everything else measures from here. The
-   caldera is dry inside its rim — the lava is the floor of it — so the crater
-   has no surface to swim on or drown in. */
-function waterSurfaceAt(x, z) {
-  if (activeMap === 'volcanic' && Math.hypot(x, z) < 84) return -40;
-  return WATER_Y + tide.offset + leveeBias(x, z);
-}
+/* The sea's surface at a point; everything else measures from here. */
+function waterSurfaceAt(x, z) { return WATER_Y + tide.offset + leveeBias(x, z); }
 
 /* Work out what the sea does this match: still in the fast and stormless
    modes, climbing everywhere else. */

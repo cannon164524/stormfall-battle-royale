@@ -143,6 +143,7 @@ function updateDrop(dt) {
     if (!state.landGunSeeded && !isGunGame()) {
       state.landGunSeeded = true;
       seedLongGunNear(p);
+      if (!isOG()) seedLandingFitting(p);
     }
   }
 

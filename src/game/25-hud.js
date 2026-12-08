@@ -162,9 +162,10 @@ function renderAttachPouch() {
   const el = document.getElementById('attachPouch');
   if (!el) return;
   const held = currentItem();
-  const fitted = (held && held.kind === 'weapon' && held.attach) ? held.attach : [];
+  const gun = (held && held.kind === 'weapon') ? held : null;
+  const fitted = (gun && gun.attach) ? gun.attach : [];
   const carried = player.attach || [];
-  if (!fitted.length && !carried.length) {
+  if (!gun && !carried.length) {
     el.classList.add('hide');
     el.innerHTML = '';
     return;
@@ -179,28 +180,48 @@ function renderAttachPouch() {
   for (let i = 0; i < carried.length; i++) {
     const a = ATTACHMENTS[carried[i]];
     if (!a) continue;
-    html += '<span class="fit" data-fit="' + carried[i] + '" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
+    html += '<span class="fit" data-fit="' + carried[i] + '" title="Click to fit it to the held gun" style="--c:' + a.colour + '">' + a.name.toUpperCase() + '</span>';
   }
-  if (held && held.kind === 'weapon' && !WEAPONS[held.type].melee) {
-    const s = gunStats(held);
-    html += '<span class="fitStats">DMG <b>' + Math.round(s.dmg * RARITY[held.rarity].mult) +
-      '</b> · RPS <b>' + (s.rpm / 60).toFixed(1) +
-      '</b> · MAG <b>' + s.mag +
-      '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>' +
-      (WEAPONS[held.type].noMods ? ' · <b>NO FITTINGS</b>' : '') + '</span>';
+  // the gun as it actually fires, fitting by fitting, every time you hold one
+  if (gun) {
+    const s = gunStats(gun) || WEAPONS[gun.type];
+    const w = WEAPONS[gun.type];
+    html += '<span class="fitStats">';
+    if (w.melee) {
+      html += 'DMG <b>' + Math.round(s.dmg * RARITY[gun.rarity].mult) + '</b> · BLADE · <b>NO FITTINGS</b>';
+    } else {
+      html += 'DMG <b>' + Math.round(s.dmg * RARITY[gun.rarity].mult) +
+        '</b> · RPM <b>' + Math.round(s.rpm) +
+        '</b> · SPREAD <b>' + (s.spread * 1000).toFixed(1) +
+        '</b> · MAG <b>' + s.mag +
+        '</b> · RLD <b>' + s.reload.toFixed(1) + 's</b>';
+      if (w.noMods) html += ' · <b>NO FITTINGS</b>';
+      else if (carried.length) html += ' · <b>V</b> OR CLICK ONE TO FIT';
+    }
+    html += '</span>';
   }
   el.innerHTML = html;
 }
 
 (function wireAttachPouch() {
   const el = document.getElementById('attachPouch');
-  if (!el) return;
-  el.addEventListener('click', (e) => {
-    const on = e.target && e.target.closest ? e.target.closest('.fit[data-strip]') : null;
-    if (on) { stripAttachments(currentItem()); return; }
-    const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
-    if (!chip) return;
-    fitAttachment(chip.dataset.fit);
+  if (el) {
+    el.addEventListener('click', (e) => {
+      const on = e.target && e.target.closest ? e.target.closest('.fit[data-strip]') : null;
+      if (on) { stripAttachments(currentItem()); return; }
+      const chip = e.target && e.target.closest ? e.target.closest('.fit[data-fit]') : null;
+      if (!chip) return;
+      fitAttachment(chip.dataset.fit);
+    });
+  }
+  // a key as well as a click, so a fitting is never stuck in the pouch
+  window.addEventListener('keydown', (e) => {
+    if (invOpen) return;
+    if (state.phase !== 'play' && state.phase !== 'drop') return;
+    if (e.code !== 'KeyV' && e.key !== 'v' && e.key !== 'V') return;
+    if (!player.attach || !player.attach.length) return;
+    e.preventDefault();
+    fitAttachment(player.attach[0]);
   });
 })();
 

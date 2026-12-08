@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.03PT. It used to be one `index.html` file with
+A third-person battle royale, v11.04PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.0.3.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.0.4.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.0.3.exe` — the portable one, no install, just play.
+   - `Stormfall 11.0.4.exe` — the portable one, no install, just play.
 
-The `11.0.3` is the version in `package.json`; every build names its exes,
+The `11.0.4` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.0.3.html` — the whole game as one page, with the
+above, and `Stormfall 11.0.4.html` — the whole game as one page, with the
 stylesheet, the watchdog and the 22,000-line module inlined and three.js from
 the CDN. It sits on the same release page beside the two exes (and in the
 `stormfall-html` artifact of every Actions run), and it needs no install and no
@@ -66,30 +66,33 @@ user data, so they survive an update.
 ## Chapter 2 · The Sea Drained
 
 `terrainHeightFor(map, x, z)` in `src/game/02-small-utilities.js` holds both
-islands. **volcanic** is the caldera: a ring at 44 m round a lava floor at −6,
-black-sand shelves, three basalt spines down the flanks and three ash flats.
-**og** is the day-one island of radius `ISLAND_R` with its roll of hills.
-`mapTheme()` picks one per mode — Reload, Reload Duos and Ranked Reload play the
-OG island, everything else drops on the caldera — and the mesh, the minimap
-(`buildMinimapBase(map)`), the collision grid, the loot and every spawn read the
-same height field. The lava is a disc in the crater whose sheet scrolls and
-pulses; standing in it burns for 6 every half second unless you wear the Vent
-Medallion.
+islands. **volcanic** is the caldera: a broad cone from the black-sand shore at
+300 m up to a flat-topped summit at 46 m, hills and grit over the whole flank,
+five basalt spines, three ash flats — and the vent's lava pool set into the top of
+the mountain, not a crater under it. **og** is the day-one island of radius
+`ISLAND_R` with its roll of hills. `mapTheme()` picks one per mode — Reload,
+Reload Duos and Ranked Reload play the OG island, everything else drops on the
+caldera — and the mesh, the minimap (`buildMinimapBase(map)`), the collision
+grid, the loot and every spawn read the same height field. Standing in the vent
+burns for 6 every half second unless you wear the Vent Medallion.
 
 **The arsenal.** `CHAPTER2_WEAPON_POOL` is the loot table: Scoria AR, Cinder SMG,
 Magma Rifle with its 1.25× red-eye, Ember Burst, Trench Breaker, Pulse Blaster,
-Sporecaster and the Volcanic Minigun, plus the Reaper back out of the vault and a
-curated set of day-one classics. The drowned and flooded guns stay in `WEAPONS`
-(an old loadout still resolves) but in no pool, so no floor, chest, bot or shop
-hands one out.
+Sporecaster, plus the Reaper back out of the vault and a curated set of day-one
+classics. The Volcanic Minigun is not in it: it rolls on its own at about one
+floor drop in ninety and one chest in fifty, so it stays a find. The drowned and
+flooded guns stay in `WEAPONS` (an old loadout still resolves) but in no pool, so
+no floor, chest, bot or shop hands one out.
 
 **Fittings.** Twelve attachments — red dot, 2×, 4×, suppressor, compensator, long
 barrel, quickdraw, vertical and angled grips, extended mag, stock, laser — are
-floor loot, ride in a three-slot pouch (`player.attach`) and are fitted with a
-click on the strip under the hotbar. Everything that reads a gun's damage, rate,
-spread, magazine, reload or range reads `gunStats(item)`, so a fitted gun fires
-with the folded numbers and the strip shows them. Boss mythics and the Infinite
-Edge are `noMods` and refuse every one.
+common floor loot (about one drop in four), in more than half the chests, and one
+lands beside you. They ride in a three-slot pouch (`player.attach`) and are fitted
+with <b>V</b> or a click on the strip under the hotbar, which always prints the
+held gun's real numbers. A fit toast names what moved (`SPREAD 28>24.6`).
+Everything that reads a gun's damage, rate, spread, magazine, reload or range
+reads `gunStats(item)`, so a fitted gun fires with the folded numbers. Boss
+mythics and the Infinite Edge are `noMods` and refuse every one.
 
 **Bosses.** The Caldera Warden, Ash Tyrant and Slagmaw hold the caldera's named
 places, each carrying a `noMods` mythic and dropping its own medallion. The
@@ -263,7 +266,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.0.3` today) with
+publishes the release for the version in `package.json` (`v11.0.4` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -286,7 +289,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.0.3 && git push origin v11.0.3`), through `release.yml`. The version and
+v11.0.4 && git push origin v11.0.4`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

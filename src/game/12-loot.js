@@ -320,11 +320,15 @@ function rollLootItem(rng, bonus) {
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+  // the Volcanic Minigun is its own roll, and a rare one: about one floor drop
+  // in ninety, so seeing one still means something
+  if (!isOG() && Math.random() < 0.011) return makeWeapon('vulcanminigun', R_EXOTIC);
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
   if (!isOG() && Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
-  // fittings are floor loot like anything else: three fill the pouch
-  if (!isOG() && Math.random() < 0.10) return makeAttachment(pick(ATTACH_IDS));
+  // fittings are floor loot like anything else — and common, because they are
+  // the chapter's whole build: about one drop in four
+  if (!isOG() && Math.random() < 0.24) return makeAttachment(pick(ATTACH_IDS));
   if (Math.random() < ammoDropChance()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));
   if (!isOG() && Math.random() < 0.18) return makeBoon(pick(BOON_TYPES));
   if (!isOG() && Math.random() < 0.06) return makeSpritePod(pick(SPRITE_IDS));
@@ -396,6 +400,21 @@ function seedLongGunNear(pos) {
   }
   // landed inside a POI: put it down anyway rather than skip the guarantee
   if (fallback) spawnLoot(fallback.x, fallback.y, fallback.z, makeWeapon(type, rarityRoll(0.15)));
+}
+
+/* One fitting lands with you: the chapter's build should be in your hands from
+   the first minute, not hidden in a chest across the island. */
+function seedLandingFitting(pos) {
+  for (let t = 0; t < 40; t++) {
+    const ang = Math.random() * TAU;
+    const rad = 2.5 + Math.random() * 4;
+    const x = pos.x + Math.cos(ang) * rad;
+    const z = pos.z + Math.sin(ang) * rad;
+    const y = terrainHeight(x, z);
+    if (y < 2) continue;
+    spawnLoot(x, y, z, makeAttachment(pick(ATTACH_IDS)));
+    return;
+  }
 }
 
 function giveItem(item) {
@@ -569,6 +588,8 @@ function pickupLoot(l) {
 function rollChestWeapon() {
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+  // a chest in fifty holds the minigun; it is a find, not a guarantee
+  if (!isOG() && Math.random() < 0.02) return makeWeapon('vulcanminigun', R_EXOTIC);
   if (Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   return makeWeapon(lootWeaponType(), rarityRoll(0.18 + infiniteLootBonus()));
 }
@@ -608,8 +629,8 @@ function openChest(c, extra) {
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
-  // a chest in three carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.34) drops.push(makeAttachment(pick(ATTACH_IDS)));
+  // a chest in two carries a fitting for whatever you are holding
+  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pick(ATTACH_IDS)));
   if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
   if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has

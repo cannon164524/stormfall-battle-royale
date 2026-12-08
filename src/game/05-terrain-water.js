@@ -91,10 +91,11 @@ let seabedMesh = null;
 let lavaMesh = null;
 let lavaTex = null;
 
-/* The lava in the crater: a disc that scrolls and pulses, and burns whoever
-   stands in it. It is built with the island but only shown on the caldera. */
-const LAVA_Y = -4.6;
-const LAVA_R = 60;
+/* The lava standing in the vent at the summit: a pool set into the top of the
+   mountain, not a crater. It scrolls and pulses, and burns whoever stands in
+   it. */
+const LAVA_Y = 67.98;
+const LAVA_R = 30;
 const LAVA_TICK = 6;          // damage per half second in the lava
 /* 1 on the caldera, 0 on the OG island: the splat shader blends its weights
    with this, so one island material paints both maps. */
@@ -225,8 +226,9 @@ function updateLava(dt) {
   if (state.phase !== 'play' && state.phase !== 'drop') return;
   if (!player.alive || player.dropping || player.inBus || player.knocked) return;
   const p = player.pos;
-  if (p.y > -2.4) return;                       // over it, not in it
-  if (terrainHeight(p.x, p.z) > -4.2) return;   // on the crater's black sand
+  if (Math.hypot(p.x, p.z) > LAVA_R) return;      // not over the vent
+  if (terrainHeight(p.x, p.z) > LAVA_Y - 0.35) return;  // on the lip, not in it
+  if (p.y > LAVA_Y + 0.9) return;                 // jumped over it
   if (hasBoon('med_vent')) return;
   player.lavaAcc = (player.lavaAcc || 0) + dt;
   if (player.lavaAcc < 0.5) return;

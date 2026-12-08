@@ -232,8 +232,9 @@ const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geys
 /* Season 10's flooded set: vaulted with the coast it came from. */
 const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
-/* CHAPTER 2: the caldera's forged guns, and the Reaper back out of the vault. */
-const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper'];
+/* CHAPTER 2: the caldera's forged guns, the Reaper back out of the vault, and
+   the Infinite Edge — a melee mythic, so it is a rare roll too. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge'];
 const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
 
 /* Which blocky gun body each water weapon wears. */
@@ -366,7 +367,8 @@ const CHAPTER2_WEAPON_POOL = [
   'magma', 'magma',
   'sporecaster',
   'pulseblaster', 'pulseblaster',
-  'vulcanminigun',
+  // the Volcanic Minigun is not in the pool: it is a rare roll of its own
+  // (rollLootItem and rollChestWeapon), so it stays a find and not a habit
   // the curated returning set
   'pistol', 'ar', 'smg', 'shotgun',
   'scopedar', 'sniper', 'revolver', 'doublebarrel',
@@ -562,13 +564,24 @@ function fitAttachment(id) {
   }
   const at = (player.attach || []).indexOf(id);
   if (at < 0) return false;
+  const before = gunStats(it);
   player.attach.splice(at, 1);
   it.attach.push(id);
-  const before = it.mag || 0;
-  const after = gunStat(it, 'mag');
-  if (after > before) it.mag = Math.min(after, before + (after - before));
+  const after = gunStats(it);
+  // the numbers move in front of you, so a fitting is never a mystery
+  const n = (v) => String(Math.round(v * 100) / 100);
+  const bits = [];
+  if (after.dmg !== before.dmg) bits.push('DMG ' + n(before.dmg) + '>' + n(after.dmg));
+  if (after.rpm !== before.rpm) bits.push('RPM ' + n(before.rpm) + '>' + n(after.rpm));
+  if (after.spread !== before.spread) bits.push('SPREAD ' + n(before.spread * 1000) + '>' + n(after.spread * 1000));
+  if (after.mag !== before.mag) bits.push('MAG ' + before.mag + '>' + after.mag);
+  if (after.reload !== before.reload) bits.push('RELOAD ' + n(before.reload) + 's>' + n(after.reload) + 's');
+  if (after.range !== before.range) bits.push('RANGE ' + n(before.range) + '>' + n(after.range));
+  if (after.scoped && !before.scoped) bits.push('SCOPE ' + String(after.zoom || ''));
+  // the extended magazine is a count on the gun as well as a number on the table
+  if (after.mag > before.mag) it.mag = Math.min(after.mag, (it.mag || 0) + (after.mag - before.mag));
   sfx('unlock');
-  toast(a.name.toUpperCase() + ' FITTED', 'sub');
+  toast(a.name.toUpperCase() + ' FITTED' + (bits.length ? ' · ' + bits.join(' · ') : ''), 'sub');
   refreshHotbar();
   renderAttachPouch();
   if (invOpen) renderInventory();
