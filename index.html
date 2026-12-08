@@ -1185,16 +1185,15 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v10.0.22PT</b>
+        <b id="wnVersion">v10.0.23PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v10.0.21PT</div>
+        <div class="wnHist" id="wnHist">FROM v10.0.22PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE WHOLE MAP IS PHOTOGRAPHED</b> — the island was one drawn grain multiplied under its palette. It is four real CC0 photographs now — beach sand, meadow grass, cliff and snow — blended by what the ground is at each point and tiled in metres of the world, so the beach is sand, the shallows are wet sand, the slopes are cliff and the peaks are snow. Every house, crate, tree and wall wears a real sheet too, and a build without them keeps the drawn ones.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE GUNS ARE REAL RECORDINGS AGAIN</b> — a pack that redrew the whole pack put its drawn shots over the seven real recordings, so every gun played the same hiss. A recording is kept only while its bytes are the ones <b>real.json</b> records now: the build fetches the real ones back, and <b>make-assets</b> never draws over them. Every gun fires the recording of its body at its own pitch.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE RUN'S GUN COMES FROM THE SPAWN LOADOUT</b> — the Infinite Lance used to drop out of loot and out of chests once the run reached level 10. It is in no pool now: past level 10 of the infinite run it is the first gun of the starting loadout, and that is the only place it is handed out.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE GAME SHIPS AS ONE FILE AGAIN</b> — every build now comes out of this one source twice: the Windows app you already have, and <b>Stormfall-&lt;version&gt;.html</b>, a single page with the whole game inlined and three.js from the CDN. It is on the release page beside the two exes and in the Actions run's artifacts, and it plays the same game with no launcher and no install. The repo stays source-only: the file is built, never committed.</div></li>
+      <li><span class="wnTag">02</span><div><b>A BUILD WITH NO PACK IS STILL TEXTURED</b> — the single page has no <b>assets/</b> folder beside it, so every sheet it cannot fetch is now drawn in the page instead: sand, grass, rock, snow, planks, steel, leaves and the sea's own surface. The island keeps its blend and the houses keep their grain; the exe still prefers the real photographs.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

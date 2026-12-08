@@ -48,6 +48,10 @@ jobs:
         shell: bash
         run: node tools/make-icon.mjs
 
+      - name: Build the single-file game
+        shell: bash
+        run: node tools/build-single-file.mjs
+
       - name: Build and publish the release
         shell: bash
         env:
@@ -57,4 +61,21 @@ jobs:
             npx electron-builder --win --publish always -c.win.icon=build/icon.ico
           else
             npx electron-builder --win --publish always
+          fi
+
+      # The HTML build goes on the same release page as the exes. It is not an
+      # update asset: electron-updater reads latest.yml only.
+      - name: Attach the single-file game
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          STAGE="dist/release-$VERSION"
+          mkdir -p "$STAGE"
+          cp dist/stormfall.html "$STAGE/Stormfall-$VERSION.html"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$STAGE/Stormfall-$VERSION.html" --clobber
+          else
+            echo "v$VERSION is not published; the html stays in the artifact"
           fi

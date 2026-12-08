@@ -1,6 +1,6 @@
 {
   "name": "stormfall",
-  "version": "10.0.22",
+  "version": "10.0.23",
   "description": "Stormfall — a battle royale, shipped as a Windows game.",
   "main": "electron/main.cjs",
   "private": true,
@@ -11,6 +11,7 @@
     "modules": "node tools/split-modules.mjs",
     "assets": "node tools/make-assets.mjs",
     "build": "node tools/build-game.mjs && node tools/make-assets.mjs",
+    "dist:html": "node tools/build-game.mjs && node tools/build-single-file.mjs",
     "manifest": "node tools/make-manifest.mjs",
     "icon": "node tools/make-icon.mjs",
     "party": "node server/party-server.js",

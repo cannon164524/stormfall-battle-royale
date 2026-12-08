@@ -58,6 +58,22 @@ jobs:
       - name: Install the toolchain
         run: npm install --no-audit --no-fund
 
+      # The same source, built twice: the exe below, and one HTML file with the
+      # module, the styles and the watchdog inlined and three.js from the CDN.
+      # It is a build artifact only — never committed — and it rides along on
+      # the release beside the two exes.
+      - name: Build the single-file game
+        shell: bash
+        run: node tools/build-single-file.mjs
+
+      - name: Upload the single-file game
+        uses: actions/upload-artifact@v4
+        with:
+          name: stormfall-html
+          path: dist/stormfall.html
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Draw the icon
         shell: bash
         run: node tools/make-icon.mjs
@@ -101,6 +117,7 @@ jobs:
           mkdir -p "$STAGE"
           cp "dist/Stormfall Setup $VERSION.exe" "$STAGE/Stormfall-Setup-$VERSION.exe"
           cp "dist/Stormfall $VERSION.exe" "$STAGE/Stormfall-$VERSION.exe"
+          cp dist/stormfall.html "$STAGE/Stormfall-$VERSION.html"
           if [ -f dist/latest.yml ]; then cp dist/latest.yml "$STAGE/latest.yml"; fi
           gh release create "v$VERSION" "$STAGE"/* \
             --title "Stormfall $VERSION" \

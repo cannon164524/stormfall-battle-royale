@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/**
+ * Builds the game as one HTML file: the shell with the stylesheets, the boot
+ * watchdog, the desktop shims and the whole module inlined, and three.js read
+ * from the CDN — the shape the game shipped in before it became a desktop app.
+ *
+ * It is the same source the Windows build uses; nothing is duplicated. The
+ * output is a build artifact (dist/stormfall.html), never a committed file:
+ * the release attaches it as Stormfall-<version>.html beside the exes.
+ *
+ * The module is parsed before anything is written: a file that cannot start is
+ * worse than a build that stops here.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
+const root = process.cwd();
+const read = (p) => {
+  const file = join(root, p);
+  if (!existsSync(file)) {
+    console.error('single file: ' + p + ' is missing');
+    process.exit(1);
+  }
+  return readFileSync(file, 'utf8').replace(/\r\n?/g, '\n');
+};
+
+const pkg = JSON.parse(read('package.json'));
+const version = pkg.version;
+
+let html = read('index.html');
+const css = read('css/fonts.css') + '\n' + read('css/game.css');
+const watchdog = read('js/boot.js');
+const desktop = read('js/desktop.js');
+const game = read('js/game.js');
+
+if (game.indexOf("import * as THREE from 'three';") < 0) {
+  console.error('single file: js/game.js has no three import — run tools/build-game.mjs first');
+  process.exit(1);
+}
+
+/* An inline <script> ends at the first "</script", wherever it appears, and an
+   inline <style> at the first "</style". Nothing in this project writes those
+   closing tags inside its own code, so both are checked rather than mangled:
+   a CSS file cannot escape one, and silently shipping a truncated game is the
+   one failure this tool must never allow. */
+function guard(text, closing, label) {
+  if (new RegExp('</' + closing, 'i').test(text)) {
+    console.error('single file: ' + label + ' contains </' + closing + ', which would end the inline block');
+    process.exit(1);
+  }
+}
+guard(css, 'style', 'the stylesheets');
+guard(watchdog, 'script', 'js/boot.js');
+guard(desktop, 'script', 'js/desktop.js');
+guard(game, 'script', 'js/game.js');
+
+/* The module is parsed with its import lines lifted out: the real module keeps
+   them (the import map points "three" at the CDN), but a syntax error is what
+   this is looking for, and that is the same either way. Top-level await is
+   allowed by wrapping the body in an async function. */
+function parseCheck(source) {
+  const body = source.replace(/^\s*import\s[^;]*;\s*$/gm, '');
+  try {
+    new vm.Script('(async () => {\n' + body + '\n})');
+  } catch (e) {
+    console.error('single file: the module does not parse — ' + (e && e.message ? e.message : e));
+    process.exit(1);
+  }
+}
+parseCheck(game);
+
+function swap(needle, replacement, label) {
+  const at = html.indexOf(needle);
+  if (at < 0) {
+    console.error('single file: index.html no longer has the ' + label + ' the build expects');
+    process.exit(1);
+  }
+  html = html.slice(0, at) + replacement + html.slice(at + needle.length);
+}
+
+swap(
+  '<link rel="stylesheet" href="css/fonts.css">\n<link rel="stylesheet" href="css/game.css">',
+  '<style>\n' + css + '\n</style>',
+  'stylesheet links'
+);
+
+swap(
+  '<script src="js/boot.js"></script>',
+  '<script>\n' + watchdog + '\n</script>',
+  'boot watchdog tag'
+);
+
+swap(
+  '{ "imports": { "three": "./vendor/three.module.js" } }',
+  '{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }',
+  'import map'
+);
+
+swap(
+  '<script src="js/desktop.js"></script>',
+  '<script>\n' + desktop + '\n</script>',
+  'desktop shim tag'
+);
+
+swap(
+  '<script type="module" src="js/game.js"></script>',
+  '<script type="module">\n' + game + '\n</script>',
+  'game module tag'
+);
+
+/* The title carries the build, so two downloaded files are told apart. */
+html = html.replace('<title>Stormfall — Battle Royale</title>',
+  '<title>Stormfall — Battle Royale ' + version + '</title>');
+
+const outDir = join(root, 'dist');
+mkdirSync(outDir, { recursive: true });
+const out = join(outDir, 'stormfall.html');
+writeFileSync(out, html);
+
+const mb = (Buffer.byteLength(html) / (1024 * 1024)).toFixed(2);
+console.log('single file: dist/stormfall.html — ' + mb + ' MB, Stormfall ' + version +
+  ' (three.js and the fonts from the CDN)');

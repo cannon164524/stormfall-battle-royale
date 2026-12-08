@@ -78,6 +78,155 @@ function sheetFor(hex) {
   return 'light-rock';
 }
 
+/* ---- drawn sheets, for a build without the pack -------------------------
+   The single-file game is one HTML file: there is no assets/textures beside it
+   to fetch, so every texture that fails to load is drawn here instead, under
+   the same key. The island still blends four sheets, the props still wear a
+   grain, and the sea still has a surface — the Windows build keeps the real
+   files and the photographs and never falls back. */
+function drawnSheetCanvas(key) {
+  const size = 256;
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const c = cv.getContext('2d');
+  if (!c) return cv;
+  const rnd = mulberry32(2166136261 ^ 0x51ed270b);
+  const dot = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+  const grain = (base, dark, light, n, r) => {
+    c.fillStyle = base;
+    c.fillRect(0, 0, size, size);
+    for (let i = 0; i < n; i++) {
+      dot(rnd() * size, rnd() * size, r * (0.4 + rnd()), rnd() < 0.5 ? dark : light);
+    }
+  };
+  const seams = (col, count, w) => {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    for (let i = 1; i < count; i++) {
+      const y = (i / count) * size + (rnd() - 0.5) * 4;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(size, y);
+      c.stroke();
+    }
+  };
+
+  if (key === 'real-sand') {
+    grain('#d5c096', 'rgba(120,98,64,.5)', 'rgba(255,246,220,.6)', 2600, 1.5);
+  } else if (key === 'real-grass') {
+    grain('#647f42', 'rgba(40,60,28,.55)', 'rgba(150,186,100,.55)', 1800, 1.3);
+    c.strokeStyle = 'rgba(50,76,32,.5)';
+    c.lineWidth = 1.1;
+    for (let i = 0; i < 900; i++) {
+      const x = rnd() * size, y = rnd() * size;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + (rnd() - 0.5) * 3, y - 3 - rnd() * 4);
+      c.stroke();
+    }
+  } else if (key === 'real-rock') {
+    grain('#6f6b62', 'rgba(30,28,26,.55)', 'rgba(190,186,176,.4)', 2200, 1.7);
+    c.strokeStyle = 'rgba(34,32,30,.5)';
+    c.lineWidth = 1.4;
+    for (let i = 0; i < 60; i++) {
+      let x = rnd() * size, y = rnd() * size;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let k = 0; k < 4; k++) {
+        x += (rnd() - 0.5) * 26;
+        y += (rnd() - 0.5) * 26;
+        c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+  } else if (key === 'real-snow') {
+    grain('#eef3f5', 'rgba(200,215,226,.5)', 'rgba(255,255,255,.8)', 1600, 1.6);
+  } else if (key === 'real-wood') {
+    grain('#9a6b3d', 'rgba(96,60,28,.45)', 'rgba(206,166,112,.4)', 1400, 1.2);
+    seams('rgba(70,44,20,.55)', 6, 2);
+  } else if (key === 'real-metal') {
+    grain('#93a0aa', 'rgba(70,80,90,.35)', 'rgba(224,236,244,.4)', 900, 1.1);
+    c.strokeStyle = 'rgba(240,248,255,.16)';
+    c.lineWidth = 1;
+    for (let i = 0; i < 120; i++) {
+      const y = rnd() * size;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(size, y + (rnd() - 0.5) * 2);
+      c.stroke();
+    }
+  } else if (key === 'real-leaves') {
+    grain('#3d6b34', 'rgba(24,48,22,.5)', 'rgba(120,164,88,.5)', 1200, 1.4);
+    for (let i = 0; i < 220; i++) {
+      const x = rnd() * size, y = rnd() * size, r = 3 + rnd() * 6;
+      c.fillStyle = rnd() < 0.5 ? 'rgba(70,116,52,.75)' : 'rgba(46,84,36,.75)';
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.5, rnd() * TAU, 0, TAU);
+      c.fill();
+    }
+  } else if (key === 'ripple') {
+    grain('#2e7d88', 'rgba(18,58,68,.4)', 'rgba(140,214,222,.35)', 700, 1.3);
+    c.strokeStyle = 'rgba(190,240,246,.20)';
+    c.lineWidth = 1.2;
+    for (let i = 0; i < 70; i++) {
+      const y = rnd() * size;
+      c.beginPath();
+      c.moveTo(0, y);
+      for (let x = 0; x <= size; x += 16) c.lineTo(x, y + Math.sin(x * 0.08 + i) * 3);
+      c.stroke();
+    }
+  } else if (key === 'ground' || key === 'detail') {
+    grain(key === 'ground' ? '#8b8474' : '#e4e4e4', 'rgba(90,86,74,.4)', 'rgba(246,246,238,.5)', 2400, 1.4);
+  } else {
+    // every light-* sheet: a pale grain under the prop's own colour, so a
+    // house is planks, a container is brushed steel and a tree is leaves
+    grain('#e8e8e8', 'rgba(150,150,150,.35)', 'rgba(255,255,255,.65)', 1500, 1.2);
+    if (key === 'light-wood') seams('rgba(150,140,126,.5)', 5, 2);
+    else if (key === 'light-metal' || key === 'light-hull') {
+      c.strokeStyle = 'rgba(255,255,255,.22)';
+      c.lineWidth = 1;
+      for (let i = 0; i < 90; i++) {
+        const y = rnd() * size;
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(size, y);
+        c.stroke();
+      }
+    } else if (key === 'light-rock') {
+      c.strokeStyle = 'rgba(140,134,126,.5)';
+      c.lineWidth = 1.3;
+      for (let i = 0; i < 40; i++) {
+        const x = rnd() * size, y = rnd() * size;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + (rnd() - 0.5) * 30, y + (rnd() - 0.5) * 30);
+        c.stroke();
+      }
+    } else if (key === 'light-grass') {
+      c.strokeStyle = 'rgba(160,180,140,.5)';
+      c.lineWidth = 1;
+      for (let i = 0; i < 320; i++) {
+        const x = rnd() * size, y = rnd() * size;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + (rnd() - 0.5) * 2, y - 2 - rnd() * 3);
+        c.stroke();
+      }
+    }
+  }
+  return cv;
+}
+
+const DRAWN_SHEETS = Object.create(null);
+function fallbackTexture(key) {
+  if (DRAWN_SHEETS[key]) return DRAWN_SHEETS[key];
+  const t = new THREE.CanvasTexture(drawnSheetCanvas(key));
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  DRAWN_SHEETS[key] = t;
+  return t;
+}
+
 function setLoadProgress(p, status) {
   const pct = clamp(Math.round(p * 100), 0, 100);
   const fill = document.getElementById('loadFill');
@@ -341,7 +490,11 @@ function loadAssets() {
       new THREE.TextureLoader().load(specs[key], (t) => {
         TEX[key] = t;
         res();
-      }, undefined, () => res());
+      }, undefined, () => {
+        // no pack beside this build (the single-file game): draw the sheet
+        TEX[key] = fallbackTexture(key);
+        res();
+      });
     }), 4000));
   }
 
@@ -356,9 +509,16 @@ function loadAssets() {
     setLoadProgress(assets.loaded / assets.total, 'LOADING ASSETS');
   }));
 
-  return Promise.all(tasks).then(() => new Promise((res) => {
-    const wait = Math.max(0, 600 - (performance.now() - started));
-    setTimeout(res, wait);
-  }));
+  return Promise.all(tasks).then(() => {
+    // A load that timed out never called back at all, so anything still empty
+    // is filled with its drawn sheet here: no build is ever left untextured.
+    for (let i = 0; i < keys.length; i++) {
+      if (!TEX[keys[i]]) TEX[keys[i]] = fallbackTexture(keys[i]);
+    }
+    return new Promise((res) => {
+      const wait = Math.max(0, 600 - (performance.now() - started));
+      setTimeout(res, wait);
+    });
+  });
 }
 
