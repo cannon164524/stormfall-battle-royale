@@ -2705,8 +2705,10 @@ const SITE_GAP = 2.5;
    printed across the minimap, Fortnite-style, so a drop has a destination. */
 const worldPOIs = [];
 const POI_NAMES = {
-  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS'],
-  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW'],
+  volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS',
+    'SMOKE HOLLOW', 'THE KILN', 'OBSIDIAN ROW', 'ANVIL POINT'],
+  og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW',
+    'MAPLE RIDGE', 'STONE CROSSING', 'WILLOW FARM'],
 };
 
 function poiNamesForTheme(theme) {
@@ -2806,27 +2808,36 @@ function siteFreeAt(x, z, r) {
 function claimSite(x, z, r, hx, hz) { worldSites.push({ x, z, r, hx: hx || r, hz: hz || r }); }
 
 function rollHouseDims(rng) {
-  return { w: 9 + Math.floor(rng() * 4) * 2, d: 8 + Math.floor(rng() * 3) * 2 };
+  // a town is a town: the buildings are big enough to fight through, not sheds
+  return { w: 11 + Math.floor(rng() * 4) * 2, d: 10 + Math.floor(rng() * 3) * 2 };
 }
 function houseRadius(dims) { return Math.hypot(dims.w / 2, dims.d / 2) + 0.6; }
 const APARTMENT_R = Math.hypot(13 / 2, 12 / 2) + 0.7;
 const CONTAINER_R = Math.hypot(6.2 / 2, 2.7 / 2) + 0.4;
 
-/* Chapter 2's five places. The caldera's sit on the rim and the ash flats,
-   never in the lava; the OG island's ring the middle of its map. */
+/* Chapter 2's places. The caldera's ring the summit on the flank and the ash
+   flats, nine of them, each a proper town: a ring of buildings round a square
+   with crates and cargo through it. The OG island's eight do the same. */
 const CALDERA_POIS = [
-  { x: 0, z: 96, ring: 6, spread: 24, crates: 4 },      // CALDERA RIM
-  { x: 168, z: 52, ring: 5, spread: 26, crates: 4 },    // SLAG WORKS, on the ash flat
-  { x: -128, z: -128, ring: 4, spread: 22, crates: 3 }, // ASH FLATS
-  { x: -176, z: 44, ring: 4, spread: 18, crates: 2 },   // BASALT SPINE
-  { x: 46, z: 206, ring: 3, spread: 16, crates: 2 },    // EMBER DOCKS
+  { x: 0, z: 96, ring: 9, spread: 42, crates: 8 },        // CALDERA RIM
+  { x: 168, z: 52, ring: 8, spread: 40, crates: 7 },      // SLAG WORKS
+  { x: -128, z: -128, ring: 7, spread: 38, crates: 6 },   // ASH FLATS
+  { x: -176, z: 44, ring: 7, spread: 32, crates: 6 },     // BASALT SPINE
+  { x: 46, z: 206, ring: 6, spread: 32, crates: 5 },      // EMBER DOCKS
+  { x: 198, z: -96, ring: 6, spread: 32, crates: 5 },     // SMOKE HOLLOW
+  { x: -60, z: -214, ring: 6, spread: 30, crates: 5 },    // THE KILN
+  { x: 120, z: 170, ring: 7, spread: 36, crates: 6 },     // OBSIDIAN ROW
+  { x: -212, z: -40, ring: 5, spread: 28, crates: 4 },    // ANVIL POINT
 ];
 const OG_POIS = [
-  { x: 0, z: 0, ring: 7, spread: 26, crates: 5 },
-  { x: 150, z: 110, ring: 6, spread: 24, crates: 4 },
-  { x: -140, z: 120, ring: 5, spread: 22, crates: 3 },
-  { x: 90, z: -170, ring: 4, spread: 20, crates: 2 },
-  { x: -150, z: -120, ring: 3, spread: 16, crates: 2 },
+  { x: 0, z: 0, ring: 9, spread: 42, crates: 8 },
+  { x: 150, z: 110, ring: 8, spread: 40, crates: 7 },
+  { x: -140, z: 120, ring: 7, spread: 38, crates: 6 },
+  { x: 90, z: -170, ring: 7, spread: 34, crates: 6 },
+  { x: -150, z: -120, ring: 6, spread: 32, crates: 5 },
+  { x: 0, z: -252, ring: 6, spread: 32, crates: 5 },
+  { x: 252, z: 0, ring: 6, spread: 30, crates: 5 },
+  { x: -250, z: 60, ring: 5, spread: 28, crates: 4 },
 ];
 
 function populateWorld() {
@@ -4434,9 +4445,10 @@ const WEAPONS = {
   pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 18, rpm: 540, mag: 30, reload: 2.1, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.5, range: 220, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.060 }, overheat: { shots: 30, lock: 0.9 } },
   mythic_pulseblaster: { name: 'Pulse Blaster', ammo: 'cells', dmg: 22, rpm: 560, mag: 34, reload: 1.9, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 235, auto: true, sfx: 'pulse', spreadRamp: { shots: 6, to: 20, max: 0.055 }, overheat: { shots: 34, lock: 0.8 } },
   exotic_pulseblaster: { name: 'Siphoning Pulse Blaster', ammo: 'cells', dmg: 24, rpm: 580, mag: 36, reload: 1.8, spread: 0.006, ads: 0.004, pellets: 1, hs: 1.6, range: 245, auto: true, sfx: 'pulse', onHit: 'siphon', siphon: 4, spreadRamp: { shots: 6, to: 20, max: 0.052 }, overheat: { shots: 36, lock: 0.8 } },
-  /* The Sporecaster: hold the reticle on one target for two seconds and the
-     mushroom locks; the round then steers to it. */
-  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 2.0, noFalloff: true },
+  /* The Sporecaster: keep one target in your sights for a second, anywhere
+     within the gun's range, and the mushroom locks; the round then steers to
+     them. Aim near them, not pinned on them. */
+  sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 1.0, noFalloff: true },
   /* Exotic: no magazine at all, and it spins up while the trigger is held. */
   vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
@@ -8817,24 +8829,42 @@ function swingMelee(it, w) {
 
 /* =========================================================================
    LOCK-ON — the Sporecaster
-   Hold the reticle on one target for two seconds and the mushroom locks: the
-   reticle fills, the target gets a bracket, and the next round steers to them.
+   Keep one target in your sights for a second — just in the gun's range and
+   roughly in front of you, not pinned under the dot — and the mushroom locks:
+   the reticle fills, the target gets a bracket, and the next round steers.
    ========================================================================= */
+const LOCK_CONE = 0.19;   // about 11° either side: aim near them, not on them
 function lockTargetUnderReticle(w) {
   if (!w || !w.homing) return null;
   if (!player.alive || player.dropping || player.knocked) return null;
   const origin = camera.position.clone();
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
-  const hit = hitTest(origin, dir, w.range, null, player.team);
-  if (hit.kind === 'bot' && hit.bot && hit.bot.alive) return hit.bot;
-  return null;
+  const to = new THREE.Vector3();
+  let best = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping || b.knocked) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    to.set(b.pos.x - origin.x, b.pos.y + 1.0 - origin.y, b.pos.z - origin.z);
+    const dist = to.length();
+    if (dist < 0.5 || dist > w.range) continue;
+    const dot = to.normalize().dot(dir);
+    if (dot <= 0) continue;
+    // Their own width at this range, plus the slack: the reticle has to be in
+    // their direction, not exactly on their chest.
+    const slack = Math.atan2(b.boss ? 1.7 : 1.15, Math.max(1, dist)) + LOCK_CONE;
+    if (Math.acos(clamp(dot, -1, 1)) > slack) continue;
+    if (dist < bestDist) { bestDist = dist; best = b; }
+  }
+  return best;
 }
 
 function updateAimLock(dt) {
   const it = currentItem();
   const w = it && it.kind === 'weapon' ? gunStats(it) : null;
-  if (!player.lock) player.lock = { target: null, t: 0, ready: false };
+  if (!player.lock) player.lock = { target: null, t: 0, time: 1, ready: false };
   const lock = player.lock;
   if (!w || !w.homing) {
     lock.target = null;
@@ -8852,12 +8882,13 @@ function updateAimLock(dt) {
   if (lock.target !== seen) {
     lock.target = seen;
     lock.t = 0;
+    lock.time = w.lockTime || 1;
     lock.ready = false;
     sfx('switch');
   }
   if (lock.ready) return;
   lock.t += dt;
-  if (lock.t >= (w.lockTime || 2)) {
+  if (lock.t >= (w.lockTime || 1)) {
     lock.ready = true;
     sfx('unlock');
     toast('LOCKED · THE SPORE WILL FIND THEM', 'sub');
@@ -8884,7 +8915,7 @@ function updateLockMark() {
   lockMark.visible = true;
   lockMark.position.set(t.pos.x, t.pos.y + 1.4, t.pos.z);
   lockMark.quaternion.copy(camera.quaternion);
-  const frac = lock.ready ? 1 : clamp(lock.t / 2, 0, 1);
+  const frac = lock.ready ? 1 : clamp(lock.t / (lock.time || 1), 0, 1);
   lockMark.scale.setScalar(1.9 - frac * 0.9);
   lockMark.material.color.setHex(lock.ready ? 0x7dffb0 : 0xffd451);
 }
@@ -10513,6 +10544,11 @@ function dropBotLoot(b, mine) {
     toast('BOSS DOWN · ' + b.name, 'sub');
   } else if (Math.random() < 0.6) {
     items.push(makeHeal(pick(['bandage', 'mini', 'shield', 'slurp']), 1));
+  }
+  // a bot carries a fitting now and then, so the floor is not the only place
+  // they come from
+  if (!b.boss && !isOG() && Math.random() < 0.22) {
+    items.push(makeAttachment(pick(ATTACH_IDS)));
   }
   // a body holding something rare lifts it out over a beat instead of popping it
   dropLoot(items, b.pos.x, b.pos.y, b.pos.z, !!mine);
@@ -12824,11 +12860,10 @@ const lastSoundAt = {};
 /* Real sound files, from assets/audio: a kind that has a file plays the file,
    and a kind without one keeps the synthetic sound below. The files are drawn
    by tools/make-assets.mjs — put your own WAV over one and it is the sound.
-   A gun's kind is its own body, so the rifle, the shotgun and the sniper each
-   have their own shot. */
+   The guns are the exception: they play the game's own synthesised shot, as
+   the single file did, so the shot-* recordings in the pack are left unused. */
 const SAMPLES = {
-  // The guns, by body: each plays the real recording of its class, at its own
-  // pitch and weight (see playSample), so no two guns sound the same.
+  // The guns are synthesised by playSound(), one recipe per body below.
   pistol: 'shot-pistol',
   revolver: 'shot-pistol',
   smg: 'shot-pistol',
@@ -12903,6 +12938,9 @@ function loadSamples() {
   if (!actx || !window.fetch) return;
   Object.keys(SAMPLES).forEach((kind) => {
     if (kind in sampleBank) return;
+    // The guns are synthesised, not played from the pack: a "shot-*" recording
+    // stays in assets/audio, and is never fetched here.
+    if (SAMPLES[kind].indexOf('shot-') === 0) return;
     sampleBank[kind] = null;
     fetch('assets/audio/' + SAMPLES[kind] + '.wav')
       .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('missing'))))
@@ -12912,34 +12950,16 @@ function loadSamples() {
   });
 }
 
-/* A gun's own numbers, from its name: the pitch and the weight it plays the
-   recording of its body at, so two guns on one body never sound the same. */
-function hashSound(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 /* True when the file played: the caller then leaves the synth silent. */
 function playSample(kind, vol) {
+  // A gun keeps the game's own shot, as the single file had it.
+  if (SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0) return false;
   const buffer = sampleBank[kind];
   if (!buffer) return false;
-  const shot = SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0;
-  const h = hashSound(kind);
   const source = actx.createBufferSource();
   const gain = actx.createGain();
   source.buffer = buffer;
-  // A gun plays the take at its own pitch and weight; everything else plays
-  // its recording as it was.
-  if (shot && source.playbackRate) {
-    source.playbackRate.value = 0.9 + ((h % 200) / 200) * 0.24;
-    gain.gain.value = clamp(vol, 0, 1) * (0.86 + (((h >>> 9) % 100) / 100) * 0.28);
-  } else {
-    gain.gain.value = clamp(vol, 0, 1);
-  }
+  gain.gain.value = clamp(vol, 0, 1);
   source.connect(gain);
   gain.connect(masterBus || actx.destination);
   source.start();
@@ -17476,8 +17496,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 4 };
-const VERSION_PREV = '11.03PT';
+const VERSION = { season: 11, release: 5 };
+const VERSION_PREV = '11.04PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
