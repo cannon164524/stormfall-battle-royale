@@ -11113,7 +11113,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>SIGN IN ON THE LAUNCH GATE</b> — the closed doors carry a <b>SIGN IN</b> under the clock, and the account card opens over them. A listed tester account is then asked whether to come in early: <b>LET ME IN</b> opens the gate for that account and is remembered on the device, and <b>NOT YET</b> leaves it shut until the doors open on Monday 7 December.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SEASON LOCKS ITSELF ON FRIDAY</b> — the countdown over <b>DEPLOY</b> now runs to <b>2:35 PM PST on Friday 11 December</b>, and at that minute the doors shut on their own: a match in progress goes back to the menu, and the gate returns until the next season.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -27595,13 +27595,13 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season X opens at 08:30 PST on Monday 7 December 2026 — launch day. The
-   close stands far out — the next season's date — so the gate never takes the
-   game down again in the middle of a running season. Both are fixed instants,
-   so every clock agrees. Before the open the gate is the only thing on screen
-   and lifts by itself; after the close it comes back for good. */
+   Season X opens at 08:30 PST on Monday 7 December 2026 — launch day — and
+   locks itself back up at 14:35 PST on Friday 11 December. Both are fixed
+   instants, so every clock agrees. Before the open the gate is the only thing
+   on screen and lifts by itself; when the close lands it comes back for good,
+   even in the middle of a match, and the countdown over DEPLOY turns into it. */
 const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();   // Monday, 8:30 AM PST
-const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
+const CLOSE_AT = new Date('2026-12-11T14:35:00-08:00').getTime();    // Friday, 2:35 PM PST
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
 function closeMsLeft() { return CLOSE_AT - Date.now(); }
@@ -27676,7 +27676,7 @@ function showSeasonClosed() {
   const note = document.getElementById('scNote');
   if (note) {
     note.innerHTML = ended
-      ? 'THE NEXT SEASON LANDS ON THIS SCREEN FIRST'
+      ? 'THE SEASON CLOSED FRIDAY 11 DECEMBER · 2:35 PM PST<br>THE NEXT SEASON LANDS ON THIS SCREEN FIRST'
       : 'DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST';
   }
   // the gate's own row follows the account on this device
