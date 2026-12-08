@@ -510,16 +510,15 @@ const ATTACHMENTS = {
 const ATTACH_IDS = Object.keys(ATTACHMENTS);
 const ATTACH_MAX = 3;
 
-/* A weighted bag: optics are the fitting people fit first, so they come out of
-   the floor three times as often as anything else — and the high-power ones
-   (6x, 8x, 10x) less often than the short ones. */
+/* A weighted bag. Optics are the rarest thing in it now — one ticket each, so
+   a sight is a find and not the usual drop — and the rest are common. */
 const ATTACH_BAG = (function () {
   const bag = [];
   for (const id of ATTACH_IDS) {
     const a = ATTACHMENTS[id];
-    let w = 2;
-    if (a.slot === 'optic') w = (id === 'scope6x' || id === 'scope8x') ? 2 : (id === 'scope10x' ? 1 : 4);
-    else if (a.slot === 'mag') w = 1;
+    let w = 3;
+    if (a.slot === 'optic') w = 1;
+    else if (a.slot === 'mag') w = 2;
     for (let i = 0; i < w; i++) bag.push(id);
   }
   return bag;
@@ -626,8 +625,90 @@ function stripAttachments(it) {
   if (invOpen) renderInventory();
 }
 
-function collectAttachment(item) {
-  if (!player.attach) player.attach = [];
+/* =========================================================================
+   THE FITTING PICKER
+   More than one fitting in the pouch and V opens this card: the match holds
+   still while it is up (animate() stops stepping the world) and the pick goes
+   straight on the held gun. One fitting carried needs no card — V fits it.
+   ========================================================================= */
+let fitPickerOpen = false;
+
+function pickerGunName() {
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? WEAPONS[it.type] : null;
+  return w ? RARITY[it.rarity].name.toUpperCase() + ' ' + w.name.toUpperCase() : 'NO GUN IN HAND';
+}
+
+function renderFitPicker() {
+  const list = document.getElementById('fpList');
+  if (!list) return;
+  const gun = document.getElementById('fpGun');
+  if (gun) gun.textContent = pickerGunName();
+  const held = currentItem();
+  const fitted = (held && held.attach) ? held.attach : [];
+  const taken = fitted.map((id) => ATTACHMENTS[id] && ATTACHMENTS[id].slot);
+  let html = '';
+  for (let i = 0; i < (player.attach || []).length; i++) {
+    const id = player.attach[i];
+    const a = ATTACHMENTS[id];
+    if (!a) continue;
+    const blocked = taken.indexOf(a.slot) >= 0;
+    html += '<button class="fpItem' + (blocked ? ' off' : '') + '" data-fit="' + id + '" type="button"' +
+      (blocked ? ' disabled' : '') + ' style="--c:' + a.colour + '">' +
+      '<b>' + a.name.toUpperCase() + '</b><span>' + a.slot.toUpperCase() +
+      (blocked ? ' · SLOT FITTED' : '') + '</span></button>';
+  }
+  list.innerHTML = html || '<div class="fpEmpty">NOTHING IN THE POUCH</div>';
+}
+
+function openFitPicker() {
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') { toast('HOLD A GUN FIRST', 'sub'); sfx('reload'); return false; }
+  if (!gunTakesMods(it)) { toast('BOSS WEAPONS AND THE EDGE TAKE NO FITTINGS', 'sub'); sfx('reload'); return false; }
+  if (!player.attach || !player.attach.length) { toast('NO FITTINGS IN THE POUCH', 'sub'); sfx('reload'); return false; }
+  const card = document.getElementById('fitPicker');
+  if (!card) return false;
+  fitPickerOpen = true;
+  input.fire = false;
+  input.fireJust = false;
+  aimDown = false;
+  renderFitPicker();
+  card.classList.remove('hide');
+  if (document.pointerLockElement) document.exitPointerLock();
+  sfx('switch');
+  return true;
+}
+
+function closeFitPicker() {
+  if (!fitPickerOpen) return;
+  fitPickerOpen = false;
+  const card = document.getElementById('fitPicker');
+  if (card) card.classList.add('hide');
+  if (!COARSE && (state.phase === 'play' || state.phase === 'drop')) lockPointer();
+}
+
+function chooseFit(id) {
+  // a refusal (slot taken, pouch full) leaves the card up so another can be picked
+  if (!fitAttachment(id)) { renderFitPicker(); return; }
+  closeFitPicker();
+}
+
+function wireFitPicker() {
+  const card = document.getElementById('fitPicker');
+  if (!card) return;
+  card.addEventListener('click', (e) => {
+    if (e.target === card) { closeFitPicker(); return; }
+    const b = e.target && e.target.closest ? e.target.closest('[data-fit]') : null;
+    if (b) chooseFit(b.dataset.fit);
+  });
+  window.addEventListener('keydown', (e) => {
+    if (!fitPickerOpen) return;
+    if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); closeFitPicker(); }
+  }, true);
+}
+wireFitPicker();
+
+function collectAttachment(item) {  if (!player.attach) player.attach = [];
   if (player.attach.length >= ATTACH_MAX) {
     toast('POUCH FULL · THREE FITTINGS', 'sub');
     sfx('reload');

@@ -1,5 +1,5 @@
 {
-  "note": "Fetched by tools/fetch-sounds.mjs, which keeps a file only while its SHA-256 matches the one here. Each recording, its author and its licence are below, and in CREDITS.md.",
+  "note": "The recordings this project fetched once, with their authors and licences. The game plays none of them: every sound in the game is synthesised in src/game/19-audio.js, and the launcher plays its own clicks. tools/make-assets.mjs keeps a file listed here rather than drawing over it.",
   "sounds": [
     {
       "file": "shot-pistol.wav",

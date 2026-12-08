@@ -285,6 +285,7 @@ function startMatch() {
   state.ended = false;
   state.time = 0;
   state.paused = false;
+  closeFitPicker();
   net.remoteRig = null;
   state.netGuest = false;
   // the lag badge starts from this moment, not from the lobby's last packet.
@@ -1168,8 +1169,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 7 };
-const VERSION_PREV = '11.06PT';
+const VERSION = { season: 11, release: 8 };
+const VERSION_PREV = '11.07PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

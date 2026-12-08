@@ -46,7 +46,6 @@ function audioInit() {
     dly.connect(damp);
     damp.connect(masterBus || actx.destination);
   } catch (e) { actx = null; revIn = null; }
-  loadSamples();
 }
 
 /* ============================== RIFT ANOMALIES ==============================
@@ -385,128 +384,22 @@ function sfxBodyfall(pos) {
 
 const lastSoundAt = {};
 
-/* Real sound files, from assets/audio: a kind that has a file plays the file,
-   and a kind without one keeps the synthetic sound below. The files are drawn
-   by tools/make-assets.mjs — put your own WAV over one and it is the sound.
-   The guns are the exception: they play the game's own synthesised shot, as
-   the single file did, so the shot-* recordings in the pack are left unused. */
-const SAMPLES = {
-  // The guns are synthesised by playSound(), one recipe per body below.
-  pistol: 'shot-pistol',
-  revolver: 'shot-pistol',
-  smg: 'shot-pistol',
-  tidepistol: 'shot-pistol',
-  riptide: 'shot-pistol',
-  coralgun: 'shot-pistol',
-  jetsam: 'shot-pistol',
-  gutter: 'shot-pistol',
-  silt: 'shot-pistol',
-
-  ar: 'shot-rifle',
-  scopedar: 'shot-rifle',
-  redeye: 'shot-rifle',
-  tactical: 'shot-rifle',
-  marksman: 'shot-rifle',
-  heavyar: 'shot-rifle',
-  saltwind: 'shot-rifle',
-  undertow: 'shot-rifle',
-  brine: 'shot-rifle',
-  minigun: 'shot-rifle',
-  maelstrom: 'shot-rifle',
-  flotsam: 'shot-rifle',
-  wreck: 'shot-rifle',
-  seawall: 'shot-rifle',
-  spillway: 'shot-rifle',
-
-  shotgun: 'shot-shotgun',
-  doublebarrel: 'shot-shotgun',
-  driftwood: 'shot-shotgun',
-  saltburst: 'shot-shotgun',
-  tideshot: 'shot-shotgun',
-  sump: 'shot-shotgun',
-
-  sniper: 'shot-sniper',
-  railgun: 'shot-sniper',
-  floodlance: 'shot-sniper',
-  squall: 'shot-sniper',
-  deepwater: 'shot-sniper',
-  geyser: 'shot-sniper',
-  ranger: 'shot-sniper',
-  beacon: 'shot-sniper',
-  sluice: 'shot-sniper',
-  whirlpool: 'shot-sniper',
-  reaper: 'shot-sniper',
-
-  // everything else
-  switch: 'ui-switch',
-  unlock: 'ui-open',
-  reload: 'reload',
-  hit: 'hitmarker',
-  shieldHit: 'hit-shield',
-  shieldBreak: 'hit-shield',
-  hurt: 'hit-flesh',
-  death: 'defeat',
-  elim: 'victory',
-  wipe: 'defeat',
-  pickup: 'loot',
-  bodyfall: 'bodyfall',
-  throw: 'throw',
-  respawn: 'respawn',
-  land: 'land',
-  crash: 'crash',
-  dash: 'dash',
-  slide: 'slide',
-  mantle: 'mantle',
-  storm: 'storm',
-};
-
-const sampleBank = {};
-
-function loadSamples() {
-  if (!actx || !window.fetch) return;
-  Object.keys(SAMPLES).forEach((kind) => {
-    if (kind in sampleBank) return;
-    // The guns are synthesised, not played from the pack: a "shot-*" recording
-    // stays in assets/audio, and is never fetched here.
-    if (SAMPLES[kind].indexOf('shot-') === 0) return;
-    sampleBank[kind] = null;
-    fetch('assets/audio/' + SAMPLES[kind] + '.wav')
-      .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('missing'))))
-      .then((bytes) => actx.decodeAudioData(bytes))
-      .then((buffer) => { sampleBank[kind] = buffer; })
-      .catch(() => { /* the synthetic sound stays */ });
-  });
-}
-
-/* True when the file played: the caller then leaves the synth silent. */
-function playSample(kind, vol) {
-  // A gun keeps the game's own shot, as the single file had it.
-  if (SAMPLES[kind] && SAMPLES[kind].indexOf('shot-') === 0) return false;
-  const buffer = sampleBank[kind];
-  if (!buffer) return false;
-  const source = actx.createBufferSource();
-  const gain = actx.createGain();
-  source.buffer = buffer;
-  gain.gain.value = clamp(vol, 0, 1);
-  source.connect(gain);
-  gain.connect(masterBus || actx.destination);
-  source.start();
-  return true;
-}
+/* Every sound in the game is synthesised, by playSound() below: one recipe per
+   body for the guns, and a case for every other kind. No WAV is fetched and no
+   recording is played — the pack's files are the launcher's UI clicks, not the
+   game's sound. */
 
 function playSound(kind, vol) {
   if (!actx || !noiseBuf) return;
   // a mythic or an exotic gun fires the shot of the gun it is made from
-  if (SAMPLES[kind] == null) kind = kind.replace(/^(mythic_|exotic_)/, '');
+  kind = kind.replace(/^(mythic_|exotic_)/, '');
   if (actx.state === 'suspended') actx.resume();
-  loadSamples();
   const t0 = actx.currentTime;
   // Rapid fire of one weapon does not need every shot to spawn its own stack.
   if (lastSoundAt[kind] != null && t0 - lastSoundAt[kind] < 0.02) return;
   lastSoundAt[kind] = t0;
   const outVol = clamp(vol, 0, 1) * 0.42;
   if (outVol <= 0.002) return;
-  if (playSample(kind, outVol * 1.7)) return;
 
   const master = actx.createGain();
   master.gain.value = outVol;
@@ -618,17 +511,6 @@ function playSound(kind, vol) {
     case 'laserMarks':
       thump({ type: 'sine', f1: 520, f2: 1700, dur: 0.12, gain: 0.16 });
       thump({ type: 'sawtooth', f1: 1700, f2: 220, dur: 0.24, gain: 0.2, rev: 0.3 });
-      break;
-    case 'overheat':
-      thump({ type: 'square', f1: 260, f2: 70, dur: 0.4, gain: 0.16 });
-      noiseLayer({ type: 'bandpass', f1: 1600, f2: 420, q: 1.8, dur: 0.45, gain: 0.26, rev: 0.2 });
-      break;
-    case 'vent':
-      noiseLayer({ type: 'highpass', f1: 1400, f2: 3200, dur: 0.5, gain: 0.22, rev: 0.2 });
-      break;
-    case 'engine':
-      thump({ f1: 128, f2: 210, dur: 0.5, gain: 0.24 });
-      noiseLayer({ type: 'lowpass', f1: 420, f2: 170, dur: 0.6, gain: 0.2 });
       break;
     case 'crash':
       noiseLayer({ type: 'highpass', f1: 3600, f2: 1200, dur: 0.22, gain: 0.28, rev: 0.25 });

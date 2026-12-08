@@ -9980,8 +9980,7 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 }
 .attachPouch .fitStats b { color: #eaf6ff; }
 
-/* The Warden's medallion: the body reads as the boss it just became. */
-.bossMarked #vitals .bar.health { box-shadow: 0 0 14px rgba(255, 77, 94, .75); }
+/* The Warden's medallion: the body reads as the boss it just became. */.bossMarked #vitals .bar.health { box-shadow: 0 0 14px rgba(255, 77, 94, .75); }
 .bossMarked #pvName::after { content: ' · THE BOSS'; color: #ff4d5e; }
 
 
@@ -10018,4 +10017,90 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 }
 #scope[data-scope="chevron"] .reticle .rTick {
   background: rgba(255, 255, 255, .55);
+}
+
+
+/* ============================== CHAPTER 2 · THE FITTING PICKER ==============================
+   More than one fitting carried and V opens this: a card over the frozen match
+   listing what the pouch holds, one button each, the slots the gun already
+   wears greyed out. */
+#fitPicker {
+  position: fixed;
+  inset: 0;
+  z-index: 92;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(4, 7, 11, .72);
+  backdrop-filter: blur(2px);
+}
+#fitPicker.hide { display: none; }
+.fpCard {
+  width: min(520px, 92vw);
+  background: rgba(8, 14, 20, .97);
+  border: 1px solid rgba(140, 200, 230, .34);
+  border-top: 3px solid #7fe3ff;
+  border-radius: 4px;
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .8);
+  padding: 16px 18px 14px;
+}
+.fpHead {
+  font-family: var(--label, 'Barlow Condensed', Inter, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .2em;
+  color: #7fe3ff;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.fpHead span {
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: rgba(226, 240, 250, .62);
+  text-align: right;
+}
+.fpList { display: flex; flex-direction: column; gap: 6px; }
+.fpItem {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-left: 3px solid var(--c, #cfe3ef);
+  border-radius: 4px;
+  background: rgba(14, 22, 30, .9);
+  color: #eaf6ff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fpItem:hover { background: rgba(22, 34, 44, .95); border-color: var(--c, #cfe3ef); }
+.fpItem b { font-size: 13px; letter-spacing: .04em; }
+.fpItem span {
+  margin-left: auto;
+  font-family: var(--label, 'Barlow Condensed', Inter, system-ui, sans-serif);
+  font-size: 10px;
+  letter-spacing: .14em;
+  color: rgba(220, 236, 246, .6);
+}
+.fpItem.off { opacity: .38; cursor: default; }
+.fpItem.off:hover { background: rgba(14, 22, 30, .9); border-color: rgba(255, 255, 255, .12); }
+.fpEmpty {
+  padding: 16px 2px;
+  font-family: var(--label, 'Barlow Condensed', Inter, system-ui, sans-serif);
+  font-size: 11px;
+  letter-spacing: .16em;
+  color: rgba(226, 240, 250, .55);
+}
+.fpHint {
+  margin-top: 12px;
+  font-family: var(--label, 'Barlow Condensed', Inter, system-ui, sans-serif);
+  font-size: 9.5px;
+  letter-spacing: .16em;
+  color: rgba(226, 240, 250, .45);
+  text-align: center;
 }

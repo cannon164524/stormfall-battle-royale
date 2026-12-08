@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * Builds the game as one HTML file: the shell with the stylesheets, the boot
- * watchdog, the desktop shims and the whole module inlined, and three.js read
- * from the CDN — the shape the game shipped in before it became a desktop app.
+ * watchdog, the desktop shims, three.js and the whole module inlined — the
+ * shape the game shipped in before it became a desktop app.
  *
- * It is the same source the Windows build uses; nothing is duplicated. The
- * output is a build artifact (dist/stormfall.html), never a committed file:
+ * It is the same source the Windows build uses; nothing is duplicated, and
+ * nothing is fetched: the file plays offline and straight from a file:// path.
+ * The output is a build artifact (dist/stormfall.html), never a committed file:
  * the release attaches it as Stormfall-<version>.html beside the exes.
  *
  * The module is parsed before anything is written: a file that cannot start is
@@ -33,10 +34,39 @@ const css = read('css/fonts.css') + '\n' + read('css/game.css');
 const watchdog = read('js/boot.js');
 const desktop = read('js/desktop.js');
 const game = read('js/game.js');
+const three = read('vendor/three.module.js');
 
-if (game.indexOf("import * as THREE from 'three';") < 0) {
+const THREE_IMPORT = "import * as THREE from 'three';";
+if (game.indexOf(THREE_IMPORT) < 0) {
   console.error('single file: js/game.js has no three import — run tools/build-game.mjs first');
   process.exit(1);
+}
+
+/* three.js goes in as it is, wrapped: its one `export { … }` becomes the object
+   the wrapper returns, so the game reads `const THREE` exactly as it did from
+   the module. Nothing is fetched — not three, not a font, not a texture — so
+   the file plays offline and from a file:// path, where a remote module import
+   is what used to leave it on "the 3D engine could not be loaded". */
+function threeSource(source) {
+  const at = source.lastIndexOf('\nexport {');
+  if (at < 0) {
+    console.error('single file: vendor/three.module.js has no export list');
+    process.exit(1);
+  }
+  const head = source.slice(0, at);
+  const tail = source.slice(at + 1);
+  const open = tail.indexOf('{');
+  const close = tail.lastIndexOf('}');
+  if (open < 0 || close < open) {
+    console.error('single file: the three.js export list cannot be read');
+    process.exit(1);
+  }
+  const names = tail.slice(open + 1, close).split(',').map((s) => s.trim()).filter(Boolean)
+    .map((s) => {
+      const m = /^([\w$]+)\s+as\s+([\w$]+)$/.exec(s);
+      return m ? m[1] + ': ' + m[2] : s;
+    });
+  return '(function () {\n\'use strict\';\n' + head + '\nreturn { ' + names.join(', ') + ' };\n})()';
 }
 
 /* An inline <script> ends at the first "</script", wherever it appears, and an
@@ -54,21 +84,23 @@ guard(css, 'style', 'the stylesheets');
 guard(watchdog, 'script', 'js/boot.js');
 guard(desktop, 'script', 'js/desktop.js');
 guard(game, 'script', 'js/game.js');
+guard(three, 'script', 'vendor/three.module.js');
 
 /* The module is parsed with its import lines lifted out: the real module keeps
    them (the import map points "three" at the CDN), but a syntax error is what
    this is looking for, and that is the same either way. Top-level await is
    allowed by wrapping the body in an async function. */
-function parseCheck(source) {
+function parseCheck(source, label) {
   const body = source.replace(/^\s*import\s[^;]*;\s*$/gm, '');
   try {
     new vm.Script('(async () => {\n' + body + '\n})');
   } catch (e) {
-    console.error('single file: the module does not parse — ' + (e && e.message ? e.message : e));
+    console.error('single file: ' + (label || 'the module') + ' does not parse — ' + (e && e.message ? e.message : e));
     process.exit(1);
   }
 }
-parseCheck(game);
+parseCheck(game, 'js/game.js');
+parseCheck(three, 'vendor/three.module.js');
 
 function swap(needle, replacement, label) {
   const at = html.indexOf(needle);
@@ -92,8 +124,8 @@ swap(
 );
 
 swap(
-  '{ "imports": { "three": "./vendor/three.module.js" } }',
-  '{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }',
+  '<script type="importmap">\n{ "imports": { "three": "./vendor/three.module.js" } }\n</script>',
+  '<!-- three.js is inlined below: no import map and no network -->',
   'import map'
 );
 
@@ -105,7 +137,8 @@ swap(
 
 swap(
   '<script type="module" src="js/game.js"></script>',
-  '<script type="module">\n' + game + '\n</script>',
+  '<script type="module">\nconst THREE = ' + threeSource(three) + ';\n' +
+    game.replace(THREE_IMPORT, '/* three.js is the const above */') + '\n</script>',
   'game module tag'
 );
 
@@ -120,4 +153,4 @@ writeFileSync(out, html);
 
 const mb = (Buffer.byteLength(html) / (1024 * 1024)).toFixed(2);
 console.log('single file: dist/stormfall.html — ' + mb + ' MB, Stormfall ' + version +
-  ' (three.js and the fonts from the CDN)');
+  ' (three.js inlined, nothing fetched)');

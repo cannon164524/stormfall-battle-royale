@@ -216,11 +216,13 @@ function renderAttachPouch() {
   }
   // a key as well as a click, so a fitting is never stuck in the pouch
   window.addEventListener('keydown', (e) => {
-    if (invOpen) return;
+    if (invOpen || fitPickerOpen) return;
     if (state.phase !== 'play' && state.phase !== 'drop') return;
     if (e.code !== 'KeyV' && e.key !== 'v' && e.key !== 'V') return;
     if (!player.attach || !player.attach.length) return;
     e.preventDefault();
+    // more than one fitting carried: the card asks which, and the match holds
+    if (player.attach.length > 1) { openFitPicker(); return; }
     fitAttachment(player.attach[0]);
   });
 })();

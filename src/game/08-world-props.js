@@ -1970,7 +1970,6 @@ function boardVehicle(v) {
   buildState.active = false;
   if (player.rig) player.rig.group.visible = false;
   camRig.ready = false;
-  sfx('engine');
   toast('BOAT · W/S THROTTLE · A/D TO TURN · E TO GET OUT', 'sub');
 }
 
@@ -2006,7 +2005,6 @@ function boardAsPassenger(v) {
   buildState.active = false;
   if (player.rig) player.rig.group.visible = true;
   camRig.ready = false;
-  sfx('engine');
   toast('RIDING ALONG · HANDS FREE · E TO GET OUT', 'sub');
 }
 
@@ -2569,7 +2567,6 @@ function startBus() {
     if (b.rig) b.rig.group.visible = false;
   }
 
-  sfx('engine');
   toast('BATTLE BUS', 'SPACE TO JUMP · EVERYONE OFF AT THE END OF THE LINE');
 }
 

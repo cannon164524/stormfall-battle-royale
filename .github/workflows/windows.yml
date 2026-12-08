@@ -40,7 +40,6 @@ jobs:
           node tools/split-legacy.mjs
           node tools/split-modules.mjs
           node tools/build-game.mjs
-          node tools/fetch-sounds.mjs
           node tools/fetch-textures.mjs
           node tools/make-assets.mjs
           node tools/make-models.mjs
@@ -59,7 +58,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       # The same source, built twice: the exe below, and one HTML file with the
-      # module, the styles and the watchdog inlined and three.js from the CDN.
+      # module, the styles, the watchdog and three.js inlined — nothing fetched.
       # It is a build artifact only — never committed — and it rides along on
       # the release beside the two exes.
       - name: Build the single-file game

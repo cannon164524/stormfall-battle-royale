@@ -353,7 +353,6 @@ function playerFire() {
         it.overheated = true;
         player.overheated = true;
         player.overheatWarnAt = state.time;
-        sfx('overheat');
         toast('OVERHEATED · R TO VENT', 'sub');
       }
     }
@@ -368,7 +367,6 @@ function playerFire() {
       player.overheated = true;
       player.ventEnd = state.time + (w.overheat.lock || 0.9);
       player.overheatWarnAt = state.time;
-      sfx('overheat');
       toast('OVERHEATED · THE BANK IS DRY', 'sub');
     }
   }
@@ -576,7 +574,7 @@ function startReload() {
   player.reloadStart = state.time;
   player.reloadEnd = player.ventEnd;
   player.bloom = 0;
-  sfx('vent');
+  sfx('reload');
   refreshHotbar();
 }
 

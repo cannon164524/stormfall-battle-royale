@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.07PT. It used to be one `index.html` file with
+A third-person battle royale, v11.08PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,24 +18,24 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.0.7.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.0.8.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.0.7.exe` — the portable one, no install, just play.
+   - `Stormfall 11.0.8.exe` — the portable one, no install, just play.
 
-The `11.0.7` is the version in `package.json`; every build names its exes,
+The `11.0.8` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.0.7.html` — the whole game as one page, with the
-stylesheet, the watchdog and the 22,000-line module inlined and three.js from
-the CDN. It sits on the same release page beside the two exes (and in the
-`stormfall-html` artifact of every Actions run), and it needs no install and no
-launcher: double-click it and play. It is built, never committed — `dist/` is
-ignored. With no `assets/` folder beside it, every texture it cannot fetch is
-drawn in the page instead, so the island and the props are still textured; the
-exe keeps the real photographs.
+above, and `Stormfall 11.0.8.html` — the whole game as one page, with the
+stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
+on the same release page beside the two exes (and in the `stormfall-html`
+artifact of every Actions run), and it needs no install and no launcher:
+double-click it and play. It is built, never committed — `dist/` is ignored.
+Nothing is fetched, so it plays offline; with no `assets/` folder beside it,
+every texture it cannot fetch is drawn in the page instead, so the island and
+the props are still textured, and the exe keeps the real photographs.
 
 The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
@@ -199,15 +199,13 @@ in `CREDITS.md` — and **a file that is already there is kept**: put your own
 JPG over `sand.jpg`, and it is what ships. `node tools/fetch-textures.mjs
 --force` fetches the whole set again.
 
-The sounds are files where a file is worth it: a real reload, a real shield hit
-and a real UI click, fetched once into `assets/audio/` by
-`node tools/fetch-sounds.mjs` (their licences are in `CREDITS.md`), plus the
-hits, footsteps, the storm, throws, the match end and the other buttons drawn by
-the tool. **The guns are synthesised in the game**, as they were in the single
-file: one recipe per body in `playSound()` (`src/game/19-audio.js`), so a rifle
-cracks, a pump booms and a sniper rings out the way they always did. The
-`shot-*.wav` recordings the pack still carries are left unused; a kind the pack
-has no file for keeps its drawn sound.
+**Every sound in the game is synthesised**, as it was in the single file: one
+recipe per gun body in `playSound()` (`src/game/19-audio.js`), so a rifle
+cracks, a pump booms and a sniper rings out, plus a drawn hit, footstep, storm,
+throw, match end and button. Nothing is fetched and nothing is played from a
+file, so the game's sound is the same offline, in the exe and in the HTML build.
+The WAVs in `assets/audio/` are the launcher's own UI clicks and the pack the
+drawing tools generate; `CREDITS.md` says which of them came from outside.
 
 The pack is drawn by `node tools/make-assets.mjs` on every build, and **a file
 that is already there is kept**: put your own PNG, WAV or `.glb` over one and it
@@ -272,7 +270,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.0.7` today) with
+publishes the release for the version in `package.json` (`v11.0.8` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -295,7 +293,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.0.7 && git push origin v11.0.7`), through `release.yml`. The version and
+v11.0.8 && git push origin v11.0.8`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

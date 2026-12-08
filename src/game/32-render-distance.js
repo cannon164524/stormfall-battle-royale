@@ -177,6 +177,14 @@ function animate(now) {
     return;
   }
 
+  // The fitting picker holds the match: nothing steps while the card is up, so
+  // choosing a fitting is not done with a bot shooting at you.
+  if (fitPickerOpen) {
+    updateHUD();
+    renderer.render(scene, camera);
+    return;
+  }
+
   state.time += dt;
 
   // THE GULAG: the room is its own small fight, so the island's own updates sit

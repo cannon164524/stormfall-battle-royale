@@ -31,8 +31,9 @@ function put(file, data) {
   return statSync(file).size;
 }
 
-/* The recordings tools/fetch-sounds.mjs fetched, listed in real.json: they are
-   never redrawn, so a new PACK cannot put drawn noise back over a real gun. */
+/* The recordings assets/audio/real.json lists are never redrawn, so a new PACK
+   cannot put drawn noise over one of them. The game itself plays none of them —
+   its sound is synthesised in src/game/19-audio.js — but the pack keeps them. */
 const REAL_SOUNDS = (() => {
   const set = new Set();
   try {
