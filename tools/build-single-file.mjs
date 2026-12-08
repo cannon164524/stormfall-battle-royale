@@ -86,10 +86,14 @@ guard(desktop, 'script', 'js/desktop.js');
 guard(game, 'script', 'js/game.js');
 guard(three, 'script', 'vendor/three.module.js');
 
+/* The wrapped three.js is a plain function expression — no export list, which a
+   vm.Script cannot hold — so it is what gets parsed and what gets inlined. */
+const threeJs = threeSource(three);
+guard(threeJs, 'script', 'the inlined three.js');
+
 /* The module is parsed with its import lines lifted out: the real module keeps
-   them (the import map points "three" at the CDN), but a syntax error is what
-   this is looking for, and that is the same either way. Top-level await is
-   allowed by wrapping the body in an async function. */
+   them, but a syntax error is what this is looking for, and that is the same
+   either way. Top-level await is allowed by wrapping the body in a function. */
 function parseCheck(source, label) {
   const body = source.replace(/^\s*import\s[^;]*;\s*$/gm, '');
   try {
@@ -100,7 +104,7 @@ function parseCheck(source, label) {
   }
 }
 parseCheck(game, 'js/game.js');
-parseCheck(three, 'vendor/three.module.js');
+parseCheck(threeJs, 'the inlined three.js');
 
 function swap(needle, replacement, label) {
   const at = html.indexOf(needle);
@@ -137,7 +141,7 @@ swap(
 
 swap(
   '<script type="module" src="js/game.js"></script>',
-  '<script type="module">\nconst THREE = ' + threeSource(three) + ';\n' +
+  '<script type="module">\nconst THREE = ' + threeJs + ';\n' +
     game.replace(THREE_IMPORT, '/* three.js is the const above */') + '\n</script>',
   'game module tag'
 );
