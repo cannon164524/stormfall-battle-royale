@@ -1,9 +1,9 @@
 {
   "name": "Stormfall build manifest",
-  "version": "11.0.11",
+  "version": "11.0.12",
   "note": "SHA-256 of the shipped files, written by tools/make-manifest.mjs. The anti-cheat hashes them back on every start.",
   "files": {
-    "index.html": "2c5b481fafc2fb5be58ac14d665ccfe4c4ae05c486c372eb8406af78cb150acf",
+    "index.html": "81f6d489c2e09f087987742b3b86c5797c66154775d1c733bb7ac3664f289aa2",
     "splash.html": "8b80951460d2aab76b2433244ac479d8c1c3bc1a0639c3b4b9c3fae64997a06b",
     "launcher.html": "3771f87be1a26ff1429c582b6d3792d54ac4e4583150583ecf343e5dac0899ba",
     "anticheat.html": "be695c9a533c305f4218f4273af55a69f9eefd307cf52eb6fbfc196bd89ab7dc",
@@ -12,8 +12,8 @@
     "css/launcher.css": "d77d315ef5d2be9cf68f477325444ed1352462c9a1ba18301318fd0d3a3c7ce4",
     "js/boot.js": "25b19bf078402a7fd63202739b8b65c9bac5f9d9a5687fc134a4ee3fdc7849c2",
     "js/desktop.js": "931e4230f3abc7672d8e687dbda4ad22b9d643f8b7c1a87a3aaad1d05e05c11b",
-    "js/game.js": "e6df03bed682c74f43d23078f872718cd6ad85919841ff60bd2b9f8216fe43c9",
-    "js/launcher.js": "2f5c07b8c06fe6592835fd551ee1fb3ac00dafd262ab2ac65c00b2d2631f4790",
+    "js/game.js": "96283046c3029c3243d1dbe38686b281b19049fc1f5feb0ad396fbaccdb802e8",
+    "js/launcher.js": "926ac8c9e01ff2584099d16749674f556f6f7e3ea0f6d59820010c7546fcd642",
     "fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "fonts/archivo-latin-700-normal.woff2": "abada6cd4c92a9a706f6d7ed3189f322ff43dd78b9402c7d1137465b861d2a04",
     "fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
@@ -116,6 +116,7 @@
     "assets/cover-aimtest.png": "8bb2871718cf3ec8cf60fc164bee800c2bd55cd06080395b44e6a97c74189b61",
     "assets/cover-blitz.png": "5eecb8a3753e340a0722d2b64253b64aa373917522f04661f59bbe57db5ce5c5",
     "assets/cover-br.png": "f7f8f2a4a145712155febba20154a309b04dfe00159eaeef0fdb0df581ad168b",
+    "assets/cover-duel.png": "dd9b12617d506a96fe0478e8b9f90750b23adb4c2f559b070344d6595cf6596f",
     "assets/cover-duos.png": "49a651b6f42283a92aca5e60bb62a596096e4f010ce581a300473052dfff8719",
     "assets/cover-gungame.png": "489aae3f917293affa3409c8d32ef44e611d708ddfbd5aa01b47244e561ba60a",
     "assets/cover-og.png": "86bb18c642433d55fa9170c54a7b7a858e1e680ec9911dc2f7ba65807102d893",
@@ -132,7 +133,7 @@
     "assets/cover.png": "554a84bcb673f59032212042d2524eb653b924f95aa2339d214f27ce41c44329",
     "assets/hero.png": "cede938a4c4f6fc0c3db4b20f7f8dc8fd68e266a9d6a809c30f3c21d2532928b",
     "assets/icon.png": "60e17393b687bc90823f8d4ea05667f8ca4830cda8e941368ea4b41652e61824",
-    "assets/manifest.json": "8e5df606f79642d0da251aa718f3406868b752b4df4c7c21e5d30c6a62ec77ed",
+    "assets/manifest.json": "af44bbca3be21431b8120945f983d9fd055cf736a181558c0715509f8ede3c0d",
     "assets/menu.png": "f3380e9e64ba5ba92a7f2366891dee256d01ce5db8bc0ee113ce4c83be9f9fdb",
     "assets/models/ash_mythic.glb": "986bcf248e3b0be70216dcf771486e30a898e08aeadc06a1bcccad508d5331ff",
     "assets/models/beacon.glb": "ea46f4d1bc9e464c69705a8386d5e347d2baac7dea019a37ad401e603cf2787a",
@@ -186,7 +187,7 @@
     "assets/textures/water.png": "4bd2c71896c28934414fe06dae17e70700992124c39355d614dfd9398175a78d",
     "assets/textures/wood.png": "39ed34f6f9909a898eb7534580af4627b678da59b6f88643ba73cce38b820471",
     "assets/tray.png": "36673e39cbd86ec855009cb35f89f18165f71f359c823f5aa1bcf66b9cf8c134",
-    "electron/main.cjs": "4ebbc706fdd791ecc834132597860f1f9c772a78a57da19a9b902f460f9d1641",
+    "electron/main.cjs": "4f3da5b21f8470affef0c9facf5c937f5ee3ec50ac77c573e27a875e023c490d",
     "electron/preload.cjs": "0e9522a47688a04365a6eabc353fcd60a6ff6ff4a8e5e6f28c2c5b2a0c87abfa",
     "server/party-server.js": "c9907667098642859254226bdf4d104dbbb735a42cfc2eff2cab3a955e06537b"
   }
