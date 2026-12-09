@@ -880,33 +880,38 @@ function startSpaceCine(level) {
   spaceTimers.push(setTimeout(() => {
     const menu = document.getElementById('runMenu');
     if (!menu) return;
+    // a party run is continued by both screens: the card starts unready
+    runReadyReset();
     menu.classList.remove('hide');
-    const cont = document.getElementById('runContinue');
-    const note = document.getElementById('runNote');
-    if (!canContinueRun()) {
-      cont.disabled = true;
-      note.textContent = (state.tourneyRunId && !tourneyRunOpen())
-        ? 'THAT TOURNAMENT IS FINISHED · END THE RUN'
-        : 'A PARTY RUN CANNOT CONTINUE ALONE · END THE RUN';
-    } else if (isOG()) {
-      cont.disabled = true;
-      note.textContent = 'OG ENDS ON ITS OWN SCREEN · END THE RUN';
-    } else if (tourneyRunOpen()) {
-      cont.disabled = false;
-      note.textContent = 'CONTINUE RUN · TOURNAMENT GAME ' + tourneyRunNextGame() + '/' + TOURNEY_GAMES;
-    } else if (isRanked()) {
-      cont.disabled = false;
-      note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
-        rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
-    } else {
-      cont.disabled = false;
-      note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
-    }
+    renderRunMenu();
   }, 10000));
 }
 
 function continueInfiniteRun() {
   if (!canContinueRun() || isOG()) return;
+  // A party run is continued by both screens: each press is that screen's own
+  // ready switch, and one side cannot drop the pair back in alone.
+  if (partyInParty()) {
+    if (net.isHost) {
+      runReady.host = !runReady.host;
+      netSend({ t: 'runready', host: runReady.host });
+    } else {
+      runReady.guest = !runReady.guest;
+      netSend({ t: 'runready', guest: runReady.guest });
+    }
+    renderRunMenu();
+    sfx('switch');
+    if (net.isHost && runReadyBoth()) startNextRun();
+    return;
+  }
+  startNextRun();
+}
+
+/* Both screens have pressed, or nobody else is here: the card goes and the way
+   down starts. In a party the friend's screen is started by the host's own start
+   message, which carries the point the slam fell into. */
+function startNextRun() {
+  runReadyReset();
   const menu = document.getElementById('runMenu');
   if (menu) menu.classList.add('hide');
   // the word effect has had its moment: it fades out as the slam starts
@@ -923,6 +928,76 @@ function continueInfiniteRun() {
   spaceWorld.slamY = spaceWorld.rig ? Math.max(120, spaceWorld.rig.group.position.y) : 900;
   if (spaceWorld.planet) spaceWorld.planet.visible = false;
   if (spaceWorld.stars) spaceWorld.stars.visible = false;
+}
+
+/* The run card says whether each screen has pressed it. You are one side, the
+   friend is the other, and the host starts the run once both read READY. */
+const runReady = { host: false, guest: false };
+
+function runReadyReset() {
+  runReady.host = false;
+  runReady.guest = false;
+}
+
+function runReadyBoth() {
+  return runReady.host && runReady.guest;
+}
+
+function renderRunMenu() {
+  const menu = document.getElementById('runMenu');
+  if (!menu) return;
+  const cont = document.getElementById('runContinue');
+  const note = document.getElementById('runNote');
+  const mineEl = document.getElementById('runReadyMine');
+  const theirsEl = document.getElementById('runReadyTheirs');
+  const inParty = partyInParty();
+  const iAmHost = typeof net !== 'undefined' && net && net.isHost;
+  const mine = iAmHost ? runReady.host : runReady.guest;
+  const theirs = iAmHost ? runReady.guest : runReady.host;
+
+  if (mineEl) {
+    mineEl.classList.toggle('hide', !inParty);
+    mineEl.textContent = 'YOU · ' + (mine ? 'READY' : 'NOT READY');
+    mineEl.classList.toggle('on', mine);
+  }
+  if (theirsEl) {
+    theirsEl.classList.toggle('hide', !inParty);
+    theirsEl.textContent = 'FRIEND · ' + (theirs ? 'READY' : 'NOT READY');
+    theirsEl.classList.toggle('on', theirs);
+  }
+
+  if (!canContinueRun()) {
+    cont.disabled = true;
+    note.textContent = (state.tourneyRunId && !tourneyRunOpen())
+      ? 'THAT TOURNAMENT IS FINISHED · END THE RUN'
+      : 'THIS MODE CANNOT CONTINUE · END THE RUN';
+    return;
+  }
+  if (isOG()) {
+    cont.disabled = true;
+    note.textContent = 'OG ENDS ON ITS OWN SCREEN · END THE RUN';
+    return;
+  }
+  if (inParty) {
+    cont.disabled = false;
+    cont.textContent = mine ? 'CANCEL READY' : 'CONTINUE RUN';
+    note.textContent = runReadyBoth()
+      ? 'BOTH READY · THE HOST DROPS YOU BOTH BACK IN'
+      : mine
+        ? (iAmHost ? 'READY · WAITING FOR THE FRIEND' : 'READY · THE HOST STARTS IT')
+        : 'BOTH PLAYERS HAVE TO PRESS CONTINUE';
+    return;
+  }
+  cont.disabled = false;
+  cont.textContent = 'CONTINUE RUN';
+  if (tourneyRunOpen()) {
+    note.textContent = 'CONTINUE RUN · TOURNAMENT GAME ' + tourneyRunNextGame() + '/' + TOURNEY_GAMES;
+  } else if (isRanked()) {
+    note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
+      rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
+  } else {
+    note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
+  }
 }
 
 /* A tournament run only continues into the next game of the same event: once
@@ -942,8 +1017,9 @@ function tourneyRunNextGame() {
 }
 
 function canContinueRun() {
-  // a party match belongs to two screens: one side cannot re-enter it alone
-  if (net.connected || partyInParty() || isSandbox() || isAimTest()) return false;
+  // a party run can be continued: both screens press it, and the two of you drop
+  // back in together, so the party itself is no longer a reason to refuse
+  if (isSandbox() || isAimTest()) return false;
   // a tournament with no game left cannot be continued either
   if (state.tourneyRunId && !tourneyRunOpen()) return false;
   return true;
@@ -958,9 +1034,6 @@ function endInfiniteRun() {
    the lobby already gone, the survivors on the ground and the player arriving
    from the sky with a workable kit rather than a fresh spawn. */
 function startInfiniteRunMatch() {
-  state.netSetup = null;
-  state.partyDuo = false;
-  state.partyTeam = false;
   /* A run does not quietly drop the queue it was in: a tournament continues
      into the next game of that same event, and a ranked match continues into
      another ranked match, because the mode is the one the last match ended in
@@ -978,10 +1051,34 @@ function startInfiniteRunMatch() {
     state.tourneyId = tourId;
     setMode(t.mode || (def && (def.mode || def.modes[0])) || 'br');
   }
+  // A party run continues as a party: the friend is the same mate slot in the
+  // next match, so the flags the start message carries stay as they are. Alone,
+  // a continued run is a fresh solo lobby.
+  if (!(typeof net !== 'undefined' && net && net.connected)) {
+    state.netSetup = null;
+    state.partyDuo = false;
+    state.partyTeam = false;
+  }
   startMatch();
   // where the slam was aimed: the same point the descent fell into
   const ax = spaceWorld.slamX || 0;
   const az = spaceWorld.slamZ || 0;
+  runDropJoin(ax, az);
+  // The friend's screen builds the island from the seed the start message
+  // carries: the point the slam fell into goes with it, so the two drop in
+  // together instead of the friend landing in a fresh match.
+  if (typeof net !== 'undefined' && net && net.connected && net.isHost) {
+    netSend({ t: 'runjoin', x: +ax.toFixed(1), z: +az.toFixed(1) });
+  }
+}
+
+/* The drop into a run already at war, applied on both screens from the same
+   point and the same seed: the storm half spent, the survivors dug in, an
+   arriving body 92 seconds in with a workable kit. Every draw comes from the
+   match seed, so the friend's island is this one. */
+function runDropJoin(ax, az) {
+  const rr = mulberry32((state.matchSeed >>> 0) ^ 0x51f1a7);
+  const rpick = (arr) => (arr.length ? arr[Math.floor(rr() * arr.length)] : null);
   state.phase = 'play';
   state.time = 92;
   player.inBus = false;
@@ -1034,12 +1131,12 @@ function startInfiniteRunMatch() {
       b.out = false;
       b.alive = true;
       b.knocked = false;
-      b.hp = 60 + Math.random() * 40;
-      b.shield = Math.random() < 0.5 ? 50 : 0;
+      b.hp = 60 + rr() * 40;
+      b.shield = rr() < 0.5 ? 50 : 0;
       b.overshield = 25;
       // dug in around the landing point, inside the storm circle
-      const ba = Math.random() * TAU;
-      const br = Math.sqrt(Math.random()) * Math.max(8, storm.active ? storm.radius * 0.8 : 90);
+      const ba = rr() * TAU;
+      const br = Math.sqrt(rr()) * Math.max(8, storm.active ? storm.radius * 0.8 : 90);
       const bx = ax + Math.cos(ba) * br;
       const bz = az + Math.sin(ba) * br;
       b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
@@ -1062,9 +1159,9 @@ function startInfiniteRunMatch() {
 
   // a run kit: two usable guns, ammo and heals, not a bare spawn
   const pool = lootPoolForMode();
-  const g1 = pick(pool);
+  const g1 = rpick(pool) || 'pistol';
   const rest = pool.filter((t) => t !== g1);
-  const g2 = rest.length ? pick(rest) : g1;
+  const g2 = rest.length ? rpick(rest) : g1;
   player.inv = [
     makeWeapon(g1, 2), makeWeapon(g2, 1),
     makeHeal('shield', 2), makeHeal('mini', 3), makeHeal('bandage', 2),

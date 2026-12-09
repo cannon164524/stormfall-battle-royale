@@ -137,6 +137,26 @@ function netOnData(raw) {
       }
       break;
     case 'start': startGuestMatch(msg); break;
+    case 'runready':
+      // the run card: each side only changes its own ready switch, and the card
+      // reads the other's; the host starts the next run once both are on
+      if (net.isHost) {
+        if (typeof msg.guest === 'boolean') runReady.guest = msg.guest;
+      } else if (typeof msg.host === 'boolean') {
+        runReady.host = msg.host;
+      }
+      renderRunMenu();
+      if (net.isHost && runReady.host && runReady.guest) startNextRun();
+      break;
+    case 'runjoin':
+      // the continued run's drop point: the friend drops into the same island,
+      // at the same war, instead of into a fresh match
+      if (!net.isHost) {
+        const menu = document.getElementById('runMenu');
+        if (menu) menu.classList.add('hide');
+        runDropJoin(Number(msg.x) || 0, Number(msg.z) || 0);
+      }
+      break;
     case 'in': net.guest = msg; net.guestAt = Date.now(); break;
     case 'mhurt': {
       // the host's bots hit you: their numbers, your own armour and boons, and
@@ -1265,6 +1285,10 @@ function startGuestMatch(msg) {
   state.remoteJoin = false;
   state.netSetup = null;
   state.netGuest = true;
+  // the host has started the next run: the run card on this screen goes with it
+  const runMenu = document.getElementById('runMenu');
+  if (runMenu) runMenu.classList.add('hide');
+  runReadyReset();
   // the host has just started the match: it is alive until a snapshot says not
   if (state.partyDuo) net.hostAlive = true;
   if (state.partyDuo) {

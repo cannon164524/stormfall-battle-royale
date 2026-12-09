@@ -1175,6 +1175,11 @@
       <button id="runContinue" class="scContinue">CONTINUE RUN</button>
       <button id="runEnd" class="scEnd">END RUN</button>
     </div>
+    <!-- a party run is continued by both screens: these say who has pressed it -->
+    <div class="scRunReady">
+      <span class="scReady hide" id="runReadyMine">YOU · NOT READY</span>
+      <span class="scReady hide" id="runReadyTheirs">FRIEND · NOT READY</span>
+    </div>
     <div class="scRunNote" id="runNote"></div>
   </div>
 </div>
@@ -1188,14 +1193,14 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.10PT</b>
+        <b id="wnVersion">v11.11PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v11.09PT</div>
+        <div class="wnHist" id="wnHist">FROM v11.10PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A HIT ON A PARTY SCREEN COUNTS</b> — a friend's shot used to be re-traced on the host's own screen, so a body anywhere else than where the friend saw it took no damage and the bullet went through. The friend's hit now goes over with the body it struck, by the index both screens share, and the damage lands there: it is the friend's bullet, so it lands where they saw it land. The number and the hitmarker draw on their screen at once, without waiting for the host's answer.</div></li>
+      <li><span class="wnTag">01</span><div><b>CONTINUE THE RUN AS A PARTY</b> — the run card refused a party outright, so a run ended when you played one. Both screens now have to press <b>CONTINUE RUN</b>, two chips under the buttons read <b>YOU · READY</b> and <b>FRIEND · NOT READY</b> as each side presses, and the host drops the two of you into the next match once both are on. The continued match keeps the party, the same seed and the same drop point on both screens.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

@@ -10104,3 +10104,23 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
   color: rgba(226, 240, 250, .45);
   text-align: center;
 }
+
+
+/* A party run is continued by both screens: the two chips under the buttons say
+   whether each side has pressed CONTINUE, and light when it has. */
+.scRunReady { display: flex; gap: 6px; margin-top: 10px; }
+.scReady {
+  flex: 1;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font-family: var(--label);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: rgba(232, 242, 252, .55);
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .14);
+}
+.scReady.on { color: #041018; background: #8fe8ff; border-color: #8fe8ff; }
+.scReady.hide { display: none; }
