@@ -37,6 +37,7 @@ const state = {
   mode: 'br',
   partyDuo: false,     // a party friend is a real fighter in the match
   partyTeam: false,    // ... and, in a team mode, one of your team
+  tookOverMatch: false, // this screen became the host after the host left the match
   matchSeed: 0,        // one world seed, so both screens build the same match
   netSetup: null,      // the host's setup, carried in the start message
   tourneyId: null,
@@ -210,6 +211,13 @@ function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
+
+/* THE EDGE EVENT — every player who spawns is handed the Infinite Edge and
+   nothing else, until Thursday at 2:35 pm. It is a clock and not a switch: the
+   ordinary loadout comes back on its own the minute that time passes, with no
+   build to ship for it. */
+const EDGE_EVENT_UNTIL = '2026-12-10T14:35:00';   // Thursday, 2:35 pm, local time
+function edgeEventOn() { return Date.now() < new Date(EDGE_EVENT_UNTIL).getTime(); }
 const SIPHON_AMOUNT = 100;
 function siphonActive() { return isRanked() || !!state.tourneyId; }
 function mod(key) { return !!state.mods[key]; }
@@ -12408,10 +12416,16 @@ function updateStorm(dt) {
   }
   if (!storm.active) return;
 
+  /* The friend's clock is the host's clock. Their screen is handed the phase,
+     the countdown and the circle with every snapshot: running a second clock
+     here would count a different number down, roll its own circles on every
+     phase, and put the ring somewhere the host's ring is not. */
+  const guestStorm = !!state.netGuest;
+
   // The last fight is a duel in the ring, not a death in the weather: when one
   // opponent is left and they are out in the storm, they are pulled into the
   // circle so the final kill is a shot and not the storm.
-  if (!storm.pulled && player.alive && !isGunGame()) {
+  if (!guestStorm && !storm.pulled && player.alive && !isGunGame()) {
     let foes = 0, lastFoe = null;
     for (let i = 0; i < bots.length; i++) {
       const b = bots[i];
@@ -12439,36 +12453,42 @@ function updateStorm(dt) {
     }
   }
 
-  if (storm.state === 'waiting') {
-    storm.timer -= dt;
-    if (storm.timer <= 0) nextStormPhase();
-  } else if (storm.state === 'closing') {
-    storm.timer -= dt;
-    const total = storm.shrinkTotal || 1;
-    const t = clamp(1 - storm.timer / total, 0, 1);
-    storm.radius = lerp(storm.startRadius, storm.targetRadius, t);
-    storm.center.x = lerp(storm.startCenter.x, storm.targetCenter.x, t);
-    storm.center.z = lerp(storm.startCenter.z, storm.targetCenter.z, t);
-    if (storm.timer <= 0) {
-      storm.radius = storm.targetRadius;
-      storm.center.x = storm.targetCenter.x;
-      storm.center.z = storm.targetCenter.z;
-      const nxt = STORM_PHASES[storm.phase];
-      if (nxt) { storm.state = 'waiting'; storm.timer = nxt.wait * stormScale(); }
-      else { storm.state = 'done'; }
-      // anomalies keep running through the close; they fade at the next open
+  if (!guestStorm) {
+    if (storm.state === 'waiting') {
+      storm.timer -= dt;
+      if (storm.timer <= 0) nextStormPhase();
+    } else if (storm.state === 'closing') {
+      storm.timer -= dt;
+      const total = storm.shrinkTotal || 1;
+      const t = clamp(1 - storm.timer / total, 0, 1);
+      storm.radius = lerp(storm.startRadius, storm.targetRadius, t);
+      storm.center.x = lerp(storm.startCenter.x, storm.targetCenter.x, t);
+      storm.center.z = lerp(storm.startCenter.z, storm.targetCenter.z, t);
+      if (storm.timer <= 0) {
+        storm.radius = storm.targetRadius;
+        storm.center.x = storm.targetCenter.x;
+        storm.center.z = storm.targetCenter.z;
+        const nxt = STORM_PHASES[storm.phase];
+        if (nxt) { storm.state = 'waiting'; storm.timer = nxt.wait * stormScale(); }
+        else { storm.state = 'done'; }
+        // anomalies keep running through the close; they fade at the next open
+      }
     }
   }
 
   storm.tick += dt;
   if (storm.tick >= 1 && storm.dps > 0) {
     storm.tick -= 1;
+    // the storm bills this screen's own body, and the host bills every body it
+    // holds: billing the lobby's bots here as well would take their health twice
     if (player.alive && !player.out && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
       hurtPlayer(storm.dps, 'Storm', true);
       flashHurt(false);
     }
-    for (const b of bots) {
-      if (b.alive && !b.dropping && outsideStorm(b.pos.x, b.pos.z)) damageBot(b, storm.dps, 'Storm', false, null);
+    if (!guestStorm) {
+      for (const b of bots) {
+        if (b.alive && !b.dropping && outsideStorm(b.pos.x, b.pos.z)) damageBot(b, storm.dps, 'Storm', false, null);
+      }
     }
   }
 }
@@ -15351,6 +15371,10 @@ function updateHUD() {
 
   let alive = 0;
   for (const b of bots) if (b.alive && !b.boss) alive++;
+  // The other player is a body in this match too — a teammate in a team party
+  // and a rival in every other mode — and their body is not in bots here: left
+  // out, the count read "1 ALIVE" with the two of you still standing.
+  if (state.netGuest && net.connected && net.hostAlive) alive++;
   if (player.alive) alive++;
   aliveEl.textContent = alive;
   elimEl.textContent = player.kills;
@@ -16501,6 +16525,8 @@ function defaultStartWeapon() {
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
    file order, capped at five slots. Falls back to the mode's default pistol. */
 function startingLoadout() {
+  // the Edge event: the spawn is the Edge alone, whatever the mode's own rule
+  if (edgeEventOn()) return ['infiniteedge'];
   if (isGunGame()) return [GUN_ORDER[0]];
   const chosen = WEAPON_FLAGS.starting.filter((t) => WEAPONS[t] && weaponAllowed(t));
   const list = chosen.length ? chosen : allowedOnly([defaultStartWeapon()]);
@@ -16517,19 +16543,29 @@ function startingLoadout() {
   return out.length ? out : [defaultStartWeapon()];
 }
 
-function startWeaponType() { return isOG() ? 'pistol' : startingLoadout()[0]; }
+function startWeaponType() {
+  // the Edge event hands the Edge to the body in the rig as well, so the hands
+  // hold the gun the bag actually carries
+  if (edgeEventOn()) return 'infiniteedge';
+  return isOG() ? 'pistol' : startingLoadout()[0];
+}
 
 /* A starting gun keeps its own class: an Exotic leaves the box Exotic, not a
    plain Common copy of itself. Ordinary guns still start at Common. */
 function startingRarity(type) {
   // the run's own gun arrives as itself: no other rarity is ever rolled for it
   if (type === 'infinite') return R_INFINITE;
+  // the Edge is a mythic melee, and the event hands it out as one
+  if (type === 'infiniteedge') return R_MYTHIC;
   if (type.indexOf('exotic_') === 0) return R_EXOTIC;
   if (type.indexOf('mythic_') === 0) return R_MYTHIC;
   return 0;
 }
 
 function makeStartingInventory() {
+  // The Edge event overrides even OG's day-one sidearm: the one gun everybody
+  // spawns with is the Edge, until the clock runs out.
+  if (edgeEventOn()) return [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
   // OG drops you in with the original day-one sidearm.
   if (isOG()) return [makeWeapon('pistol', 0), null, null, null, null];
   const load = startingLoadout();
@@ -16680,6 +16716,8 @@ function startMatch() {
   state.paused = false;
   closeFitPicker();
   net.remoteRig = null;
+  // a match this screen took over from a host is a match of its own now
+  state.tookOverMatch = false;
   state.netGuest = false;
   // the lag badge starts from this moment, not from the lobby's last packet.
   // lastSnapAt stays 0: it is the host's clock, so only a snapshot can set it
@@ -16858,6 +16896,9 @@ function startMatch() {
     : 'LOOT UP · SURVIVE THE STORM';
   toast(startToast, '');
   setTimeout(() => toast(hint, 'sub'), 1200);
+  // the Edge event is a rule of the build, not a switch in a menu: it says so
+  // once as the match opens, so nobody wonders where their gun went
+  if (edgeEventOn()) setTimeout(() => toast('THE EDGE ONLY · UNTIL THU 2:35 PM', 'sub'), 1800);
   if (state.partyDuo) {
     setTimeout(() => toast(state.partyTeam
       ? 'YOUR FRIEND IS ON YOUR TEAM'
@@ -17279,6 +17320,12 @@ document.getElementById('runContinue').addEventListener('click', continueInfinit
 document.getElementById('runEnd').addEventListener('click', endInfiniteRun);
 
 function backToMenu() {
+  // The host is leaving the match, not the party: the friend's screen takes
+  // the match over instead of losing it with nobody running the bots.
+  if (net.connected && net.isHost &&
+      (state.phase === 'play' || state.phase === 'drop' || state.phase === 'staging')) {
+    netSend({ t: 'hostleft' });
+  }
   gulagReset();
   resetDeathCine();
   hideSpaceCine();
@@ -17566,8 +17613,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 12 };
-const VERSION_PREV = '11.11PT';
+const VERSION = { season: 11, release: 13 };
+const VERSION_PREV = '11.12PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20592,6 +20639,8 @@ function applyNetQuality() {
 
 function netOnOpen() {
   if (net.connected) return;
+  // a live room is not a match this screen has taken over
+  state.tookOverMatch = false;
   net.connected = true;
   applyNetQuality(true);
   mpStatus(net.isHost ? 'HOST · FRIEND CONNECTED' : 'JOINED · CONNECTED');
@@ -20612,9 +20661,76 @@ function netOnOpen() {
   renderParty();
 }
 
+/* ---------------- host migration ----------------
+   The host's screen owns the bots, the storm and the clock. When it leaves while
+   this one is still in the match, nothing would move again: every body would
+   stand where the last snapshot left it, the ring would hang still and there
+   would be no way to win. So this screen takes the match over — the same
+   island, the same bodies, the same clock and circle the last snapshot handed
+   over — and a card says that it happened. */
+function takeOverMatch() {
+  if (net.isHost || !state.netGuest) return false;
+  if (state.phase !== 'play' && state.phase !== 'drop' && state.phase !== 'staging') return false;
+  net.isHost = true;
+  net.connected = false;
+  net.guest = null;
+  net.hostAlive = false;
+  net.hostKnocked = false;
+  state.netGuest = false;
+  state.tookOverMatch = true;
+  // the room is a dead end now: this screen runs the match, not the relay
+  const dead = net.conn;
+  net.conn = null;
+  if (dead && dead.close) { try { dead.close(); } catch (e) { /* already gone */ } }
+  // the party is gone with the host: this is one screen running one match
+  state.partyDuo = false;
+  state.partyTeam = false;
+  // the bodies the host drove belong to this screen now: their own goals,
+  // their own fights and their own shots, from where the snapshot left them
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    b.remote = false;
+    b.remoteHide = false;
+    b.netTarget = null;
+    if (b.rig) b.rig.group.visible = !!(b.alive && !b.out);
+    if (!b.alive || b.out) continue;
+    b.target = null;
+    b.goal = null;
+    b.goalTime = 0;
+    b.attackerPos = null;
+    b.knock = null;
+    b.hop = 0;
+    b.stuckT = 0;
+    b.swapUntil = 0;
+    b.flinchUntil = 0;
+    // a beat before the first shot, so the ring is not empty of sound at once
+    b.nextFire = state.time + 0.8 + Math.random() * 1.2;
+  }
+  if (net.remoteRig) net.remoteRig.group.visible = false;
+  net.friendName = '';
+  applyNetQuality(false);
+  const quit = document.getElementById('quitBtn');
+  if (quit) quit.classList.remove('hide');
+  mpStatus('HOST · THE MATCH IS YOURS');
+  toast('YOU ARE THE HOST NOW', 'sub');
+  announce({
+    kind: 'good', kicker: 'THE HOST LEFT', title: 'YOU HAVE THE MATCH',
+    sub: 'THE BOTS, THE STORM AND THE CLOCK ARE YOURS', icon: ANN_ICONS.up, dur: 4200,
+  });
+  sfx('unlock');
+  renderParty();
+  return true;
+}
+
 function netDisconnected() {
+  // a room this screen has already taken the match over from is not news: the
+  // close that follows the takeover must not tear the party state down again
+  if (state.tookOverMatch) return;
   // a host whose socket is gone must not leave a dead room in the directory
   if (net.isHost) mpRoomClose();
+  // the host left while this screen is still in the match: it carries on here,
+  // and there is nothing left to tear down
+  if (takeOverMatch()) return;
   // a friend who drops mid-match goes out of it rather than standing still
   if (state.partyDuo && (state.phase === 'play' || state.phase === 'drop')) {
     const m = bots[0];
@@ -20722,6 +20838,11 @@ function netOnData(raw) {
       }
       break;
     }
+    case 'hostleft':
+      // the host walked out of the match: this screen takes it over rather
+      // than losing the match with them
+      if (!net.isHost) takeOverMatch();
+      break;
     case 'snap': netApplySnapshot(msg); break;
     case 'shot': hostResolveShot(msg); break;
     case 'shotres': guestShotResult(msg); break;
@@ -20897,6 +21018,12 @@ function netApplySnapshot(msg) {
     // hit. The host owns both flags, so they come with the position.
     b.dropping = e[8] === 1;
     b.knocked = e[9] === 1;
+    // Out for good, so this screen's own end of the match can be read from its
+    // own bodies: without the flag every foe stayed "in the match", the count
+    // sat at one, and the only thing that could still end it was a later death
+    // here — a boss or the player's own — which is why it looked like the
+    // bosses had to fall first.
+    b.out = e[10] === 1;
   }
   // the host's bots' shots, drawn and heard here: without them the friend only
   // ever saw bodies move with no muzzle flash and no sound
@@ -20908,10 +21035,18 @@ function netApplySnapshot(msg) {
     tracerFX(from, to, 0xffb060);
     sfxPanned(s[6] || 'ar', from);
   }
-  if (msg.storm) {
-    storm.center.x = msg.storm[0];
-    storm.center.z = msg.storm[1];
-    storm.radius = msg.storm[2];
+  if (msg.storm && msg.storm.length) {
+    const s = msg.storm;
+    storm.center.x = s[0];
+    storm.center.z = s[1];
+    storm.radius = s[2];
+    // the host's clock, read here rather than counted again
+    if (typeof s[3] === 'number') storm.timer = s[3];
+    if (typeof s[4] === 'string') storm.state = s[4];
+    if (typeof s[5] === 'number') storm.phase = s[5];
+    if (typeof s[6] === 'number') storm.dps = s[6];
+    if (typeof s[7] === 'number') storm.shrinkTotal = s[7];
+    if (typeof s[8] === 'number') storm.active = !!s[8];
   }
   if (msg.host) {
     net.hostPos.set(msg.host[0], msg.host[1], msg.host[2]);
@@ -20926,6 +21061,10 @@ function netApplySnapshot(msg) {
   if (net.remoteRig) net.remoteRig.group.visible = net.hostAlive;
   net.hostHp = Math.max(0, msg.hostHp || 0);
   net.hostShield = Math.max(0, msg.hostShield || 0);
+  // A death is decided on the host, so nothing on this screen ever called the
+  // end check after one: the friend only ended when the host's message said so,
+  // and a foe that fell to the storm or the roll left the count stuck.
+  if (state.phase === 'play' || state.phase === 'drop') checkMatchEnd();
 }
 
 /* The friend's body on the host's screen: placed from what their own screen
@@ -21048,6 +21187,9 @@ function updateNet(dt) {
           // shot tests this, so a body that had landed on this screen and not
           // on the other read as a hitbox that was somewhere else
           b.dropping ? 1 : 0, b.knocked ? 1 : 0,
+          // eliminated for good: the friend's screen ends the match on this,
+          // and without it every body read as still in the match forever
+          b.out ? 1 : 0,
         ]);
         // a short trail of where this body has been, so the friend's shot can be
         // resolved against what their screen showed them, not where it is now
@@ -21060,7 +21202,13 @@ function updateNet(dt) {
         at: now,
         bots: arr,
         shots: net.botShots.splice(0, 24),
-        storm: [+storm.center.x.toFixed(1), +storm.center.z.toFixed(1), +storm.radius.toFixed(1)],
+        storm: [
+          +storm.center.x.toFixed(1), +storm.center.z.toFixed(1), +storm.radius.toFixed(1),
+          // the clock is decided here and only read there: without it the friend
+          // counted down their own storm and rolled their own circles
+          +Math.max(0, storm.timer).toFixed(1), storm.state, storm.phase,
+          storm.dps, +Math.max(0, storm.shrinkTotal).toFixed(1), storm.active ? 1 : 0,
+        ],
         host: [+player.pos.x.toFixed(1), +player.pos.y.toFixed(1), +player.pos.z.toFixed(1), +player.yaw.toFixed(2)],
         hostAlive: player.alive ? 1 : 0,
         hostKnocked: player.knocked ? 1 : 0,
