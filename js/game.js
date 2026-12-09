@@ -8673,6 +8673,10 @@ function playerFire() {
       // the hit it already had.
       const h = resolved || hit;
       if (net.connected && !net.isHost) {
+        // What this screen's bullet hit, by the index both screens share: the
+        // host takes the friend's hit even when its own copy has that body
+        // somewhere else, which is the whole point of shooting on this screen.
+        const targetAt = (h.kind === 'bot' && h.bot) ? bots.indexOf(h.bot) : -1;
         netSend({
           t: 'shot',
           o: [origin.x, origin.y, origin.z],
@@ -8680,8 +8684,14 @@ function playerFire() {
           dmg: dmg,
           range: w.range,
           at: net.lastSnapAt,
+          bi: targetAt,
+          hd: (targetAt >= 0 && h.head) ? 1 : 0,
         });
-        if (h.kind === 'bot' && h.bot) hitmarker(false, true);
+        if (targetAt >= 0) {
+          // the hit reads here at once, where this screen's bullet landed
+          damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+          hitmarker(false, true);
+        }
       } else if (seek) {
         // the locked round lands on the one it was locked to, wherever they ran
         const point = seek.pos.clone().setY(seek.pos.y + 1.0);
@@ -17482,8 +17492,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 9 };
-const VERSION_PREV = '11.08PT';
+const VERSION = { season: 11, release: 10 };
+const VERSION_PREV = '11.09PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20680,6 +20690,25 @@ function withTrackAt(at, run) {
 }
 
 function hostResolveShot(msg) {
+  /* The friend's screen already hit a body — by the index both screens share.
+     Their bullet landed where they saw it, so the damage lands here too even
+     when this screen has that body somewhere else: the shot is theirs to call,
+     and the ray below only answers a shot that hit nothing there. */
+  const claimed = (typeof msg.bi === 'number' && msg.bi >= 0) ? bots[msg.bi] : null;
+  if (claimed && claimed.alive && !claimed.out && !claimed.dropping &&
+      !claimed.remoteHide && !(state.partyTeam && claimed.team === 0)) {
+    const dmg = msg.dmg || 20;
+    const point = claimed.pos.clone().setY(claimed.pos.y + 1.0);
+    const res = { t: 'shotres', hit: true, dmg: dmg, head: !!msg.hd, claim: 1 };
+    damageBot(claimed, dmg, 'Friend', !!msg.hd, point);
+    if (!claimed.alive || claimed.knocked) {
+      res.kill = 1;
+      res.name = claimed.name;
+      res.knock = (claimed.alive && claimed.knocked) ? 1 : 0;
+    }
+    netSend(res);
+    return;
+  }
   const o = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
   const d = new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]).normalize();
   // the friend shoots as the other player in the match: their own body is
@@ -20735,6 +20764,8 @@ function guestShotResult(m) {
     }
     return;
   }
+  // a claimed hit already drew its number where the friend's bullet landed
+  if (m.claim) return;
   hitmarker(false, true);
   sfx('shieldHit');
 }
