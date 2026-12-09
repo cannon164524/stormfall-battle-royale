@@ -60,6 +60,7 @@ const RUMBLE_TEAMMATES = 5;
 const RUMBLE_ENEMIES = 11;
 const RUMBLE_TARGET = 30;
 const DUO_ENEMY_TEAMS = 8;
+const DUEL_RANGE = 42;     // how far the one opponent of a duel stands from you
 const KNOCK_BLEED = 42;
 const REVIVE_TIME = 3.4;
 const REVIVE_RANGE = 3.6;
@@ -74,6 +75,12 @@ const MODE_DEFS = {
     desc: 'Drop in, loot up, build and outlast the storm. Last one standing wins.',
     rules: ['<b>1</b> LIFE', 'STORM', 'FULL LOOT'],
     queue: (n) => n + ' OPPONENTS', adjustable: true,
+  },
+  duel: {
+    name: 'DUEL', short: '1V1', kicker: 'HEAD TO HEAD',
+    desc: 'One island, one opponent, one life each. Both of you start on the ground, in sight of each other, and the first to fall is out.',
+    rules: ['<b>1</b> OPPONENT', '<b>1</b> LIFE', 'STORM'],
+    queue: () => '1 OPPONENT · 1V1',
   },
   ranked: {
     name: 'RANKED BR', short: 'RANKED', kicker: 'COMPETITIVE',
@@ -186,6 +193,7 @@ function isReloadDuos() { return state.mode === 'reloadduos'; }
 function isRumble() { return state.mode === 'rumble'; }
 function isOG() { return state.mode === 'og'; }
 function isDuos() { return state.mode === 'duos' || state.mode === 'rankedduos' || state.mode === 'reloadduos'; }
+function isDuel() { return state.mode === 'duel'; }
 function isKnockMode() { return state.mode === 'duos' || state.mode === 'rankedduos'; }
 function isGunGame() { return state.mode === 'gungame'; }
 function isSandbox() { return state.mode === 'sandbox'; }
@@ -198,7 +206,7 @@ function respawnMode() { return state.mode === 'reload' || state.mode === 'ranke
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
 function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide'; }
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel'; }
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
@@ -8291,6 +8299,24 @@ function hitTest(o, d, maxDist, shooter, shooterTeam) {
     }
   }
 
+  /* The friend on this screen is the host's own body. It is drawn by the
+     snapshot, not held in bots, so without this test it could be seen on the
+     island and never hit: a party in a solo mode had no way to fight back.
+     The shot that tests it here is this screen's own, which passes no shooter
+     (the local player is never its own target), so that is not a condition. */
+  if (net && net.connected && !net.isHost && net.hostAlive && !state.partyTeam) {
+    const hx = net.hostPos.x, hy = net.hostPos.y, hz = net.hostPos.z;
+    const hb = rayCapsule(o, d, hx, hy + 0.22, hy + 1.35, hz, 0.4);
+    const hh = raySphere(o, d, hx, hy + 1.8, hz, 0.28);
+    if (hh >= 0 && (hb < 0 || hh <= hb + 0.18)) {
+      if (hh < best.dist) {
+        best.dist = hh; best.kind = 'host'; best.bot = null; best.head = true; best.col = null;
+      }
+    } else if (hb >= 0 && hb < best.dist) {
+      best.dist = hb; best.kind = 'host'; best.bot = null; best.head = false; best.col = null;
+    }
+  }
+
   // A car is a body, not scenery: two hull spheres along its length stop the
   // round. That is what makes it cover, and what covers the driver inside it.
   for (let i = 0; i < vehicles.length; i++) {
@@ -8344,6 +8370,11 @@ function travelDistanceFor(origin, dir, maxDist, shooter, shooterTeam, rayDist) 
   if (shooter && player.alive && !player.dropping) {
     consider(player.pos.x, player.pos.y + 1.0, player.pos.z, 1.25);
   }
+  // the friend's body is a target on this screen too: a round aimed at them
+  // stops there instead of flying on to the hillside behind them
+  if (net && net.connected && !net.isHost && net.hostAlive && !state.partyTeam) {
+    consider(net.hostPos.x, net.hostPos.y + 1.0, net.hostPos.z, 1.25);
+  }
 
   if (nearAlong < best) best = nearAlong;
   return best;
@@ -8365,6 +8396,16 @@ function applyShotDamage(hit, baseDmg, hsMult, shooterName, dist, falloff) {
   } else if (hit.kind === 'vehicle') {
     damageVehicle(hit.vehicle, dmg * (hit.head ? hsMult : 1), shooterName, hit.point);
   }
+}
+
+/* What a round that landed on the friend costs. Their screen owns that health,
+   so the number is worked out here, exactly as this screen's own shots bill a
+   body: the anomaly, the head and the falloff are all the shooter's. */
+function hostHitDamage(h, baseDmg, w, wt) {
+  let dmg = baseDmg * anomalyDamageMul();
+  if (SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff) dmg *= clamp(1 - (h.dist - 10) / 90, 0.62, 1);
+  if (h.head) dmg *= (w.hs || 1) * 0.85;
+  return Math.max(1, dmg);
 }
 
 function blastDamage(pos, r, dmg, skip, sourceName) {
@@ -8677,20 +8718,33 @@ function playerFire() {
         // host takes the friend's hit even when its own copy has that body
         // somewhere else, which is the whole point of shooting on this screen.
         const targetAt = (h.kind === 'bot' && h.bot) ? bots.indexOf(h.bot) : -1;
-        netSend({
-          t: 'shot',
-          o: [origin.x, origin.y, origin.z],
-          d: [dir.x, dir.y, dir.z],
-          dmg: dmg,
-          range: w.range,
-          at: net.lastSnapAt,
-          bi: targetAt,
-          hd: (targetAt >= 0 && h.head) ? 1 : 0,
-        });
-        if (targetAt >= 0) {
-          // the hit reads here at once, where this screen's bullet landed
-          damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+        if (h.kind === 'host') {
+          // The host's own body is the one opponent with no index to share:
+          // their screen owns that health, so the round is billed there, where
+          // the body and its boons are, and the hit reads here at once.
+          const hostDmg = hostHitDamage(h, dmg, w, wt);
+          netSend({
+            t: 'phurt', dmg: hostDmg, hd: h.head ? 1 : 0,
+            pt: [h.point.x, h.point.y, h.point.z],
+          });
+          damageNumber(h.point.clone(), hostDmg, { head: h.head, shield: true, dx: -0.2 });
           hitmarker(false, true);
+        } else {
+          netSend({
+            t: 'shot',
+            o: [origin.x, origin.y, origin.z],
+            d: [dir.x, dir.y, dir.z],
+            dmg: dmg,
+            range: w.range,
+            at: net.lastSnapAt,
+            bi: targetAt,
+            hd: (targetAt >= 0 && h.head) ? 1 : 0,
+          });
+          if (targetAt >= 0) {
+            // the hit reads here at once, where this screen's bullet landed
+            damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+            hitmarker(false, true);
+          }
         }
       } else if (seek) {
         // the locked round lands on the one it was locked to, wherever they ran
@@ -11283,7 +11337,8 @@ const BOSS_AIM_ERR_MUL = 3;
 
 function spawnBosses(rng) {
   rng = rng || Math.random;
-  if (isOG() || isGunGame() || isAimTest() || isSandbox()) return;
+  // a duel is the one opponent: a boss would make it a lobby again
+  if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel()) return;
   const spots = worldPOIs.slice();
   const want = Math.min(BOSS_NAMES.length, spots.length);
   for (let i = 0; i < want && spots.length; i++) {
@@ -16429,6 +16484,9 @@ function plannedBotCount() {
     case 'rankedduos': return DUO_ENEMY_TEAMS * 2 + 1;
     case 'reloadduos': return DUO_ENEMY_TEAMS * 2 + 1;
     case 'sandbox': return 0;
+    // a duel is the one opponent: a party duel is the friend as the rival, so
+    // the single slot is theirs either way
+    case 'duel': return 1;
     default: return state.botsWanted;
   }
 }
@@ -16493,6 +16551,17 @@ function positionFighters() {
     for (const b of bots) placeOnGround(b);
     placeOnGround(player);
   }
+  // A duel is two bodies in one place, not a drop across an island: the one
+  // opponent stands at fighting range in front of you, so the match opens on
+  // the fight instead of on a walk.
+  if (isDuel()) {
+    const b = bots[0];
+    if (b) {
+      const a = Math.atan2(player.pos.x, player.pos.z) + Math.PI;
+      b.pos.set(player.pos.x + Math.sin(a) * DUEL_RANGE, 0, player.pos.z + Math.cos(a) * DUEL_RANGE);
+      placeOnGround(b);
+    }
+  }
   if (isRumble()) {
     const a = teamSpawnPoint(0);
     player.pos.set(a.x, Math.max(terrainHeight(a.x, a.z), TERRAIN_FLOOR) + 0.12, a.z);
@@ -16532,6 +16601,7 @@ function badgeText() {
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
+  if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.out).length + 1) + '</b> ALIVE';
 }
 
@@ -16624,7 +16694,9 @@ function startMatch() {
   const setup = state.netSetup;
   state.matchSeed = setup && setup.seed ? (setup.seed >>> 0) : ((Math.random() * 0x7fffffff) | 0);
   state.mods = setup && setup.mods ? Object.assign({}, setup.mods) : Object.assign({}, profile.mods || {});
-  if (setup && setup.bots) state.botsWanted = clamp(Math.round(setup.bots), 10, 40);
+  // a duel is one opponent, so the floor is one body: a floor of ten turned
+  // every duel the host started into a lobby on the friend's screen
+  if (setup && setup.bots) state.botsWanted = clamp(Math.round(setup.bots), 1, 40);
   // A party is a party on the guest too: the start message set these flags, and
   // rebuilding them here would switch the friend's own body back on.
   if (net.isHost || !net.connected) {
@@ -16771,8 +16843,10 @@ function startMatch() {
     rankedreload: 'RANKED RELOAD · ' + rankInfo(profile.reloadRp || 0).name,
     reload: 'RELOAD · 3 LIVES',
     aimtest: 'AIM TESTING · 0 BLOOM',
+    duel: 'DUEL · 1V1 · ONE OPPONENT',
   }[state.mode] || 'DROPPING IN';
   const hint = isRumble() ? 'ENDLESS RESPAWNS · FIRST TO 30'
+    : isDuel() ? 'ONE OPPONENT · ONE LIFE EACH'
     : isReloadDuos() ? 'IF YOU DIE YOUR MATE MUST SURVIVE 20s'
     : isDuos() ? 'YOUR MATE CAN REVIVE AND REBOOT YOU'
     : isSandbox() ? 'INFINITE MATS · NO STORM'
@@ -17299,7 +17373,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
 
 const party = {
   hostReady: false,
@@ -17492,8 +17566,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 11 };
-const VERSION_PREV = '11.10PT';
+const VERSION = { season: 11, release: 12 };
+const VERSION_PREV = '11.11PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20638,6 +20712,16 @@ function netOnData(raw) {
       if (net.remoteRig) net.remoteRig.group.visible = false;
       checkMatchEnd();
       break;
+    case 'phurt': {
+      // the friend's round landed on this body: their screen aims at what it
+      // shows, so the hit is theirs to call and the health is billed here,
+      // where the body and its boons are
+      if (!state.partyTeam && player.alive && !player.inBus) {
+        const at = Array.isArray(msg.pt) ? new THREE.Vector3(msg.pt[0], msg.pt[1], msg.pt[2]) : null;
+        hurtPlayer(Math.max(1, msg.dmg || 20), 'Friend', false, at);
+      }
+      break;
+    }
     case 'snap': netApplySnapshot(msg); break;
     case 'shot': hostResolveShot(msg); break;
     case 'shotres': guestShotResult(msg); break;
@@ -20807,6 +20891,12 @@ function netApplySnapshot(msg) {
       x: e[0], y: e[1], z: e[2], yaw: e[3], alive: !!e[4], hp: e[5],
       vx: e[6] || 0, vz: e[7] || 0, at: net.lastSnapAt,
     };
+    // The body's own state, not only where it stands: a body still falling
+    // here, or one that had already landed on the host, was skipped by this
+    // screen's shot test — which is why some opponents could be seen and not
+    // hit. The host owns both flags, so they come with the position.
+    b.dropping = e[8] === 1;
+    b.knocked = e[9] === 1;
   }
   // the host's bots' shots, drawn and heard here: without them the friend only
   // ever saw bodies move with no muzzle flash and no sound
@@ -20832,6 +20922,8 @@ function netApplySnapshot(msg) {
   // the party is over
   net.hostAlive = !!msg.hostAlive;
   net.hostKnocked = !!msg.hostKnocked;
+  // a host who is out is a body on the floor, not a rival still standing
+  if (net.remoteRig) net.remoteRig.group.visible = net.hostAlive;
   net.hostHp = Math.max(0, msg.hostHp || 0);
   net.hostShield = Math.max(0, msg.hostShield || 0);
 }
@@ -20952,6 +21044,10 @@ function updateNet(dt) {
           +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1),
           +b.yaw.toFixed(2), b.alive ? 1 : 0, Math.round(b.hp),
           +b.vel.x.toFixed(1), +b.vel.z.toFixed(1),
+          // whether the body is still in the air or on the floor: a friend's
+          // shot tests this, so a body that had landed on this screen and not
+          // on the other read as a hitbox that was somewhere else
+          b.dropping ? 1 : 0, b.knocked ? 1 : 0,
         ]);
         // a short trail of where this body has been, so the friend's shot can be
         // resolved against what their screen showed them, not where it is now
@@ -21740,6 +21836,10 @@ function startGuestMatch(msg) {
     bots: msg.bots || 0,
   };
   state.remoteJoin = true;
+  // The ascent is over before the new island is built: its lens holds the body
+  // up in space, and a friend who started this match from the run card —
+  // or from the lobby after winning the last one — never came back down.
+  hideSpaceCine();
   startMatch();
   state.remoteJoin = false;
   state.netSetup = null;
@@ -23773,6 +23873,10 @@ function startInfiniteRunMatch() {
    arriving body 92 seconds in with a workable kit. Every draw comes from the
    match seed, so the friend's island is this one. */
 function runDropJoin(ax, az) {
+  // The way down is over: the ascent drove the lens from up in space, and on
+  // the friend's screen nothing had taken it away — the run card was pressed,
+  // the match started, and the body stayed up there with the camera on it.
+  hideSpaceCine();
   const rr = mulberry32((state.matchSeed >>> 0) ^ 0x51f1a7);
   const rpick = (arr) => (arr.length ? arr[Math.floor(rr() * arr.length)] : null);
   state.phase = 'play';
