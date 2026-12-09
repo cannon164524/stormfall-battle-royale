@@ -106,6 +106,9 @@ function plannedBotCount() {
     case 'rankedduos': return DUO_ENEMY_TEAMS * 2 + 1;
     case 'reloadduos': return DUO_ENEMY_TEAMS * 2 + 1;
     case 'sandbox': return 0;
+    // a duel is the one opponent: a party duel is the friend as the rival, so
+    // the single slot is theirs either way
+    case 'duel': return 1;
     default: return state.botsWanted;
   }
 }
@@ -170,6 +173,17 @@ function positionFighters() {
     for (const b of bots) placeOnGround(b);
     placeOnGround(player);
   }
+  // A duel is two bodies in one place, not a drop across an island: the one
+  // opponent stands at fighting range in front of you, so the match opens on
+  // the fight instead of on a walk.
+  if (isDuel()) {
+    const b = bots[0];
+    if (b) {
+      const a = Math.atan2(player.pos.x, player.pos.z) + Math.PI;
+      b.pos.set(player.pos.x + Math.sin(a) * DUEL_RANGE, 0, player.pos.z + Math.cos(a) * DUEL_RANGE);
+      placeOnGround(b);
+    }
+  }
   if (isRumble()) {
     const a = teamSpawnPoint(0);
     player.pos.set(a.x, Math.max(terrainHeight(a.x, a.z), TERRAIN_FLOOR) + 0.12, a.z);
@@ -209,6 +223,7 @@ function badgeText() {
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
+  if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.out).length + 1) + '</b> ALIVE';
 }
 
@@ -301,7 +316,9 @@ function startMatch() {
   const setup = state.netSetup;
   state.matchSeed = setup && setup.seed ? (setup.seed >>> 0) : ((Math.random() * 0x7fffffff) | 0);
   state.mods = setup && setup.mods ? Object.assign({}, setup.mods) : Object.assign({}, profile.mods || {});
-  if (setup && setup.bots) state.botsWanted = clamp(Math.round(setup.bots), 10, 40);
+  // a duel is one opponent, so the floor is one body: a floor of ten turned
+  // every duel the host started into a lobby on the friend's screen
+  if (setup && setup.bots) state.botsWanted = clamp(Math.round(setup.bots), 1, 40);
   // A party is a party on the guest too: the start message set these flags, and
   // rebuilding them here would switch the friend's own body back on.
   if (net.isHost || !net.connected) {
@@ -448,8 +465,10 @@ function startMatch() {
     rankedreload: 'RANKED RELOAD · ' + rankInfo(profile.reloadRp || 0).name,
     reload: 'RELOAD · 3 LIVES',
     aimtest: 'AIM TESTING · 0 BLOOM',
+    duel: 'DUEL · 1V1 · ONE OPPONENT',
   }[state.mode] || 'DROPPING IN';
   const hint = isRumble() ? 'ENDLESS RESPAWNS · FIRST TO 30'
+    : isDuel() ? 'ONE OPPONENT · ONE LIFE EACH'
     : isReloadDuos() ? 'IF YOU DIE YOUR MATE MUST SURVIVE 20s'
     : isDuos() ? 'YOUR MATE CAN REVIVE AND REBOOT YOU'
     : isSandbox() ? 'INFINITE MATS · NO STORM'
@@ -976,7 +995,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
 
 const party = {
   hostReady: false,
@@ -1169,8 +1188,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 11 };
-const VERSION_PREV = '11.10PT';
+const VERSION = { season: 11, release: 12 };
+const VERSION_PREV = '11.11PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

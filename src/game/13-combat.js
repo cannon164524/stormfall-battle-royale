@@ -61,6 +61,24 @@ function hitTest(o, d, maxDist, shooter, shooterTeam) {
     }
   }
 
+  /* The friend on this screen is the host's own body. It is drawn by the
+     snapshot, not held in bots, so without this test it could be seen on the
+     island and never hit: a party in a solo mode had no way to fight back.
+     The shot that tests it here is this screen's own, which passes no shooter
+     (the local player is never its own target), so that is not a condition. */
+  if (net && net.connected && !net.isHost && net.hostAlive && !state.partyTeam) {
+    const hx = net.hostPos.x, hy = net.hostPos.y, hz = net.hostPos.z;
+    const hb = rayCapsule(o, d, hx, hy + 0.22, hy + 1.35, hz, 0.4);
+    const hh = raySphere(o, d, hx, hy + 1.8, hz, 0.28);
+    if (hh >= 0 && (hb < 0 || hh <= hb + 0.18)) {
+      if (hh < best.dist) {
+        best.dist = hh; best.kind = 'host'; best.bot = null; best.head = true; best.col = null;
+      }
+    } else if (hb >= 0 && hb < best.dist) {
+      best.dist = hb; best.kind = 'host'; best.bot = null; best.head = false; best.col = null;
+    }
+  }
+
   // A car is a body, not scenery: two hull spheres along its length stop the
   // round. That is what makes it cover, and what covers the driver inside it.
   for (let i = 0; i < vehicles.length; i++) {
@@ -114,6 +132,11 @@ function travelDistanceFor(origin, dir, maxDist, shooter, shooterTeam, rayDist) 
   if (shooter && player.alive && !player.dropping) {
     consider(player.pos.x, player.pos.y + 1.0, player.pos.z, 1.25);
   }
+  // the friend's body is a target on this screen too: a round aimed at them
+  // stops there instead of flying on to the hillside behind them
+  if (net && net.connected && !net.isHost && net.hostAlive && !state.partyTeam) {
+    consider(net.hostPos.x, net.hostPos.y + 1.0, net.hostPos.z, 1.25);
+  }
 
   if (nearAlong < best) best = nearAlong;
   return best;
@@ -135,6 +158,16 @@ function applyShotDamage(hit, baseDmg, hsMult, shooterName, dist, falloff) {
   } else if (hit.kind === 'vehicle') {
     damageVehicle(hit.vehicle, dmg * (hit.head ? hsMult : 1), shooterName, hit.point);
   }
+}
+
+/* What a round that landed on the friend costs. Their screen owns that health,
+   so the number is worked out here, exactly as this screen's own shots bill a
+   body: the anomaly, the head and the falloff are all the shooter's. */
+function hostHitDamage(h, baseDmg, w, wt) {
+  let dmg = baseDmg * anomalyDamageMul();
+  if (SHOTGUN_FAMILY.indexOf(wt) >= 0 && !w.noFalloff) dmg *= clamp(1 - (h.dist - 10) / 90, 0.62, 1);
+  if (h.head) dmg *= (w.hs || 1) * 0.85;
+  return Math.max(1, dmg);
 }
 
 function blastDamage(pos, r, dmg, skip, sourceName) {
@@ -447,20 +480,33 @@ function playerFire() {
         // host takes the friend's hit even when its own copy has that body
         // somewhere else, which is the whole point of shooting on this screen.
         const targetAt = (h.kind === 'bot' && h.bot) ? bots.indexOf(h.bot) : -1;
-        netSend({
-          t: 'shot',
-          o: [origin.x, origin.y, origin.z],
-          d: [dir.x, dir.y, dir.z],
-          dmg: dmg,
-          range: w.range,
-          at: net.lastSnapAt,
-          bi: targetAt,
-          hd: (targetAt >= 0 && h.head) ? 1 : 0,
-        });
-        if (targetAt >= 0) {
-          // the hit reads here at once, where this screen's bullet landed
-          damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+        if (h.kind === 'host') {
+          // The host's own body is the one opponent with no index to share:
+          // their screen owns that health, so the round is billed there, where
+          // the body and its boons are, and the hit reads here at once.
+          const hostDmg = hostHitDamage(h, dmg, w, wt);
+          netSend({
+            t: 'phurt', dmg: hostDmg, hd: h.head ? 1 : 0,
+            pt: [h.point.x, h.point.y, h.point.z],
+          });
+          damageNumber(h.point.clone(), hostDmg, { head: h.head, shield: true, dx: -0.2 });
           hitmarker(false, true);
+        } else {
+          netSend({
+            t: 'shot',
+            o: [origin.x, origin.y, origin.z],
+            d: [dir.x, dir.y, dir.z],
+            dmg: dmg,
+            range: w.range,
+            at: net.lastSnapAt,
+            bi: targetAt,
+            hd: (targetAt >= 0 && h.head) ? 1 : 0,
+          });
+          if (targetAt >= 0) {
+            // the hit reads here at once, where this screen's bullet landed
+            damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+            hitmarker(false, true);
+          }
         }
       } else if (seek) {
         // the locked round lands on the one it was locked to, wherever they ran

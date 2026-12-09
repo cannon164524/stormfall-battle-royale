@@ -324,6 +324,12 @@
           <span class="modeFoot"><b class="mcount">20</b> OPPONENTS</span>
           <span class="modeTick"></span>
         </button>
+        <button class="modeBtn" data-mode="duel">
+          <span class="modeKicker new">HEAD TO HEAD</span>
+          <span class="modeName">DUEL</span>
+          <span class="modeFoot"><b>1</b> OPPONENT · <b>1</b> LIFE</span>
+          <span class="modeTick"></span>
+        </button>
         <button class="modeBtn" data-mode="duos">
           <span class="modeKicker new">DUO</span>
           <span class="modeName">DUOS</span>
@@ -1193,14 +1199,17 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.11PT</b>
+        <b id="wnVersion">v11.12PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v11.10PT</div>
+        <div class="wnHist" id="wnHist">FROM v11.11PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>CONTINUE THE RUN AS A PARTY</b> — the run card refused a party outright, so a run ended when you played one. Both screens now have to press <b>CONTINUE RUN</b>, two chips under the buttons read <b>YOU · READY</b> and <b>FRIEND · NOT READY</b> as each side presses, and the host drops the two of you into the next match once both are on. The continued match keeps the party, the same seed and the same drop point on both screens.</div></li>
+      <li><span class="wnTag">01</span><div><b>DUEL · 1V1</b> — a new mode with one opponent, one life each, and both of you on the ground in sight of each other instead of a drop across the island. No bosses, no lobby: the first of the two to fall is out.</div></li>
+      <li><span class="wnTag">02</span><div><b>SHOOT YOUR FRIEND</b> — in a party in a solo mode your friend is the rival, and their body was drawn on your screen but could never be hit: the shot test only knew the lobby's bots. That body is a target now, and the round is billed on their screen, where their health and boons live.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE FRIEND'S HITBOXES</b> — a body that had already landed on the host's screen still read as falling on the other, so the friend's shots went through opponents that were standing in front of them. Whether a body is in the air, on the floor or knocked now crosses the relay with its position.</div></li>
+      <li><span class="wnTag">04</span><div><b>DOWN FROM THE RUN</b> — a friend who pressed <b>CONTINUE RUN</b> stayed up in space: the ascent was still driving the lens on their screen while the match had already started. The way down now ends there too, so both of you land and play.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

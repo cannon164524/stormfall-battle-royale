@@ -144,10 +144,10 @@ function dropSplash() {
 }
 
 // ---- the game window ------------------------------------------------------
-/* The sixteen modes the game ships, so a mode the launcher asks for is one the
+/* The seventeen modes the game ships, so a mode the launcher asks for is one the
    game knows: anything else launches on whatever the game last queued. */
 const LAUNCH_MODES = [
-  'br', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble',
+  'br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble',
   'ranked', 'rankedduos', 'rankedreload',
   'gungame', 'sandbox', 'aimtest', 'og',
   'tiderace', 'riptide', 'relic',

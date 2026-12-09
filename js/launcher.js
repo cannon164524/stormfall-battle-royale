@@ -126,6 +126,7 @@
   // ---- every mode the game ships, straight from the lobby's list ---------------
   var MODES = [
     { group: 'BATTLE ROYALE', key: 'br', kicker: 'SOLO', name: 'BATTLE ROYALE', foot: 'DROP · LOOT · OUTLAST' },
+    { group: 'BATTLE ROYALE', key: 'duel', kicker: 'HEAD TO HEAD', name: 'DUEL', foot: '1 OPPONENT · ONE LIFE EACH' },
     { group: 'BATTLE ROYALE', key: 'duos', kicker: 'BOT MATE', name: 'DUOS', foot: 'YOU + A MATE · KNOCK & REBOOT' },
     { group: 'BATTLE ROYALE', key: 'reload', kicker: '3 LIVES', name: 'RELOAD', foot: '15 PLAYERS · 3 LIVES' },
     { group: 'BATTLE ROYALE', key: 'reloadduos', kicker: 'SURVIVE', name: 'RELOAD DUOS', foot: 'YOUR MATE BRINGS YOU BACK' },

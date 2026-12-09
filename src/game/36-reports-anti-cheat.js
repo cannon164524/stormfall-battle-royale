@@ -1080,6 +1080,10 @@ function startInfiniteRunMatch() {
    arriving body 92 seconds in with a workable kit. Every draw comes from the
    match seed, so the friend's island is this one. */
 function runDropJoin(ax, az) {
+  // The way down is over: the ascent drove the lens from up in space, and on
+  // the friend's screen nothing had taken it away — the run card was pressed,
+  // the match started, and the body stayed up there with the camera on it.
+  hideSpaceCine();
   const rr = mulberry32((state.matchSeed >>> 0) ^ 0x51f1a7);
   const rpick = (arr) => (arr.length ? arr[Math.floor(rr() * arr.length)] : null);
   state.phase = 'play';

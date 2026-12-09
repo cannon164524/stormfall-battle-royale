@@ -179,6 +179,16 @@ function netOnData(raw) {
       if (net.remoteRig) net.remoteRig.group.visible = false;
       checkMatchEnd();
       break;
+    case 'phurt': {
+      // the friend's round landed on this body: their screen aims at what it
+      // shows, so the hit is theirs to call and the health is billed here,
+      // where the body and its boons are
+      if (!state.partyTeam && player.alive && !player.inBus) {
+        const at = Array.isArray(msg.pt) ? new THREE.Vector3(msg.pt[0], msg.pt[1], msg.pt[2]) : null;
+        hurtPlayer(Math.max(1, msg.dmg || 20), 'Friend', false, at);
+      }
+      break;
+    }
     case 'snap': netApplySnapshot(msg); break;
     case 'shot': hostResolveShot(msg); break;
     case 'shotres': guestShotResult(msg); break;
@@ -348,6 +358,12 @@ function netApplySnapshot(msg) {
       x: e[0], y: e[1], z: e[2], yaw: e[3], alive: !!e[4], hp: e[5],
       vx: e[6] || 0, vz: e[7] || 0, at: net.lastSnapAt,
     };
+    // The body's own state, not only where it stands: a body still falling
+    // here, or one that had already landed on the host, was skipped by this
+    // screen's shot test — which is why some opponents could be seen and not
+    // hit. The host owns both flags, so they come with the position.
+    b.dropping = e[8] === 1;
+    b.knocked = e[9] === 1;
   }
   // the host's bots' shots, drawn and heard here: without them the friend only
   // ever saw bodies move with no muzzle flash and no sound
@@ -373,6 +389,8 @@ function netApplySnapshot(msg) {
   // the party is over
   net.hostAlive = !!msg.hostAlive;
   net.hostKnocked = !!msg.hostKnocked;
+  // a host who is out is a body on the floor, not a rival still standing
+  if (net.remoteRig) net.remoteRig.group.visible = net.hostAlive;
   net.hostHp = Math.max(0, msg.hostHp || 0);
   net.hostShield = Math.max(0, msg.hostShield || 0);
 }
@@ -493,6 +511,10 @@ function updateNet(dt) {
           +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1),
           +b.yaw.toFixed(2), b.alive ? 1 : 0, Math.round(b.hp),
           +b.vel.x.toFixed(1), +b.vel.z.toFixed(1),
+          // whether the body is still in the air or on the floor: a friend's
+          // shot tests this, so a body that had landed on this screen and not
+          // on the other read as a hitbox that was somewhere else
+          b.dropping ? 1 : 0, b.knocked ? 1 : 0,
         ]);
         // a short trail of where this body has been, so the friend's shot can be
         // resolved against what their screen showed them, not where it is now
@@ -1281,6 +1303,10 @@ function startGuestMatch(msg) {
     bots: msg.bots || 0,
   };
   state.remoteJoin = true;
+  // The ascent is over before the new island is built: its lens holds the body
+  // up in space, and a friend who started this match from the run card —
+  // or from the lobby after winning the last one — never came back down.
+  hideSpaceCine();
   startMatch();
   state.remoteJoin = false;
   state.netSetup = null;

@@ -254,7 +254,8 @@ const BOSS_AIM_ERR_MUL = 3;
 
 function spawnBosses(rng) {
   rng = rng || Math.random;
-  if (isOG() || isGunGame() || isAimTest() || isSandbox()) return;
+  // a duel is the one opponent: a boss would make it a lobby again
+  if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel()) return;
   const spots = worldPOIs.slice();
   const want = Math.min(BOSS_NAMES.length, spots.length);
   for (let i = 0; i < want && spots.length; i++) {

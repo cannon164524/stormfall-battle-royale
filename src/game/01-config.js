@@ -45,6 +45,7 @@ const RUMBLE_TEAMMATES = 5;
 const RUMBLE_ENEMIES = 11;
 const RUMBLE_TARGET = 30;
 const DUO_ENEMY_TEAMS = 8;
+const DUEL_RANGE = 42;     // how far the one opponent of a duel stands from you
 const KNOCK_BLEED = 42;
 const REVIVE_TIME = 3.4;
 const REVIVE_RANGE = 3.6;
@@ -59,6 +60,12 @@ const MODE_DEFS = {
     desc: 'Drop in, loot up, build and outlast the storm. Last one standing wins.',
     rules: ['<b>1</b> LIFE', 'STORM', 'FULL LOOT'],
     queue: (n) => n + ' OPPONENTS', adjustable: true,
+  },
+  duel: {
+    name: 'DUEL', short: '1V1', kicker: 'HEAD TO HEAD',
+    desc: 'One island, one opponent, one life each. Both of you start on the ground, in sight of each other, and the first to fall is out.',
+    rules: ['<b>1</b> OPPONENT', '<b>1</b> LIFE', 'STORM'],
+    queue: () => '1 OPPONENT · 1V1',
   },
   ranked: {
     name: 'RANKED BR', short: 'RANKED', kicker: 'COMPETITIVE',
@@ -171,6 +178,7 @@ function isReloadDuos() { return state.mode === 'reloadduos'; }
 function isRumble() { return state.mode === 'rumble'; }
 function isOG() { return state.mode === 'og'; }
 function isDuos() { return state.mode === 'duos' || state.mode === 'rankedduos' || state.mode === 'reloadduos'; }
+function isDuel() { return state.mode === 'duel'; }
 function isKnockMode() { return state.mode === 'duos' || state.mode === 'rankedduos'; }
 function isGunGame() { return state.mode === 'gungame'; }
 function isSandbox() { return state.mode === 'sandbox'; }
@@ -183,7 +191,7 @@ function respawnMode() { return state.mode === 'reload' || state.mode === 'ranke
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
 function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide'; }
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel'; }
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
