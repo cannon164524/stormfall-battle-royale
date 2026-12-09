@@ -443,6 +443,10 @@ function playerFire() {
       // the hit it already had.
       const h = resolved || hit;
       if (net.connected && !net.isHost) {
+        // What this screen's bullet hit, by the index both screens share: the
+        // host takes the friend's hit even when its own copy has that body
+        // somewhere else, which is the whole point of shooting on this screen.
+        const targetAt = (h.kind === 'bot' && h.bot) ? bots.indexOf(h.bot) : -1;
         netSend({
           t: 'shot',
           o: [origin.x, origin.y, origin.z],
@@ -450,8 +454,14 @@ function playerFire() {
           dmg: dmg,
           range: w.range,
           at: net.lastSnapAt,
+          bi: targetAt,
+          hd: (targetAt >= 0 && h.head) ? 1 : 0,
         });
-        if (h.kind === 'bot' && h.bot) hitmarker(false, true);
+        if (targetAt >= 0) {
+          // the hit reads here at once, where this screen's bullet landed
+          damageNumber(h.point.clone(), dmg, { head: h.head, shield: true, dx: -0.2 });
+          hitmarker(false, true);
+        }
       } else if (seek) {
         // the locked round lands on the one it was locked to, wherever they ran
         const point = seek.pos.clone().setY(seek.pos.y + 1.0);

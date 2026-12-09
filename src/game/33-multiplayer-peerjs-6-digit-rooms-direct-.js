@@ -231,6 +231,25 @@ function withTrackAt(at, run) {
 }
 
 function hostResolveShot(msg) {
+  /* The friend's screen already hit a body — by the index both screens share.
+     Their bullet landed where they saw it, so the damage lands here too even
+     when this screen has that body somewhere else: the shot is theirs to call,
+     and the ray below only answers a shot that hit nothing there. */
+  const claimed = (typeof msg.bi === 'number' && msg.bi >= 0) ? bots[msg.bi] : null;
+  if (claimed && claimed.alive && !claimed.out && !claimed.dropping &&
+      !claimed.remoteHide && !(state.partyTeam && claimed.team === 0)) {
+    const dmg = msg.dmg || 20;
+    const point = claimed.pos.clone().setY(claimed.pos.y + 1.0);
+    const res = { t: 'shotres', hit: true, dmg: dmg, head: !!msg.hd, claim: 1 };
+    damageBot(claimed, dmg, 'Friend', !!msg.hd, point);
+    if (!claimed.alive || claimed.knocked) {
+      res.kill = 1;
+      res.name = claimed.name;
+      res.knock = (claimed.alive && claimed.knocked) ? 1 : 0;
+    }
+    netSend(res);
+    return;
+  }
   const o = new THREE.Vector3(msg.o[0], msg.o[1], msg.o[2]);
   const d = new THREE.Vector3(msg.d[0], msg.d[1], msg.d[2]).normalize();
   // the friend shoots as the other player in the match: their own body is
@@ -286,6 +305,8 @@ function guestShotResult(m) {
     }
     return;
   }
+  // a claimed hit already drew its number where the friend's bullet landed
+  if (m.claim) return;
   hitmarker(false, true);
   sfx('shieldHit');
 }
