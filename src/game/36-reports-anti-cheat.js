@@ -897,6 +897,9 @@ function continueInfiniteRun() {
       netSend({ t: 'runready', host: runReady.host });
     } else {
       runReady.guest = !runReady.guest;
+      // the run card is the friend's last word on this match: the next start
+      // message from the host belongs to the next run, not to this one
+      if (typeof net !== 'undefined' && net) state.netGuest = false;
       netSend({ t: 'runready', guest: runReady.guest });
     }
     renderRunMenu();
