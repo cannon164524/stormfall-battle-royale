@@ -22,6 +22,7 @@ const state = {
   mode: 'br',
   partyDuo: false,     // a party friend is a real fighter in the match
   partyTeam: false,    // ... and, in a team mode, one of your team
+  tookOverMatch: false, // this screen became the host after the host left the match
   matchSeed: 0,        // one world seed, so both screens build the same match
   netSetup: null,      // the host's setup, carried in the start message
   tourneyId: null,
@@ -195,6 +196,13 @@ function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
+
+/* THE EDGE EVENT — every player who spawns is handed the Infinite Edge and
+   nothing else, until Thursday at 2:35 pm. It is a clock and not a switch: the
+   ordinary loadout comes back on its own the minute that time passes, with no
+   build to ship for it. */
+const EDGE_EVENT_UNTIL = '2026-12-10T14:35:00';   // Thursday, 2:35 pm, local time
+function edgeEventOn() { return Date.now() < new Date(EDGE_EVENT_UNTIL).getTime(); }
 const SIPHON_AMOUNT = 100;
 function siphonActive() { return isRanked() || !!state.tourneyId; }
 function mod(key) { return !!state.mods[key]; }

@@ -703,6 +703,10 @@ function updateHUD() {
 
   let alive = 0;
   for (const b of bots) if (b.alive && !b.boss) alive++;
+  // The other player is a body in this match too — a teammate in a team party
+  // and a rival in every other mode — and their body is not in bots here: left
+  // out, the count read "1 ALIVE" with the two of you still standing.
+  if (state.netGuest && net.connected && net.hostAlive) alive++;
   if (player.alive) alive++;
   aliveEl.textContent = alive;
   elimEl.textContent = player.kills;

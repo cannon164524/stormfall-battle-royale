@@ -123,6 +123,8 @@ function defaultStartWeapon() {
 /* The spawn loadout: every weapon flagged startingWeapon in weapons.json, in
    file order, capped at five slots. Falls back to the mode's default pistol. */
 function startingLoadout() {
+  // the Edge event: the spawn is the Edge alone, whatever the mode's own rule
+  if (edgeEventOn()) return ['infiniteedge'];
   if (isGunGame()) return [GUN_ORDER[0]];
   const chosen = WEAPON_FLAGS.starting.filter((t) => WEAPONS[t] && weaponAllowed(t));
   const list = chosen.length ? chosen : allowedOnly([defaultStartWeapon()]);
@@ -139,19 +141,29 @@ function startingLoadout() {
   return out.length ? out : [defaultStartWeapon()];
 }
 
-function startWeaponType() { return isOG() ? 'pistol' : startingLoadout()[0]; }
+function startWeaponType() {
+  // the Edge event hands the Edge to the body in the rig as well, so the hands
+  // hold the gun the bag actually carries
+  if (edgeEventOn()) return 'infiniteedge';
+  return isOG() ? 'pistol' : startingLoadout()[0];
+}
 
 /* A starting gun keeps its own class: an Exotic leaves the box Exotic, not a
    plain Common copy of itself. Ordinary guns still start at Common. */
 function startingRarity(type) {
   // the run's own gun arrives as itself: no other rarity is ever rolled for it
   if (type === 'infinite') return R_INFINITE;
+  // the Edge is a mythic melee, and the event hands it out as one
+  if (type === 'infiniteedge') return R_MYTHIC;
   if (type.indexOf('exotic_') === 0) return R_EXOTIC;
   if (type.indexOf('mythic_') === 0) return R_MYTHIC;
   return 0;
 }
 
 function makeStartingInventory() {
+  // The Edge event overrides even OG's day-one sidearm: the one gun everybody
+  // spawns with is the Edge, until the clock runs out.
+  if (edgeEventOn()) return [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
   // OG drops you in with the original day-one sidearm.
   if (isOG()) return [makeWeapon('pistol', 0), null, null, null, null];
   const load = startingLoadout();
@@ -302,6 +314,8 @@ function startMatch() {
   state.paused = false;
   closeFitPicker();
   net.remoteRig = null;
+  // a match this screen took over from a host is a match of its own now
+  state.tookOverMatch = false;
   state.netGuest = false;
   // the lag badge starts from this moment, not from the lobby's last packet.
   // lastSnapAt stays 0: it is the host's clock, so only a snapshot can set it
@@ -480,6 +494,9 @@ function startMatch() {
     : 'LOOT UP · SURVIVE THE STORM';
   toast(startToast, '');
   setTimeout(() => toast(hint, 'sub'), 1200);
+  // the Edge event is a rule of the build, not a switch in a menu: it says so
+  // once as the match opens, so nobody wonders where their gun went
+  if (edgeEventOn()) setTimeout(() => toast('THE EDGE ONLY · UNTIL THU 2:35 PM', 'sub'), 1800);
   if (state.partyDuo) {
     setTimeout(() => toast(state.partyTeam
       ? 'YOUR FRIEND IS ON YOUR TEAM'
@@ -901,6 +918,12 @@ document.getElementById('runContinue').addEventListener('click', continueInfinit
 document.getElementById('runEnd').addEventListener('click', endInfiniteRun);
 
 function backToMenu() {
+  // The host is leaving the match, not the party: the friend's screen takes
+  // the match over instead of losing it with nobody running the bots.
+  if (net.connected && net.isHost &&
+      (state.phase === 'play' || state.phase === 'drop' || state.phase === 'staging')) {
+    netSend({ t: 'hostleft' });
+  }
   gulagReset();
   resetDeathCine();
   hideSpaceCine();
@@ -1188,8 +1211,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 12 };
-const VERSION_PREV = '11.11PT';
+const VERSION = { season: 11, release: 13 };
+const VERSION_PREV = '11.12PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

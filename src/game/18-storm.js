@@ -143,10 +143,16 @@ function updateStorm(dt) {
   }
   if (!storm.active) return;
 
+  /* The friend's clock is the host's clock. Their screen is handed the phase,
+     the countdown and the circle with every snapshot: running a second clock
+     here would count a different number down, roll its own circles on every
+     phase, and put the ring somewhere the host's ring is not. */
+  const guestStorm = !!state.netGuest;
+
   // The last fight is a duel in the ring, not a death in the weather: when one
   // opponent is left and they are out in the storm, they are pulled into the
   // circle so the final kill is a shot and not the storm.
-  if (!storm.pulled && player.alive && !isGunGame()) {
+  if (!guestStorm && !storm.pulled && player.alive && !isGunGame()) {
     let foes = 0, lastFoe = null;
     for (let i = 0; i < bots.length; i++) {
       const b = bots[i];
@@ -174,36 +180,42 @@ function updateStorm(dt) {
     }
   }
 
-  if (storm.state === 'waiting') {
-    storm.timer -= dt;
-    if (storm.timer <= 0) nextStormPhase();
-  } else if (storm.state === 'closing') {
-    storm.timer -= dt;
-    const total = storm.shrinkTotal || 1;
-    const t = clamp(1 - storm.timer / total, 0, 1);
-    storm.radius = lerp(storm.startRadius, storm.targetRadius, t);
-    storm.center.x = lerp(storm.startCenter.x, storm.targetCenter.x, t);
-    storm.center.z = lerp(storm.startCenter.z, storm.targetCenter.z, t);
-    if (storm.timer <= 0) {
-      storm.radius = storm.targetRadius;
-      storm.center.x = storm.targetCenter.x;
-      storm.center.z = storm.targetCenter.z;
-      const nxt = STORM_PHASES[storm.phase];
-      if (nxt) { storm.state = 'waiting'; storm.timer = nxt.wait * stormScale(); }
-      else { storm.state = 'done'; }
-      // anomalies keep running through the close; they fade at the next open
+  if (!guestStorm) {
+    if (storm.state === 'waiting') {
+      storm.timer -= dt;
+      if (storm.timer <= 0) nextStormPhase();
+    } else if (storm.state === 'closing') {
+      storm.timer -= dt;
+      const total = storm.shrinkTotal || 1;
+      const t = clamp(1 - storm.timer / total, 0, 1);
+      storm.radius = lerp(storm.startRadius, storm.targetRadius, t);
+      storm.center.x = lerp(storm.startCenter.x, storm.targetCenter.x, t);
+      storm.center.z = lerp(storm.startCenter.z, storm.targetCenter.z, t);
+      if (storm.timer <= 0) {
+        storm.radius = storm.targetRadius;
+        storm.center.x = storm.targetCenter.x;
+        storm.center.z = storm.targetCenter.z;
+        const nxt = STORM_PHASES[storm.phase];
+        if (nxt) { storm.state = 'waiting'; storm.timer = nxt.wait * stormScale(); }
+        else { storm.state = 'done'; }
+        // anomalies keep running through the close; they fade at the next open
+      }
     }
   }
 
   storm.tick += dt;
   if (storm.tick >= 1 && storm.dps > 0) {
     storm.tick -= 1;
+    // the storm bills this screen's own body, and the host bills every body it
+    // holds: billing the lobby's bots here as well would take their health twice
     if (player.alive && !player.out && !player.dropping && outsideStorm(player.pos.x, player.pos.z)) {
       hurtPlayer(storm.dps, 'Storm', true);
       flashHurt(false);
     }
-    for (const b of bots) {
-      if (b.alive && !b.dropping && outsideStorm(b.pos.x, b.pos.z)) damageBot(b, storm.dps, 'Storm', false, null);
+    if (!guestStorm) {
+      for (const b of bots) {
+        if (b.alive && !b.dropping && outsideStorm(b.pos.x, b.pos.z)) damageBot(b, storm.dps, 'Storm', false, null);
+      }
     }
   }
 }
