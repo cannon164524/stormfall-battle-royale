@@ -6,6 +6,8 @@
  *
  * It is the same source the Windows build uses; nothing is duplicated, and
  * nothing is fetched: the file plays offline and straight from a file:// path.
+ * It carries no texture either — there is no assets/ beside it — so the whole
+ * game is drawn in flat colour, while the Windows build ships the pack.
  * The output is a build artifact (dist/stormfall.html), never a committed file:
  * the release attaches it as Stormfall-<version>.html beside the exes.
  *
@@ -33,7 +35,7 @@ let html = read('index.html');
 const css = read('css/fonts.css') + '\n' + read('css/game.css');
 const watchdog = read('js/boot.js');
 const desktop = read('js/desktop.js');
-const game = read('js/game.js');
+let game = read('js/game.js');
 const three = read('vendor/three.module.js');
 
 const THREE_IMPORT = "import * as THREE from 'three';";
@@ -41,6 +43,18 @@ if (game.indexOf(THREE_IMPORT) < 0) {
   console.error('single file: js/game.js has no three import — run tools/build-game.mjs first');
   process.exit(1);
 }
+
+/* The page is one file with no assets/ beside it, so the textures it would
+   fetch are not there and the drawn sheets it would fall back to are not wanted:
+   the page says so instead, and the island, the sea, the props and the guns are
+   drawn in flat colour. The Windows build ships the pack with the real
+   photographs and never sets this. */
+const TEXTURE_SWITCH = 'const NO_TEXTURES = false;';
+if (game.indexOf(TEXTURE_SWITCH) < 0) {
+  console.error('single file: js/game.js no longer has the texture switch the build expects');
+  process.exit(1);
+}
+game = game.replace(TEXTURE_SWITCH, 'const NO_TEXTURES = true;');
 
 /* three.js goes in as it is, wrapped: its one `export { … }` becomes the object
    the wrapper returns, so the game reads `const THREE` exactly as it did from
@@ -157,4 +171,4 @@ writeFileSync(out, html);
 
 const mb = (Buffer.byteLength(html) / (1024 * 1024)).toFixed(2);
 console.log('single file: dist/stormfall.html — ' + mb + ' MB, Stormfall ' + version +
-  ' (three.js inlined, no import and no CDN)');
+  ' (three.js inlined, no import and no CDN, flat colour and no textures)');
