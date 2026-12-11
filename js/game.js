@@ -17613,8 +17613,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 13 };
-const VERSION_PREV = '11.12PT';
+const VERSION = { season: 11, release: 14 };
+const VERSION_PREV = '11.13PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -22043,6 +22043,13 @@ const TEX = {};
 const assets = { ready: false, total: 1, loaded: 0 };
 let pendingStart = false;
 
+/* A build with no pack beside it. The single-file HTML is one page, so nothing
+   it would fetch is there: it is drawn in flat colour instead of wearing a
+   texture, and no sheet is drawn in the page either. The Windows build ships
+   assets/ and never sets this; tools/build-single-file.mjs sets it when it
+   writes the page. */
+const NO_TEXTURES = false;
+
 function makeTextureDataURL(size, draw) {
   const c = document.createElement('canvas');
   c.width = size;
@@ -22556,6 +22563,14 @@ function withAssetTimeout(promise, ms) {
 
 function loadAssets() {
   const started = performance.now();
+  // The page has no pack to read: no sheet, gun model or font is fetched and
+  // none is drawn, so every surface it makes is flat colour. The loading screen
+  // still gets its moment, or the lobby would be a flash between two screens.
+  if (NO_TEXTURES) {
+    return new Promise((res) => {
+      setTimeout(res, Math.max(0, 600 - (performance.now() - started)));
+    });
+  }
   const specs = textureSpecs();
   const keys = Object.keys(specs);
   const tasks = [];
