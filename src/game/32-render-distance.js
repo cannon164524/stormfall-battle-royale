@@ -93,8 +93,14 @@ function autoPickup() {
 function handleCombatInput() {
   if (!player.alive || player.dropping || player.knocked || (player.driving && !player.rider) || player.inBus ||
       invOpen || vendOpen) { input.fireJust = false; return; }
-  // staggered in the GULAG: the gun is down until the head clears
-  if (state.time < (player.stunUntil || 0)) { input.fireJust = false; return; }
+  // Staggered in the GULAG: a single-shot gun is down until the head clears,
+  // but an automatic stays in the hands — it just sprays wild.
+  if (state.time < (player.stunUntil || 0)) {
+    const held = currentItem();
+    if (!held || held.kind !== 'weapon' || !WEAPONS[held.type].auto) {
+      input.fireJust = false; return;
+    }
+  }
   if (buildState.active) {
     if (input.fireJust) placeBuild();
   } else if (!player.using) {

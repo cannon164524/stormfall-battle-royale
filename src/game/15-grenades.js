@@ -41,6 +41,9 @@ function currentSpread(w) {
       s = lerp(s, w.spreadRamp.max, t);
     }
   }
+  // A stunned body fires from the hip: the cone opens wide and stays wide for
+  // as long as the stagger holds, on an automatic and on nothing else.
+  if (state.time < (player.stunUntil || 0)) s += Math.max(w.spread * 2.5, 0.07);
   return s;
 }
 
