@@ -107,6 +107,7 @@ function updateSpectateCam(dt, m) {
 
 function updateCamera(dt) {
   if (spaceWorld.active) { updateSpaceCamera(dt); return; }
+  fpSyncViewClass(firstPersonActive());
   if (state.killCam) {
     // the death card gets its beat first, then the lens lets go of whoever got
     // you and follows the one still in it instead
@@ -117,6 +118,8 @@ function updateCamera(dt) {
   // a friend who is out watches the one still in it, in any party
   const watched = spectateTarget();
   if (watched) { updateSpectateCam(dt, watched); return; }
+  // FIRST PERSON: no boom, no shoulder — the eye. Battle Royale and Duos only.
+  if (firstPersonActive()) { updateFirstPersonCamera(dt); return; }
   if (player.inBus) { updateBusCamera(dt); return; }
   if (player.driving) { updateVehicleCamera(dt); return; }
   const aspect = camera.aspect || (window.innerWidth / Math.max(1, window.innerHeight));

@@ -1211,14 +1211,15 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.18PT</b>
+        <b id="wnVersion">v11.19PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v11.17PT</div>
+        <div class="wnHist" id="wnHist">FROM v11.18PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A STUNNED TRIGGER STILL PULLS</b> — an automatic no longer goes silent while you're staggered in the room: it stays in your hands and fires, but the cone opens wide and stays wide for as long as the stagger holds, so you can spray back and you can hardly aim. A single-shot gun still comes down until the head clears.</div></li>
+      <li><span class="wnTag">01</span><div><b>FIRST PERSON, IN BATTLE ROYALE AND DUOS</b> — pressing <b>DEPLOY</b> in those two modes now asks how you want to see the island, and remembers the answer. First person puts the lens in your head: no boom, no shoulder, the gun in your own hands and your body out of the way. Ranked and Reload never ask — they stay over the shoulder.</div></li>
+      <li><span class="wnTag">02</span><div><b>REAL IRON SIGHTS</b> — the gun you see is the same model the character holds, turned to face away from the lens and stood so its <b>own</b> sights sit on the aim axis: the front post and the rear notch line up with the middle of the screen when you aim, on every gun in the arsenal, because each one is placed by the height of its own sight. Scoped guns still hand over to the lens overlay, and the tracers leave the barrel you can see.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1255,6 +1256,34 @@
     <div class="fpHead">FIT A FITTING<span id="fpGun">—</span></div>
     <div class="fpList" id="fpList"></div>
     <div class="fpHint">CLICK ONE TO FIT IT · ESC TO PUT IT AWAY</div>
+  </div>
+</div>
+
+<!-- ============================== FIRST OR THIRD ==============================
+     Battle Royale and Duos ask this on DEPLOY, and only they do: ranked and
+     reload have no first person yet. The answer is remembered. -->
+<div id="fpPick" class="hide" role="dialog" aria-modal="true" aria-labelledby="fpkTitle">
+  <div class="fpkCard">
+    <div class="fpkKicker">DROPPING INTO <b id="fpkMode">BATTLE ROYALE</b></div>
+    <div class="fpkTitle" id="fpkTitle">HOW DO YOU WANT TO SEE IT?</div>
+    <div class="fpkGrid">
+      <button class="fpkOpt" data-fp="1" type="button">
+        <span class="fpkArt" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><circle cx="32" cy="26" r="15" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M32 11v8M32 33v8M17 26h8M39 26h8" stroke="currentColor" stroke-width="2.4"/><path d="M18 52h28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <b>FIRST PERSON</b>
+        <span class="fpkSub">THE GUN IN YOUR HANDS, IRON SIGHTS, THE STORM IN YOUR FACE</span>
+      </button>
+      <button class="fpkOpt" data-fp="0" type="button">
+        <span class="fpkArt" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><circle cx="24" cy="18" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 30h16l6 12H14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M40 26h14v8H40z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 52h40" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </span>
+        <b>THIRD PERSON</b>
+        <span class="fpkSub">OVER THE SHOULDER · YOU CAN SEE YOUR OWN BACK</span>
+      </button>
+    </div>
+    <div class="fpkNote">RANKED AND RELOAD STAY OVER THE SHOULDER. YOUR PICK IS REMEMBERED FOR THE NEXT DROP.</div>
+    <button class="fpkCancel" id="fpkCancel" type="button">CANCEL</button>
   </div>
 </div>
 

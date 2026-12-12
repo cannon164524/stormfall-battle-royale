@@ -426,7 +426,8 @@ function playerFire() {
   player.bloom = Math.min(bloomCap(w), (player.bloom || 0) + bloomGain(w));
   // Tracers leave the barrel in your hands, not the middle of the chest.
   const muzzle = new THREE.Vector3();
-  if (player.rig && player.rig.flash) player.rig.flash.getWorldPosition(muzzle);
+  if (firstPersonActive() && fpMuzzleWorld(muzzle)) { /* the view model's muzzle */ }
+  else if (player.rig && player.rig.flash) player.rig.flash.getWorldPosition(muzzle);
   else { muzzle.copy(player.pos); muzzle.y += 1.35; }
   flashMuzzle(player.rig);
 

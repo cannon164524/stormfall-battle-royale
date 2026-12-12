@@ -1100,6 +1100,18 @@ function showMatchfinder(done) {
   }
 }
 
+/* The drop itself: the matchmaking beat, then the match. */
+function deployNow() {
+  showMatchfinder(() => {
+    if (!assets.ready) {
+      pendingStart = true;
+      showLoading();
+      return;
+    }
+    startMatch();
+  });
+}
+
 document.getElementById('playBtn').addEventListener('click', () => {
   audioInit();
   if (banLeft() > 0) {
@@ -1120,14 +1132,10 @@ document.getElementById('playBtn').addEventListener('click', () => {
       return;
     }
   }
-  showMatchfinder(() => {
-    if (!assets.ready) {
-      pendingStart = true;
-      showLoading();
-      return;
-    }
-    startMatch();
-  });
+  /* Battle Royale and Duos ask how you want to see the island before they drop
+     you on it. Ranked and Reload never ask: first person is not there yet. */
+  if (fpOfferedNow()) { openFpPick(deployNow); return; }
+  deployNow();
 });
 const partyReadyEl = document.getElementById('partyReadyBtn');
 if (partyReadyEl) partyReadyEl.addEventListener('click', partyToggleReady);

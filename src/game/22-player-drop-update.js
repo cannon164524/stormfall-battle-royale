@@ -485,7 +485,9 @@ function updatePlayer(dt) {
   }
 
   if (player.rig) {
-    if (player.alive) player.rig.group.visible = scopeAmount < 0.5;
+    // first person puts the lens inside the head: the body is still there for
+    // the world, it is simply not drawn in front of its own eyes
+    if (player.alive) player.rig.group.visible = scopeAmount < 0.5 && !firstPersonActive();
     player.rig.group.position.copy(player.pos);
     player.rig.group.rotation.x = 0;
     rigYaw = angLerp(rigYaw, player.yaw, 1 - Math.exp(-17 * dt));

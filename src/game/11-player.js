@@ -1196,6 +1196,13 @@ function setRigWeapon(rig, type) {
 }
 
 function flashMuzzle(rig) {
+  // first person: the flash belongs to the gun in your hands, not the body
+  if (fpView.flash) {
+    fpView.flash.material.opacity = 0.92;
+    fpView.flash.scale.setScalar(0.7 + Math.random() * 0.9);
+    fpView.flashT = 0.055;
+    fpView.kick = 1;
+  }
   if (!rig || !rig.flash) return;
   rig.flash.material.opacity = 0.95;
   rig.flash.scale.setScalar(0.7 + Math.random() * 0.9);
