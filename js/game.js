@@ -7397,10 +7397,13 @@ function setRigWeapon(rig, type) {
 }
 
 function flashMuzzle(rig) {
-  // first person: the flash belongs to the gun in your hands, not the body
-  if (fpView.flash) {
+  /* First person: the flash belongs to the gun in your hands — and only to your
+     own shot. This function is called for every bot that fires as well, and a
+     lobby of twenty of them was lighting the view model's flash and kicking it
+     on every shot: the gun looked like it was firing the whole match. */
+  if (fpView.flash && rig === player.rig) {
     fpView.flash.material.opacity = 0.92;
-    fpView.flash.scale.setScalar(0.7 + Math.random() * 0.9);
+    fpView.flash.scale.setScalar(0.55 + Math.random() * 0.5);
     fpView.flashT = 0.055;
     fpView.kick = 1;
   }
@@ -17794,8 +17797,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 19 };
-const VERSION_PREV = '11.18PT';
+const VERSION = { season: 11, release: 20 };
+const VERSION_PREV = '11.19PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -25087,17 +25090,24 @@ if (!document.body.classList.contains('launcherShell')) {
    modes and nowhere else — and it is remembered.
 
    The gun in first person is the same model the rig holds (buildWeaponModel),
-   turned to face away from the lens and stood so that its OWN sights sit on the
-   aim axis: the front post and the rear notch line up with the middle of the
-   screen when you aim, which is what makes it a sight rather than a decoration.
-   A gun modelled with a scope still hands over to the lens overlay the third
-   person view uses.
+   turned to face away from the lens and held out at arm's length. The sight
+   picture is not the model's: the gun models carry a solid block where a rear
+   sight goes, and you cannot look through a block. The aperture and the front
+   post are built here in view space instead, with the post's tip and the notch's
+   edge exactly on the aim axis — the same line a shot leaves along — so the post
+   marks where the round goes and you can see the target through the notch while
+   you do it. A gun modelled with a scope still hands over to the lens overlay.
 
    Nothing here touches ranked or reload: fpAllowedFor() is the only gate, and
-   it says so in one line. */
+   it says so in one line. The battle bus is a third person view: you are a
+   passenger in it, not a pair of eyes on a rail. */
 
-const FP_SCALE = 0.62;              // the view model is close to the lens, so it is small
-const FP_NOTE = 'IRON SIGHTS · THE GUN IN YOUR HANDS';
+const FP_SCALE = 0.95;             // a real gun at arm's length, not a toy at the lens
+/* Where the sight lives, in view space. The notch is close to the eye and wide
+   enough to see a whole body through; the post is out at the end of the rail. */
+const FP_REAR_Z = -0.26;
+const FP_FRONT_Z = -0.64;
+const FP_GUN_DROP = 0.062;         // the gun rides under the sight line, never across it
 
 /* The card on DEPLOY is the one place the mode is asked about. */
 function fpAllowedFor(mode) {
@@ -25109,6 +25119,7 @@ function firstPersonActive() {
   if (!profile.firstPerson) return false;
   if (!fpAllowedFor(state.mode)) return false;
   if (player.driving && !player.rider) return false;   // the wheel is a third person view
+  if (player.inBus || state.phase === 'staging') return false;  // the bus is its own camera
   if (spaceWorld.active || state.killCam) return false;
   return true;
 }
@@ -25128,9 +25139,38 @@ function fpSightHeight(type) {
 }
 
 const fpView = {
-  root: null, gun: null, flash: null, type: null,
-  aim: 0, kick: 0, flashT: 0, bob: 0,
+  root: null, gun: null, sights: null, flash: null, type: null,
+  aim: 0, kick: 0, flashT: 0, bob: 0, tip: 0.5, sight: 0,
 };
+
+/* The sight picture. A rear ring you look the whole world through, and a front
+   post whose tip sits exactly on the aim axis — the same line a round leaves
+   along — so the post marks where the shot goes and the target stays visible
+   around it. Everything is measured from y = 0, the lens's own axis. */
+function fpBuildSights() {
+  const g = new THREE.Group();
+  const dark = mat(0x0e1319, true);
+  const beadMat = new THREE.MeshBasicMaterial({ color: 0xffc844 });
+  const bar = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || dark);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    return mesh;
+  };
+  const R = 0.038, T = 0.009;              // the ring: 76 mm across, 9 mm bars
+  bar(R * 2, T, 0.012, 0, R - T / 2, FP_REAR_Z);
+  bar(R * 2, T, 0.012, 0, -R + T / 2, FP_REAR_Z);
+  bar(T, R * 2, 0.012, -R + T / 2, 0, FP_REAR_Z);
+  bar(T, R * 2, 0.012, R - T / 2, 0, FP_REAR_Z);
+  // the mount: the ring stands on the rail, it does not float over it
+  bar(0.030, 0.024, 0.016, 0, -R - 0.011, FP_REAR_Z);
+  // the post, out at the end of the rail, its tip on the aim line
+  bar(0.007, 0.034, 0.012, 0, -0.017, FP_FRONT_Z);
+  bar(0.028, 0.010, 0.020, 0, -0.039, FP_FRONT_Z);
+  // the bead, so the eye finds the tip before the target does
+  bar(0.009, 0.009, 0.010, 0, -0.0045, FP_FRONT_Z, beadMat);
+  return g;
+}
 
 function fpInit() {
   if (fpView.root) return;
@@ -25144,16 +25184,20 @@ function fpInit() {
   fpView.gun = new THREE.Group();
   fpView.gun.rotation.y = Math.PI;   // models are built along +z; the lens looks down -z
   root.add(fpView.gun);
+  fpView.sights = fpBuildSights();
+  root.add(fpView.sights);
 
   const flash = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 6, 4),
+    new THREE.SphereGeometry(0.032, 6, 4),
     new THREE.MeshBasicMaterial({ color: 0xffe6a3, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
   );
   root.add(flash);
   fpView.flash = flash;
 }
 
-/* One model per held thing, rebuilt only when the held type changes. */
+/* One model per held thing, rebuilt only when the held type changes. The gun is
+   dropped below the sight line so its own (solid) rear block can never sit in
+   the notch, and the muzzle flash is hung off the barrel's real end. */
 function fpSetType(type) {
   fpInit();
   if (fpView.type === type) return;
@@ -25169,12 +25213,18 @@ function fpSetType(type) {
   try { built = buildWeaponModel(type); } catch (e) { built = null; }
   const mesh = built && built.group ? built.group : new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.5), mat(0x2b3038, true));
   mesh.scale.setScalar(FP_SCALE);
-  gun.add(mesh);
   fpView.tip = (built && built.tip) || 0.55;
   fpView.sight = fpSightHeight(type) * FP_SCALE;
-  const tipZ = -fpView.tip * FP_SCALE;
-  fpView.flash.position.set(0, -fpView.sight + 0.012, tipZ);
-  fpView.flash.scale.setScalar(0.8);
+  // the model's own (solid) sight rides under the ring, on the rail line
+  mesh.position.set(0, -(fpView.sight + FP_GUN_DROP), 0);
+  gun.add(mesh);
+  fpView.flash.position.set(0, -FP_GUN_DROP + 0.01, -fpView.tip * FP_SCALE);
+  fpView.flash.scale.setScalar(0.7);
+  // a scoped gun has no iron sights to look through: the lens overlay is its sight
+  const key = String(type).replace(/^(mythic_|exotic_)/, '');
+  const st = FLOOD_GUN_3D[key];
+  const scopedGun = !!st && (st.sight === 'scope' || st.sight === 'scopeBig');
+  fpView.sights.visible = !scopedGun;
 }
 
 /* Where the barrel is, in world space, so a tracer leaves the gun in your hands
@@ -25204,6 +25254,14 @@ function updateFirstPersonView(dt) {
   const holding = currentItem();
   const type = player.using ? 'heal' : (holding ? (holding.kind === 'weapon' ? holding.type : holding.kind) : null);
   if (type !== v.type) fpSetType(type);
+
+  /* the flash is put out before anything can return early, or a shot taken just
+     as the gun goes away leaves it lit for the next time the gun comes back */
+  if (v.flashT > 0) {
+    v.flashT = Math.max(0, v.flashT - dt);
+    v.flash.material.opacity = v.flashT > 0 ? (v.flashT / 0.055) * 0.95 : 0;
+  }
+
   const scoped = scopeAmount > 0.35;
   v.root.visible = firstPersonActive() && !!type && !scoped;
   if (!v.root.visible) return;
@@ -25231,14 +25289,17 @@ function updateFirstPersonView(dt) {
   v.kick = Math.max(0, v.kick - dt * 7.5);
   const kick = v.kick * v.kick;
 
-  const hipX = 0.115, hipY = -0.145, hipZ = -0.29;
-  const adsY = -v.sight + 0.004;
+  /* The sights are built on the aim axis, so aiming is the pose with no offset
+     at all: at aim = 1 the root sits on the lens's own axis and the notch, the
+     post and the middle of the screen are one line. At rest the whole gun is
+     down and to the right, turned, with the sights out of the picture. */
+  const hipX = 0.115, hipY = -0.115, hipZ = -0.40;
   let px = lerp(hipX, 0, a) + swayX + bobX;
-  let py = lerp(hipY, adsY, a) + swayY + bobY - sprint * 0.06;
-  let pz = lerp(hipZ, -0.30, a) + kick * 0.035;
-  let rx = lerp(-0.02, 0, a) - kick * 0.26 - sprint * 0.35;
-  let ry = lerp(-0.2, 0, a) - sprint * 0.5;
-  let rz = lerp(0.05, 0, a) + sprint * 0.5;
+  let py = lerp(hipY, 0, a) + swayY + bobY - sprint * 0.09;
+  let pz = lerp(hipZ, -0.40, a) + kick * 0.035;
+  let rx = lerp(-0.03, 0, a) - kick * 0.26 - sprint * 0.4;
+  let ry = lerp(-0.22, 0, a) - sprint * 0.55;
+  let rz = lerp(0.06, 0, a) + sprint * 0.55;
 
   // reloading: the gun cants and dips so the mag well shows, as it does in view
   if (player.reloading) {
@@ -25253,11 +25314,6 @@ function updateFirstPersonView(dt) {
 
   v.root.position.set(px, py, pz);
   v.root.rotation.set(rx, ry, rz);
-
-  if (v.flashT > 0) {
-    v.flashT = Math.max(0, v.flashT - dt);
-    v.flash.material.opacity = v.flashT > 0 ? (v.flashT / 0.055) * 0.95 : 0;
-  }
 }
 
 /* The first person camera: the eye, the aim, the bob, and the fov the sights
