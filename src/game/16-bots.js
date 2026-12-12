@@ -487,7 +487,9 @@ function botFire(b, target) {
   if (state.time < (b.flinchUntil || 0)) return; // staggered by a headshot
   const def = WEAPONS[b.weapon.type];
   // A boss hits for half. Everything this shot does reads from here.
-  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1);
+  // The room's one opponent hits soft: it is there to be beaten, not to be a wall.
+  const roomFoe = !!b.gulag;
+  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.6 : 1);
   if (state.time < (b.heatLock || 0)) return;
   const d = b.pos.distanceTo(target.pos);
   const reach = def.range;
@@ -519,8 +521,9 @@ function botFire(b, target) {
     b.heat = (b.heat || 0) + heatPerShot(def) * (def.burst || 1);
     if (b.heat >= 1) { b.heat = 0.5; b.heatLock = state.time + 1.8; }
   }
-  b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35));
-  if (def.auto && Math.random() < 0.05) b.nextFire = state.time + 0.45 + Math.random() * 0.8;
+  b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
+  // the room's opponent keeps its slow, deliberate cadence: it never bursts
+  if (!roomFoe && def.auto && Math.random() < 0.05) b.nextFire = state.time + 0.45 + Math.random() * 0.8;
 
   /* The combo. A slow, single-shot gun — a pump, a bolt, a lever — is one good
      hit and then a long recovery, so a smart bot swaps straight to its spray

@@ -249,14 +249,30 @@ function tryMantle() {
 function updatePlayer(dt) {
   if (spaceWorld.active) return;
   if (!player.alive) return;
-  // the room holds the body still until it is awake and the fight has begun
-  if (gulag.active && gulag.phase !== 'fight') return;
 
+  /* The head turns even when the body will not. Coming round in the GULAG you
+     can look around the room before you can stand up in it, which is the one
+     thing that makes waking up feel like waking up. */
   if (input.lookDX || input.lookDY) {
     player.yaw -= input.lookDX * LOOK_SENS * lookScale();
     player.pitch = clamp(player.pitch - input.lookDY * LOOK_SENS * lookScale(), -1.15, 0.95);
     input.lookDX = 0;
     input.lookDY = 0;
+  }
+
+  // the room holds the body still until it is awake and the fight has begun
+  if (gulag.active && gulag.phase !== 'fight') return;
+
+  /* A stagger taken in the GULAG: the legs stop answering for a beat, so the
+     ground you were crossing stays where it was. Looking around still works —
+     a dazed man can turn his head, and that is what makes it read as dazed
+     rather than as a control being taken away. */
+  if (state.time < (player.stunUntil || 0)) {
+    input.fwd = 0;
+    input.right = 0;
+    input.sprint = false;
+    input.slideHeld = false;
+    input.jump = false;
   }
 
   if (player.inBus) return;                // the bus carries the player until they jump

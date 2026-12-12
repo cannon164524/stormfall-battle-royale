@@ -943,6 +943,13 @@ function hurtPlayer(dmg, sourceName, fromStorm, fromPos) {
   player.hp -= d;
   healthPart = Math.max(0, d);
   player.lastHitBy = sourceName;
+  /* A hit taken in the room lands like a shove. The legs stop answering and the
+     gun comes down for a beat — which is the whole reason the room is a fight
+     and not a duel: whoever lands the last one has the other man reeling. */
+  if (gulag.active && !fromStorm && !fall) {
+    player.stunUntil = Math.max(player.stunUntil || 0, state.time + 0.3 + Math.min(0.2, healthPart * 0.012));
+    shake(0.34 + Math.min(0.2, healthPart * 0.01));
+  }
   if (!fromStorm) {
     // the archetype of whoever hit you, so the incoming-hit arc names it
     let atkRole = '';
@@ -1040,12 +1047,20 @@ function updateCorpses(dt) {
    island and fight one bot called the GULAG. Win and you slam back down into the
    same match; lose and you are eliminated as usual — in ranked, with the recap and
    the RP it would have cost. It happens once per match.
+
+   The room is not a clean arena. You were dead a second ago: the screen fades in
+   and out, the world is soft at the edges, the whole thing runs slow, and a
+   countdown holds the two of you apart until you are on your feet.
    ========================================================================= */
 const GULAG_Y = 1200;        // the room floats far above the island, out of its sight
 const GULAG_HALF = 9;        // half the width of the room
+/* How slow the room runs, by phase. The tired screen is most of the difficulty
+   and most of the feel: at 0.45 nothing you do lands when you meant it to. */
+const GULAG_SLOW = { wake: 0.45, count: 0.6, fight: 0.82, won: 0.7 };
 const gulag = {
-  active: false, spent: false, phase: '', t: 0, said: false,
+  active: false, spent: false, phase: '', t: 0, rt: 0, said: false,
   saved: null, foe: null, group: null, cols: [], deathPos: null,
+  count: 3,        // the number the countdown said last
 };
 let gulagSayTimer = 0;
 
@@ -1058,6 +1073,45 @@ function gulagEligible() {
 function gulagSetPhase(p) {
   gulag.phase = p;
   gulag.t = 0;
+  gulag.rt = 0;   // each phase keeps its own real clock: black, fade, wake, count
+}
+
+/* The tired screen: three body classes, and the stylesheet does the rest. */
+function gulagTired(on, clearing) {
+  document.body.classList.toggle('gulag-tired', !!on);
+  document.body.classList.toggle('gulag-clearing', !!(on && clearing));
+  if (!on) document.body.classList.remove('gulag-stun');
+}
+
+/* The countdown to the 1v1. n is 3, 2, 1, or 0 for FIGHT. */
+function gulagCountdown(on, n) {
+  const box = document.getElementById('gulagCount');
+  const num = document.getElementById('gulagCountNum');
+  const sub = document.getElementById('gulagCountSub');
+  if (!box || !num) return;
+  if (!on) {
+    box.classList.add('hide');
+    box.classList.remove('tick', 'go');
+    return;
+  }
+  const fight = n <= 0;
+  box.classList.remove('hide');
+  box.classList.toggle('go', fight);
+  num.textContent = fight ? 'FIGHT' : String(n);
+  if (sub) sub.textContent = fight ? 'FIRST TO FALL IS OUT' : 'THE FIGHT STARTS';
+  // restarted by hand so the same number can pop twice in a row
+  box.classList.remove('tick');
+  void box.offsetWidth;
+  box.classList.add('tick');
+  sfx(fight ? 'elim' : 'switch');
+}
+
+/* The room runs slow, and animate() eases timeScale back to 1 by itself every
+   frame, so it has to be re-asserted here for as long as the room is up. */
+function gulagTimeScale(phase, stunned) {
+  let s = GULAG_SLOW[phase] || 1;
+  if (stunned) s = Math.min(s, 0.5);
+  state.timeScale = s;
 }
 
 function gulagBlackout(on) {
@@ -1109,8 +1163,14 @@ function gulagPrime() {
 function gulagReset() {
   if (gulag.saved) gulagRestore();
   else gulagBlackout(false);
+  gulagTired(false, false);
+  gulagCountdown(false);
   gulag.active = false;
   gulag.spent = false;
+  gulag.rt = 0;
+  gulag.count = 3;
+  player.stunUntil = 0;
+  state.timeScale = 1;
   gulagPrime();
 }
 
@@ -1163,7 +1223,7 @@ function gulagSpawnFoe() {
   mark.position.y = 0.03;
   rig.group.add(mark);
   const b = {
-    name: 'GULAG', gulag: true, skill: 0.55, rig, role: '', team: 1, mate: false, remote: false,
+    name: 'GULAG', gulag: true, skill: 0.42, rig, role: '', team: 1, mate: false, remote: false,
     boss: false, out: false, alive: true, dropping: false, knocked: false,
     pos: new THREE.Vector3(0, GULAG_Y + 0.12, -4), vel: new THREE.Vector3(),
     yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
@@ -1184,6 +1244,9 @@ function gulagStart(killer) {
   gulag.spent = true;
   gulag.active = true;
   gulag.said = false;
+  gulag.rt = 0;
+  gulag.count = 3;
+  player.stunUntil = 0;
   gulag.deathPos = player.pos.clone();
   toggleInventory(false);
   hideVending();
@@ -1236,6 +1299,9 @@ function gulagStart(killer) {
   camRig.ready = false;
   gulagBlackout(true);
   gulagSetPhase('black');
+  // the lids are down before the veil lifts: the room is never seen clearly first
+  gulagTired(true, false);
+  gulagCountdown(false);
   return true;
 }
 
@@ -1262,6 +1328,9 @@ function gulagRestore() {
     }
     gulag.saved = null;
   }
+  gulagTired(false, false);
+  gulagCountdown(false);
+  state.timeScale = 1;
   gulagBlackout(false);
 }
 
@@ -1278,6 +1347,7 @@ function gulagReturn() {
   const spot = gulag.deathPos || player.pos;
   gulagRestore();
   gulag.active = false;
+  player.stunUntil = 0;
   const ground = Math.max(terrainHeight(spot.x, spot.z), TERRAIN_FLOOR);
   player.pos.set(spot.x, ground + 170, spot.z);
   player.vel.set(0, 0, 0);
@@ -1299,36 +1369,69 @@ function gulagLanded() {
   sfx('crash');
 }
 
-/* The room's clock: black, the fade in, the wake-up line, the fight, the win. */
+/* The room's clock: black, the lids lifting, the wake-up line, the countdown to
+   the 1v1, the fight, the win. */
 function updateGulag(dt) {
   gulag.t += dt;
   const t = gulag.t;
   const rig = player.rig;
+  const stunned = state.time < (player.stunUntil || 0);
+  // the room runs slow, and this is the only thing holding it there
+  gulagTimeScale(gulag.phase, stunned);
+  /* Real time, for the countdown. Everything else in the room may drag, but a
+     countdown that drags does not read as a countdown. */
+  gulag.rt += dt / Math.max(0.25, state.timeScale || 1);
+  const rt = gulag.rt;
+
   if (gulag.phase === 'black') {
     // the body is held in the room while the screen is still black
     player.pos.set(0, GULAG_Y + 0.12, 4);
     player.vel.set(0, 0, 0);
-    if (t >= 0.9) gulagSetPhase('fade');
+    if (rt >= 0.9) gulagSetPhase('fade');
   } else if (gulag.phase === 'fade') {
-    const k = clamp(t / 2.6, 0, 1);
+    /* The lids come up and go back down again on the way: the screen lifts, dips
+       a little, and lifts again, so the room washes in instead of cutting in. */
+    const k = clamp(rt / 3.4, 0, 1);
+    const dip = Math.sin(k * 10.5) * 0.07 * (1 - k);
     const veil = document.getElementById('gulagVeil');
-    if (veil) veil.style.opacity = String(1 - k);
+    if (veil) veil.style.opacity = String(clamp(1 - k + dip, 0, 1));
     if (k >= 1) {
       gulagBlackout(false);
       gulagSetPhase('wake');
     }
   } else if (gulag.phase === 'wake') {
-    if (!gulag.said && t >= 0.5) {
+    if (!gulag.said && rt >= 0.4) {
       gulag.said = true;
       gulagSay('What happened?');
     }
-    if (rig) rig.group.rotation.x = 1.45 * (1 - clamp(t / 1.8, 0, 1));
-    if (t >= 2.8) {
+    if (rig) rig.group.rotation.x = 1.45 * (1 - clamp(rt / 2.4, 0, 1));
+    if (rt >= 2.6) {
       if (rig) rig.group.rotation.x = 0;
+      gulagSetPhase('count');
+      gulag.count = 3;
+      gulagCountdown(true, 3);
+      // the eyes are open now: the world sharpens back up for the fight
+      document.body.classList.add('gulag-clearing');
+    }
+  } else if (gulag.phase === 'count') {
+    /* 3 · 2 · 1 · FIGHT, on a clock of its own. The room is running slow, so the
+       countdown divides it back out: a countdown that drags reads as broken. */
+    const left = Math.max(0, Math.min(3, 3 - Math.floor(gulag.rt)));
+    if (left !== gulag.count) {
+      gulag.count = left;
+      gulagCountdown(true, left);
+    }
+    if (gulag.rt >= 3.1) {
       gulagSetPhase('fight');
+      // FIGHT stays on screen for a beat after the count has gone
+      setTimeout(() => { if (gulag.phase !== 'count') gulagCountdown(false); }, 700);
       toast('GULAG · 1V1 · WIN TO GET OUT', 'sub');
     }
+  } else if (gulag.phase === 'fight') {
+    // every hit taken rings the head for a beat; the class is the ringing
+    document.body.classList.toggle('gulag-stun', stunned);
   } else if (gulag.phase === 'won') {
+    document.body.classList.remove('gulag-stun');
     if (t >= 1.4) {
       gulagReturn();
       return;
@@ -1355,21 +1458,40 @@ function updateGulagFoe(b, dt) {
     const lim = GULAG_HALF - 1.2;
     b.pos.x = clamp(b.pos.x + mx * sp * dt, -lim, lim);
     b.pos.z = clamp(b.pos.z + mz * sp * dt, -lim, lim);
+  } else if (gulag.phase === 'wake' || gulag.phase === 'count') {
+    /* It waits. The countdown belongs to whoever is getting up: the other one
+       stands there and rolls its shoulders, so the room is not a surprise. */
+    b.pos.x = clamp(b.pos.x, -GULAG_HALF + 1.2, GULAG_HALF - 1.2);
+    b.pos.z = clamp(b.pos.z, -GULAG_HALF + 1.2, GULAG_HALF - 1.2);
   }
   // the body is put in the room before it fires: the opponent is shown every
   // frame whatever the weapon does, so nothing can leave it off the screen
   b.pos.y = GULAG_Y + 0.12;
   b.rig.group.visible = true;
   b.rig.group.position.copy(b.pos);
-  b.rig.group.rotation.y = b.yaw;
+  // the stagger is drawn, not just felt: a hit turns the body off its aim
+  const stagger = Math.max(0, (b.flinchUntil || 0) - state.time) * 3.2;
+  b.rig.group.rotation.y = b.yaw + (b.flinchYaw || 0) * stagger;
   if (gulag.phase === 'fight' && b.alive) botFire(b, player);
 }
 
-/* The GULAG takes damage straight away: the room has no shield to chew through. */
+/* The GULAG takes damage straight away: the room has no shield to chew through.
+   Every hit staggers it — a shot that does not move the other man does not read
+   as a shot, and the room is close enough that a stagger is worth a bullet. */
 function gulagHit(b, amount, attackerName, head, point) {
   if (gulag.phase !== 'fight' || !b.alive) return;
   b.hp -= amount;
   b.lastHit = state.time;
+  const stagger = (head ? 0.52 : 0.3) + Math.random() * 0.12;
+  b.flinchUntil = state.time + stagger;
+  b.nextFire = Math.max(b.nextFire || 0, b.flinchUntil);
+  b.flinchYaw = (Math.random() - 0.5) * (head ? 1.9 : 1.15);
+  // its feet skid back with the round, a little
+  const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+  const dd = Math.hypot(dx, dz) || 1;
+  const lim = GULAG_HALF - 1.2;
+  b.pos.x = clamp(b.pos.x + (dx / dd) * (head ? 0.5 : 0.3), -lim, lim);
+  b.pos.z = clamp(b.pos.z + (dz / dd) * (head ? 0.5 : 0.3), -lim, lim);
   if (attackerName === 'You') {
     damageNumber(point || b.pos, amount, { head: !!head, ref: b });
     hitmarker(b.hp <= 0);
@@ -1383,6 +1505,7 @@ function gulagHit(b, amount, attackerName, head, point) {
   player.kills++;
   addFeed('You', b.name, true);
   sfx('elim');
+  document.body.classList.remove('gulag-stun');
   gulagSetPhase('won');
   toast('GULAG CLEARED · BACK TO THE MAP', 'sub');
 }

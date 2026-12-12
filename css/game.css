@@ -10487,3 +10487,118 @@ html.desktop #toasts .toast { animation-timing-function: var(--uxSpring); }
 /* the storm's bar fills by the second; the health bars are set every frame and
    must not be smoothed, so only this one is transitioned */
 html.desktop #stormBarFill { transition: width .3s var(--uxOut); }
+
+
+/* ============================================================================
+   THE GULAG · WAKING UP
+
+   The room is not a clean arena. You were dead a second ago and you come to on
+   its floor with your ears ringing: the world is soft at the edges, the lids
+   keep coming down, the room runs slow, and every hit lands like a shove.
+
+   Three body classes carry it — `gulag-tired` for the whole stay, `gulag-stun`
+   for the beat after a hit, `gulag-clearing` once the countdown ends. The room's
+   own clock sets them (src/game/13-combat.js); everything below is how it looks.
+   ========================================================================== */
+
+/* the lids and the blur: above the HUD and the world, under the blackout veil */
+#gulagEyes {
+  position: fixed; inset: 0; z-index: 275; pointer-events: none;
+  opacity: 0;
+  -webkit-backdrop-filter: blur(0px) saturate(1) brightness(1);
+  backdrop-filter: blur(0px) saturate(1) brightness(1);
+  transition: opacity .7s ease, -webkit-backdrop-filter .5s ease, backdrop-filter .5s ease;
+}
+body.gulag-tired #gulagEyes { opacity: 1; }
+/* not awake yet: the world is a smear, and the colour has gone out of it */
+body.gulag-tired #gulagEyes {
+  -webkit-backdrop-filter: blur(6px) saturate(.72) brightness(.86);
+  backdrop-filter: blur(6px) saturate(.72) brightness(.86);
+}
+/* the countdown is over: the eyes are open, the world comes back sharp */
+body.gulag-tired.gulag-clearing #gulagEyes {
+  -webkit-backdrop-filter: blur(1.6px) saturate(.94) brightness(.97);
+  backdrop-filter: blur(1.6px) saturate(.94) brightness(.97);
+}
+/* a hit taken: the head rings, everything goes soft again for a beat */
+body.gulag-tired.gulag-stun #gulagEyes {
+  -webkit-backdrop-filter: blur(9px) saturate(.55) brightness(.74);
+  backdrop-filter: blur(9px) saturate(.55) brightness(.74);
+  transition: opacity .7s ease, -webkit-backdrop-filter .16s ease, backdrop-filter .16s ease;
+}
+
+/* The lids. Two bands that come down and go back up on their own clocks, so the
+   screen fades in and out the way a tired blink does — never quite on a beat. */
+#gulagEyes::before,
+#gulagEyes::after {
+  content: ''; position: absolute; left: 0; right: 0; pointer-events: none;
+}
+#gulagEyes::before {
+  top: 0; height: 46%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .97), rgba(0, 0, 0, .62) 46%, rgba(0, 0, 0, 0));
+  animation: gulagLidTop 7.6s ease-in-out infinite;
+  transform-origin: top center;
+}
+#gulagEyes::after {
+  bottom: 0; height: 42%;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .58) 44%, rgba(0, 0, 0, 0));
+  animation: gulagLidBottom 9.4s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+@keyframes gulagLidTop {
+  0%, 100% { transform: translateY(-14%) scaleY(.94); }
+  34%      { transform: translateY(9%) scaleY(1.05); }
+  52%      { transform: translateY(-2%) scaleY(1); }
+  70%      { transform: translateY(14%) scaleY(1.08); }
+}
+@keyframes gulagLidBottom {
+  0%, 100% { transform: translateY(12%) scaleY(.96); }
+  28%      { transform: translateY(-9%) scaleY(1.04); }
+  58%      { transform: translateY(6%) scaleY(1.02); }
+  76%      { transform: translateY(-14%) scaleY(1.06); }
+}
+/* a hit: the lids slam shut for an instant and open again */
+body.gulag-tired.gulag-stun #gulagEyes::before { animation: gulagBlinkClosed .34s ease-out; }
+body.gulag-tired.gulag-stun #gulagEyes::after { animation: gulagBlinkClosed .34s ease-out; }
+@keyframes gulagBlinkClosed {
+  0%   { transform: translateY(0) scaleY(1); }
+  22%  { transform: translateY(30%) scaleY(1.5); }
+  100% { transform: translateY(5%) scaleY(1.02); }
+}
+/* and the room's own red edge, for the moment it takes to shake it off */
+body.gulag-tired.gulag-stun #gulagEyes {
+  box-shadow: inset 0 0 120px 24px rgba(120, 8, 16, .55);
+}
+
+/* the countdown to the 1v1: 3 · 2 · 1 · FIGHT, over the room */
+#gulagCount {
+  position: fixed; left: 50%; top: 21%; transform: translateX(-50%);
+  z-index: 286; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  pointer-events: none; text-align: center;
+}
+#gulagCount.hide { display: none; }
+#gulagCountNum {
+  font-family: var(--display); font-style: italic; font-weight: 800;
+  font-size: clamp(54px, 15vw, 132px); line-height: .84; color: #f4faff;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, .85), 0 0 60px rgba(255, 92, 107, .3);
+}
+#gulagCountSub {
+  font-family: var(--label); font-size: 10px; font-weight: 700;
+  letter-spacing: .42em; color: rgba(234, 243, 255, .58);
+}
+#gulagCount.tick #gulagCountNum { animation: gulagTick .5s var(--uxOut) both; }
+@keyframes gulagTick {
+  0%   { transform: scale(1.55); opacity: 0; filter: blur(7px); }
+  55%  { opacity: 1; }
+  100% { transform: scale(1); opacity: 1; filter: none; }
+}
+#gulagCount.go #gulagCountNum { color: #8fe8ff; font-size: clamp(38px, 10vw, 92px); letter-spacing: .05em; }
+#gulagCount.go #gulagCountSub { color: rgba(143, 232, 255, .7); }
+
+/* the caption the room speaks stays above the lids, so it can be read */
+body.gulag-tired #gulagCap { z-index: 288; }
+
+/* reduce motion keeps the blur and the countdown — they are how the room reads —
+   and stops the lids moving, so nothing pumps at anybody */
+body.less-motion #gulagEyes::before,
+body.less-motion #gulagEyes::after { animation: none; }
