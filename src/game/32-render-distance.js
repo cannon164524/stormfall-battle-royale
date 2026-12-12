@@ -131,6 +131,9 @@ function updateSun() {
 
 let menuT = 0;
 function updateMenuCamera(dt) {
+  // The match's camera is what puts the view model away, and it does not run
+  // here: without this the gun stayed drawn over the lobby after every match.
+  fpSyncViewClass(false);
   menuT += dt * 0.05;
   const r = 245;
   camera.position.set(Math.cos(menuT) * r, 105 + Math.sin(menuT * 0.8) * 16, Math.sin(menuT) * r);

@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.20PT. It used to be one `index.html` file with
+A third-person battle royale, v11.21PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.0.20.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.0.21.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.0.20.exe` — the portable one, no install, just play.
+   - `Stormfall 11.0.21.exe` — the portable one, no install, just play.
 
-The `11.0.20` is the version in `package.json`; every build names its exes,
+The `11.0.21` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.0.20.html` — the whole game as one page, with the
+above, and `Stormfall 11.0.21.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -40,6 +40,11 @@ it, so nothing it could fetch is there and nothing is drawn in the page either:
 the island, the sea, the props and the guns are flat colour, which is what the
 build sets `NO_TEXTURES` for in `src/game/34-asset-preload.js`. The exe ships
 the pack and keeps every drawn sheet and real photograph.
+**The page is the build for PCs and Chromebooks.** It is one file with nothing
+to fetch, so it runs from `file://` in a Chromebook's browser with the network
+off, and Performance mode (Settings) settles every effect a low-end GPU cannot
+afford. Everything heavy lives in the exe: the pack, the real photographs and the
+match HUD's own transitions.
 
 The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
@@ -101,6 +106,35 @@ numbers pop, the storm clock swaps and the cards arrive, under
 `html.desktop` in `css/game.css`, a class only the app's shell sets. The HTML
 file never sees them. Settings → **Reduce motion** (the game) and the launcher's
 **Reduce motion** checkbox settle every one of them.
+
+## First person
+
+Battle Royale and Duos can be played from the eye instead of over the shoulder
+(`src/game/39-first-person.js`). DEPLOY asks **FIRST PERSON** or **THIRD PERSON**,
+and the lobby's Settings carries the same switch — which is how a party guest picks
+it, since their DEPLOY belongs to the host. The choice is kept in the profile
+(`profile.firstPerson`) and survives a restart. Ranked, Reload, the labs and
+Sandbox never offer it.
+
+In first person the lens sits in the head at eye height, the shot leaves along the
+aim, and the long gun points at the middle of the screen. The sight picture is
+built in view space — a ring you see the whole target through and a front post
+whose tip is on the aim line — because the gun models carry a solid block where a
+rear sight goes, and you cannot look through a block. Your own body is drawn for
+everyone else and not for your own eyes, and the view model is put away the
+moment the match, the room or the death card takes the camera. The bus, a car and
+the gulag are their own cameras; the drop keeps the eye, since it is still you.
+
+## The gulag's countdown
+
+The room runs at 0.45× while you come round (0.82× in the fight), with the world
+blurred and dimmed behind uneven lids that come down and up on two periods. Once
+you are on your feet it counts **3 · 2 · 1 · FIGHT** on a clock of its own — the
+slow room divided back out, so a countdown that drags never reads as broken — and
+every hit taken rings the head and takes the legs for a beat. The man opposite is
+deliberately beatable: a single-shot gun, half damage and a slower cadence.
+**Performance mode** turns the room's full-screen blur off, which is the one thing
+on the HUD a Chromebook cannot afford.
 
 ## Chapter 2 · The Sea Drained
 
@@ -184,6 +218,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `css/game.css` | every rule of the game |
 | `css/fonts.css` | the webfonts, vendored |
 | `src/game/` | the game by section: config, weapons, bots, modes, HUD, net, one file each |
+| `src/game/38-ui-craft.js` | the twenty interface moves: the lobby's side of them, and the toast host |
+| `src/game/39-first-person.js` | first person: the eye, the sight picture and the view model |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -197,7 +233,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `tools/split-legacy.mjs` | splits a shipped single file into the files above |
 | `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
 | `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
-| `tools/build-single-file.mjs` | builds the one-page game: shell, styles and module inlined, three.js from the CDN |
+| `tools/build-single-file.mjs` | builds the one-page game: shell, styles and module inlined, three.js inlined and no textures |
 | `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
 | `tools/fetch-textures.mjs` | fetches the real photographs the map wears, into `assets/textures/real/` |
 | `tools/make-models.mjs` | draws `assets/models/`: one real `.glb` per flooded gun |
@@ -309,7 +345,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.0.20` today) with
+publishes the release for the version in `package.json` (`v11.0.21` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -332,7 +368,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.0.20 && git push origin v11.0.20`), through `release.yml`. The version and
+v11.0.21 && git push origin v11.0.21`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

@@ -30,13 +30,17 @@ function fpAllowedFor(mode) {
   return mode === 'br' || mode === 'duos';
 }
 
-/* First person is on when it was picked and the mode still offers it. */
+/* First person is on when it was picked, the mode still offers it, and the lens
+   is actually in the match on your own feet: the lobby, the end card, the death
+   card, the room and the crawl are each their own camera. */
 function firstPersonActive() {
   if (!profile.firstPerson) return false;
   if (!fpAllowedFor(state.mode)) return false;
+  if (state.phase !== 'play' && state.phase !== 'drop') return false;
+  if (!player.alive || player.out || player.knocked) return false;
+  if (gulag.active || state.ended || state.killCam || spaceWorld.active) return false;
   if (player.driving && !player.rider) return false;   // the wheel is a third person view
   if (player.inBus || state.phase === 'staging') return false;  // the bus is its own camera
-  if (spaceWorld.active || state.killCam) return false;
   return true;
 }
 

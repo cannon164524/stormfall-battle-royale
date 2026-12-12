@@ -10524,18 +10524,18 @@ html.desktop #stormBarFill { transition: width .3s var(--uxOut); }
 body.gulag-tired #gulagEyes { opacity: 1; }
 /* not awake yet: the world is a smear, and the colour has gone out of it */
 body.gulag-tired #gulagEyes {
-  -webkit-backdrop-filter: blur(6px) saturate(.72) brightness(.86);
-  backdrop-filter: blur(6px) saturate(.72) brightness(.86);
+  -webkit-backdrop-filter: blur(5px) saturate(.72) brightness(.86);
+  backdrop-filter: blur(5px) saturate(.72) brightness(.86);
 }
 /* the countdown is over: the eyes are open, the world comes back sharp */
 body.gulag-tired.gulag-clearing #gulagEyes {
-  -webkit-backdrop-filter: blur(1.6px) saturate(.94) brightness(.97);
-  backdrop-filter: blur(1.6px) saturate(.94) brightness(.97);
+  -webkit-backdrop-filter: blur(1.2px) saturate(.94) brightness(.97);
+  backdrop-filter: blur(1.2px) saturate(.94) brightness(.97);
 }
 /* a hit taken: the head rings, everything goes soft again for a beat */
 body.gulag-tired.gulag-stun #gulagEyes {
-  -webkit-backdrop-filter: blur(9px) saturate(.55) brightness(.74);
-  backdrop-filter: blur(9px) saturate(.55) brightness(.74);
+  -webkit-backdrop-filter: blur(8px) saturate(.55) brightness(.74);
+  backdrop-filter: blur(8px) saturate(.55) brightness(.74);
   transition: opacity .7s ease, -webkit-backdrop-filter .16s ease, backdrop-filter .16s ease;
 }
 
@@ -10617,6 +10617,16 @@ body.gulag-tired #gulagCap { z-index: 288; }
    and stops the lids moving, so nothing pumps at anybody */
 body.less-motion #gulagEyes::before,
 body.less-motion #gulagEyes::after { animation: none; }
+/* performance mode: a full screen backdrop blur is the most expensive thing a
+   low end GPU (a Chromebook) can be asked to draw, and the room is exactly
+   where it would be weak. The lids and the vignette keep the room's look. */
+body.perf #gulagEyes,
+body.perf.gulag-tired #gulagEyes,
+body.perf.gulag-tired.gulag-clearing #gulagEyes,
+body.perf.gulag-tired.gulag-stun #gulagEyes {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
 
 
 /* ============================================================================

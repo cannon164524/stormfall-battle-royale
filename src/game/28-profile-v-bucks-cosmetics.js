@@ -316,6 +316,9 @@ function defaultProfile() {
     banUntil: 0,
     keys: {},
     settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false, motion: false },
+    // first person is chosen on DEPLOY (or in the lobby's Settings): Battle
+    // Royale and Duos only, and it is remembered
+    firstPerson: false,
   };
 }
 
@@ -349,6 +352,9 @@ function loadProfileFrom(p) {
         base.banUntil = Math.max(0, Math.floor(p.banUntil || 0));
         base.vbReset = p.vbReset || '';
         base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false, motion: false }, p.settings || {});
+        // first person is a remembered choice, not a reset one: the DEPLOY
+        // card and the lobby's switch write the same field
+        base.firstPerson = !!p.firstPerson;
         base.keys = (p.keys && typeof p.keys === 'object') ? p.keys : {};
         base.sprites = (p.sprites && typeof p.sprites === 'object') ? p.sprites : {};
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
@@ -513,6 +519,10 @@ function renderOpts() {
     const el = document.getElementById(id);
     if (el) el.setAttribute('aria-checked', settingOn(switches[id]) ? 'true' : 'false');
   });
+  // first person is the profile's own field, not a setting: the lobby's switch
+  // is the guest's only way to pick it, since DEPLOY is the host's
+  const firstSw = document.getElementById('firstSwitch');
+  if (firstSw) firstSw.setAttribute('aria-checked', profile.firstPerson ? 'true' : 'false');
   // the sensitivity slider reads and writes the same multiplier the look uses
   const range = document.getElementById('sensRange');
   const val = document.getElementById('sensVal');
@@ -560,6 +570,17 @@ const dmgSwitchEl = document.getElementById('dmgSwitch');
 if (dmgSwitchEl) dmgSwitchEl.addEventListener('click', () => setSetting('dmg', !settingOn('dmg')));
 const motionSwitchEl = document.getElementById('motionSwitch');
 if (motionSwitchEl) motionSwitchEl.addEventListener('click', () => setSetting('motion', !settingOn('motion')));
+/* First person is the profile's own field, not one of the settings: the same
+   switch the DEPLOY card sets, so a party guest — whose DEPLOY is the host's —
+   can still pick it from the lobby. */
+const firstSwitchEl = document.getElementById('firstSwitch');
+if (firstSwitchEl) firstSwitchEl.addEventListener('click', () => {
+  profile.firstPerson = !profile.firstPerson;
+  saveProfile();
+  renderOpts();
+  fpRenderPick();
+  sfx('switch');
+});
 
 const sensRangeEl = document.getElementById('sensRange');
 if (sensRangeEl) {

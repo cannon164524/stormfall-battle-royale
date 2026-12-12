@@ -548,6 +548,9 @@ const CREST_CROWN = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M8 22
 const CREST_SKULL = SKULL_SVG;
 
 function showEndScreen(win) {
+  // the end card is not the match: the view model is put away here, or it
+  // would hang over the card as a gun nobody is holding
+  fpSyncViewClass(false);
   const endEl = document.getElementById('end');
   const crest = document.getElementById('endCrest');
   if (crest) crest.innerHTML = win ? CREST_CROWN : CREST_SKULL;
@@ -927,6 +930,9 @@ function backToMenu() {
   gulagReset();
   resetDeathCine();
   hideSpaceCine();
+  // the lobby has its own camera, so the view model goes away with the match:
+  // the match's camera is the only thing that ever put it away before
+  fpSyncViewClass(false);
   // The guest flag belongs to the finished match: cleared here, the next start
   // message from the host is accepted instead of ignored as a duplicate.
   state.netGuest = false;
@@ -1211,8 +1217,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 20 };
-const VERSION_PREV = '11.19PT';
+const VERSION = { season: 11, release: 21 };
+const VERSION_PREV = '11.20PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
