@@ -10910,6 +10910,9 @@ function currentSpread(w) {
       s = lerp(s, w.spreadRamp.max, t);
     }
   }
+  // A stunned body fires from the hip: the cone opens wide and stays wide for
+  // as long as the stagger holds, on an automatic and on nothing else.
+  if (state.time < (player.stunUntil || 0)) s += Math.max(w.spread * 2.5, 0.07);
   return s;
 }
 
@@ -17778,8 +17781,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 17 };
-const VERSION_PREV = '11.16PT';
+const VERSION = { season: 11, release: 18 };
+const VERSION_PREV = '11.17PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20535,8 +20538,14 @@ function autoPickup() {
 function handleCombatInput() {
   if (!player.alive || player.dropping || player.knocked || (player.driving && !player.rider) || player.inBus ||
       invOpen || vendOpen) { input.fireJust = false; return; }
-  // staggered in the GULAG: the gun is down until the head clears
-  if (state.time < (player.stunUntil || 0)) { input.fireJust = false; return; }
+  // Staggered in the GULAG: a single-shot gun is down until the head clears,
+  // but an automatic stays in the hands — it just sprays wild.
+  if (state.time < (player.stunUntil || 0)) {
+    const held = currentItem();
+    if (!held || held.kind !== 'weapon' || !WEAPONS[held.type].auto) {
+      input.fireJust = false; return;
+    }
+  }
   if (buildState.active) {
     if (input.fireJust) placeBuild();
   } else if (!player.using) {
