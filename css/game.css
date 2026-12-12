@@ -10503,8 +10503,19 @@ html.desktop #stormBarFill { transition: width .3s var(--uxOut); }
 
 /* the lids and the blur: above the HUD and the world, under the blackout veil */
 #gulagEyes {
-  position: fixed; inset: 0; z-index: 275; pointer-events: none;
+  /* the edges overhang on purpose: a phone lays this out to the layout viewport,
+     which is shorter than the screen, and the strip past it used to stay clear */
+  position: fixed; top: -5%; left: 0; right: 0; bottom: -9%;
+  z-index: 275; pointer-events: none;
   opacity: 0;
+  /* the vignette itself, on the element rather than only on the lids: every
+     edge of the screen is dark now, bottom included, and it never lifts */
+  background: radial-gradient(125% 105% at 50% 44%,
+    rgba(0, 0, 0, 0) 30%,
+    rgba(0, 0, 0, .34) 58%,
+    rgba(0, 0, 0, .66) 80%,
+    rgba(0, 0, 0, .88) 94%,
+    rgba(0, 0, 0, .95) 100%);
   -webkit-backdrop-filter: blur(0px) saturate(1) brightness(1);
   backdrop-filter: blur(0px) saturate(1) brightness(1);
   transition: opacity .7s ease, -webkit-backdrop-filter .5s ease, backdrop-filter .5s ease;
@@ -10528,20 +10539,22 @@ body.gulag-tired.gulag-stun #gulagEyes {
 }
 
 /* The lids. Two bands that come down and go back up on their own clocks, so the
-   screen fades in and out the way a tired blink does — never quite on a beat. */
+   screen fades in and out the way a tired blink does — never quite on a beat.
+   They sit over the vignette and are taller than half the screen each, so they
+   always meet in the middle instead of leaving a lit strip between them. */
 #gulagEyes::before,
 #gulagEyes::after {
   content: ''; position: absolute; left: 0; right: 0; pointer-events: none;
 }
 #gulagEyes::before {
-  top: 0; height: 46%;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .97), rgba(0, 0, 0, .62) 46%, rgba(0, 0, 0, 0));
+  top: 0; height: 56%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .99), rgba(0, 0, 0, .8) 34%, rgba(0, 0, 0, .34) 66%, rgba(0, 0, 0, 0));
   animation: gulagLidTop 7.6s ease-in-out infinite;
   transform-origin: top center;
 }
 #gulagEyes::after {
-  bottom: 0; height: 42%;
-  background: linear-gradient(0deg, rgba(0, 0, 0, .95), rgba(0, 0, 0, .58) 44%, rgba(0, 0, 0, 0));
+  bottom: 0; height: 54%;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .99), rgba(0, 0, 0, .78) 34%, rgba(0, 0, 0, .3) 64%, rgba(0, 0, 0, 0));
   animation: gulagLidBottom 9.4s ease-in-out infinite;
   transform-origin: bottom center;
 }

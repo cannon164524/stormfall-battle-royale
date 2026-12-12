@@ -1180,8 +1180,8 @@ function buildGulagRoom() {
   dynGroup.add(g);
   gulag.group = g;
   const H = GULAG_HALF;
-  const floorMat = mat(0x2d3138, true);
-  const wallMat = mat(0x4a4f57, true);
+  const floorMat = mat(0x3b424b, true);
+  const wallMat = mat(0x5a616c, true);
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
   const piece = (w, h, d, x, y, z, m) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -1195,6 +1195,15 @@ function buildGulagRoom() {
   piece(H * 2, 5, 0.6, 0, GULAG_Y + 2.5, H, wallMat);
   piece(0.6, 5, H * 2, -H, GULAG_Y + 2.5, 0, wallMat);
   piece(0.6, 5, H * 2, H, GULAG_Y + 2.5, 0, wallMat);
+  /* The lamp hangs in the middle of the room and now actually lights it. The
+     room used to be lit only by the island's sun, which points wherever the
+     player stands: the opponent could come out of the wardrobe in a shirt the
+     same value as the wall and be a silhouette in a black box. A soft lamp over
+     the middle of the floor makes every body in it a body you can see. The light
+     is a child of the room, so it leaves with it. */
+  const lamp = new THREE.HemisphereLight(0xfff0d8, 0x40484f, 1.5);
+  lamp.position.set(0, GULAG_Y + 4.6, 0);
+  g.add(lamp);
   // the same room as colliders: the floor stands, the walls and ceiling hold
   const cols = [
     addBox(0, GULAG_Y - 0.5, 0, H, 0.5, H, null),
@@ -1208,9 +1217,17 @@ function buildGulagRoom() {
   gulag.cols = cols;
 }
 
+/* The room's opponent carries a deliberate, single-shot gun: a duel in a box is
+   decided by who lands what, not by who is holding the fastest spray. */
+const ROOM_GUNS = ['revolver', 'lever', 'hunting', 'scopedar'];
+function roomFoeGun() {
+  const ok = ROOM_GUNS.filter(weaponAllowed);
+  return ok.length ? pick(ok) : botWeaponType(1);
+}
+
 function gulagSpawnFoe() {
   const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'gulag');
-  const w = makeWeapon(botWeaponType(1), 0);
+  const w = makeWeapon(roomFoeGun(), 0);
   setRigWeapon(rig, w.type);
   // The opponent is drawn from the first frame in the room: the rig is shown
   // explicitly, and it stands on a ring so a dark room cannot hide it.
@@ -1223,7 +1240,7 @@ function gulagSpawnFoe() {
   mark.position.y = 0.03;
   rig.group.add(mark);
   const b = {
-    name: 'GULAG', gulag: true, skill: 0.42, rig, role: '', team: 1, mate: false, remote: false,
+    name: 'GULAG', gulag: true, skill: 0.3, rig, role: '', team: 1, mate: false, remote: false,
     boss: false, out: false, alive: true, dropping: false, knocked: false,
     pos: new THREE.Vector3(0, GULAG_Y + 0.12, -4), vel: new THREE.Vector3(),
     yaw: 0, hp: 100, shield: 0, overshield: 0, lastHit: -99,
@@ -1273,8 +1290,9 @@ function gulagStart(killer) {
   if (storm.visual) storm.visual.visible = false;
   if (storm.ring) storm.ring.visible = false;
   scene.fog.color.setHex(0x05060a);
-  scene.fog.near = 14;
-  scene.fog.far = 42;
+  // far enough back that a man eight metres away is never fogged into the wall
+  scene.fog.near = 30;
+  scene.fog.far = 52;
   if (skyMat) {
     skyMat.uniforms.uTop.value.setHex(0x010203);
     skyMat.uniforms.uHor.value.setHex(0x040507);
@@ -1467,6 +1485,7 @@ function updateGulagFoe(b, dt) {
   // the body is put in the room before it fires: the opponent is shown every
   // frame whatever the weapon does, so nothing can leave it off the screen
   b.pos.y = GULAG_Y + 0.12;
+  if (gulag.group) gulag.group.visible = true;
   b.rig.group.visible = true;
   b.rig.group.position.copy(b.pos);
   // the stagger is drawn, not just felt: a hit turns the body off its aim

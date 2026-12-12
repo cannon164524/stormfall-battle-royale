@@ -489,7 +489,7 @@ function botFire(b, target) {
   // A boss hits for half. Everything this shot does reads from here.
   // The room's one opponent hits soft: it is there to be beaten, not to be a wall.
   const roomFoe = !!b.gulag;
-  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.6 : 1);
+  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.5 : 1);
   if (state.time < (b.heatLock || 0)) return;
   const d = b.pos.distanceTo(target.pos);
   const reach = def.range;
@@ -522,7 +522,10 @@ function botFire(b, target) {
     if (b.heat >= 1) { b.heat = 0.5; b.heatLock = state.time + 1.8; }
   }
   b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
-  // the room's opponent keeps its slow, deliberate cadence: it never bursts
+  /* The room's opponent never gets a burst, and never fires faster than about
+     one shot a second: at that cadence a duel is decided by who lands what
+     rather than by who is holding the fastest spray. */
+  if (roomFoe) b.nextFire = Math.max(b.nextFire, state.time + 0.9 + Math.random() * 0.7);
   if (!roomFoe && def.auto && Math.random() < 0.05) b.nextFire = state.time + 0.45 + Math.random() * 0.8;
 
   /* The combo. A slow, single-shot gun — a pump, a bolt, a lever — is one good
@@ -554,8 +557,9 @@ function botFire(b, target) {
     target.pos.z
   );
   // A travelling round needs a lead, and a good bot reads it better than a
-  // rookie. Strafing out of the line is what makes the round miss.
-  if (bSpeed && target.vel) {
+  // rookie. Strafing out of the line is what makes the round miss. The room's
+  // opponent does not lead at all: it is not trying to out-think you.
+  if (bSpeed && target.vel && !roomFoe) {
     const lead = Math.min(1.2, d / bSpeed) * (0.35 + b.skill * 0.65);
     aimPoint.x += target.vel.x * lead;
     aimPoint.z += target.vel.z * lead;
@@ -564,7 +568,7 @@ function botFire(b, target) {
   // A bot is at its best against you, not against its own kind: the wider
   // spread between them keeps the lobby alive instead of thinning it in a minute.
   const err = ((1 - b.skill) * 0.17 + 0.03) * (b.boss ? BOSS_AIM_ERR_MUL : 1) *
-    (target === player ? 1 : 1.5);
+    (target === player ? 1 : 1.5) * (roomFoe ? 1.45 : 1);
   aimPoint.x += (Math.random() - 0.5) * err * d;
   aimPoint.y += (Math.random() - 0.5) * err * d * 0.6;
   aimPoint.z += (Math.random() - 0.5) * err * d;
