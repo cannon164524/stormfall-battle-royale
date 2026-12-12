@@ -1196,10 +1196,13 @@ function setRigWeapon(rig, type) {
 }
 
 function flashMuzzle(rig) {
-  // first person: the flash belongs to the gun in your hands, not the body
-  if (fpView.flash) {
+  /* First person: the flash belongs to the gun in your hands — and only to your
+     own shot. This function is called for every bot that fires as well, and a
+     lobby of twenty of them was lighting the view model's flash and kicking it
+     on every shot: the gun looked like it was firing the whole match. */
+  if (fpView.flash && rig === player.rig) {
     fpView.flash.material.opacity = 0.92;
-    fpView.flash.scale.setScalar(0.7 + Math.random() * 0.9);
+    fpView.flash.scale.setScalar(0.55 + Math.random() * 0.5);
     fpView.flashT = 0.055;
     fpView.kick = 1;
   }

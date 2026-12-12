@@ -10503,18 +10503,19 @@ html.desktop #stormBarFill { transition: width .3s var(--uxOut); }
 
 /* the lids and the blur: above the HUD and the world, under the blackout veil */
 #gulagEyes {
-  /* the edges overhang on purpose: a phone lays this out to the layout viewport,
-     which is shorter than the screen, and the strip past it used to stay clear */
-  position: fixed; top: -5%; left: 0; right: 0; bottom: -9%;
+  /* the edges overhang a little on purpose: a phone lays this out to the layout
+     viewport, which is shorter than the screen, and the strip past it used to
+     stay clear */
+  position: fixed; top: -3%; left: 0; right: 0; bottom: -4%;
   z-index: 275; pointer-events: none;
   opacity: 0;
   /* the vignette itself, on the element rather than only on the lids: every
      edge of the screen is dark now, bottom included, and it never lifts */
-  background: radial-gradient(125% 105% at 50% 44%,
-    rgba(0, 0, 0, 0) 30%,
-    rgba(0, 0, 0, .34) 58%,
-    rgba(0, 0, 0, .66) 80%,
-    rgba(0, 0, 0, .88) 94%,
+  background: radial-gradient(125% 108% at 50% 45%,
+    rgba(0, 0, 0, 0) 34%,
+    rgba(0, 0, 0, .30) 60%,
+    rgba(0, 0, 0, .62) 80%,
+    rgba(0, 0, 0, .86) 93%,
     rgba(0, 0, 0, .95) 100%);
   -webkit-backdrop-filter: blur(0px) saturate(1) brightness(1);
   backdrop-filter: blur(0px) saturate(1) brightness(1);
@@ -10538,37 +10539,38 @@ body.gulag-tired.gulag-stun #gulagEyes {
   transition: opacity .7s ease, -webkit-backdrop-filter .16s ease, backdrop-filter .16s ease;
 }
 
-/* The lids. Two bands that come down and go back up on their own clocks, so the
-   screen fades in and out the way a tired blink does — never quite on a beat.
-   They sit over the vignette and are taller than half the screen each, so they
-   always meet in the middle instead of leaving a lit strip between them. */
+/* The lids. Two shallow bands that come down and go back up on their own
+   clocks, so the screen fades in and out the way a tired blink does — never
+   quite on a beat. They are a shade over the vignette, not a curtain: the top
+   one used to hang more than half way down the screen, and it darkened the very
+   thing the room is for (the other man standing in front of you). */
 #gulagEyes::before,
 #gulagEyes::after {
   content: ''; position: absolute; left: 0; right: 0; pointer-events: none;
 }
 #gulagEyes::before {
-  top: 0; height: 56%;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .99), rgba(0, 0, 0, .8) 34%, rgba(0, 0, 0, .34) 66%, rgba(0, 0, 0, 0));
+  top: 0; height: 40%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .96), rgba(0, 0, 0, .62) 30%, rgba(0, 0, 0, .2) 62%, rgba(0, 0, 0, 0));
   animation: gulagLidTop 7.6s ease-in-out infinite;
   transform-origin: top center;
 }
 #gulagEyes::after {
-  bottom: 0; height: 54%;
-  background: linear-gradient(0deg, rgba(0, 0, 0, .99), rgba(0, 0, 0, .78) 34%, rgba(0, 0, 0, .3) 64%, rgba(0, 0, 0, 0));
+  bottom: 0; height: 38%;
+  background: linear-gradient(0deg, rgba(0, 0, 0, .96), rgba(0, 0, 0, .6) 30%, rgba(0, 0, 0, .18) 62%, rgba(0, 0, 0, 0));
   animation: gulagLidBottom 9.4s ease-in-out infinite;
   transform-origin: bottom center;
 }
 @keyframes gulagLidTop {
-  0%, 100% { transform: translateY(-14%) scaleY(.94); }
-  34%      { transform: translateY(9%) scaleY(1.05); }
-  52%      { transform: translateY(-2%) scaleY(1); }
-  70%      { transform: translateY(14%) scaleY(1.08); }
+  0%, 100% { transform: translateY(-30%) scaleY(.94); }
+  34%      { transform: translateY(-8%) scaleY(1.02); }
+  52%      { transform: translateY(-24%) scaleY(1); }
+  70%      { transform: translateY(2%) scaleY(1.06); }
 }
 @keyframes gulagLidBottom {
-  0%, 100% { transform: translateY(12%) scaleY(.96); }
-  28%      { transform: translateY(-9%) scaleY(1.04); }
-  58%      { transform: translateY(6%) scaleY(1.02); }
-  76%      { transform: translateY(-14%) scaleY(1.06); }
+  0%, 100% { transform: translateY(26%) scaleY(.96); }
+  28%      { transform: translateY(6%) scaleY(1.02); }
+  58%      { transform: translateY(20%) scaleY(1); }
+  76%      { transform: translateY(-2%) scaleY(1.05); }
 }
 /* a hit: the lids slam shut for an instant and open again */
 body.gulag-tired.gulag-stun #gulagEyes::before { animation: gulagBlinkClosed .34s ease-out; }
