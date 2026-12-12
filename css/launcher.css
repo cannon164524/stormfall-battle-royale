@@ -292,3 +292,422 @@ html, body {
 .setRow .k { color: #f5f5f5; font-size: 13px; }
 .setRow .v { margin-left: auto; color: #9c9c9c; font-size: 12px; text-align: right; }
 .setRow .btn { flex: none; }
+
+/* ============================================================================
+   UI CRAFT — the twenty transitions the interface is built out of.
+
+   Every one of them is a class a script can put on an element the launcher
+   already draws; none of them needs a new layout. They are listed here in the
+   order they were asked for:
+
+     1  3d tilt              11  input clear with dissolve
+     2  number pop-in        12  skeleton loader and reveal
+     3  text state swaps     13  text reveal
+     4  confetti burst       14  shimmer text
+     5  gooey plus reveal    15  organic shimmer
+     6  icon swap            16  dropdown menu morph
+     7  success check        17  toast open / close
+     8  avatar group hover   18  like button
+     9  card stack hover     19  learn more hover
+    10  error state shake    20  checkbox check
+
+   `html.uxQuiet` settles all of them at once: it is what the Settings page's
+   checkbox writes, and what the Windows "reduce animations" setting maps to.
+   ========================================================================== */
+
+/* the shared easings, so the twenty feel like one hand drew them */
+:root {
+  --ux-out: cubic-bezier(.2, .8, .3, 1);
+  --ux-spring: cubic-bezier(.2, .9, .25, 1.12);
+  --ux-line: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* the settle switch: one rule, and the whole interface holds still */
+html.uxQuiet *,
+html.uxQuiet *::before,
+html.uxQuiet *::after {
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  transition-delay: 0s !important;
+}
+
+/* ---------- 1 · 3D tilt --------------------------------------------------
+   The pointer's place on the poster is the rotation. The script writes
+   --uxrx/--uxry; the glare is a highlight that follows the same point, which
+   is what sells the surface as a panel and not a sticker. */
+.uxTilt {
+  will-change: transform;
+  transition: transform .32s var(--ux-out);
+  transform-style: preserve-3d;
+}
+.uxTilt.uxTilting { transition: transform .05s linear; }
+.uxGlare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .22s var(--ux-out);
+  background: radial-gradient(circle at var(--uxgx, 50%) var(--uxgy, 0%),
+    rgba(255, 255, 255, .17), rgba(255, 255, 255, .05) 38%, transparent 62%);
+}
+.uxTilting > .uxGlare, .tile:hover > .poster.uxTilt > .uxGlare { opacity: 1; }
+
+/* ---------- 2 · number pop-in -------------------------------------------
+   A value that changed lands from above with a small overshoot, so the eye
+   catches it without the layout moving a pixel. */
+@keyframes uxPopIn {
+  0%   { transform: translateY(-.5em) scale(.84); opacity: 0; }
+  62%  { transform: translateY(.06em) scale(1.06); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.uxPop { display: inline-block; animation: uxPopIn .42s var(--ux-spring); }
+
+/* ---------- 3 · text state swaps ----------------------------------------
+   PLAY becomes RUNNING becomes RESTART. The old word leaves upward as the new
+   one rises into its place, and the plate takes a breath. */
+.uxSwap { display: inline-grid; overflow: hidden; }
+.uxSwap > span {
+  grid-area: 1 / 1;
+  transition: transform .3s var(--ux-out), opacity .24s var(--ux-line);
+}
+.uxSwap > .uxOut { transform: translateY(-105%); opacity: 0; }
+.uxSwap > .uxIn { transform: translateY(105%); opacity: 0; }
+@keyframes uxStateSwap {
+  0%   { transform: translateY(-4px) scaleY(.88); opacity: .25; filter: blur(1.5px); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+.uxSwapped { animation: uxStateSwap .3s var(--ux-out); }
+
+/* ---------- 4 · confetti burst ------------------------------------------ */
+.uxConfetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+.uxConfetti i {
+  position: absolute; left: 0; top: 0; width: 6px; height: 10px; border-radius: 1px;
+  animation: uxFly .95s var(--ux-line) forwards;
+}
+@keyframes uxFly {
+  0%   { transform: translate(0, 0) rotate(0) scale(.2); opacity: 0; }
+  12%  { opacity: 1; }
+  100% { transform: translate(var(--uxdx), calc(var(--uxdy) + 90px)) rotate(var(--uxrot)) scale(.8); opacity: 0; }
+}
+
+/* ---------- 5 · gooey plus reveal ---------------------------------------
+   The plus on the library tabs. Its disc throws a soft mass out, the mass
+   pulls itself into the menu's shape, and the menu's words arrive last. */
+.uxGooBlob {
+  position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px;
+  border-radius: 999px; background: #2ab8f2; opacity: 0; pointer-events: none;
+  filter: blur(5px); z-index: 0;
+}
+.uxGooOpen .uxGooBlob { animation: uxBlobOut .62s var(--ux-out) forwards; }
+@keyframes uxBlobOut {
+  0%   { opacity: .85; transform: scale(.35) translateY(0); }
+  45%  { opacity: .55; transform: scale(1.5) translateY(6px); }
+  100% { opacity: 0; transform: scale(2.3) translateY(14px); }
+}
+.uxGooMenu {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 40; min-width: 196px;
+  background: #1c1c1c; border-radius: 10px; padding: 7px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .62), 0 0 0 1px #2c2c2c;
+  display: flex; flex-direction: column; gap: 2px;
+  transform-origin: top right; animation: uxGooIn .34s var(--ux-spring) both;
+}
+@keyframes uxGooIn {
+  0%   { opacity: 0; transform: translateY(-8px) scale(.72, .4); filter: blur(6px); }
+  70%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+.uxGooMenu.hide { display: none; }
+.uxGooMenu button {
+  border: 0; background: none; color: #c7c7c7; font: inherit; font-size: 12px; text-align: left;
+  padding: 9px 11px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+  animation: uxGooWords .3s var(--ux-out) both;
+}
+.uxGooMenu button:nth-child(2) { animation-delay: .05s; }
+.uxGooMenu button:nth-child(3) { animation-delay: .1s; }
+@keyframes uxGooWords { from { opacity: 0; transform: translateY(-5px); filter: blur(3px); } }
+.uxGooMenu button:hover { background: #2e2e2e; color: #f5f5f5; }
+
+/* ---------- 6 · icon swap -----------------------------------------------
+   The rail's icon trades itself for the same icon, a beat smaller and turned,
+   as its plate lights. */
+@keyframes uxIconSwap {
+  0%   { transform: scale(.62) rotate(-16deg); opacity: .2; }
+  55%  { transform: scale(1.12) rotate(3deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.railItem.uxSwappedIcon svg { animation: uxIconSwap .44s var(--ux-spring); }
+.viewToggles button.on i { animation: uxIconSwap .38s var(--ux-spring); }
+.tileStar.on { animation: uxIconSwap .4s var(--ux-spring); }
+
+/* ---------- 7 · success check, drawing itself ---------------------------
+   A tick is a stroke, so it is drawn as one: the path's dash is the whole
+   length, and it walks to zero. The ring around it closes behind it. */
+.uxCheck { width: 20px; height: 20px; flex: none; }
+.uxCheck circle {
+  fill: none; stroke: currentColor; stroke-opacity: .28; stroke-width: 2;
+  stroke-dasharray: 58; stroke-dashoffset: 58;
+  animation: uxDraw .5s var(--ux-out) forwards;
+}
+.uxCheck path {
+  fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 22; stroke-dashoffset: 22;
+  animation: uxDraw .46s .12s var(--ux-out) forwards;
+}
+.uxCheck.bad path { stroke: #ff8fa0; }
+@keyframes uxDraw { to { stroke-dashoffset: 0; } }
+
+/* ---------- 8 · avatar group hover --------------------------------------
+   The signed-in chip and the friends pill are one group: pointing at the
+   group steps them apart, the avatar a little larger than the pill beside it. */
+.barRight .friends,
+.barRight .avatar { transition: transform .3s var(--ux-spring), background .15s; }
+.barRight:hover .friends { transform: translateX(-5px); }
+.barRight:hover .avatar { transform: translateX(3px) scale(1.1); }
+
+/* ---------- 9 · card stack hover ----------------------------------------
+   Cards sit as a stack: the one under the pointer comes forward and the ones
+   behind it give way, so a grid reads as a hand of cards being fanned. */
+.uxStack { transition: transform .26s var(--ux-out), opacity .26s var(--ux-out), box-shadow .26s var(--ux-out); }
+.uxStack:hover { z-index: 3; }
+.gameCta .sideCard { transition: transform .34s var(--ux-out); }
+.gameCta:hover .sideCard { transform: translateY(-5px) rotate(-.5deg); }
+.gameCta:hover .sideCard + .sideCard { transform: translateY(7px) rotate(.5deg); }
+
+/* ---------- 10 · error state shake --------------------------------------
+   A failure is never still: the field that holds the reason shakes once, from
+   the middle out, and settles. */
+@keyframes uxShake {
+  0%, 100% { transform: translateX(0); }
+  14% { transform: translateX(-6px) rotate(-.4deg); }
+  30% { transform: translateX(5px) rotate(.35deg); }
+  48% { transform: translateX(-4px); }
+  66% { transform: translateX(3px); }
+  82% { transform: translateX(-2px); }
+}
+.uxShake { animation: uxShake .46s var(--ux-line); }
+.ctaState.err .dot { animation: uxShake .46s var(--ux-line) 2; }
+
+/* ---------- 11 · input clear, with dissolve -----------------------------
+   Clearing a field is not an instant wipe: the words lose their edges and
+   lift away before the field is empty. */
+@keyframes uxDissolve {
+  0%   { filter: blur(0); opacity: 1; transform: none; }
+  100% { filter: blur(5px); opacity: 0; transform: translateY(-3px); }
+}
+.uxDissolve { animation: uxDissolve .3s var(--ux-out) forwards; }
+.uxDissolveWrap { position: relative; }
+
+/* ---------- 12 · skeleton loader and reveal ----------------------------
+   What has not arrived yet is a quiet bar with a light travelling over it.
+   It is replaced by the real thing in place, never next to it. */
+.uxSkel { position: relative; overflow: hidden; background: #1b1b1b; border-radius: 4px; }
+.uxSkel::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .085), transparent);
+  transform: translateX(-100%); animation: uxSweep 1.15s linear infinite;
+}
+@keyframes uxSweep { to { transform: translateX(100%); } }
+.uxSkelLine { height: 11px; margin: 0 0 9px; border-radius: 3px; }
+.uxSkelLine:nth-child(2) { width: 92%; animation-delay: .06s; }
+.uxSkelLine:nth-child(3) { width: 74%; animation-delay: .12s; }
+.uxSkelBox { width: 142px; aspect-ratio: .67; }
+.uxRevealed { animation: uxFadeUp .34s var(--ux-out); }
+@keyframes uxFadeUp { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- 13 · text reveal -------------------------------------------
+   A page's title arrives word by word, each word rising out of its own slot,
+   so the heading is read in the order it was written. */
+.uxReveal { display: inline; }
+.uxReveal > span { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.uxReveal > span > i {
+  display: inline-block; font-style: inherit;
+  transform: translateY(115%); opacity: 0;
+  animation: uxRise .52s var(--ux-out) forwards;
+}
+@keyframes uxRise { to { transform: none; opacity: 1; } }
+
+/* ---------- 14 · shimmer text ------------------------------------------
+   A light runs across the words themselves, not the plate under them. */
+@keyframes uxShimmer { 0% { background-position: 190% 0; } 100% { background-position: -90% 0; } }
+.uxShimmer {
+  background-image: linear-gradient(100deg, currentColor 22%, #ffffff 44%, currentColor 66%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: uxShimmer 4.6s linear infinite;
+}
+
+/* ---------- 15 · organic shimmer ---------------------------------------
+   Not a straight sweep. Two lights at different angles and speeds drift over
+   the surface, so the shine breathes like something wet rather than a
+   conveyor belt. */
+.uxOrganic { position: relative; isolation: isolate; }
+.uxOrganic::before,
+.uxOrganic::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-image: linear-gradient(112deg, transparent 34%, rgba(150, 215, 255, .10) 46%,
+    rgba(255, 255, 255, .07) 52%, transparent 68%);
+  background-size: 280% 100%; background-repeat: no-repeat;
+}
+.uxOrganic::before { animation: uxOrganicDrift 11s ease-in-out infinite; }
+.uxOrganic::after {
+  background-image: linear-gradient(74deg, transparent 40%, rgba(120, 190, 255, .07) 52%, transparent 64%);
+  animation: uxOrganicDrift 16s ease-in-out infinite reverse; opacity: .8;
+}
+@keyframes uxOrganicDrift {
+  0%   { background-position: -140% 0; }
+  50%  { background-position: 40% 0; }
+  100% { background-position: 210% 0; }
+}
+
+/* ---------- 16 · dropdown menu morph -----------------------------------
+   A menu does not fade in: it grows out of the corner it was opened from,
+   losing its blur as it takes its size. */
+@keyframes uxMorphIn {
+  0%   { opacity: 0; transform: translateY(-6px) scale(.78, .5); filter: blur(5px); }
+  62%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes uxMorphOut {
+  0%   { opacity: 1; transform: none; filter: blur(0); }
+  100% { opacity: 0; transform: translateY(-4px) scale(.86, .62); filter: blur(4px); }
+}
+.tileMenu { transform-origin: top right; }
+.tileMenu.uxMorphIn { animation: uxMorphIn .26s var(--ux-out) both; }
+.tileMenu.uxMorphOut { animation: uxMorphOut .17s var(--ux-line) both; }
+
+/* ---------- 17 · toast open and close ----------------------------------
+   The toast comes in from the corner it belongs to, sits, and leaves the way
+   it came, with the reason it was shown in it. */
+.uxToasts {
+  position: fixed; right: 24px; bottom: 24px; z-index: 9998;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  pointer-events: none;
+}
+.uxToast {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; padding: 9px 14px 9px 12px; border-radius: 8px;
+  background: #1f1f1f; color: #f0f0f0; font-size: 12.5px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), 0 0 0 1px #2e2e2e;
+  animation: uxToastIn .34s var(--ux-spring) both;
+}
+.uxToast.out { animation: uxToastOut .24s var(--ux-line) both; }
+.uxToast .uxToastMark {
+  width: 7px; height: 7px; border-radius: 50%; background: #2fa84f; flex: none;
+}
+.uxToast.warn .uxToastMark { background: #ffb43a; }
+.uxToast.bad .uxToastMark { background: #d9455f; }
+.uxToast.info .uxToastMark { background: #0074e4; }
+@keyframes uxToastIn {
+  0%   { opacity: 0; transform: translate(14px, 10px) scale(.94); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes uxToastOut {
+  0%   { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate(10px, 0) scale(.96); }
+}
+
+/* ---------- 18 · like button -------------------------------------------
+   The heart takes the press, fills, and throws one ring. */
+@keyframes uxLike {
+  0%   { transform: scale(1); }
+  38%  { transform: scale(1.42) rotate(-8deg); }
+  70%  { transform: scale(.94) rotate(3deg); }
+  100% { transform: scale(1); }
+}
+.tileStar.uxLiked { animation: uxLike .52s var(--ux-out); }
+.tileStar::after {
+  content: ''; position: absolute; inset: 0; border-radius: 6px;
+  border: 1px solid currentColor; opacity: 0; pointer-events: none;
+  animation: none;
+}
+.tileStar.uxLiked::after { animation: uxRing .55s var(--ux-out); }
+@keyframes uxRing {
+  0%   { opacity: .55; transform: scale(.7); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+/* ---------- 19 · learn more hover --------------------------------------
+   A line that opens on hover or focus, its rule sweeping out from the left as
+   the text below it makes room for itself. */
+.learnMore { margin-top: 12px; }
+.lmBtn {
+  border: 0; background: none; color: #7fe3ff; font: inherit; font-size: 11px;
+  letter-spacing: 1.4px; text-transform: uppercase; cursor: pointer; padding: 4px 0;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.lmBtn .lmCue { transition: transform .28s var(--ux-out); }
+.lmBtn::after {
+  content: ''; display: block; height: 1px; background: #7fe3ff;
+  transform: scaleX(0); transform-origin: left; transition: transform .34s var(--ux-out);
+}
+.learnMore:hover .lmBtn::after,
+.learnMore:focus-within .lmBtn::after,
+.learnMore.open .lmBtn::after { transform: scaleX(1); }
+.learnMore:hover .lmCue,
+.learnMore.open .lmCue { transform: translateX(4px); }
+.lmBody {
+  display: grid; grid-template-rows: 0fr; opacity: 0;
+  transition: grid-template-rows .4s var(--ux-out), opacity .3s var(--ux-line);
+}
+.learnMore:hover .lmBody,
+.learnMore:focus-within .lmBody,
+.learnMore.open .lmBody { grid-template-rows: 1fr; opacity: 1; }
+.lmBody > div { overflow: hidden; }
+.lmBody p {
+  color: #9c9c9c; font-size: 12.5px; line-height: 1.65; padding: 8px 0 2px; max-width: 620px;
+}
+
+/* ---------- 20 · checkbox check ----------------------------------------
+   Not a background image: the tick is two borders turning into place, so it
+   is drawn by the same motion that presses the box. */
+.uxCheckBox {
+  display: inline-flex; align-items: center; gap: 10px; flex: none;
+  border: 0; background: none; font: inherit; color: #c7c7c7; cursor: pointer;
+  padding: 6px 2px; font-size: 12px;
+}
+.uxBox {
+  position: relative; width: 18px; height: 18px; flex: none; border-radius: 5px;
+  border: 1px solid #4a4a4a; background: #1a1a1a;
+  transition: background .2s var(--ux-out), border-color .2s var(--ux-out), transform .2s var(--ux-spring);
+}
+.uxBox::after {
+  content: ''; position: absolute; left: 5px; top: 1px; width: 6px; height: 11px;
+  border-right: 2px solid #04121e; border-bottom: 2px solid #04121e;
+  transform: rotate(40deg) scaleX(0); transform-origin: left center;
+  transition: transform .3s var(--ux-spring);
+}
+.uxCheckBox:hover .uxBox { border-color: #6a6a6a; }
+.uxCheckBox[aria-checked="true"] .uxBox { background: #2ab8f2; border-color: #2ab8f2; }
+.uxCheckBox[aria-checked="true"] .uxBox::after { transform: rotate(40deg) scaleX(1); }
+.uxCheckBox[aria-checked="true"] .uxBox { animation: uxBoxPress .3s var(--ux-out); }
+@keyframes uxBoxPress {
+  0%   { transform: scale(1); }
+  45%  { transform: scale(.86); }
+  100% { transform: scale(1); }
+}
+
+/* the settings row that holds the checkbox reads like the rest of its list */
+.setRow .uxCheckBox { margin-left: auto; }
+
+
+/* ---------- the few places the craft above needs a home to grow out of ---- */
+/* the gooey plus owns its own corner, so its blob and its menu can find it */
+.libTabs { position: relative; }
+#tabPlus { position: relative; overflow: visible; }
+#tabPlus.uxGooOpen { color: #2ab8f2; }
+
+/* the drawn check sits on the file check's own title line */
+.verifyNote b { display: block; }
+.verifyNote b > .uxCheck { vertical-align: -4px; margin-right: 7px; }
+
+/* the library fans: the card under the pointer comes forward, the rest give
+   way — and only while a card is actually under the pointer, so the empty space
+   in the grid does not dim the whole wall */
+.libGrid .tile { transition: transform .26s var(--ux-out), opacity .26s var(--ux-out); }
+.libGrid:has(.tile:hover) .tile:not(:hover) { transform: scale(.985); opacity: .82; }
+.libGrid .tile:hover { transform: translateY(-3px); }
+
+/* a search that was dissolved comes back at full strength */
+#searchInput.uxDissolve { animation: uxDissolve .3s var(--ux-out) forwards; }
+
+/* the store page's frame is a page, not a card: no shimmer over an iframe */
+.storeFrame { isolation: auto; }

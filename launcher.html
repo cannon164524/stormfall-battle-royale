@@ -125,6 +125,13 @@
               <span class="chip">V <span id="gameVer"></span></span>
             </div>
             <p class="desc">A third-person battle royale. Drop into the caldera, loot the new arsenal and its fittings, build against the storm and outlast twenty others — or take the Warden's medallion and become the boss. <b>Every start is checked by Stormfall Anti-Cheat</b>, and the launcher keeps the build current from GitHub Releases — the game itself never asks.</p>
+            <div class="learnMore" id="learnMore">
+              <button class="lmBtn" id="lmBtn" type="button" aria-expanded="false" aria-controls="lmBody">LEARN MORE<span class="lmCue">&#8594;</span></button>
+              <div class="lmBody" id="lmBody"><div>
+                <p>Seventeen modes share one island: Battle Royale and its Duos, Reload's three lives, Blitz's seven minutes, Ranked on two ladders, Team Rumble, Gun Game, Sandbox, the aim lab, the OG navy build, and Chapter 2's Tide Race, Riptide and Relic Run. Every mode is its own tile in the library, so the one you want is one click from here.</p>
+                <p>The Caldera is a live volcano: black sand, basalt spines and a lava floor that burns. Twelve fittings bolt onto any gun that takes them, three bosses carry their own mythics, and the Warden's medallion marks you on every minimap until you die — in exchange for his kit.</p>
+              </div></div>
+            </div>
             <div class="modeSection">
               <div class="modeHead">
                 <span>GAME MODE</span>
@@ -200,10 +207,20 @@
         <div class="setRow"><span class="k">Restore profile</span><span class="v">Put a backup back</span><button class="btn" id="settingsRestore" type="button">RESTORE</button></div>
         <div class="setRow"><span class="k">Data folder</span><span class="v" id="settingsDataPath">—</span><button class="btn" id="settingsData" type="button">OPEN</button></div>
         <div class="setRow"><span class="k">Updates</span><span class="v">GitHub Releases · checked when the launcher opens</span><button class="btn" id="settingsCheck" type="button">CHECK NOW</button></div>
+        <div class="setRow">
+          <span class="k">Reduce motion</span><span class="v">Settle the launcher's transitions</span>
+          <button class="uxCheckBox" id="settingsMotion" type="button" role="checkbox" aria-checked="false">
+            <span class="uxBox" aria-hidden="true"></span><span>SETTLE THE INTERFACE</span>
+          </button>
+        </div>
       </div>
     </section>
   </div>
 </div>
+
+<!-- what the launcher has just done: favorites, the file check, an update that
+     is ready. One toast at a time stacks up here, bottom right. -->
+<div class="uxToasts" id="uxToasts" aria-live="polite"></div>
 
 <script src="js/launcher.js"></script>
 </body>

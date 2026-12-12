@@ -704,4 +704,452 @@
   notesRender();
   ctaRender();
   profileRender();
+
+  /* ==========================================================================
+     UI CRAFT — the twenty transitions, wired.
+
+     Each block names the effect from the list in css/launcher.css and the part
+     of the launcher it is drawn on. Nothing here adds a feature: every one of
+     them is the launcher's existing interface, moving.
+     ====================================================================== */
+
+  var QUIET_KEY = 'stormfall.launcher.quiet';
+  var root = document.documentElement;
+
+  function uxQuietOn() { return root.classList.contains('uxQuiet'); }
+  function uxQuiet(on) {
+    root.classList.toggle('uxQuiet', !!on);
+    var box = $('#settingsMotion');
+    if (box) box.setAttribute('aria-checked', on ? 'true' : 'false');
+    try { localStorage.setItem(QUIET_KEY, on ? '1' : '0'); } catch (err) { /* private mode */ }
+  }
+  try { if (localStorage.getItem(QUIET_KEY) === '1') uxQuiet(true); } catch (err) { /* private mode */ }
+  var motionBox = $('#settingsMotion');
+  if (motionBox) {
+    motionBox.addEventListener('click', function () {
+      uxQuiet(!uxQuietOn());
+      uxToast(uxQuietOn() ? 'TRANSITIONS SETTLED' : 'TRANSITIONS ON', 'info');
+    });
+  }
+
+  /* 2 · number pop-in — a value that changed lands from above */
+  function uxPop(el) {
+    if (!el || uxQuietOn()) return;
+    el.classList.remove('uxPop');
+    void el.offsetWidth;      // restart the animation rather than skip it
+    el.classList.add('uxPop');
+    setTimeout(function () { el.classList.remove('uxPop'); }, 520);
+  }
+
+  /* 3 · text state swaps — the old word leaves, the new one rises */
+  function uxSwap(el) {
+    if (!el || uxQuietOn()) return;
+    el.classList.remove('uxSwapped');
+    void el.offsetWidth;
+    el.classList.add('uxSwapped');
+  }
+
+  /* 1 · 3D tilt — the pointer's place on a poster is the rotation */
+  function uxTiltTiles() {
+    Array.prototype.slice.call(document.querySelectorAll('.tile')).forEach(function (tile) {
+      var poster = tile.querySelector('.poster');
+      if (!poster || poster.dataset.uxTilt === '1') return;
+      poster.dataset.uxTilt = '1';
+      poster.classList.add('uxTilt');
+      var glare = document.createElement('span');
+      glare.className = 'uxGlare';
+      poster.appendChild(glare);
+      tile.addEventListener('pointermove', function (event) {
+        if (uxQuietOn()) return;
+        var r = poster.getBoundingClientRect();
+        if (!r.width) return;
+        var px = (event.clientX - r.left) / r.width;
+        var py = (event.clientY - r.top) / r.height;
+        poster.classList.add('uxTilting');
+        poster.style.transform = 'perspective(760px) rotateY(' + ((px - 0.5) * 13).toFixed(2) +
+          'deg) rotateX(' + ((0.5 - py) * 13).toFixed(2) + 'deg) translateZ(0)';
+        poster.style.setProperty('--uxgx', (px * 100).toFixed(1) + '%');
+        poster.style.setProperty('--uxgy', (py * 100).toFixed(1) + '%');
+      });
+      tile.addEventListener('pointerleave', function () {
+        poster.classList.remove('uxTilting');
+        poster.style.transform = '';
+      });
+    });
+  }
+
+  /* 4 · confetti burst — a press that worked, said in paper */
+  function uxConfetti(el, count, colors) {
+    if (uxQuietOn()) return;
+    var host = document.createElement('div');
+    host.className = 'uxConfetti';
+    var r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    var cx = r ? r.left + r.width / 2 : window.innerWidth / 2;
+    var cy = r ? r.top + r.height / 2 : window.innerHeight / 2;
+    var cols = colors || ['#2ab8f2', '#0074e4', '#9be84f', '#ff5d8f', '#ffb43a'];
+    var n = count || 16;
+    for (var i = 0; i < n; i++) {
+      var bit = document.createElement('i');
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+      var dist = 58 + Math.random() * 96;
+      bit.style.left = cx + 'px';
+      bit.style.top = cy + 'px';
+      bit.style.width = (3 + Math.random() * 4).toFixed(1) + 'px';
+      bit.style.height = (6 + Math.random() * 6).toFixed(1) + 'px';
+      bit.style.background = cols[i % cols.length];
+      bit.style.setProperty('--uxdx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+      bit.style.setProperty('--uxdy', (Math.sin(ang) * dist).toFixed(0) + 'px');
+      bit.style.setProperty('--uxrot', (Math.random() * 540 - 270).toFixed(0) + 'deg');
+      bit.style.animationDelay = (Math.random() * 90).toFixed(0) + 'ms';
+      host.appendChild(bit);
+    }
+    document.body.appendChild(host);
+    setTimeout(function () { if (host.parentNode) host.remove(); }, 1500);
+  }
+
+  /* 5 · gooey plus reveal — the library's + throws a mass, the mass becomes
+        a menu, the menu's words arrive last */
+  var plusBtn = $('#tabPlus');
+  var gooMenu = null;
+  function gooClose() {
+    if (!gooMenu) return;
+    gooMenu.remove();
+    gooMenu = null;
+    if (plusBtn) { plusBtn.classList.remove('uxGooOpen'); plusBtn.setAttribute('aria-expanded', 'false'); }
+  }
+  function gooOpen() {
+    gooClose();
+    if (!plusBtn) return;
+    plusBtn.classList.add('uxGooOpen');
+    plusBtn.setAttribute('aria-expanded', 'true');
+    setTimeout(function () { if (plusBtn) plusBtn.classList.remove('uxGooOpen'); }, 700);
+    gooMenu = document.createElement('div');
+    gooMenu.className = 'uxGooMenu';
+    var items = [
+      ['OPEN THE STORE', function () { show('store'); }],
+      ['OPEN THE GAME PAGE', function () { show('game'); }],
+      ['CHECK FOR UPDATES', function () {
+        show('downloads');
+        if (bridge) bridge.checkUpdate();
+        uxToast('ASKING GITHUB FOR THE NEWEST RELEASE', 'info');
+      }],
+    ];
+    items.forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = pair[0];
+      b.addEventListener('click', function (event) {
+        event.stopPropagation();
+        gooClose();
+        pair[1]();
+      });
+      gooMenu.appendChild(b);
+    });
+    plusBtn.parentNode.appendChild(gooMenu);
+  }
+  if (plusBtn) {
+    var blob = document.createElement('span');
+    blob.className = 'uxGooBlob';
+    plusBtn.appendChild(blob);
+    plusBtn.setAttribute('aria-expanded', 'false');
+    // captured on the document, so the tab's own click (it opens the Store on
+    // its own) never runs as well: at the button itself the two listeners would
+    // fire in the order they were added, and the tab's was added first
+    document.addEventListener('click', function (event) {
+      var hit = event.target && event.target.closest ? event.target.closest('#tabPlus') : null;
+      if (!hit) return;
+      event.stopPropagation();
+      event.preventDefault();
+      if (gooMenu) { gooClose(); return; }
+      gooOpen();
+      play('ui-switch', 0.3);
+    }, true);
+    document.addEventListener('click', function (event) {
+      if (gooMenu && event.target !== plusBtn && !gooMenu.contains(event.target)) gooClose();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') gooClose();
+    });
+  }
+
+  /* 6 · icon swap — the rail's icon trades itself as its plate lights */
+  function uxIconSwap(name) {
+    if (uxQuietOn()) return;
+    navs.forEach(function (n) {
+      if (n.getAttribute('data-page') !== name) return;
+      var icon = n.querySelector('svg');
+      if (!icon) return;
+      n.classList.remove('uxSwappedIcon');
+      void n.offsetWidth;
+      n.classList.add('uxSwappedIcon');
+      setTimeout(function () { n.classList.remove('uxSwappedIcon'); }, 520);
+    });
+  }
+
+  /* 7 · success check, drawing itself — the file check's answer */
+  function uxCheckSvg(ok) {
+    return '<svg class="uxCheck' + (ok ? '' : ' bad') + '" viewBox="0 0 20 20" aria-hidden="true">' +
+      (ok
+        ? '<circle cx="10" cy="10" r="9"/><path d="M5.4 10.3l3.1 3.2 6.1-6.6"/>'
+        : '<circle cx="10" cy="10" r="9"/><path d="M6.4 6.4l7.2 7.2M13.6 6.4l-7.2 7.2"/>') +
+      '</svg>';
+  }
+
+  /* 11 · input clear with dissolve — Escape empties the search by letting go */
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var input = $('#searchInput');
+    if (!input || document.activeElement !== input || !input.value) return;
+    event.stopPropagation();
+    event.preventDefault();
+    input.classList.add('uxDissolve');
+    setTimeout(function () {
+      input.value = '';
+      query = '';
+      libRender();
+      input.classList.remove('uxDissolve');
+    }, 260);
+  }, true);
+
+  /* 12 · skeleton loader and reveal — what has not arrived yet is a quiet bar */
+  function uxSkeletonNotes() {
+    var box = $('#homeNotes');
+    if (!box) return;
+    box.innerHTML = '<div class="uxSkel uxSkelLine" style="width:64%;height:13px"></div>' +
+      '<div class="uxSkel uxSkelLine"></div>' +
+      '<div class="uxSkel uxSkelLine" style="width:48%"></div>';
+  }
+  function uxReveal(el) {
+    if (!el || uxQuietOn()) return;
+    el.classList.remove('uxRevealed');
+    void el.offsetWidth;
+    el.classList.add('uxRevealed');
+    setTimeout(function () { el.classList.remove('uxRevealed'); }, 420);
+  }
+  function uxSkeletonPosters() {
+    Array.prototype.slice.call(document.querySelectorAll('.tile .poster')).forEach(function (poster) {
+      var img = poster.querySelector('img');
+      if (!img) return;
+      if (img.complete && img.naturalWidth) return;
+      poster.classList.add('uxSkel');
+      var done = function () { poster.classList.remove('uxSkel'); };
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    });
+  }
+
+  /* 13 · text reveal — a page's title arrives word by word */
+  function uxRevealText(head) {
+    if (!head || uxQuietOn()) return;
+    if (head.dataset.uxReveal === head.textContent) return;
+    var words = String(head.textContent || '').trim().split(/\s+/);
+    if (!words.length) return;
+    head.dataset.uxReveal = head.textContent;
+    head.classList.add('uxReveal');
+    head.textContent = '';
+    words.forEach(function (word, i) {
+      var slot = document.createElement('span');
+      var inner = document.createElement('i');
+      inner.textContent = word;
+      inner.style.animationDelay = (i * 55) + 'ms';
+      slot.appendChild(inner);
+      head.appendChild(slot);
+      head.appendChild(document.createTextNode(' '));
+    });
+  }
+
+  /* 15 · organic shimmer — two lights, drifting at their own speeds */
+  Array.prototype.slice.call(document.querySelectorAll('.hero, .newsCard, .sideCard')).forEach(function (el) {
+    el.classList.add('uxOrganic');
+  });
+  /* 14 · shimmer text — the build number, lit across the letters */
+  ['#verLine', '#homeRelVer'].forEach(function (sel) {
+    var el = $(sel);
+    if (el) el.classList.add('uxShimmer');
+  });
+
+  /* 9 · card stack hover — the grid fans as one hand of cards */
+  Array.prototype.slice.call(document.querySelectorAll('.tile')).forEach(function (t) { t.classList.add('uxStack'); });
+
+  /* 17 · toast open and close — one at a time, bottom right */
+  var toastHost = $('#uxToasts');
+  var toastQueue = 0;
+  function uxToast(text, kind) {
+    if (!toastHost || !text) return;
+    toastQueue++;
+    if (toastQueue > 3) { if (toastHost.firstElementChild) toastHost.firstElementChild.remove(); }
+    var el = document.createElement('div');
+    el.className = 'uxToast' + (kind ? ' ' + kind : '');
+    var mark = document.createElement('span');
+    mark.className = 'uxToastMark';
+    var body = document.createElement('span');
+    body.textContent = String(text);
+    el.appendChild(mark);
+    el.appendChild(body);
+    toastHost.appendChild(el);
+    setTimeout(function () {
+      el.classList.add('out');
+      setTimeout(function () {
+        if (el.parentNode) el.remove();
+        toastQueue = Math.max(0, toastQueue - 1);
+      }, 240);
+    }, 2600);
+  }
+
+  /* 18 · like button — the heart takes the press and throws a ring */
+  document.addEventListener('click', function (event) {
+    var star = event.target && event.target.closest ? event.target.closest('.tileStar') : null;
+    if (!star) return;
+    var wasOn = star.classList.contains('on');
+    star.classList.remove('uxLiked');
+    void star.offsetWidth;
+    star.classList.add('uxLiked');
+    setTimeout(function () { star.classList.remove('uxLiked'); }, 600);
+    if (!wasOn) {
+      uxConfetti(star, 9, ['#ff5d8f', '#ff8fa0', '#ffb43a']);
+      uxToast('ADDED TO FAVORITES', 'ok');
+    } else {
+      uxToast('REMOVED FROM FAVORITES', 'info');
+    }
+  }, true);
+
+  /* 19 · learn more hover — the rule sweeps, the text beneath makes room */
+  var lmBtn = $('#lmBtn');
+  if (lmBtn) {
+    lmBtn.addEventListener('click', function () {
+      var box = $('#learnMore');
+      if (!box) return;
+      var on = box.classList.toggle('open');
+      lmBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      play(on ? 'ui-switch' : 'ui-click', 0.3);
+    });
+  }
+
+  /* the effects that ride on functions the launcher already has ---------------------- */
+
+  /* 3 · the call to action and its line, swapped rather than replaced */
+  var baseCta = ctaRender;
+  var lastCta = '';
+  ctaRender = function () {
+    var before = cta.textContent;
+    baseCta();
+    if (cta.textContent !== before) {
+      uxSwap(cta);
+      uxSwap(ctaText);
+      if (lastCta && cta.textContent === 'RESTART') uxConfetti(cta, 18);
+      lastCta = cta.textContent;
+    }
+  };
+
+  /* 12 · the notes arrive after the check, so the box holds a skeleton until then */
+  var baseNotes = notesRender;
+  notesRender = function () {
+    baseNotes();
+    if (update.phase === 'checking') uxSkeletonNotes();
+    else uxReveal($('#homeNotes'));
+  };
+
+  /* 16 · the tile menu grows out of its own corner, and leaves the same way */
+  var baseMenuClose = menuClose;
+  menuOpen = function (menu) {
+    var same = openMenu === menu;
+    baseMenuClose();
+    if (same) return;
+    menu.classList.remove('hide');
+    openMenu = menu;
+    menu.classList.remove('uxMorphOut');
+    menu.classList.add('uxMorphIn');
+    setTimeout(function () { menu.classList.remove('uxMorphIn'); }, 300);
+  };
+  menuClose = function () {
+    if (!openMenu) return;
+    var menu = openMenu;
+    openMenu = null;
+    menu.classList.remove('uxMorphIn');
+    menu.classList.add('uxMorphOut');
+    setTimeout(function () {
+      menu.classList.remove('uxMorphOut');
+      menu.classList.add('hide');
+    }, 180);
+  };
+
+  /* 7 · the file check's answer is drawn, and also said as a toast */
+  var baseVerifyNote = verifyNote;
+  verifyNote = function (cls, title, body) {
+    baseVerifyNote(cls, title, body);
+    var note = $('#verifyNote');
+    if (!note) return;
+    var bold = note.querySelector('b');
+    if (bold) bold.insertAdjacentHTML('afterbegin', uxCheckSvg(cls !== 'bad'));
+    if (cls === 'bad') {
+      note.classList.remove('uxShake');
+      void note.offsetWidth;
+      note.classList.add('uxShake');
+    } else if (cls === 'ok') {
+      uxReveal(note);
+    }
+  };
+
+  /* 13 + 6 · a page change reveals its title and swaps the rail's icon */
+  var baseShow = show;
+  show = function (name) {
+    baseShow(name);
+    uxIconSwap(name);
+    var page = pages[name];
+    var head = page && page.querySelector('.libHead h1, .dlHead h1');
+    if (head) uxRevealText(head);
+  };
+
+  /* 4 · the burst belongs on the two presses that start something */
+  var baseStart = startGame;
+  startGame = function () {
+    var before = running;
+    baseStart();
+    if (!before) uxConfetti($('#ctaPlay'), 20);
+  };
+
+  /* 3 · the downloads page's line is the same text in five states */
+  var baseDl = dlRender;
+  var lastDl = '';
+  dlRender = function () {
+    baseDl();
+    if (dlState.textContent !== lastDl) {
+      uxSwap(dlState);
+      lastDl = dlState.textContent;
+    }
+  };
+
+  /* 7 · an update that has finished downloading says so, with the check drawn */
+  if (bridge) {
+    var lastPhase = '';
+    bridge.onUpdate(function (state) {
+      var next = (state && state.phase) || '';
+      if (next === lastPhase) return;
+      if (next === 'ready') uxToast('VERSION ' + (state.version || '') + ' IS READY · RESTART INSTALLS IT', 'ok');
+      else if (next === 'available') uxToast('VERSION ' + (state.version || '') + ' IS OUT · GET DOWNLOADS IT', 'warn');
+      else if (next === 'failed') uxToast('THE UPDATE COULD NOT BE DOWNLOADED', 'bad');
+      else if (next === 'current') uxToast('THIS IS THE NEWEST BUILD', 'info');
+      lastPhase = next;
+    });
+  }
+
+  /* 2 + 3 · every number and every state word, watched once */
+  function uxWatch(sel, onChange) {
+    Array.prototype.slice.call(document.querySelectorAll(sel)).forEach(function (el) {
+      var seen = el.textContent;
+      var run = function () {
+        if (el.textContent === seen) return;
+        seen = el.textContent;
+        onChange(el);
+      };
+      new MutationObserver(run).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  }
+  uxWatch('#statVbucks, #statRank, #statReload, #statPass, #libCount, #dlPct, #gameVer, #settingsVer, #relVer', uxPop);
+  uxWatch('#ctaText, #ctaPlay, #modePick, #homeRelVer', uxSwap);
+
+  /* the tiles and their posters are built above; these two need the DOM they make */
+  uxTiltTiles();
+  uxSkeletonPosters();
+  uxRevealText($('#pageLibrary .libHead h1'));
 })();

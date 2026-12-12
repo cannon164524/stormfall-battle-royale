@@ -885,6 +885,10 @@
     <span class="tcIcon" id="tcIcon"></span>
     <span class="tcText"><b>DEEP PEARL</b><i>TAP TO ACTIVATE</i></span>
   </button>
+
+  <!-- the lobby's own toasts: the same calls the match makes, landing out here
+       where they can be seen instead of in the HUD that is not on screen -->
+  <div id="lobbyToasts"></div>
 </div>
 
 <!-- ============================== ACCOUNT ============================== -->
@@ -1199,14 +1203,15 @@
         <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.14PT</b>
+        <b id="wnVersion">v11.15PT</b>
         <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v11.13PT</div>
+        <div class="wnHist" id="wnHist">FROM v11.14PT</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE HTML BUILD HAS NO TEXTURES</b> — the one-page game shipped with the island, the sea, the props and the guns drawn in sheets instead of flat colour. It is one file with no `assets/` beside it, so nothing it would fetch is there: the page is drawn in flat colour now, and loads faster for it. The Windows build keeps the pack, the drawn sheets and the real photographs.</div></li>
+      <li><span class="wnTag">01</span><div><b>EVERYTHING MOVES NOW</b> — the lobby is built out of twenty transitions: the mode cards tilt under the pointer, every number that changes lands into place, <b>DEPLOY</b> throws confetti, a chip's tick draws itself, and a panel's title arrives word by word. The two seats of a party step apart when you point at them, and the modifiers are checkboxes whose ticks are drawn. <b>REDUCE MOTION</b> in Settings settles the lot.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE LAUNCHER TOO, AND FURTHER</b> — the Windows launcher gets all twenty across every page: posters tilt, the <b>+</b> on the library throws a gooey menu, the file check draws its tick, the tile menu grows out of its own corner, and toasts say what just happened, bottom right. The match's own HUD picks them up on Windows; the single HTML file stops at the lobby, as asked.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

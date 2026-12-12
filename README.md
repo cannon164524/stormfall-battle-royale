@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.14PT. It used to be one `index.html` file with
+A third-person battle royale, v11.15PT. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.0.14.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.0.15.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.0.14.exe` — the portable one, no install, just play.
+   - `Stormfall 11.0.15.exe` — the portable one, no install, just play.
 
-The `11.0.14` is the version in `package.json`; every build names its exes,
+The `11.0.15` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.0.14.html` — the whole game as one page, with the
+above, and `Stormfall 11.0.15.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -66,6 +66,41 @@ keeps the F row for its own keys. The launcher stays behind the game the way the
 Epic one does, comes back the size and page it was left at, and closes with the
 app. The profile, the saved settings and the ranked progress live in the app's
 user data, so they survive an update.
+
+## The twenty transitions
+
+The interface is built out of twenty moves, and both halves use the same list:
+
+| # | move | where |
+|---|------|-------|
+| 1 | 3D tilt | library posters (launcher), mode cards and panels (lobby) |
+| 2 | number pop-in | every value that changes: V-Bucks, RP, the count, the download % |
+| 3 | text state swaps | PLAY → RUNNING → RESTART, the queue line, the party's ready words |
+| 4 | confetti burst | launching a game, favouriting a title, DEPLOY, readying up |
+| 5 | gooey plus reveal | the library's `+`, the lobby size's `+`, the mode list opening |
+| 6 | icon swap | the rail's icons, the star, the mode card's pip |
+| 7 | success check, drawing itself | Verify files, a ready chip, the update that is ready |
+| 8 | avatar group hover | the friends pill and avatar (launcher), a party's two seats |
+| 9 | card stack hover | the poster grid, the mode cards, the CTA's side cards |
+| 10 | error state shake | a failed update, a gate's reason, a file check that failed |
+| 11 | input clear with dissolve | Escape in the search and in the lobby's text fields |
+| 12 | skeleton loader and reveal | library posters and release notes (launcher), open rooms (lobby) |
+| 13 | text reveal | page titles and panel titles, word by word |
+| 14 | shimmer text | the build number and the update line |
+| 15 | organic shimmer | hero art, news cards, the lobby hero and the message of the day |
+| 16 | dropdown menu morph | the tile's `…` menu, the mode list, the pocket item |
+| 17 | toast open and close | bottom right in the launcher, over the lobby in the game |
+| 18 | like button | the heart on a poster, the modifier chips, the pocket pick |
+| 19 | learn more hover | the game page's LEARN MORE, a mode card's own rules |
+| 20 | checkbox check | Settings → Reduce motion, and the modifier chips' ticks |
+
+**The launcher gets all twenty on every page.** **The game's lobby gets all
+twenty too, in both builds** — the single HTML file has the same lobby, so it
+has the same moves. The match's own HUD picks them up **on Windows only**: its
+numbers pop, the storm clock swaps and the cards arrive, under
+`html.desktop` in `css/game.css`, a class only the app's shell sets. The HTML
+file never sees them. Settings → **Reduce motion** (the game) and the launcher's
+**Reduce motion** checkbox settle every one of them.
 
 ## Chapter 2 · The Sea Drained
 
@@ -274,7 +309,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.0.14` today) with
+publishes the release for the version in `package.json` (`v11.0.15` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -297,7 +332,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.0.14 && git push origin v11.0.14`), through `release.yml`. The version and
+v11.0.15 && git push origin v11.0.15`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

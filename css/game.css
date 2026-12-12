@@ -10124,3 +10124,366 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 }
 .scReady.on { color: #041018; background: #8fe8ff; border-color: #8fe8ff; }
 .scReady.hide { display: none; }
+
+
+/* ============================================================================
+   UI CRAFT — the twenty transitions, on the lobby.
+
+   The lobby is the half of the game both builds ship: the single HTML file has
+   the same lobby, so everything in this block is written for both. Anything
+   that belongs to the match itself is under `html.desktop` at the very bottom,
+   and only the Windows build ever sees it.
+
+   `body.less-motion` (Settings → Reduce motion) and `body.perf` settle the lot:
+   they are the game's own switches, and this block honours them.
+   ========================================================================== */
+
+:root {
+  --uxOut: cubic-bezier(.2, .8, .3, 1);
+  --uxSpring: cubic-bezier(.2, .9, .25, 1.12);
+  --uxLine: cubic-bezier(.22, .61, .36, 1);
+}
+
+/* one switch, honoured everywhere below */
+body.less-motion *,
+body.less-motion *::before,
+body.less-motion *::after,
+body.perf .lobby *,
+body.perf .menuPanel * {
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+
+/* ---------- 1 · 3D tilt -------------------------------------------------- */
+.uxTilt { position: relative; will-change: transform; transition: transform .3s var(--uxOut); }
+.uxTilt.uxTilting { transition: transform .05s linear; }
+.uxGlare {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  opacity: 0; transition: opacity .22s var(--uxOut);
+  background: radial-gradient(circle at var(--uxgx, 50%) var(--uxgy, 0%),
+    rgba(120, 205, 255, .18), rgba(120, 205, 255, .05) 40%, transparent 64%);
+}
+.uxTilting > .uxGlare { opacity: 1; }
+
+/* ---------- 2 · number pop-in ------------------------------------------- */
+@keyframes uxPopIn {
+  0%   { transform: translateY(-.45em) scale(.84); opacity: 0; }
+  62%  { transform: translateY(.05em) scale(1.07); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.uxPop { display: inline-block; animation: uxPopIn .44s var(--uxSpring); }
+
+/* ---------- 3 · text state swaps ----------------------------------------
+   SOLO — 20 OPPONENTS becomes DUEL — 1 OPPONENT, READY becomes NOT READY:
+   the line swaps rather than blinking, so the change is seen and not missed. */
+@keyframes uxStateSwap {
+  0%   { transform: translateY(-5px) scaleY(.86); opacity: .2; filter: blur(1.6px); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+.uxSwapped { animation: uxStateSwap .32s var(--uxOut); }
+
+/* ---------- 4 · confetti burst ------------------------------------------ */
+.uxConfetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+.uxConfetti i {
+  position: absolute; left: 0; top: 0; width: 6px; height: 10px; border-radius: 1px;
+  animation: uxFly .95s var(--uxLine) forwards;
+}
+@keyframes uxFly {
+  0%   { transform: translate(0, 0) rotate(0) scale(.2); opacity: 0; }
+  12%  { opacity: 1; }
+  100% { transform: translate(var(--uxdx), calc(var(--uxdy) + 90px)) rotate(var(--uxrot)) scale(.8); opacity: 0; }
+}
+
+/* ---------- 5 · gooey plus reveal ---------------------------------------
+   The lobby size's plus throws a mass that pulls itself together, and the mode
+   list opens out of the mode bar as one soft shape that sharpens. */
+@keyframes uxBlobOut {
+  0%   { opacity: .8; transform: scale(.3); }
+  45%  { opacity: .5; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+.uxGooBlob {
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 999px; background: var(--accent, #4fc3ff); opacity: 0;
+  filter: blur(5px); pointer-events: none; z-index: 0;
+}
+.uxGooOpen .uxGooBlob { animation: uxBlobOut .6s var(--uxOut) forwards; }
+#botPlus, #botMinus { position: relative; overflow: visible; }
+@keyframes uxGooOpen {
+  0%   { filter: blur(9px) saturate(1.5); }
+  55%  { filter: blur(2px) saturate(1.2); }
+  100% { filter: none; }
+}
+#menu.modesOpen .modeRow { animation: uxGooOpen .46s var(--uxOut); }
+
+/* ---------- 6 · icon swap ----------------------------------------------
+   The mode card's pip trades its empty ring for a filled dot; the pocket item's
+   glyph trades itself for the one that was picked. */
+@keyframes uxIconSwap {
+  0%   { transform: scale(.5) rotate(-18deg); opacity: .15; }
+  58%  { transform: scale(1.2) rotate(4deg); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+.modeBtn.active .modeTick { animation: uxIconSwap .42s var(--uxSpring); }
+.pocketOpt.sel { animation: uxIconSwap .36s var(--uxSpring); }
+.tab.active { animation: uxStateSwap .3s var(--uxOut); }
+
+/* ---------- 7 · success check, drawing itself ---------------------------
+   The tick is a stroke under a moving mask, so it is drawn left to right when
+   the chip lights. No extra element: the chip's text is set by the game, and
+   textContent would wipe anything inside it. */
+.partyReady.on::after,
+.scReady.on::after {
+  content: ''; display: inline-block; width: 10px; height: 10px;
+  margin-left: 6px; vertical-align: -1px;
+  background: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11l5 5L17 5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 11l5 5L17 5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-position: -110% 0; mask-position: -110% 0;
+  animation: uxDrawCheck .5s var(--uxOut) forwards;
+}
+@keyframes uxDrawCheck {
+  0%   { -webkit-mask-position: -110% 0; mask-position: -110% 0; }
+  100% { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* ---------- 8 · avatar group hover -------------------------------------
+   The two seats of a party are one group: pointing at the bar steps them
+   apart and lifts them, the way a row of portraits answers a pointer. */
+.partySlot { transition: transform .32s var(--uxSpring); }
+.partyBar:hover .partySlot:nth-of-type(1) { transform: translateX(-5px) translateY(-1px); }
+.partyBar:hover .partySlot:nth-of-type(2) { transform: translateX(5px) translateY(-1px) scale(1.03); }
+
+/* ---------- 9 · card stack hover ---------------------------------------
+   The mode cards behave as a stack: the one under the pointer takes the top
+   and the others step back, so the grid reads as a hand being dealt from. */
+.modeBtn { transition: transform .24s var(--uxOut), opacity .24s var(--uxOut), border-color .15s, background .15s; }
+.modeRow:has(.modeBtn:hover) .modeBtn:not(:hover):not(.active) { opacity: .68; transform: scale(.985); }
+.modeRow .modeBtn:hover { z-index: 3; }
+.lobbyFoot .seatPanel { transition: transform .26s var(--uxOut), opacity .26s var(--uxOut); }
+.lobbyFoot:has(.seatPanel:hover) .seatPanel:not(:hover) { opacity: .82; }
+
+/* ---------- 10 · error state shake ------------------------------------- */
+@keyframes uxShake {
+  0%, 100% { transform: translateX(0); }
+  14% { transform: translateX(-6px) rotate(-.4deg); }
+  30% { transform: translateX(5px) rotate(.35deg); }
+  48% { transform: translateX(-4px); }
+  66% { transform: translateX(3px); }
+  82% { transform: translateX(-2px); }
+}
+.uxShake { animation: uxShake .46s var(--uxLine); }
+#accErr:not(:empty), #adminErr:not(:empty) { animation: uxShake .46s var(--uxLine); }
+
+/* ---------- 11 · input clear, with dissolve ---------------------------- */
+@keyframes uxDissolve {
+  0%   { filter: blur(0); opacity: 1; transform: none; }
+  100% { filter: blur(5px); opacity: 0; transform: translateY(-3px); }
+}
+.uxDissolve { animation: uxDissolve .3s var(--uxOut) forwards; }
+
+/* ---------- 12 · skeleton loader and reveal ----------------------------
+   The open rooms come from a server, so until they are here the list holds
+   their shape rather than the words "no rooms". */
+@keyframes uxSweep { to { transform: translateX(100%); } }
+.uxSkel { position: relative; overflow: hidden; background: rgba(255, 255, 255, .05); border-radius: 3px; }
+.uxSkel::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .10), transparent);
+  transform: translateX(-100%); animation: uxSweep 1.15s linear infinite;
+}
+.roomSkel { height: 34px; margin: 5px 0; }
+@keyframes uxFadeUp { from { opacity: 0; transform: translateY(6px); } }
+.uxRevealed { animation: uxFadeUp .34s var(--uxOut); }
+
+/* ---------- 13 · text reveal -------------------------------------------
+   A panel's title arrives word by word, out of its own slot. */
+.uxReveal { display: inline; }
+.uxReveal > span { display: inline-block; overflow: hidden; vertical-align: bottom; }
+.uxReveal > span > i {
+  display: inline-block; font-style: inherit;
+  transform: translateY(115%); opacity: 0;
+  animation: uxRise .52s var(--uxOut) forwards;
+}
+@keyframes uxRise { to { transform: none; opacity: 1; } }
+
+/* ---------- 14 · shimmer text ------------------------------------------ */
+@keyframes uxShimmer { 0% { background-position: 190% 0; } 100% { background-position: -90% 0; } }
+.uxShimmer {
+  background-image: linear-gradient(100deg, currentColor 22%, #ffffff 44%, currentColor 66%);
+  background-size: 230% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: uxShimmer 4.6s linear infinite;
+}
+
+/* ---------- 15 · organic shimmer ---------------------------------------
+   Two lights at different angles and speeds: the hero breathes rather than
+   sweeping. Both elements it is put on are positioned already (#lobbyHero is
+   absolute, #motd is its own card), so the lights are inset into them and
+   nothing about where they sit is touched. */
+.uxOrganic { isolation: isolate; }
+.uxOrganic::before,
+.uxOrganic::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(112deg, transparent 34%, rgba(120, 200, 255, .10) 46%,
+    rgba(255, 255, 255, .06) 52%, transparent 68%);
+  background-size: 280% 100%; background-repeat: no-repeat;
+}
+.uxOrganic::before { animation: uxOrganicDrift 11s ease-in-out infinite; }
+.uxOrganic::after {
+  background-image: linear-gradient(74deg, transparent 40%, rgba(110, 180, 255, .07) 52%, transparent 64%);
+  animation: uxOrganicDrift 16s ease-in-out infinite reverse; opacity: .8;
+}
+@keyframes uxOrganicDrift {
+  0%   { background-position: -140% 0; }
+  50%  { background-position: 40% 0; }
+  100% { background-position: 210% 0; }
+}
+
+/* ---------- 16 · dropdown menu morph ----------------------------------
+   The tile menu in the launcher is the dropdown there; here it is the pocket
+   item and the mode list, both of which open from the thing that was pressed. */
+@keyframes uxMorphIn {
+  0%   { opacity: 0; transform: translateY(-6px) scale(.8, .55); filter: blur(5px); }
+  62%  { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes uxMorphOut {
+  0%   { opacity: 1; transform: none; filter: blur(0); }
+  100% { opacity: 0; transform: translateY(-4px) scale(.87, .66); filter: blur(4px); }
+}
+#modeBar { transition: transform .16s var(--uxOut), color .15s; }
+#modeBar:active { transform: scale(.985); }
+.modeRow .modeGroup { transform-origin: top left; }
+#menu.modesOpen .modeGroup { animation: uxMorphIn .34s var(--uxOut) both; }
+#menu.modesOpen .modeGroup:nth-of-type(2) { animation-delay: .04s; }
+#menu.modesOpen .modeGroup:nth-of-type(3) { animation-delay: .08s; }
+#menu.modesOpen .modeGroup:nth-of-type(4) { animation-delay: .12s; }
+
+/* ---------- 17 · toast open and close ---------------------------------
+   The lobby's own toasts. The game's toast() writes into the match HUD, which
+   is not on screen out here, so the lobby has a host of its own and the same
+   call lands in whichever is showing. */
+#lobbyToasts {
+  position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%);
+  z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 7px;
+  pointer-events: none;
+}
+.uxToast {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 15px; border-radius: 4px;
+  background: rgba(8, 18, 30, .94); color: #eaf3ff;
+  border: 1px solid rgba(120, 190, 255, .34);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55);
+  font-family: var(--label); font-size: 10.5px; font-weight: 700; letter-spacing: .16em;
+  animation: uxToastIn .32s var(--uxSpring) both;
+}
+.uxToast.out { animation: uxToastOut .24s var(--uxLine) both; }
+.uxToast .uxToastMark { width: 6px; height: 6px; border-radius: 50%; background: var(--accent, #4fc3ff); flex: none; }
+.uxToast.good .uxToastMark { background: var(--lime, #9be84f); }
+.uxToast.bad .uxToastMark { background: #ff5a6e; }
+@keyframes uxToastIn {
+  0%   { opacity: 0; transform: translateY(10px) scale(.94); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes uxToastOut {
+  0%   { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px) scale(.97); }
+}
+
+/* ---------- 18 · like button ------------------------------------------
+   The modifiers and the pocket item are the lobby's toggles: the press is
+   taken, the chip fills, one ring goes out. */
+@keyframes uxLikePress {
+  0%   { transform: scale(1); }
+  38%  { transform: scale(1.1); }
+  70%  { transform: scale(.97); }
+  100% { transform: scale(1); }
+}
+.modChip:active, .pocketOpt:active { transform: scale(.94); }
+.modChip.on { position: relative; }
+.modChip.on::after {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit;
+  border: 1px solid currentColor; opacity: 0; pointer-events: none;
+  animation: uxRing .5s var(--uxOut);
+}
+.modChip.on { animation: uxLikePress .38s var(--uxOut); }
+@keyframes uxRing {
+  0%   { opacity: .5; transform: scale(.85); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* ---------- 19 · learn more hover -------------------------------------
+   A mode card that has more to say says it when pointed at: its own rules,
+   under the line it already shows. */
+.modeMore {
+  display: block; max-height: 0; opacity: 0; overflow: hidden;
+  margin-top: 0;
+  font-family: var(--body); font-size: 8px; font-weight: 700;
+  letter-spacing: .14em; color: rgba(150, 220, 255, .8);
+  transition: max-height .3s var(--uxOut), opacity .24s var(--uxOut), margin-top .3s var(--uxOut);
+}
+.modeBtn:hover .modeMore, .modeBtn:focus-visible .modeMore, .modeBtn.active .modeMore {
+  max-height: 22px; opacity: 1; margin-top: 4px;
+}
+.modeMore b { color: #fff; }
+
+/* ---------- 20 · checkbox check ---------------------------------------
+   The modifiers are a multi-select, so they are drawn as checkboxes: a box in
+   the corner whose tick is two borders turning into place when it is on. */
+.modChip { position: relative; padding-left: 20px !important; }
+.modChip::before {
+  content: ''; position: absolute; left: 6px; top: 50%; width: 9px; height: 9px;
+  margin-top: -5px; border: 1px solid rgba(255, 255, 255, .34); border-radius: 2px;
+  transition: background .18s var(--uxOut), border-color .18s var(--uxOut);
+}
+.modChip.on::before { background: var(--gold, #ffc844); border-color: var(--gold, #ffc844); }
+.modChip .uxTick {
+  position: absolute; left: 8px; top: 50%; width: 4px; height: 7px;
+  margin-top: -4.5px; pointer-events: none;
+  border-right: 1.6px solid #06131e; border-bottom: 1.6px solid #06131e;
+  transform: rotate(40deg) scaleX(0); transform-origin: left center;
+  transition: transform .3s var(--uxSpring);
+}
+.modChip.on .uxTick { transform: rotate(40deg) scaleX(1); }
+
+/* ---------- the rest of the lobby's own furniture ---------------------- */
+/* the hero keeps its own place and its own overflow: the light above is drawn
+   inside it, and the figure still stands where it always stood */
+#heroKicker { display: inline-block; }
+/* the run card's level is the number a run is about */
+.scRunTop b { display: inline-block; }
+.wnVersion b { display: inline-block; }
+
+
+/* ---------- the match, on Windows only ---------------------------------
+   The single HTML file stops at the lobby: it has no launcher, no window and
+   no `.desktop` on its root, so nothing below ever reaches it. The Windows app
+   marks its root `desktop` (js/desktop.js) and the HUD picks up the same
+   twenty verbs: the numbers that change land, the storm clock swaps, the cards
+   arrive rather than appear. */
+html.desktop #ammoMag,
+html.desktop #hpNum,
+html.desktop #shieldNum,
+html.desktop #aliveCount,
+html.desktop #stormTime,
+html.desktop #matWoodBig,
+html.desktop #matGoldBig,
+html.desktop .tsSide b,
+html.desktop #bwLvl,
+html.desktop #thPts,
+html.desktop #rrDelta {
+  will-change: transform;
+}
+html.desktop .uxPop { animation-duration: .38s; }
+html.desktop #stormTime.uxSwapped { animation-duration: .34s; }
+html.desktop #resultCard .rcName { animation: uxStateSwap .3s var(--uxOut); }
+html.desktop #eventBanner b { animation: uxStateSwap .34s var(--uxOut); }
+html.desktop #toasts .toast { animation-timing-function: var(--uxSpring); }
+/* the storm's bar fills by the second; the health bars are set every frame and
+   must not be smoothed, so only this one is transitioned */
+html.desktop #stormBarFill { transition: width .3s var(--uxOut); }
