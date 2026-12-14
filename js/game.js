@@ -17134,6 +17134,9 @@ const CREST_CROWN = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M8 22
 const CREST_SKULL = SKULL_SVG;
 
 function showEndScreen(win) {
+  // the end card is not the match: the view model is put away here, or it
+  // would hang over the card as a gun nobody is holding
+  fpSyncViewClass(false);
   const endEl = document.getElementById('end');
   const crest = document.getElementById('endCrest');
   if (crest) crest.innerHTML = win ? CREST_CROWN : CREST_SKULL;
@@ -17513,6 +17516,9 @@ function backToMenu() {
   gulagReset();
   resetDeathCine();
   hideSpaceCine();
+  // the lobby has its own camera, so the view model goes away with the match:
+  // the match's camera is the only thing that ever put it away before
+  fpSyncViewClass(false);
   // The guest flag belongs to the finished match: cleared here, the next start
   // message from the host is accepted instead of ignored as a duplicate.
   state.netGuest = false;
@@ -17797,8 +17803,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 20 };
-const VERSION_PREV = '11.19PT';
+const VERSION = { season: 11, release: 21 };
+const VERSION_PREV = '11.20PT';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -18300,6 +18306,9 @@ function defaultProfile() {
     banUntil: 0,
     keys: {},
     settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false, motion: false },
+    // first person is chosen on DEPLOY (or in the lobby's Settings): Battle
+    // Royale and Duos only, and it is remembered
+    firstPerson: false,
   };
 }
 
@@ -18333,6 +18342,9 @@ function loadProfileFrom(p) {
         base.banUntil = Math.max(0, Math.floor(p.banUntil || 0));
         base.vbReset = p.vbReset || '';
         base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false, motion: false }, p.settings || {});
+        // first person is a remembered choice, not a reset one: the DEPLOY
+        // card and the lobby's switch write the same field
+        base.firstPerson = !!p.firstPerson;
         base.keys = (p.keys && typeof p.keys === 'object') ? p.keys : {};
         base.sprites = (p.sprites && typeof p.sprites === 'object') ? p.sprites : {};
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
@@ -18497,6 +18509,10 @@ function renderOpts() {
     const el = document.getElementById(id);
     if (el) el.setAttribute('aria-checked', settingOn(switches[id]) ? 'true' : 'false');
   });
+  // first person is the profile's own field, not a setting: the lobby's switch
+  // is the guest's only way to pick it, since DEPLOY is the host's
+  const firstSw = document.getElementById('firstSwitch');
+  if (firstSw) firstSw.setAttribute('aria-checked', profile.firstPerson ? 'true' : 'false');
   // the sensitivity slider reads and writes the same multiplier the look uses
   const range = document.getElementById('sensRange');
   const val = document.getElementById('sensVal');
@@ -18544,6 +18560,17 @@ const dmgSwitchEl = document.getElementById('dmgSwitch');
 if (dmgSwitchEl) dmgSwitchEl.addEventListener('click', () => setSetting('dmg', !settingOn('dmg')));
 const motionSwitchEl = document.getElementById('motionSwitch');
 if (motionSwitchEl) motionSwitchEl.addEventListener('click', () => setSetting('motion', !settingOn('motion')));
+/* First person is the profile's own field, not one of the settings: the same
+   switch the DEPLOY card sets, so a party guest — whose DEPLOY is the host's —
+   can still pick it from the lobby. */
+const firstSwitchEl = document.getElementById('firstSwitch');
+if (firstSwitchEl) firstSwitchEl.addEventListener('click', () => {
+  profile.firstPerson = !profile.firstPerson;
+  saveProfile();
+  renderOpts();
+  fpRenderPick();
+  sfx('switch');
+});
 
 const sensRangeEl = document.getElementById('sensRange');
 if (sensRangeEl) {
@@ -20600,6 +20627,9 @@ function updateSun() {
 
 let menuT = 0;
 function updateMenuCamera(dt) {
+  // The match's camera is what puts the view model away, and it does not run
+  // here: without this the gun stayed drawn over the lobby after every match.
+  fpSyncViewClass(false);
   menuT += dt * 0.05;
   const r = 245;
   camera.position.set(Math.cos(menuT) * r, 105 + Math.sin(menuT * 0.8) * 16, Math.sin(menuT) * r);
@@ -25114,13 +25144,17 @@ function fpAllowedFor(mode) {
   return mode === 'br' || mode === 'duos';
 }
 
-/* First person is on when it was picked and the mode still offers it. */
+/* First person is on when it was picked, the mode still offers it, and the lens
+   is actually in the match on your own feet: the lobby, the end card, the death
+   card, the room and the crawl are each their own camera. */
 function firstPersonActive() {
   if (!profile.firstPerson) return false;
   if (!fpAllowedFor(state.mode)) return false;
+  if (state.phase !== 'play' && state.phase !== 'drop') return false;
+  if (!player.alive || player.out || player.knocked) return false;
+  if (gulag.active || state.ended || state.killCam || spaceWorld.active) return false;
   if (player.driving && !player.rider) return false;   // the wheel is a third person view
   if (player.inBus || state.phase === 'staging') return false;  // the bus is its own camera
-  if (spaceWorld.active || state.killCam) return false;
   return true;
 }
 
