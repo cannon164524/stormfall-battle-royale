@@ -5,15 +5,24 @@ const canvas = document.getElementById('game');
 const COARSE = window.matchMedia('(pointer: coarse)').matches;
 
 /* The world is always drawn at the performance profile: no shadow map and a
-   0.8x render target. Performance mode only takes the interface further. */
-const PERF_PIXEL_RATIO = 0.75;
+   0.8x render target. Performance mode only takes the interface further.
+
+   PAGE_BUILD is set by tools/build-single-file.mjs in the one-page build only,
+   and the page is the build for PCs and Chromebooks: it starts on a lighter
+   profile than the exe, because an integrated GPU driving a browser tab at
+   1366x768 has far less room than a desktop with a real card. Nothing about
+   this reaches the Windows build, which keeps its own numbers. */
+const PAGE_BUILD = false;
+/* The page starts a step lower and can fall further; the exe keeps 0.75/0.6. */
+const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.7 : 0.75;
+const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.45 : 0.6;
 /* Adaptive resolution: this multiplies the base ratio when frames get long. */
 let pixelScale = 1;
 let qualityAcc = 0;
 let qualityFrames = 0;
 let qualityDrops = 0;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' });
 renderer.setPixelRatio(PERF_PIXEL_RATIO);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = false;

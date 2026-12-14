@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.21PT. It used to be one `index.html` file with
+A third-person battle royale, v11.22. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.0.21.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.0.22.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.0.21.exe` — the portable one, no install, just play.
+   - `Stormfall 11.0.22.exe` — the portable one, no install, just play.
 
-The `11.0.21` is the version in `package.json`; every build names its exes,
+The `11.0.22` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.0.21.html` — the whole game as one page, with the
+above, and `Stormfall 11.0.22.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -42,9 +42,14 @@ build sets `NO_TEXTURES` for in `src/game/34-asset-preload.js`. The exe ships
 the pack and keeps every drawn sheet and real photograph.
 **The page is the build for PCs and Chromebooks.** It is one file with nothing
 to fetch, so it runs from `file://` in a Chromebook's browser with the network
-off, and Performance mode (Settings) settles every effect a low-end GPU cannot
-afford. Everything heavy lives in the exe: the pack, the real photographs and the
-match HUD's own transitions.
+off, and it alone is tuned for an integrated GPU: `PAGE_BUILD` (set by
+`tools/build-single-file.mjs`) starts it at a **0.7× render target with no
+antialiasing**, a **105 m** draw distance (the exe keeps 140), smaller pools of
+tracers and travelling rounds, a minimap redrawn every other HUD tick, a much
+lighter blur in the gulag's room, and its own adaptive ladder — a 1 s window
+aimed at 58 fps, stepping to 0.45× instead of 0.6×. The exe keeps every number it
+had. Everything else heavy lives in the exe: the pack, the real photographs and
+the match HUD's own transitions.
 
 The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
@@ -345,7 +350,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.0.21` today) with
+publishes the release for the version in `package.json` (`v11.0.22` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -368,7 +373,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.0.21 && git push origin v11.0.21`), through `release.yml`. The version and
+v11.0.22 && git push origin v11.0.22`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

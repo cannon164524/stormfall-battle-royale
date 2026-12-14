@@ -14,7 +14,10 @@ function tracerFX(from, to, color) {
     if (!tracerPool[i].active) { seg = tracerPool[i]; break; }
   }
   if (!seg) {
-    if (tracerPool.length >= 40) return;
+    // the page build keeps a smaller pool: fewer cylinders standing in the
+    // scene means less to draw on an integrated GPU, and 24 is still more
+    // tracers than a fight ever has in the air at once
+    if (tracerPool.length >= (PAGE_BUILD ? 24 : 40)) return;
     const group = new THREE.Group();
     const core = new THREE.Mesh(
       new THREE.CylinderGeometry(0.022, 0.022, 1, 5),
@@ -62,7 +65,7 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve, homing) {
   const settle = () => {
     if (onLand) onLand(resolve ? resolve() : null);
   };
-  if (bullets.length > 24 || dist < 1) { settle(); return; }
+  if (bullets.length > (PAGE_BUILD ? 16 : 24) || dist < 1) { settle(); return; }
   const dir = to.clone().sub(from);
   if (dir.lengthSq() < 1e-6) { settle(); return; }
   dir.normalize();

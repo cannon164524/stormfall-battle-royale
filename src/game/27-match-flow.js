@@ -1208,30 +1208,27 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE PT — this is a playtest build, not the official one.
-   - season is the season number: everything Season 10 ships reads 10.x
+   SEASON . RELEASE — this is the shipping build.
+   - season is the season number: everything Season 11 ships reads 11.x
    - release moves on EVERY change, major or minor, padded to two digits, and
-     counts past 9.99 rather than rolling over: 10.09PT is followed by 10.10PT.
-   A build carrying the PT suffix is never gated: seasonIsClosed() returns
-   false for it, so the playtest is playable while the official build waits.
+     counts past 9.99 rather than rolling over: 11.09 is followed by 11.10.
+   The build is never gated: seasonIsClosed() returns false for it, so the game
+   is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 21 };
-const VERSION_PREV = '11.20PT';
+const VERSION = { season: 11, release: 22 };
+const VERSION_PREV = '11.21';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
-const IS_PLAYTEST = true;   // the playtest branch is never gated, whatever the gate says
 
 function releaseString() {
   return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
 }
 
 function versionString() {
-  // a playtest build is season.release PT; a launch build is season.release.0
-  if (!IS_PLAYTEST) return VERSION.season + '.' + VERSION.release + '.0';
-  return VERSION.season + '.' + releaseString() + 'PT';
+  return VERSION.season + '.' + releaseString();
 }
 
 function setVersionUI() {
@@ -1242,17 +1239,9 @@ function setVersionUI() {
   const hist = document.getElementById('wnHist');
   if (hist) hist.textContent = 'FROM v' + VERSION_PREV;
   const lvl = document.getElementById('wnLevel');
-  if (lvl) {
-    lvl.textContent = IS_PLAYTEST
-      ? (VERSION.release === 1 ? 'PLAYTEST OPEN' : 'PLAYTEST UPDATE')
-      : 'SEASON LAUNCH';
-  }
+  if (lvl) lvl.textContent = 'RELEASE NOTES';
   const kicker = document.getElementById('heroKicker');
-  if (kicker) {
-    kicker.textContent = 'CHAPTER ' + CHAPTER + (IS_PLAYTEST ? ' · PLAYTEST' : '');
-  }
-  // the playtest chips only belong on a playtest build
-  document.body.classList.toggle('playtest', IS_PLAYTEST);
+  if (kicker) kicker.textContent = 'CHAPTER ' + CHAPTER;
   // the season tag on the in-game mode badge reads the chapter
   document.body.style.setProperty('--seasonTag', '"C' + CHAPTER + '"');
   // the infinite run level is a life-time count of wins
@@ -1277,21 +1266,17 @@ function isAdminAccount(name) {
 }
 
 /* ---------------- launch gate ----------------
-   Season 10 opens at 08:30 PST on Monday 7 December 2026. The close stands
-   far out — the next season's date — so the gate never takes the game down
-   again in the middle of a running season. Both are fixed instants, so every
-   clock agrees. Before the open the gate is the only thing on screen and lifts
-   by itself; after the close it comes back for good. The playtest branch runs
-   the same build with IS_PLAYTEST on, so it is never gated. */
+   Season 11 is shipping, so the gate never closes: the dates are kept so the
+   countdown has something to read if it is ever turned back on, but the build
+   is always open. */
 const LAUNCH_AT = new Date('2026-12-07T08:30:00-08:00').getTime();
 const CLOSE_AT = new Date('2027-03-06T10:00:00-08:00').getTime();
 
 function launchMsLeft() { return LAUNCH_AT - Date.now(); }
 function closeMsLeft() { return CLOSE_AT - Date.now(); }
 function seasonEnded() { return closeMsLeft() <= 0; }        // shut after the close
-/* A tester account is never shut out of the season: the gate is for everyone
-   else, so the panels behind it can be tested while it is up. */
-function seasonIsClosed() { return !adminAccountActive && !IS_PLAYTEST && (launchMsLeft() > 0 || seasonEnded()); }
+/* The build ships open: the gate is kept for a future season but never applied. */
+function seasonIsClosed() { return false; }
 
 function fmtCountdown(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -1314,42 +1299,14 @@ function fmtShort(ms) {
 }
 
 function updateSeasonTimer() {
-  // A playtest build is never gated, so the line over DEPLOY names the build
-  // rather than counting down to a launch that has already happened.
-  if (IS_PLAYTEST) {
-    const line = document.getElementById('seasonTimer');
-    if (line) {
-      const text = 'CHAPTER ' + CHAPTER + ' PLAYTEST · <b>v' + versionString() + '</b>';
-      if (line.dataset.t !== text) {
-        line.dataset.t = text;
-        line.innerHTML = text;
-      }
-    }
-    return;
-  }
-  const opens = launchMsLeft();
-  const closes = closeMsLeft();
-  const ended = closes <= 0;
-  const clock = document.getElementById('scClock');
-  if (clock) {
-    clock.textContent = ended ? 'CLOSED'
-      : opens > 0 ? fmtCountdown(opens)
-      : 'CLOSES IN ' + fmtCountdown(closes);
-  }
+  // the line over DEPLOY names the build
   const el = document.getElementById('seasonTimer');
-  if (!el) return;
-  let text;
-  if (ended) {
-    text = 'SEASON ' + VERSION.season + ' · CLOSED';
-  } else if (opens > 0) {
-    const totalH = Math.floor(opens / 3600000);
-    text = 'SEASON ' + VERSION.season + ' OPENS IN <b>' + Math.floor(totalH / 24) + 'D ' + (totalH % 24) + 'H</b>';
-  } else {
-    text = 'SEASON ' + VERSION.season + ' CLOSES IN <b>' + fmtShort(closes) + '</b>';
-  }
-  if (el.dataset.t !== text) {
-    el.dataset.t = text;
-    el.innerHTML = text;
+  if (el) {
+    const text = 'CHAPTER ' + CHAPTER + ' · <b>v' + versionString() + '</b>';
+    if (el.dataset.t !== text) {
+      el.dataset.t = text;
+      el.innerHTML = text;
+    }
   }
 }
 

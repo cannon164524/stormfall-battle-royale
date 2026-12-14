@@ -285,8 +285,7 @@
       <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
-      <div class="ptTag" id="ptTag">PLAYTEST</div>
-      <div class="verTag" id="verTag">v10.42PT</div>
+      <div class="verTag" id="verTag">v10.42</div>
     </div>
   </div>
 
@@ -295,7 +294,7 @@
       <div class="heroGlow"></div>
       <div class="heroFig" id="lobbyHeroFig"></div>
       <div class="heroMeta">
-        <span class="heroKicker" id="heroKicker">CHAPTER 2 · PLAYTEST</span>
+        <span class="heroKicker" id="heroKicker">CHAPTER 2</span>
         <div class="heroName" id="lobbyHeroName">SPRITE RUNNER</div>
         <span class="heroTag">THE CALDERA</span>
         <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
@@ -313,7 +312,7 @@
     </div>
     <div class="modeRow" id="modeRowEl">
       <div class="mpkHead">
-        <span class="mpkTitle">ALL GAME MODES<span class="ptTag">PLAYTEST</span></span>
+        <span class="mpkTitle">ALL GAME MODES</span>
         <button id="modesClose" type="button">CLOSE</button>
       </div>
       <div class="modeGroup">
@@ -405,7 +404,7 @@
           <span class="modeTick"></span>
         </button>
         <button class="modeBtn" data-mode="og">
-          <span class="modeKicker new">PLAYTEST</span>
+          <span class="modeKicker new">DAY ONE</span>
           <span class="modeName">OG</span>
           <span class="modeFoot"><b>13</b> OG GUNS · NAVY BUILD</span>
           <span class="modeTick"></span>
@@ -564,14 +563,14 @@
       <div class="queueMode" id="queueMode">SOLO — <span id="queueBots">24</span> OPPONENTS</div>
       <div class="queueSub" id="queueSub">Survive the storm. Take the crown.</div>
     </div>
-    <div class="seasonTimer" id="seasonTimer">CHAPTER 2 PLAYTEST</div>
+    <div class="seasonTimer" id="seasonTimer">CHAPTER 2</div>
     <button id="playBtn">DEPLOY</button>
   </div>
 
   <section id="panelShop" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">STORE<span class="ptTag">PLAYTEST</span></div>
+        <div class="mpKicker">STORE</div>
         <div class="mpTitle">ITEM SHOP</div>
       </div>
       <div class="mpMeta">CHAPTER 2 · THE CALDERA</div>
@@ -596,7 +595,7 @@
   <section id="panelPass" class="menuPanel hide">
     <div class="mpHead">
       <div>
-        <div class="mpKicker">CHAPTER 2<span class="ptTag">PLAYTEST</span></div>
+        <div class="mpKicker">CHAPTER 2</div>
         <div class="mpTitle">BATTLE PASS</div>
       </div>
       <div class="passState" id="passState">NOT OWNED</div>
@@ -1223,21 +1222,20 @@
   <div class="wnCard">
     <div class="wnTop">
       <div>
-        <div class="wnTitle">PLAYTEST UPDATES</div>
-        <div class="wnSub">STORMFALL · PLAYTEST NOTES</div>
+        <div class="wnTitle">RELEASE NOTES</div>
+        <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.21PT</b>
-        <span id="wnLevel">PLAYTEST UPDATE</span>
-        <div class="wnHist" id="wnHist">FROM v11.20PT</div>
+        <b id="wnVersion">v11.22</b>
+        <span id="wnLevel">RELEASE NOTES</span>
+        <div class="wnHist" id="wnHist">FROM v11.21</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GUN IS PUT AWAY</b> — nothing took the view model off the screen outside a match, so after a first-person match it stayed drawn over the end card and then hung over the lobby. It is put away with the match, at the end card, in the lobby and in Settings.</div></li>
-      <li><span class="wnTag">02</span><div><b>FIRST PERSON IS THE MATCH'S</b> — the eye was also the menu's, the death card's, the crawl's and the room's, so the gun floated where the camera belonged to something else. It is the match only, on your feet, and the gulag is played over the shoulder.</div></li>
-      <li><span class="wnTag">03</span><div><b>FIRST PERSON IS REMEMBERED</b> — the answer was written to the profile and dropped on the next load, so DEPLOY asked again every time. It is kept now, and Settings has the same switch — which is how a party guest picks it, since their DEPLOY is the host's.</div></li>
-      <li><span class="wnTag">04</span><div><b>THE ROOM ON A CHROMEBOOK</b> — the gulag's blur is a full-screen backdrop blur, the most expensive thing a low-end GPU can be asked to draw. Performance mode turns it off, and the lids and the vignette keep the look.</div></li>
+      <li><span class="wnTag">01</span><div><b>NO MORE PLAYTEST BADGES</b> — the build signs itself <b>v11.22</b>, not v11.22PT. Every PLAYTEST chip is gone — the one beside the version, on the mode list, on the store and battle pass kickers, on the OG card and over DEPLOY — the notes card is <b>RELEASE NOTES</b> now, and the season is open: nothing is gated.</div></li>
+      <li><span class="wnTag">02</span><div><b>60 FPS ON A CHROMEBOOK</b> — the one-page build now starts on a lighter profile than the exe: a 0.7× render target with no antialiasing, a 105 m draw distance, smaller pools of tracers and travelling rounds, a minimap at half the redraw rate, and a lighter blur in the room. Its adaptive ladder reacts in a second instead of three, aims at 58 fps rather than 50, and can step down to 0.45× — while the exe keeps every number it had.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE LITTLE THINGS</b> — the first-person gun leaves the screen with the match, the room's full-screen blur is off in Performance mode, and the mode card that used to read PLAYTEST reads <b>DAY ONE</b>.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

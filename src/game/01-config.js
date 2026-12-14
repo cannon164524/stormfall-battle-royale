@@ -143,7 +143,7 @@ const MODE_DEFS = {
     queue: (n) => n + ' TARGETS · EVERY ROUND TRAVELS',
   },
   og: {
-    name: 'OG', short: 'OG', kicker: 'PLAYTEST',
+    name: 'OG', short: 'OG', kicker: 'DAY ONE',
     desc: 'The game as it first shipped: the navy day-one build, the original thirteen guns on the green island, hitscan marksman rifles and all. No sprites, boons, vending machines or boats. Drop, loot, outlast.',
     rules: ['<b>13</b> OG GUNS', 'STORM', 'NAVY BUILD'],
     adjustable: true,

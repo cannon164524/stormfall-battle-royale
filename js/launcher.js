@@ -683,9 +683,9 @@
     bridge.ready();
   } else {
     $('#relayState').textContent = 'THE LAUNCHER RUNS IN THE APP';
-    $('#verLine').textContent = 'playtest build';
-    $('#gameVer').textContent = 'playtest';
-    $('#settingsVer').textContent = 'playtest build';
+    $('#verLine').textContent = 'page build';
+    $('#gameVer').textContent = 'page';
+    $('#settingsVer').textContent = 'page build';
     $('#settingsDataPath').textContent = 'the app\'s own data folder';
     ctaText.textContent = 'Ready to play · the app runs the launcher and the game';
   }

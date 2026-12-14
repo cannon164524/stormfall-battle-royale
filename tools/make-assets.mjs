@@ -474,7 +474,7 @@ function poster(width, height) {
   boltAt(px, width, width / 2, Math.round(height * 0.3), Math.round(width * 0.46));
   wordmark(px, width, 'STORMFALL', width / 2, Math.round(height * 0.6), Math.floor(width / 56), [245, 245, 245]);
   wordmark(px, width, 'CHAPTER 2', width / 2, Math.round(height * 0.68), Math.max(1, Math.floor(width / 110)), [156, 156, 156]);
-  wordmark(px, width, 'PLAYTEST', width / 2, Math.round(height * 0.73), Math.max(1, Math.floor(width / 130)), [194, 255, 61]);
+  wordmark(px, width, 'THE CALDERA', width / 2, Math.round(height * 0.73), Math.max(1, Math.floor(width / 130)), [194, 255, 61]);
   return png(width, height, px);
 }
 

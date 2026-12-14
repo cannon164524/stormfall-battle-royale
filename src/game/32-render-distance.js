@@ -1,7 +1,10 @@
 /* =========================================================================
    RENDER DISTANCE
    ========================================================================= */
-const RENDER_DIST = 140;
+/* The page build draws less of the island: 105 m instead of 140 m, which is
+   where a Chromebook's frame budget goes furthest. Bots, props and loot all
+   read this same number. */
+const RENDER_DIST = PAGE_BUILD ? 105 : 140;
 let rdAccum = 0;
 
 function updateRenderDistance(dt) {
@@ -159,19 +162,24 @@ function animate(now) {
     state.timeScale = Math.min(1, state.timeScale + ramp);
   }
 
-  // Adaptive resolution: only ever drops, at most three times per match, and
-  // never during the first seconds while the world is still settling. Re- sizing
-  // the drawing buffer is expensive, so doing it both ways made the frame time
-  // worse, not better.
+  /* Adaptive resolution: only ever drops, and never during the first seconds
+     while the world is still settling. Re-sizing the drawing buffer is
+     expensive, so doing it both ways made the frame time worse, not better.
+     The page build reacts in a second and can fall a long way — a Chromebook
+     at 40 fps is better than one at 55 with the wrong frame pacing. */
   qualityAcc += dtBase;
   qualityFrames++;
-  if (qualityAcc >= 3) {
+  const qWindow = PAGE_BUILD ? 1 : 3;
+  const qTarget = PAGE_BUILD ? 58 : 50;
+  const qStep = PAGE_BUILD ? 0.12 : 0.15;
+  const qDrops = PAGE_BUILD ? 6 : 3;
+  if (qualityAcc >= qWindow) {
     const fps = qualityFrames / qualityAcc;
     qualityAcc = 0;
     qualityFrames = 0;
-    if (!document.hidden && state.phase !== 'menu' && state.time > 6 &&
-        fps < 50 && pixelScale > 0.6 && qualityDrops < 3) {
-      pixelScale = Math.max(0.6, pixelScale - 0.15);
+    if (!document.hidden && state.phase !== 'menu' && state.time > 4 &&
+        fps < qTarget && pixelScale > MIN_PIXEL_SCALE && qualityDrops < qDrops) {
+      pixelScale = Math.max(MIN_PIXEL_SCALE, pixelScale - qStep);
       qualityDrops++;
       applyGraphics();
     }
@@ -283,7 +291,11 @@ function animate(now) {
     updateTourPlacement();
     updateRankPlacement();
     updateHUD();
-    drawMinimap();
+    /* the minimap is a 256 px canvas redrawn by hand, and it is the most
+       expensive thing the HUD does. The page build gives it every other tick:
+       at ten frames a second a compass rose does not look any slower. */
+    mapAcc++;
+    if (!PAGE_BUILD || (mapAcc % 2) === 0) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;

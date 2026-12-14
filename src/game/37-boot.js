@@ -116,18 +116,17 @@ function boot() {
    Schema: { id, tag, title, body, link, linkText, minVersion, maxVersion }. */
 const MOTD_URL = 'https://gist.githubusercontent.com/cannon164524/53e30ebd0b724394a72dd6729b454936/raw/announcement.json';
 const MOTD_DEFAULT = {
-  id: 's10-the-sea-moves',
+  id: 's11-the-caldera',
   tag: 'MESSAGE OF THE DAY',
-  title: 'SEASON 10 · THE SEA MOVES',
-  body: 'The water is a level now. It climbs through a match, the causeways go under, and the low road becomes a swim. This is the Season 10 playtest build: nothing here is final, and every release is listed on the notes card at boot.',
+  title: 'SEASON 11 · THE CALDERA',
+  body: 'The sea drained and the coast is a live volcano now: black sand, basalt spines and a lava floor that burns. Three bosses hold their own mythics, twelve fittings bolt onto any gun that takes them, and the Warden medallion makes you the boss. First person is in Battle Royale and Duos.',
   link: ''
 };
 const MOTD_CACHE_KEY = 'stormfall.motd.last';
 const MOTD_DISMISS_KEY = 'stormfall.motd.dismissed';
 
 function motdVersionCmp(a, b) {
-  // the playtest build signs itself "9.01PT": read the leading digits of each
-  // segment so the PT suffix never turns a number into NaN
+  // read the leading digits of each segment, so a suffix never turns a number NaN
   const parts = (v) => String(v || '0').split('.').map((s) => parseInt(s, 10) || 0);
   const pa = parts(a);
   const pb = parts(b);
@@ -146,13 +145,10 @@ function motdShow(data) {
   const body = String(data.body || '').slice(0, 600);
   if (!title && !body) { card.classList.add('hide'); return; }
   const running = versionString();
-  // A playtest build only shows a message that belongs to its own season: the
-  // shared Gist still carries the official build's announcement until it is
-  // rewritten, and a cached copy of it would outlive the launch.
-  if (IS_PLAYTEST) {
-    const m = /^s(\d+)-/i.exec(String(data.id || ''));
-    if (m && parseInt(m[1], 10) < VERSION.season) { card.classList.add('hide'); return; }
-  }
+  // only a message that belongs to this season is shown: the shared Gist carried
+  // an older season's announcement, and a cached copy of it would outlive it
+  const m = /^s(\d+)-/i.exec(String(data.id || ''));
+  if (m && parseInt(m[1], 10) < VERSION.season) { card.classList.add('hide'); return; }
   if (data.minVersion && motdVersionCmp(running, data.minVersion) < 0) { card.classList.add('hide'); return; }
   if (data.maxVersion && motdVersionCmp(running, data.maxVersion) > 0) { card.classList.add('hide'); return; }
   const id = data.id === undefined || data.id === null ? '' : String(data.id);

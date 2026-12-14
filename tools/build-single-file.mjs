@@ -56,6 +56,17 @@ if (game.indexOf(TEXTURE_SWITCH) < 0) {
 }
 game = game.replace(TEXTURE_SWITCH, 'const NO_TEXTURES = true;');
 
+/* The page is the build for PCs and Chromebooks — a browser tab on an
+   integrated GPU — so it alone starts on the lighter profile: a smaller render
+   target, a 105 m draw distance, no antialiasing, fewer effect particles and a
+   faster adaptive ladder. The exe keeps its own numbers and never sets this. */
+const PAGE_SWITCH = 'const PAGE_BUILD = false;';
+if (game.indexOf(PAGE_SWITCH) < 0) {
+  console.error('single file: js/game.js no longer has the page switch the build expects');
+  process.exit(1);
+}
+game = game.replace(PAGE_SWITCH, 'const PAGE_BUILD = true;');
+
 /* three.js goes in as it is, wrapped: its one `export { … }` becomes the object
    the wrapper returns, so the game reads `const THREE` exactly as it did from
    the module. Nothing is imported, so the file boots from a file:// path with

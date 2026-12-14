@@ -386,3 +386,8 @@ function fpCancel() {
 })();
 
 fpInit();
+
+/* The page build is the one for PCs and Chromebooks: it says so on the document
+   so the stylesheet can take the soft shadows and the heavy blur out. The exe
+   never sets this. */
+if (PAGE_BUILD) document.body.classList.add('page-build');

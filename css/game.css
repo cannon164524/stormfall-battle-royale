@@ -5041,25 +5041,8 @@ body.launcherShell #menu .menuPanel { top:44px; padding-top:10px; }
 }
 .cashCoin, .vbCoin { border-radius:0; background:var(--teal); color:#04211c; }
 .verTag { display:block; font-size:8px; color:var(--ink-dim); }
-/* the playtest build sits beside the version, flat and quiet: one hairline,
-   no fill, no corner radius, small caps type like every other plate */
-.ptTag {
-  display:inline-flex; align-items:center; gap:5px; padding:2px 5px;
-  border:1px solid var(--line); border-radius:0; background:none;
-  font-family:var(--body); font-size:8px; font-weight:800; letter-spacing:.12em;
-  line-height:1.2; color:var(--ink-dim); white-space:nowrap; vertical-align:2px;
-}
-/* the mark is a hairline diamond, drawn rather than imported */
-.ptTag::before {
-  content:''; flex:none; width:5px; height:5px;
-  border:1px solid var(--coral); transform:rotate(45deg);
-}
-/* ---- the mark through the menu chrome: one per surface, never a badge wall ---- */
-.mpKicker .ptTag { margin-left:7px; }
-.mpkTitle .ptTag { margin-left:8px; }
-.playRow .ptTag { margin:8px 12px 0; align-self:flex-start; }
-/* every mode card carries it in the corner, so the whole grid reads as the
-   playtest build at a glance */
+/* a hairline diamond in the corner of every mode card, so the grid reads at a
+   glance */
 .modeBtn::after {
   content:''; position:absolute; right:9px; bottom:9px; pointer-events:none;
   width:5px; height:5px; border:1px solid var(--coral); opacity:.5;
@@ -5887,7 +5870,7 @@ img.gunIc {
   color:rgba(231,245,236,.62); white-space:nowrap;
 }
 
-/* ============================== OG PLAYTEST BUILD ==============================
+/* ============================== OG · THE DAY-ONE BUILD ==============================
    The OG mode dresses the whole interface in the navy day-one look: the
    original palette, the Anton and Barlow type, gradient accents on the logo,
    the play button and the storm, and the scanlines over the menu. */
@@ -6249,7 +6232,6 @@ body.death-ui #tourneyHud, body.death-ui #spectate, body.death-ui #lastFoe {
 .tab.active { background:var(--lime); color:#041824; }
 .cashTag, .vbTag { background:#051a26; border-color:rgba(126,226,255,.2); }
 .verTag { color:rgba(198,230,244,.6); }
-.ptTag { border-color:rgba(126,226,255,.24); color:rgba(198,230,244,.7); }
 
 /* ---- the mode rail: plates with a cut corner and a waterline ---- */
 .modeRow { background:#030c14; }
@@ -6832,15 +6814,6 @@ body.ui9 .verTag {
   font-size:9px; font-weight:600; letter-spacing:.1em;
   color:var(--ui-ink-3);
 }
-body.ui9 .ptTag {
-  padding:3px 9px;
-  border:1px solid rgba(104,226,255,.32);
-  border-radius:var(--ui-rp);
-  background:rgba(104,226,255,.10);
-  font-family:'Inter',sans-serif;
-  font-size:7.5px; font-weight:700; letter-spacing:.16em;
-  color:var(--ui-accent);
-}
 
 /* ---------------- the lobby: hero | modes | brief ------------------------ */
 body.ui9 .lobby {
@@ -7198,7 +7171,6 @@ body.ui9 .playRow {
   background:var(--ui-glass);
   box-shadow:var(--ui-top), var(--ui-lift);
 }
-body.ui9 .playRow > .ptTag { display:none; }
 body.ui9 .playerCard {
   display:flex; align-items:center; gap:9px;
   padding:4px 14px 4px 4px;
@@ -8162,8 +8134,6 @@ body.ui9 #mapMeta {
     padding:3px;
   }
   body.ui9 .verTag { display:none; }
-  body.ui9 .ptTag#ptTag { display:none; }
-
   body.ui9 .lobby {
     display:flex; flex-direction:column;
     gap:9px;
@@ -8367,7 +8337,7 @@ body.ui9 #mapMeta { position:static; inset:auto; transform:none; }
   body.ui9 #ammoBox b { font-size:18px; }
 }
 /* =========================================================================
-   PLAYTEST 9.22 · REDESIGN
+   UI10 · REDESIGN
    A new visual layer over ui9. Rounded surfaces, a new display face (Sora),
    one accent colour, solid fills only: no backdrop-filter, no gradients, no
    glow, no animated shadows, so it draws as cheaply on an older PC as the
@@ -8438,7 +8408,7 @@ body.ui10 #menu #adminEntry {
   border:1px solid var(--ui-line); color:var(--ui-ink);
 }
 body.ui10 #menu .verTag,
-body.ui10 #menu .ptTag { border-radius:999px; clip-path:none; }
+body.ui10 #menu .verTag { border-radius:999px; clip-path:none; }
 
 /* ---------------- menu: hero ---------------- */
 body.ui10 #menu #lobbyHero {
@@ -8607,7 +8577,7 @@ body.ui10 #hud #eventBanner { border-radius:18px; clip-path:none; }
 body.ui10 #hud #feed > * { border-radius:12px; clip-path:none; }
 
 /* =========================================================================
-   PLAYTEST 9.23 · THE FINISHING PASS
+   UI11 · THE FINISHING PASS
    The rest of the redesign, on top of ui9/ui10:
      · the touch pad becomes an icon pad — a big fire circle plus six labelled
        icon tiles, no text-only buttons left;
@@ -9764,8 +9734,9 @@ body.less-motion #deathCine .dcControls { transition:none !important; }
 /* the map takes a tap: pull back to the island and in again */
 #minimap { pointer-events:auto; cursor:pointer; }
 
-/* a launch build carries no playtest chips */
-body:not(.playtest) .ptTag { display:none !important; }
+/* every chip that said PLAYTEST is gone from the markup; the rule stays so an
+   older page cannot bring one back */
+.ptTag { display:none !important; }
 
 /* ============================== HOLD ==============================
    The hold card sits inside a HUD that takes no pointer events, so it opts back
@@ -10713,3 +10684,49 @@ body.perf.gulag-tired.gulag-stun #gulagEyes {
 /* In first person the eye is the player, so the third person readouts that
    belong to a body — the over-shoulder pad hints — have nothing to point at. */
 body.fp-view #padHints { display: none; }
+
+
+/* ============================================================================
+   THE PAGE BUILD · the one for PCs and Chromebooks
+
+   tools/build-single-file.mjs sets PAGE_BUILD in the module and the module puts
+   `page-build` on the document, so these rules only ever reach the one-page
+   file. They are the stylesheet's half of the same reductions the module makes
+   in geometry: a blur that costs a fraction as much, and no soft shadows on the
+   cards. The exe keeps the full treatment.
+   ========================================================================== */
+body.page-build #gulagEyes,
+body.page-build.gulag-tired #gulagEyes {
+  -webkit-backdrop-filter: blur(2px) saturate(.86);
+  backdrop-filter: blur(2px) saturate(.86);
+}
+body.page-build.gulag-tired.gulag-stun #gulagEyes {
+  -webkit-backdrop-filter: blur(4px) saturate(.7) brightness(.82);
+  backdrop-filter: blur(4px) saturate(.7) brightness(.82);
+}
+body.page-build .glass,
+body.page-build .menuPanel,
+body.page-build .seatPanel,
+body.page-build #motd,
+body.page-build #fpPick .fpkCard {
+  box-shadow: none;
+}
+/* a blurred veil over the deploy card is a full-screen pass on its own */
+body.page-build #fpPick {
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+}
+
+/* Performance mode: the room's full-screen blur goes, on either build. It is the
+   most expensive thing a low-end GPU — a Chromebook, say — can be asked to draw,
+   and the lids and the vignette carry the look without it. */
+body.perf #gulagEyes,
+body.perf.gulag-tired #gulagEyes,
+body.perf.gulag-tired.gulag-clearing #gulagEyes,
+body.perf.gulag-tired.gulag-stun #gulagEyes {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.perf #fpPick {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: rgba(3, 7, 12, .9);
+}
