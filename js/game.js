@@ -17806,27 +17806,24 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE — this is the shipping build.
+   SEASON . RELEASE . PATCH — this is the shipping build, and 11.0.0 is the
+   season launch: the first release of Season 11, from a clean 0.
    - season is the season number: everything Season 11 ships reads 11.x
-   - release moves on EVERY change, major or minor, padded to two digits, and
-     counts past 9.99 rather than rolling over: 11.09 is followed by 11.10.
+   - release moves on every change once the season is running, and the patch is
+     the launch's own 0
    The build is never gated: seasonIsClosed() returns false for it, so the game
    is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 22 };
-const VERSION_PREV = '11.21';
+const VERSION = { season: 11, release: 0 };
+const VERSION_PREV = '11.22';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
 
-function releaseString() {
-  return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
-}
-
 function versionString() {
-  return VERSION.season + '.' + releaseString();
+  return VERSION.season + '.' + VERSION.release + '.0';
 }
 
 function setVersionUI() {
@@ -18278,6 +18275,8 @@ function defaultProfile() {
     // first person is chosen on DEPLOY (or in the lobby's Settings): Battle
     // Royale and Duos only, and it is remembered
     firstPerson: false,
+    // the how-to-play card is shown on a first launch and never again
+    tutorialDone: false,
   };
 }
 
@@ -18314,6 +18313,8 @@ function loadProfileFrom(p) {
         // first person is a remembered choice, not a reset one: the DEPLOY
         // card and the lobby's switch write the same field
         base.firstPerson = !!p.firstPerson;
+        // ... and so is the tutorial: once it has been seen, it never opens again
+        base.tutorialDone = !!p.tutorialDone;
         base.keys = (p.keys && typeof p.keys === 'object') ? p.keys : {};
         base.sprites = (p.sprites && typeof p.sprites === 'object') ? p.sprites : {};
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';
@@ -24437,18 +24438,23 @@ function boot() {
     // seconds.
     const afterNotice = () => {
       hideLoading();
-      if (seasonIsClosed()) {
-        showSeasonClosed();
-      } else if (pendingStart) {
-        pendingStart = false;
-        startMatch();
-      } else if (TEST_QUICK_START) {
-        startMatch();
-      } else if (!profile.spritePicked) {
-        openSpritePick(() => showWhatsNew());
-      } else {
-        showWhatsNew();
-      }
+      /* A first launch is shown how to play before anything else asks it for
+         anything: the card goes up here, and the profile remembers it so it
+         never comes back. Every launch after it falls straight through. */
+      tutorialGate(() => {
+        if (seasonIsClosed()) {
+          showSeasonClosed();
+        } else if (pendingStart) {
+          pendingStart = false;
+          startMatch();
+        } else if (TEST_QUICK_START) {
+          startMatch();
+        } else if (!profile.spritePicked) {
+          openSpritePick(() => showWhatsNew());
+        } else {
+          showWhatsNew();
+        }
+      });
     };
     // The launcher's Store page runs this page in an iframe: the notice and
     // the notes card would sit over the shop, so the boot goes straight to it.
@@ -25483,3 +25489,193 @@ fpInit();
    so the stylesheet can take the soft shadows and the heavy blur out. The exe
    never sets this. */
 if (PAGE_BUILD) document.body.classList.add('page-build');
+/* =========================================================================
+   HOW TO PLAY
+   ========================================================================= */
+/* A first launch is shown the game once, and only once: six cards over the
+   lobby, the keys read from the player's own binds so a rebound key is right on
+   the card, and a flag in the profile that closes the door behind it. There is
+   no button to open it again — that is the request.
+
+   It is drawn after the safety notice and before the notes card, so a new
+   player reads the controls before anything else asks them for anything. */
+
+let tuStep = 0;
+let tuAfter = null;
+
+/* The label of a bind, as the keybinds page prints it. */
+function tuKey(action) {
+  try {
+    const code = bindOf(action);
+    return code ? codeLabel(code) : '';
+  } catch (e) { return ''; }
+}
+
+function tuChip(action, what) {
+  const k = tuKey(action);
+  return { k: k || '—', what: what || '' };
+}
+
+function tutorialSteps() {
+  return [
+    {
+      kick: 'WELCOME TO STORMFALL',
+      title: 'DROP IN. BE THE LAST ONE STANDING.',
+      body: 'Twenty players, one island, a storm that closes in. Land wherever you like, loot what you find, and outlast everyone else. This card shows you the controls once — after this, the lobby is yours.',
+      keys: [],
+    },
+    {
+      kick: 'MOVE',
+      title: 'THE GROUND IS YOURS',
+      body: 'You have two legs and a slide. Sprint to cross open ground, jump to clear a rock, and slide under a shot. A hill is cover as good as a wall.',
+      keys: [
+        tuChip('forward', 'MOVE'), tuChip('sprint', 'SPRINT'),
+        tuChip('jump', 'JUMP'), tuChip('slide', 'SLIDE'),
+      ],
+    },
+    {
+      kick: 'LOOT',
+      title: 'EVERYTHING ON THE FLOOR IS YOURS',
+      body: 'Guns, heals, fittings, boons and sprites lie where they fell. Walk over a crate and it opens; press the interact key at a chest or a vending machine. The bag on your back takes five items, and the quick heal is a single key.',
+      keys: [tuChip('interact', 'LOOT · OPEN'), tuChip('heal', 'QUICK HEAL'), tuChip('inventory', 'INVENTORY')],
+    },
+    {
+      kick: 'FIGHT',
+      title: 'AIM, FIRE, VENT',
+      body: 'Hold the trigger on an automatic, tap it on a single shot. Aiming tightens the cone and brings the sights up. Guns in this build run on heat rather than magazines — when the gauge fills, vent it and get back in.',
+      keys: [
+        tuChip('fire', 'FIRE'), tuChip('aim', 'AIM'),
+        tuChip('reload', 'VENT HEAT'), tuChip('pocket', 'POCKET ITEM'),
+      ],
+    },
+    {
+      kick: 'BUILD & THE STORM',
+      title: 'THE WALL IS THE POINT',
+      body: 'Build a wall, a floor or a ramp with what you have harvested, and put it between you and whoever is shooting. The storm does damage the whole way in: the circle on the minimap is the part that is still safe.',
+      keys: [tuChip('build', 'BUILD'), tuChip('pocket', 'SHOCKWAVE')],
+    },
+    {
+      kick: 'DEPLOY',
+      title: "THAT'S EVERYTHING. GO AND PLAY.",
+      body: 'Pick a mode on the left, then press DEPLOY. Battle Royale and Duos ask whether you want to play in first or third person; Ranked and Reload stay over the shoulder. A party is a six-digit code — one friend, one code, both ready.',
+      keys: [tuChip('interact', 'INTERACT'), tuChip('inventory', 'BAG')],
+    },
+  ];
+}
+
+function tuRender() {
+  const steps = tutorialSteps();
+  const step = steps[clamp(tuStep, 0, steps.length - 1)];
+  const el = document.getElementById('tutorial');
+  if (!el) return;
+  const kick = document.getElementById('tuKick');
+  const title = document.getElementById('tuTitle');
+  const body = document.getElementById('tuBody');
+  const keys = document.getElementById('tuKeys');
+  const count = document.getElementById('tuCount');
+  const next = document.getElementById('tuNext');
+  const dots = document.getElementById('tuDots');
+  if (kick) kick.textContent = step.kick;
+  if (title) title.textContent = step.title;
+  if (body) body.textContent = step.body;
+  if (count) count.textContent = (tuStep + 1) + ' / ' + steps.length;
+  if (keys) {
+    keys.innerHTML = '';
+    step.keys.forEach((c) => {
+      const row = document.createElement('div');
+      row.className = 'tuKey';
+      const k = document.createElement('kbd');
+      k.textContent = c.k;
+      const w = document.createElement('span');
+      w.textContent = c.what;
+      row.appendChild(k);
+      row.appendChild(w);
+      keys.appendChild(row);
+    });
+    keys.classList.toggle('hide', !step.keys.length);
+  }
+  if (dots) {
+    dots.innerHTML = '';
+    for (let i = 0; i < steps.length; i++) {
+      const d = document.createElement('i');
+      if (i === tuStep) d.className = 'on';
+      dots.appendChild(d);
+    }
+  }
+  if (next) next.textContent = tuStep >= steps.length - 1 ? "LET'S PLAY" : 'NEXT';
+}
+
+function tuFinish() {
+  const el = document.getElementById('tutorial');
+  if (el) el.classList.add('hide');
+  profile.tutorialDone = true;
+  saveProfile();
+  const go = tuAfter;
+  tuAfter = null;
+  sfx('unlock');
+  if (go) go();
+}
+
+function tuOpen(after) {
+  tuAfter = after || null;
+  tuStep = 0;
+  const el = document.getElementById('tutorial');
+  if (!el) { tuFinish(); return; }
+  el.classList.remove('hide');
+  tuRender();
+  sfx('switch');
+}
+
+/* The gate boot goes through: a first launch is shown how to play, and every
+   launch after it goes straight on. A test load, a match already pending and
+   the launcher's own store page all skip it. */
+function tutorialGate(done) {
+  let first = false;
+  try { first = !profile.tutorialDone; } catch (e) { first = false; }
+  if (!first || TEST_QUICK_START || pendingStart ||
+      document.body.classList.contains('launcherShell')) {
+    done();
+    return;
+  }
+  tuOpen(done);
+}
+
+(function tuBind() {
+  const el = document.getElementById('tutorial');
+  if (!el) return;
+  const next = document.getElementById('tuNext');
+  if (next) next.addEventListener('click', () => {
+    const steps = tutorialSteps();
+    if (tuStep >= steps.length - 1) { tuFinish(); return; }
+    tuStep++;
+    tuRender();
+    sfx('switch');
+  });
+  const prev = document.getElementById('tuPrev');
+  if (prev) prev.addEventListener('click', () => {
+    if (tuStep <= 0) return;
+    tuStep--;
+    tuRender();
+    sfx('click');
+  });
+  const skip = document.getElementById('tuSkip');
+  if (skip) skip.addEventListener('click', () => tuFinish());
+  document.addEventListener('keydown', (e) => {
+    if (el.classList.contains('hide')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tuFinish(); return; }
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      e.stopPropagation();
+      const steps = tutorialSteps();
+      if (tuStep >= steps.length - 1) { tuFinish(); return; }
+      tuStep++;
+      tuRender();
+      sfx('switch');
+    }
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (tuStep > 0) { tuStep--; tuRender(); }
+    }
+  }, true);
+})();
