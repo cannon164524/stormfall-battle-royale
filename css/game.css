@@ -10730,3 +10730,99 @@ body.perf #fpPick {
   -webkit-backdrop-filter: none; backdrop-filter: none;
   background: rgba(3, 7, 12, .9);
 }
+
+
+/* ============================================================================
+   HOW TO PLAY · the card a first launch gets, once
+
+   Five screens over the lobby, with the keys read from the player's own binds.
+   It goes up after the safety notice and before the notes card, and the profile
+   closes the door behind it: there is no way to open it again.
+   ========================================================================== */
+#tutorial {
+  position: fixed; inset: 0; z-index: 330;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(3, 7, 12, .74);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  animation: tuVeil .26s ease both;
+}
+#tutorial.hide { display: none; }
+@keyframes tuVeil { from { opacity: 0; } }
+
+.tuCard {
+  width: min(600px, 94vw); max-height: 92vh; overflow-y: auto;
+  padding: 22px 24px 16px;
+  background: linear-gradient(180deg, rgba(13, 24, 38, .995), rgba(7, 13, 22, .995));
+  border: 1px solid rgba(122, 178, 255, .24);
+  border-left: 3px solid var(--accent, #4fc3ff);
+  border-radius: 4px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .72);
+  animation: tuIn .34s cubic-bezier(.2, .9, .25, 1) both;
+}
+@keyframes tuIn {
+  0%   { opacity: 0; transform: translateY(14px) scale(.975); }
+  100% { opacity: 1; transform: none; }
+}
+.tuTop { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.tuKick {
+  font-family: var(--label); font-size: 9.5px; font-weight: 700;
+  letter-spacing: .32em; color: var(--accent, #4fc3ff);
+}
+.tuStep {
+  font-family: var(--label); font-size: 9px; font-weight: 700;
+  letter-spacing: .2em; color: rgba(234, 243, 255, .42);
+}
+.tuTitle {
+  font-family: var(--display); font-style: italic; font-weight: 800;
+  font-size: clamp(21px, 4.8vw, 32px); line-height: 1.02; letter-spacing: .01em;
+  color: #f4faff; margin: 10px 0 10px;
+}
+.tuBody {
+  font-family: var(--body); font-size: 12.5px; line-height: 1.65;
+  color: rgba(234, 243, 255, .74); margin: 0 0 14px;
+}
+.tuKeys { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-bottom: 14px; }
+.tuKeys.hide { display: none; }
+@media (max-width: 480px) { .tuKeys { grid-template-columns: 1fr; } }
+.tuKey { display: flex; align-items: center; gap: 9px; }
+.tuKey kbd {
+  flex: none; min-width: 46px; padding: 4px 7px; text-align: center;
+  font-family: var(--label); font-size: 9.5px; font-weight: 700; letter-spacing: .1em;
+  color: #eaf6ff; background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .2); border-radius: 3px;
+}
+.tuKey span {
+  font-family: var(--body); font-size: 8.5px; font-weight: 700;
+  letter-spacing: .12em; color: rgba(234, 243, 255, .5);
+}
+.tuDots { display: flex; gap: 5px; margin: 4px 0 14px; }
+.tuDots i {
+  width: 14px; height: 2px; background: rgba(255, 255, 255, .18); border-radius: 2px;
+  transition: background .2s ease, width .2s ease;
+}
+.tuDots i.on { background: var(--accent, #4fc3ff); width: 22px; }
+.tuBtns { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tuRight { display: flex; gap: 8px; }
+.tuSkip, .tuPrev {
+  padding: 9px 16px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px;
+  background: none; color: rgba(234, 243, 255, .6);
+  font-family: var(--label); font-size: 10px; font-weight: 700; letter-spacing: .2em;
+}
+.tuSkip:hover, .tuPrev:hover { color: #fff; border-color: rgba(255, 255, 255, .38); }
+.tuNext {
+  padding: 9px 22px; border: 0; border-radius: 3px;
+  background: var(--accent, #4fc3ff); color: #04121e;
+  font-family: var(--label); font-size: 10px; font-weight: 700; letter-spacing: .2em;
+}
+.tuNext:hover { filter: brightness(1.1); }
+
+/* the page build keeps the veil cheap, like every other full-screen blur */
+body.page-build #tutorial {
+  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+}
+body.perf #tutorial,
+body.less-motion #tutorial {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: rgba(3, 7, 12, .92);
+}

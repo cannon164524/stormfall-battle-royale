@@ -319,6 +319,8 @@ function defaultProfile() {
     // first person is chosen on DEPLOY (or in the lobby's Settings): Battle
     // Royale and Duos only, and it is remembered
     firstPerson: false,
+    // the how-to-play card is shown on a first launch and never again
+    tutorialDone: false,
   };
 }
 
@@ -355,6 +357,8 @@ function loadProfileFrom(p) {
         // first person is a remembered choice, not a reset one: the DEPLOY
         // card and the lobby's switch write the same field
         base.firstPerson = !!p.firstPerson;
+        // ... and so is the tutorial: once it has been seen, it never opens again
+        base.tutorialDone = !!p.tutorialDone;
         base.keys = (p.keys && typeof p.keys === 'object') ? p.keys : {};
         base.sprites = (p.sprites && typeof p.sprites === 'object') ? p.sprites : {};
         base.sprite = typeof p.sprite === 'string' ? p.sprite : '';

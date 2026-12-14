@@ -1208,27 +1208,24 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE — this is the shipping build.
+   SEASON . RELEASE . PATCH — this is the shipping build, and 11.0.0 is the
+   season launch: the first release of Season 11, from a clean 0.
    - season is the season number: everything Season 11 ships reads 11.x
-   - release moves on EVERY change, major or minor, padded to two digits, and
-     counts past 9.99 rather than rolling over: 11.09 is followed by 11.10.
+   - release moves on every change once the season is running, and the patch is
+     the launch's own 0
    The build is never gated: seasonIsClosed() returns false for it, so the game
    is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 22 };
-const VERSION_PREV = '11.21';
+const VERSION = { season: 11, release: 0 };
+const VERSION_PREV = '11.22';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
 
-function releaseString() {
-  return VERSION.release < 10 ? '0' + VERSION.release : String(VERSION.release);
-}
-
 function versionString() {
-  return VERSION.season + '.' + releaseString();
+  return VERSION.season + '.' + VERSION.release + '.0';
 }
 
 function setVersionUI() {

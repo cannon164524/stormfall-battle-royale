@@ -72,18 +72,23 @@ function boot() {
     // seconds.
     const afterNotice = () => {
       hideLoading();
-      if (seasonIsClosed()) {
-        showSeasonClosed();
-      } else if (pendingStart) {
-        pendingStart = false;
-        startMatch();
-      } else if (TEST_QUICK_START) {
-        startMatch();
-      } else if (!profile.spritePicked) {
-        openSpritePick(() => showWhatsNew());
-      } else {
-        showWhatsNew();
-      }
+      /* A first launch is shown how to play before anything else asks it for
+         anything: the card goes up here, and the profile remembers it so it
+         never comes back. Every launch after it falls straight through. */
+      tutorialGate(() => {
+        if (seasonIsClosed()) {
+          showSeasonClosed();
+        } else if (pendingStart) {
+          pendingStart = false;
+          startMatch();
+        } else if (TEST_QUICK_START) {
+          startMatch();
+        } else if (!profile.spritePicked) {
+          openSpritePick(() => showWhatsNew());
+        } else {
+          showWhatsNew();
+        }
+      });
     };
     // The launcher's Store page runs this page in an iframe: the notice and
     // the notes card would sit over the shop, so the boot goes straight to it.

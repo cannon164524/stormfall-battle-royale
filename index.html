@@ -1226,16 +1226,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.22</b>
-        <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.21</div>
+        <b id="wnVersion">v11.0.0</b>
+        <span id="wnLevel">SEASON LAUNCH</span>
+        <div class="wnHist" id="wnHist">FROM v11.22</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>NO MORE PLAYTEST BADGES</b> — the build signs itself <b>v11.22</b>, not v11.22PT. Every PLAYTEST chip is gone — the one beside the version, on the mode list, on the store and battle pass kickers, on the OG card and over DEPLOY — the notes card is <b>RELEASE NOTES</b> now, and the season is open: nothing is gated.</div></li>
-      <li><span class="wnTag">02</span><div><b>60 FPS ON A CHROMEBOOK</b> — the one-page build now starts on a lighter profile than the exe: a 0.7× render target with no antialiasing, a 105 m draw distance, smaller pools of tracers and travelling rounds, a minimap at half the redraw rate, and a lighter blur in the room. Its adaptive ladder reacts in a second instead of three, aims at 58 fps rather than 50, and can step down to 0.45× — while the exe keeps every number it had.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE LITTLE THINGS</b> — the first-person gun leaves the screen with the match, the room's full-screen blur is off in Performance mode, and the mode card that used to read PLAYTEST reads <b>DAY ONE</b>.</div></li>
+      <li><span class="wnTag">01</span><div><b>SEASON 11 IS OPEN</b> — this is <b>v11.0.0</b>, the season launch: the playtest badges are gone, nothing is gated, and the version starts its count again from the beginning. Everything Season 11 shipped with is in it: the caldera, the fittings, the three bosses, first person, the room you wake up in.</div></li>
+      <li><span class="wnTag">02</span><div><b>A FIRST LAUNCH IS SHOWN HOW TO PLAY</b> — one card, five screens, the first time the game is ever opened: what the island is, how to move, what to loot, how a gun in this build overheats rather than reloads, how to build, and what DEPLOY asks. The keys on it are yours — rebind a key and the card says the new one. It never opens again.</div></li>
+      <li><span class="wnTag">03</span><div><b>AND THE PAGE IS TUNED FOR CHROMEBOOKS</b> — the one-page build runs a lighter world than the exe: a 0.7× render target, a 105 m draw distance, fewer tracers and rounds in the air, and an adaptive ladder that reaches 0.45× when a machine asks for it.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1300,6 +1300,29 @@
     </div>
     <div class="fpkNote">RANKED AND RELOAD STAY OVER THE SHOULDER. YOUR PICK IS REMEMBERED FOR THE NEXT DROP.</div>
     <button class="fpkCancel" id="fpkCancel" type="button">CANCEL</button>
+  </div>
+</div>
+
+<!-- ============================== HOW TO PLAY ==============================
+     Shown once, on a first launch, and never again: the profile remembers that
+     it has been seen. The keys on it are read from the player's own binds. -->
+<div id="tutorial" class="hide" role="dialog" aria-modal="true" aria-labelledby="tuTitle">
+  <div class="tuCard">
+    <div class="tuTop">
+      <span class="tuKick" id="tuKick">WELCOME TO STORMFALL</span>
+      <span class="tuStep" id="tuCount">1 / 6</span>
+    </div>
+    <div class="tuTitle" id="tuTitle">DROP IN. BE THE LAST ONE STANDING.</div>
+    <p class="tuBody" id="tuBody"></p>
+    <div class="tuKeys" id="tuKeys"></div>
+    <div class="tuDots" id="tuDots"></div>
+    <div class="tuBtns">
+      <button class="tuSkip" id="tuSkip" type="button">SKIP</button>
+      <div class="tuRight">
+        <button class="tuPrev" id="tuPrev" type="button">BACK</button>
+        <button class="tuNext" id="tuNext" type="button">NEXT</button>
+      </div>
+    </div>
   </div>
 </div>
 
