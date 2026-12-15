@@ -965,7 +965,9 @@ function updateBot(b, dt) {
   b.rig.group.rotation.y = b.yaw + (b.flinchYaw || 0) * staggerAmnt;
   b.rig.group.rotation.x = staggerAmnt > 0.5 ? (1.15 * (staggerAmnt || 0.5)) : 0;
   b.rig.group.rotation.z = staggerAmnt > 0 ? Math.sin(state.time * 31) * 0.14 * staggerAmnt : 0;
-  animateRig(b.rig, (moveX || moveZ) ? speed : 0, state.time + b.moveT * 0.6);
+  // a rig that is culled by distance is not animated either: its limbs are
+  // twenty-odd transforms nobody is looking at
+  if (b.rig.group.visible) animateRig(b.rig, (moveX || moveZ) ? speed : 0, state.time + b.moveT * 0.6);
 }
 
 /* Downed bots crawl toward the nearest living team mate. */

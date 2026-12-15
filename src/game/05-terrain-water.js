@@ -118,7 +118,9 @@ function buildLava() {
 function buildTerrain(map) {
   activeMap = mapOf(map);
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
-  const segs = COARSE ? 140 : 200;
+  // the page build draws a lighter grid: a third less vertices in the one mesh
+  // that is always on screen
+  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -178,7 +180,10 @@ function buildTerrain(map) {
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
 
-  if (!seabedMesh) {
+  /* The seabed is a plane bigger than the whole world sitting under the water:
+     on the page build the sea is opaque, so nothing under it is ever seen and
+     the plane is not built at all. */
+  if (!seabedMesh && !PAGE_BUILD) {
     seabedMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
       mat(0x0a242c)
@@ -191,9 +196,14 @@ function buildTerrain(map) {
   if (!waterMesh) {
     // A ring, not a sheet: the caldera is dry inside its rim, so the sea has to
     // stop at the crater instead of covering the lava with a lake.
+    /* The page build's sea is opaque and half the segments: no transparent
+       blend across half the screen, and no seabed drawn underneath it. */
+    const waterOpts = PAGE_BUILD
+      ? { color: 0x11606e }
+      : { color: 0x11606e, transparent: true, opacity: 0.88 };
     waterMesh = new THREE.Mesh(
-      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, 96, 1),
-      new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, PAGE_BUILD ? 48 : 96, 1),
+      new THREE.MeshLambertMaterial(waterOpts)
     );
     waterMesh.rotation.x = -Math.PI / 2;
     waterMesh.position.y = WATER_Y;

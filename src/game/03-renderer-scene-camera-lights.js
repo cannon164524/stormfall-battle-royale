@@ -13,9 +13,13 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
    1366x768 has far less room than a desktop with a real card. Nothing about
    this reaches the Windows build, which keeps its own numbers. */
 const PAGE_BUILD = false;
-/* The page starts a step lower and can fall further; the exe keeps 0.75/0.6. */
-const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.7 : 0.75;
-const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.45 : 0.6;
+/* The page starts near its real resolution and the adaptive ladder below only
+   trims it a little (0.8 down to 0.62): the rest of the page's speed comes from
+   the lighter scene it draws (fewer props, an opaque sea, fewer terrain
+   triangles, bots thinking in thirds, the HUD repainting slower), so the image
+   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6. */
+const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.8 : 0.75;
+const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.62 : 0.6;
 /* Adaptive resolution: this multiplies the base ratio when frames get long. */
 let pixelScale = 1;
 let qualityAcc = 0;

@@ -1018,7 +1018,9 @@ let fpsFrames = 0;
 let mapFrame = 0;
 function drawMinimap() {
   mapFrame++;
-  if (mapFrame % 2) return;
+  // the frame counter still halves the exe's redraws; the page build's caller
+  // already throttles it, so it draws on every call
+  if (!PAGE_BUILD && (mapFrame % 2)) return;
   const ctx = mapCtx;
 
   /* The arrow (or your mate's, while spectating) is what the map is built

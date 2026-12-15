@@ -1494,8 +1494,10 @@ function populateWorld() {
   // ---- the drowned quarter: the one place the tide takes, every match
   buildDrownedQuarter(theme, rng);
 
-  // trees (kept out of buildings)
-  for (let i = 0; i < 200; i++) {
+  // trees (kept out of buildings) — fewer on the page build: every tree is four
+  // draw calls, and the forest is scenery rather than anything you can use
+  const treeTries = PAGE_BUILD ? 110 : 200;
+  for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 255 * shrink;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
@@ -1507,7 +1509,8 @@ function populateWorld() {
   }
 
   // rocks
-  for (let i = 0; i < 80; i++) {
+  const rockTries = PAGE_BUILD ? 42 : 80;
+  for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 265 * shrink;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;

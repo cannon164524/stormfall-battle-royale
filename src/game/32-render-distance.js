@@ -26,7 +26,10 @@ function updateRenderDistance(dt) {
     n.obj.visible = (dx * dx + dz * dz) <= lim * lim;
   }
 
-  const botR = R * 0.85;
+  // A bot is a rig of a few dozen meshes: the page build draws them closer in
+  // (62% of its draw distance) so a screen full of fighters does not turn into
+  // a thousand draw calls.
+  const botR = R * (PAGE_BUILD ? 0.62 : 0.85);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.rig) continue;
@@ -167,14 +170,17 @@ function animate(now) {
   /* Adaptive resolution: only ever drops, and never during the first seconds
      while the world is still settling. Re-sizing the drawing buffer is
      expensive, so doing it both ways made the frame time worse, not better.
-     The page build reacts in a second and can fall a long way — a Chromebook
-     at 40 fps is better than one at 55 with the wrong frame pacing. */
+     The page build reacts in a second but trims only a little at a time —
+     0.045 of the pixel ratio, four times at most, down to 0.62 — because a
+     blocky image is not the trade it is making: the lighter world it draws
+     and the slower HUD are what buy the frames. The exe keeps its bigger
+     steps and its 0.6 floor. */
   qualityAcc += dtBase;
   qualityFrames++;
   const qWindow = PAGE_BUILD ? 1 : 3;
-  const qTarget = PAGE_BUILD ? 58 : 50;
-  const qStep = PAGE_BUILD ? 0.12 : 0.15;
-  const qDrops = PAGE_BUILD ? 6 : 3;
+  const qTarget = PAGE_BUILD ? 55 : 50;
+  const qStep = PAGE_BUILD ? 0.045 : 0.15;
+  const qDrops = PAGE_BUILD ? 4 : 3;
   if (qualityAcc >= qWindow) {
     const fps = qualityFrames / qualityAcc;
     qualityAcc = 0;
@@ -254,14 +260,17 @@ function animate(now) {
   if (state.netGuest) {
     updateGuestBots(dt);
   } else {
-    // Bots think at half rate, staggered across frames: the same behaviour for
-    // roughly half the CPU, and dt is doubled so their timers stay honest.
-    botPhase = botPhase ? 0 : 1;
-    for (let i = botPhase; i < bots.length; i += 2) {
+    /* Bots think in staggered slices: half of them a frame on the exe, a third
+       of them a frame on the page build, with the step passed in so their
+       timers stay honest. A Chromebook's CPU is sharing one core with the
+       canvas, so the page gives the brains notice. */
+    const botStep = PAGE_BUILD ? 3 : 2;
+    botPhase = (botPhase + 1) % botStep;
+    for (let i = botPhase; i < bots.length; i += botStep) {
       const b = bots[i];
       if (state.phase === 'staging') continue;                                // still loading in
       if (b.releaseAt !== undefined && state.time < b.releaseAt) continue;    // still on the bus
-      updateBot(b, dt * 2);
+      updateBot(b, dt * botStep);
     }
   }
   updateShieldRegen(dt);
@@ -294,16 +303,19 @@ function animate(now) {
   autoPickup();
   updateBuildGhost();
   hudAcc += dt;
-  if (hudAcc >= 0.05) {
+  /* The HUD writes a pile of DOM every tick, which is CPU time a Chromebook
+     would rather give the canvas: the page build repaints it 12 times a
+     second instead of 20. */
+  if (hudAcc >= (PAGE_BUILD ? 0.08 : 0.05)) {
     hudAcc = 0;
     updateTourPlacement();
     updateRankPlacement();
     updateHUD();
     /* the minimap is a 256 px canvas redrawn by hand, and it is the most
-       expensive thing the HUD does. The page build gives it every other tick:
-       at ten frames a second a compass rose does not look any slower. */
+       expensive thing the HUD does. The page build gives it every third tick:
+       at four frames a second an arrow does not read any slower. */
     mapAcc++;
-    if (!PAGE_BUILD || (mapAcc % 2) === 0) drawMinimap();
+    if (!PAGE_BUILD || (mapAcc % 3) === 0) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;
