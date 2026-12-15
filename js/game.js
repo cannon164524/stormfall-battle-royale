@@ -818,9 +818,13 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
    1366x768 has far less room than a desktop with a real card. Nothing about
    this reaches the Windows build, which keeps its own numbers. */
 const PAGE_BUILD = false;
-/* The page starts a step lower and can fall further; the exe keeps 0.75/0.6. */
-const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.7 : 0.75;
-const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.45 : 0.6;
+/* The page starts near its real resolution and the adaptive ladder below only
+   trims it a little (0.8 down to 0.62): the rest of the page's speed comes from
+   the lighter scene it draws (fewer props, an opaque sea, fewer terrain
+   triangles, bots thinking in thirds, the HUD repainting slower), so the image
+   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6. */
+const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.8 : 0.75;
+const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.62 : 0.6;
 /* Adaptive resolution: this multiplies the base ratio when frames get long. */
 let pixelScale = 1;
 let qualityAcc = 0;
@@ -1032,7 +1036,9 @@ function buildLava() {
 function buildTerrain(map) {
   activeMap = mapOf(map);
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
-  const segs = COARSE ? 140 : 200;
+  // the page build draws a lighter grid: a third less vertices in the one mesh
+  // that is always on screen
+  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -1092,7 +1098,10 @@ function buildTerrain(map) {
   geo.computeVertexNormals();
   geo.computeBoundingSphere();
 
-  if (!seabedMesh) {
+  /* The seabed is a plane bigger than the whole world sitting under the water:
+     on the page build the sea is opaque, so nothing under it is ever seen and
+     the plane is not built at all. */
+  if (!seabedMesh && !PAGE_BUILD) {
     seabedMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(WORLD_SIZE * 3, WORLD_SIZE * 3),
       mat(0x0a242c)
@@ -1105,9 +1114,14 @@ function buildTerrain(map) {
   if (!waterMesh) {
     // A ring, not a sheet: the caldera is dry inside its rim, so the sea has to
     // stop at the crater instead of covering the lava with a lake.
+    /* The page build's sea is opaque and half the segments: no transparent
+       blend across half the screen, and no seabed drawn underneath it. */
+    const waterOpts = PAGE_BUILD
+      ? { color: 0x11606e }
+      : { color: 0x11606e, transparent: true, opacity: 0.88 };
     waterMesh = new THREE.Mesh(
-      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, 96, 1),
-      new THREE.MeshLambertMaterial({ color: 0x11606e, transparent: true, opacity: 0.88 })
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, PAGE_BUILD ? 48 : 96, 1),
+      new THREE.MeshLambertMaterial(waterOpts)
     );
     waterMesh.rotation.x = -Math.PI / 2;
     waterMesh.position.y = WATER_Y;
@@ -2953,8 +2967,10 @@ function populateWorld() {
   // ---- the drowned quarter: the one place the tide takes, every match
   buildDrownedQuarter(theme, rng);
 
-  // trees (kept out of buildings)
-  for (let i = 0; i < 200; i++) {
+  // trees (kept out of buildings) — fewer on the page build: every tree is four
+  // draw calls, and the forest is scenery rather than anything you can use
+  const treeTries = PAGE_BUILD ? 110 : 200;
+  for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 255 * shrink;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
@@ -2966,7 +2982,8 @@ function populateWorld() {
   }
 
   // rocks
-  for (let i = 0; i < 80; i++) {
+  const rockTries = PAGE_BUILD ? 42 : 80;
+  for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 265 * shrink;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
@@ -12307,7 +12324,9 @@ function updateBot(b, dt) {
   b.rig.group.rotation.y = b.yaw + (b.flinchYaw || 0) * staggerAmnt;
   b.rig.group.rotation.x = staggerAmnt > 0.5 ? (1.15 * (staggerAmnt || 0.5)) : 0;
   b.rig.group.rotation.z = staggerAmnt > 0 ? Math.sin(state.time * 31) * 0.14 * staggerAmnt : 0;
-  animateRig(b.rig, (moveX || moveZ) ? speed : 0, state.time + b.moveT * 0.6);
+  // a rig that is culled by distance is not animated either: its limbs are
+  // twenty-odd transforms nobody is looking at
+  if (b.rig.group.visible) animateRig(b.rig, (moveX || moveZ) ? speed : 0, state.time + b.moveT * 0.6);
 }
 
 /* Downed bots crawl toward the nearest living team mate. */
@@ -12580,7 +12599,7 @@ const storm = {
 
 function buildStormVisual() {
   if (storm.visual) return;
-  const geo = new THREE.CylinderGeometry(1, 1, 1, 80, 1, true);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, PAGE_BUILD ? 40 : 80, 1, true);
   const stormMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -16037,7 +16056,9 @@ let fpsFrames = 0;
 let mapFrame = 0;
 function drawMinimap() {
   mapFrame++;
-  if (mapFrame % 2) return;
+  // the frame counter still halves the exe's redraws; the page build's caller
+  // already throttles it, so it draws on every call
+  if (!PAGE_BUILD && (mapFrame % 2)) return;
   const ctx = mapCtx;
 
   /* The arrow (or your mate's, while spectating) is what the map is built
@@ -17985,8 +18006,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 3 };
-const VERSION_PREV = '11.2.0';
+const VERSION = { season: 11, release: 4 };
+const VERSION_PREV = '11.3.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20668,7 +20689,10 @@ function updateRenderDistance(dt) {
     n.obj.visible = (dx * dx + dz * dz) <= lim * lim;
   }
 
-  const botR = R * 0.85;
+  // A bot is a rig of a few dozen meshes: the page build draws them closer in
+  // (62% of its draw distance) so a screen full of fighters does not turn into
+  // a thousand draw calls.
+  const botR = R * (PAGE_BUILD ? 0.62 : 0.85);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.rig) continue;
@@ -20809,14 +20833,17 @@ function animate(now) {
   /* Adaptive resolution: only ever drops, and never during the first seconds
      while the world is still settling. Re-sizing the drawing buffer is
      expensive, so doing it both ways made the frame time worse, not better.
-     The page build reacts in a second and can fall a long way — a Chromebook
-     at 40 fps is better than one at 55 with the wrong frame pacing. */
+     The page build reacts in a second but trims only a little at a time —
+     0.045 of the pixel ratio, four times at most, down to 0.62 — because a
+     blocky image is not the trade it is making: the lighter world it draws
+     and the slower HUD are what buy the frames. The exe keeps its bigger
+     steps and its 0.6 floor. */
   qualityAcc += dtBase;
   qualityFrames++;
   const qWindow = PAGE_BUILD ? 1 : 3;
-  const qTarget = PAGE_BUILD ? 58 : 50;
-  const qStep = PAGE_BUILD ? 0.12 : 0.15;
-  const qDrops = PAGE_BUILD ? 6 : 3;
+  const qTarget = PAGE_BUILD ? 55 : 50;
+  const qStep = PAGE_BUILD ? 0.045 : 0.15;
+  const qDrops = PAGE_BUILD ? 4 : 3;
   if (qualityAcc >= qWindow) {
     const fps = qualityFrames / qualityAcc;
     qualityAcc = 0;
@@ -20896,14 +20923,17 @@ function animate(now) {
   if (state.netGuest) {
     updateGuestBots(dt);
   } else {
-    // Bots think at half rate, staggered across frames: the same behaviour for
-    // roughly half the CPU, and dt is doubled so their timers stay honest.
-    botPhase = botPhase ? 0 : 1;
-    for (let i = botPhase; i < bots.length; i += 2) {
+    /* Bots think in staggered slices: half of them a frame on the exe, a third
+       of them a frame on the page build, with the step passed in so their
+       timers stay honest. A Chromebook's CPU is sharing one core with the
+       canvas, so the page gives the brains notice. */
+    const botStep = PAGE_BUILD ? 3 : 2;
+    botPhase = (botPhase + 1) % botStep;
+    for (let i = botPhase; i < bots.length; i += botStep) {
       const b = bots[i];
       if (state.phase === 'staging') continue;                                // still loading in
       if (b.releaseAt !== undefined && state.time < b.releaseAt) continue;    // still on the bus
-      updateBot(b, dt * 2);
+      updateBot(b, dt * botStep);
     }
   }
   updateShieldRegen(dt);
@@ -20936,16 +20966,19 @@ function animate(now) {
   autoPickup();
   updateBuildGhost();
   hudAcc += dt;
-  if (hudAcc >= 0.05) {
+  /* The HUD writes a pile of DOM every tick, which is CPU time a Chromebook
+     would rather give the canvas: the page build repaints it 12 times a
+     second instead of 20. */
+  if (hudAcc >= (PAGE_BUILD ? 0.08 : 0.05)) {
     hudAcc = 0;
     updateTourPlacement();
     updateRankPlacement();
     updateHUD();
     /* the minimap is a 256 px canvas redrawn by hand, and it is the most
-       expensive thing the HUD does. The page build gives it every other tick:
-       at ten frames a second a compass rose does not look any slower. */
+       expensive thing the HUD does. The page build gives it every third tick:
+       at four frames a second an arrow does not read any slower. */
     mapAcc++;
-    if (!PAGE_BUILD || (mapAcc % 2) === 0) drawMinimap();
+    if (!PAGE_BUILD || (mapAcc % 3) === 0) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;
