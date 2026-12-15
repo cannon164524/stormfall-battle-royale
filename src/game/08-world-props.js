@@ -1579,8 +1579,11 @@ function buildRenderNodes() {
     box.setFromObject(child);
     const cx = (box.min.x + box.max.x) * 0.5;
     const cz = (box.min.z + box.max.z) * 0.5;
+    const cy = (box.min.y + box.max.y) * 0.5;
     const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.5 + 2;
-    renderNodes.push({ obj: child, cx, cz, r });
+    // how much taller the box is than the sphere the view culler already has
+    const ry = Math.max(0, (box.max.y - box.min.y) * 0.5 + 2 - r);
+    renderNodes.push({ obj: child, cx, cz, cy, r, ry });
   }
 }
 

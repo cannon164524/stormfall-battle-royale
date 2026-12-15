@@ -200,7 +200,7 @@ function animate(now) {
     updateFX(dt);
     updateLava(dt);
     updateAntiCheat(dtBase);
-    renderer.render(scene, camera);
+    renderView();
     return;
   }
 
@@ -208,7 +208,7 @@ function animate(now) {
   // choosing a fitting is not done with a bot shooting at you.
   if (fitPickerOpen) {
     updateHUD();
-    renderer.render(scene, camera);
+    renderView();
     return;
   }
 
@@ -231,7 +231,7 @@ function animate(now) {
     updateCrosshair(dt);
     updateSun();
     updateHUD();
-    renderer.render(scene, camera);
+    renderView();
     return;
   }
 
@@ -335,7 +335,7 @@ function animate(now) {
   }
 
   updateNetLink();
-  renderer.render(scene, camera);
+  renderView();
 }
 
 window.addEventListener('resize', () => {

@@ -1252,14 +1252,14 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.4.0</b>
+        <b id="wnVersion">v11.5.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.3.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.4.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PAGE BUILD LOOKS SHARPER AND STILL HOLDS ITS FRAMES</b> — the Chromebook build rendered at 0.7× and could fall to 0.45× (about a third of the screen), which is why it went blocky. It now starts at 0.8× and only trims to 0.62× in four small steps — with the frames coming from a lighter scene instead: fewer trees and rocks, an opaque sea with no seabed plane, fewer terrain triangles, bots drawn closer in and thinking in thirds, and the HUD and minimap repainting slower. The exe is unchanged.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PAGE BUILD ONLY DRAWS WHAT YOU ARE LOOKING AT</b> — every frame the Chromebook build now tests each bot rig, loot pile, chest, corpse, vehicle, supply crate and prop against the camera's own view before drawing, a whole group at a time. Anything behind you or off to the side is hidden with its whole subtree of meshes and its animation skipped, instead of the renderer walking into it. The exe is unchanged.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
