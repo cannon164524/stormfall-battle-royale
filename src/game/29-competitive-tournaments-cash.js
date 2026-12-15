@@ -443,9 +443,11 @@ function showRareFind(item, kicker, subLine) {
   if (!el) return;
   const token = item.kind === 'token';
   const medal = item.kind === 'boon';
-  const mythic = !token && !medal && item.rarity >= R_MYTHIC;
-  const ascendant = !mythic && !token && !medal && item.rarity >= R_ASCENDANT;
-  el.dataset.tier = token || medal || mythic ? 'mythic' : ascendant ? 'ascendant' : 'exotic';
+  // a fishing catch is shown on the same card as a rare find
+  const caught = item.kind === 'heal';
+  const mythic = !token && !medal && !caught && item.rarity >= R_MYTHIC;
+  const ascendant = !mythic && !token && !medal && !caught && item.rarity >= R_ASCENDANT;
+  el.dataset.tier = token || medal || caught || mythic ? 'mythic' : ascendant ? 'ascendant' : 'exotic';
   el.classList.toggle('noDim', isBlitz());
 
   const kick = document.getElementById('rfKicker');
@@ -454,14 +456,18 @@ function showRareFind(item, kicker, subLine) {
   const sub = document.getElementById('rfSub');
   const art = document.getElementById('rfArt');
   if (kick) kick.textContent = kicker || 'RARE CHEST FIND';
-  if (title) title.textContent = token ? 'RARE CHEST FIND' : medal ? 'BOSS DROP' : RARITY[item.rarity].name.toUpperCase() + ' FOUND';
+  if (title) title.textContent = token ? 'RARE CHEST FIND' : medal ? 'BOSS DROP'
+    : caught ? 'RARE CATCH' : RARITY[item.rarity].name.toUpperCase() + ' FOUND';
   if (name) name.textContent = token ? 'DEEP PEARL'
     : medal ? BOONS[item.type].name.toUpperCase()
+    : caught ? HEALS[item.type].name.toUpperCase()
     : (RARITY[item.rarity].name + ' ' + WEAPONS[item.type].name).toUpperCase();
   if (sub) sub.textContent = subLine || (medal ? 'A MEDALLION · GRAB IT BEFORE IT VANISHES'
+    : caught ? 'EATEN FROM YOUR BAG · IT HEALS YOU'
     : RARITY[item.rarity].name.toUpperCase() + ' · GRAB IT BEFORE IT VANISHES');
   if (art) art.innerHTML = token ? GUN_ICONS.token
     : medal ? (GUN_ICONS[BOONS[item.type].icon] || '')
+    : caught ? (GUN_ICONS[HEALS[item.type].icon] || '')
     : (GUN_ICONS[item.type] || '');
 
   el.classList.remove('hide');

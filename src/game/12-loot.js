@@ -96,6 +96,24 @@ function buildLootModel(item) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.05, 8, 24), mat(0xfff3b0, true));
     band.rotation.x = Math.PI / 2;
     g.add(band);
+  } else if (item.kind === 'rod') {
+    // a rod on the ground with its float at the tip
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 1.5), mat(0x7a5a30, true));
+    pole.rotation.x = 0.5;
+    g.add(pole);
+    const bob = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), mat(0xff4d5e, true));
+    bob.position.set(0, -0.42, 0.7);
+    g.add(bob);
+  } else if (item.kind === 'vaultkey') {
+    // a gold key: ring, shaft, tooth
+    const ringK = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 8, 16), mat(0xffc844, true));
+    g.add(ringK);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.08), mat(0xffc844, true));
+    shaft.position.set(0.36, 0, 0);
+    g.add(shaft);
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
+    tooth.position.set(0.56, -0.1, 0);
+    g.add(tooth);
   } else {
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.3), mat(0x4a5568, true));
     g.add(box);
@@ -326,6 +344,8 @@ function rollLootItem(rng, bonus) {
   // Ascendant sits between Legendary and Mythic: a high roll on an ordinary gun.
   if (!isOG() && Math.random() < 0.05) return makeWeapon(lootWeaponType(), R_ASCENDANT);
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
+  // a fishing rod now and then: the shore and the shallows pay out
+  if (!isOG() && Math.random() < 0.07) return makeRod();
   // fittings are floor loot like anything else — and common, because they are
   // the chapter's whole build: about one drop in four
   if (!isOG() && Math.random() < 0.24) return makeAttachment(pickAttachment());
@@ -544,6 +564,16 @@ function pickupLoot(l) {
     // the pearl is held on the account, and the store asks how to spend it
     claimDeepPearl();
     sfx('unlock');
+    return;
+  }
+  if (l.item.kind === 'vaultkey') {
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    player.vaultKeys = player.vaultKeys || [];
+    if (player.vaultKeys.indexOf(l.item.town) < 0) player.vaultKeys.push(l.item.town);
+    sfx('unlock');
+    showEventBanner('VAULT KEY TAKEN', itemLabel(l.item).toUpperCase() + ' · ITS VAULT IS ON YOUR MAP', GUN_ICONS.vaultkey);
+    toast('VAULT KEY · THE VAULT IS ON YOUR MAP', 'sub');
     return;
   }
   if (l.item.kind === 'gold') {

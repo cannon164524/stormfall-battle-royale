@@ -45,7 +45,7 @@ function mateNeedsReboot() {
    player: on the friend's screen the first mate slot is their own body, and a
    free-for-all party has no teammates at all. */
 function isTeammate(b) {
-  if (!b || b === player || b.boss) return false;
+  if (!b || b === player || b.boss || b.hench) return false;
   if (b.remoteHide || b.noRevive) return false;
   return b.team === player.team;
 }
@@ -87,7 +87,7 @@ function teamMatesOf(e) {
 }
 
 function canKnockBot(b) {
-  if (b.boss) return false;   // a boss goes down when it goes down
+  if (b.boss || b.hench) return false;   // a boss goes down when it goes down
   if (!isKnockMode() || !state.teamMode || b.knocked || b.out) return false;
   return teamMatesOf(b).length > 0;
 }

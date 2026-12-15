@@ -10882,3 +10882,37 @@ body.less-motion #tutorial {
   color: rgba(231, 245, 236, .5);
 }
 #emoteWheel.hasPick .ewHint { color: rgba(194, 255, 61, .8); }
+
+
+/* ============================================================================
+   THE FULL MAP · M
+
+   The whole island over the game: the relief is the same canvas the minimap
+   crops, so the two always agree. The storm, the towns, the caldera, the
+   player's arrow and whatever was pinged are drawn on the canvas itself.
+   ========================================================================== */
+#bigMap { position: fixed; inset: 0; z-index: 300; background: #06141a; }
+#bigMap.hide { display: none; }
+#bigMap #bigMapCv {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+  touch-action: none; cursor: crosshair;
+}
+.bmHead {
+  position: absolute; left: 0; right: 0; top: 0; padding: 12px 16px;
+  display: flex; align-items: baseline; gap: 12px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(3, 9, 12, .85), transparent);
+}
+.bmHead b {
+  font-family: var(--display); font-style: italic; font-weight: 800;
+  font-size: 22px; letter-spacing: .02em; color: #f2f8ff;
+}
+.bmHead span {
+  font-family: var(--label); font-size: 9px; font-weight: 700;
+  letter-spacing: .18em; color: rgba(234, 243, 255, .5);
+}
+/* the slot a bench just raised flashes through the new rarity's colour */
+#hotbar .slot.upgraded { animation: slotUpgrade .6s cubic-bezier(.2, .9, .25, 1); }
+@keyframes slotUpgrade {
+  0% { transform: scale(1.22) translateY(-4px); filter: brightness(1.9); }
+  100% { transform: none; filter: none; }
+}

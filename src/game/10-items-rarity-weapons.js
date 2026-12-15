@@ -1548,6 +1548,9 @@ const HEALS = {
   /* Chapter 2's heal: sixty health over four seconds, interrupted by damage
      like every other channel, and it takes a slot of its own. */
   medkit: { name: 'Med Kit', icon: 'medkit', time: 4.0, hp: 60, color: '#e8e0d0' },
+  /* Fishing's catches: a fish heals when eaten, and the golden one is the rare one. */
+  fish: { name: 'Fresh Fish', icon: 'bandage', time: 0.9, hp: 20, color: '#8fd3ff' },
+  goldenfish: { name: 'Golden Emberfish', icon: 'chugjug', time: 1.2, hp: 40, shield: 40, color: '#ffd451', catch: true },
 };
 
 const GRENADES = {
@@ -1598,6 +1601,14 @@ const GRAPPLER_RANGE = 70;
 function makeGrappler() {
   return { kind: 'grappler', type: 'grappler', count: GRAPPLER_USES, name: 'Grappler' };
 }
+
+/* The fishing rod in the loot. Good for a handful of casts, then it is spent. */
+const ROD_USES = 5;
+function makeRod() {
+  return { kind: 'rod', type: 'rod', uses: ROD_USES, name: 'Fishing Rod' };
+}
+GUN_ICONS.rod = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M9 55L45 12l5 4L18 59z"/><path d="M45 12q10-5 13 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M54 30l-4 6 4 6 4-6z"/></svg>';
+GUN_ICONS.vaultkey = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="21" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="6"/><rect x="33" y="29" width="24" height="6"/><rect x="45" y="35" width="5" height="9"/><rect x="53" y="35" width="5" height="7"/></svg>';
 
 /* A chest in a hundred holds the deep pearl. Picking it up claims it there and
    then: no win needed, so the reward is never lost to a bad game. */
@@ -1899,6 +1910,8 @@ function itemIconHTML(item) {
   if (item.kind === 'attach') return GUN_ICONS.attach;
   if (item.kind === 'sprite') return spriteArt(item.spriteId, false);
   if (item.kind === 'token') return GUN_ICONS.token;
+  if (item.kind === 'rod') return GUN_ICONS.rod;
+  if (item.kind === 'vaultkey') return GUN_ICONS.vaultkey;
   return GUN_ICONS.ammo;
 }
 /* '#rrggbb' to rgba(). Item colours are always hex, but accept the short form
@@ -1923,6 +1936,8 @@ function itemColor(item) {
   if (item.kind === 'sprite') return SPRITES[item.spriteId].color;
   if (item.kind === 'token') return '#ffd451';
   if (item.kind === 'relic') return '#ffe066';
+  if (item.kind === 'rod') return '#9be84f';
+  if (item.kind === 'vaultkey') return '#ffc844';
   return '#c9c9c9';
 }
 function itemLabel(item) {
@@ -1938,6 +1953,8 @@ function itemLabel(item) {
   if (item.kind === 'sprite') return SPRITES[item.spriteId].name + ' Sprite';
   if (item.kind === 'token') return 'Deep Pearl';
   if (item.kind === 'relic') return 'The Relic';
+  if (item.kind === 'rod') return 'Fishing Rod';
+  if (item.kind === 'vaultkey') return item.name || 'Vault Key';
   return 'Item';
 }
 function itemMeta(item) {
@@ -1950,6 +1967,8 @@ function itemMeta(item) {
   if (item.kind === 'sprite') return 'SPRITE · ' + SPRITES[item.spriteId].desc;
   if (item.kind === 'token') return 'PICK IT UP TO MAKE TODAY\'S SHOP FREE';
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
+  if (item.kind === 'rod') return 'FISHING ROD · ' + (item.uses || 0) + ' CASTS';
+  if (item.kind === 'vaultkey') return 'UNLOCKS ITS TOWN\'S VAULT';
   return '';
 }
 function itemColorHex(item) {

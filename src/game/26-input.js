@@ -101,6 +101,8 @@ function interact() {
     else if (interactTarget.type === 'extract') interactWithSite(interactTarget.obj);
     else if (interactTarget.type === 'relicbank') startChannel('relic', interactTarget.obj);
     else if (interactTarget.type === 'vending') openVending(interactTarget.obj);
+    else if (interactTarget.type === 'vault') startChannel('vault', interactTarget.obj);
+    else if (interactTarget.type === 'bench') startChannel('bench', interactTarget.obj);
     return;
   }
   const relicSite = (player.relic && state.mode === 'relic') ? nearestExtractSite(player.pos, EXTRACT_RANGE) : null;
@@ -309,6 +311,7 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mousedown', (e) => {
   if (keyCapture) return;
+  if (bigMap.open) return;   // the map is taking the click: no shot is fired at it
   if (state.phase === 'menu' || state.phase === 'over') return;
   if (invOpen) return;
   const act = actionForCode('Mouse' + e.button);

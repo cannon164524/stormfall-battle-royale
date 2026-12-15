@@ -236,7 +236,7 @@ function badgeText() {
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
-  return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.out).length + 1) + '</b> ALIVE';
+  return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.hench && !b.out).length + 1) + '</b> ALIVE';
 }
 
 /* ---- Blitz progression: kills and storm circles level you up, each level
@@ -413,6 +413,8 @@ function startMatch() {
   positionFighters();
   spawnVehicles(worldRng);
   spawnBosses(worldRng);
+  // the island's own life: town henchmen and vaults, benches, supply crates
+  setupIslandLife();
   // Riptide puts the nearest hull under you: no bus, no drop
   if (state.mode === 'riptide') riptideStart();
   // A drop seeds its long gun when the player lands; a ground start seeds it here.
@@ -422,7 +424,7 @@ function startMatch() {
     if (!isOG()) seedLandingFitting(player.pos);
     state.landGunSeeded = true;
   }
-  state.alive = bots.filter((b) => !b.boss).length + 1;
+  state.alive = bots.filter((b) => !b.boss && !b.hench).length + 1;
 
   if (net.connected) {
     netEnsureRemoteRig();
@@ -526,7 +528,7 @@ function playerWaiting() {
    alive badge and the death card all read the same number. */
 function matchTotal() {
   let n = 1;
-  for (let i = 0; i < bots.length; i++) if (!bots[i].boss) n++;
+  for (let i = 0; i < bots.length; i++) if (!bots[i].boss && !bots[i].hench) n++;
   return n;
 }
 
@@ -542,7 +544,7 @@ function placementNow(win) {
     return teams.size + 1;
   }
   let aliveBots = 0;
-  for (const b of bots) if ((isReload() ? !b.out : b.alive) && !b.boss) aliveBots++;
+  for (const b of bots) if ((isReload() ? !b.out : b.alive) && !b.boss && !b.hench) aliveBots++;
   return aliveBots + 1;
 }
 
@@ -931,6 +933,7 @@ function backToMenu() {
   }
   gulagReset();
   emoteReset();
+  bigMapReset();
   resetDeathCine();
   hideSpaceCine();
   // the lobby has its own camera, so the view model goes away with the match:
@@ -1221,8 +1224,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 2 };
-const VERSION_PREV = '11.1.0';
+const VERSION = { season: 11, release: 3 };
+const VERSION_PREV = '11.2.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

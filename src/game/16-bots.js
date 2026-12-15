@@ -761,7 +761,25 @@ function updateBot(b, dt) {
     };
     const hurt = b.hp + b.shield + (b.overshield || 0);
 
-    if (!roleBehaves(b)) {
+    if (b.hench) {
+      /* A henchman holds its town: leashed to its post, and when hit it backs to
+         the cover behind its own building; otherwise it closes and weaves. */
+      const hx = b.home ? b.home.x - b.pos.x : 0, hz = b.home ? b.home.z - b.pos.z : 0;
+      const hd = Math.hypot(hx, hz);
+      if (hd > 38) {
+        moveX = hx / hd; moveZ = hz / hd; speed = 6.4;
+        b.yaw = Math.atan2(dx, dz);
+      } else if (b.coverPos && state.time < (b.coverUntil || 0)) {
+        const cdx = b.coverPos.x - b.pos.x, cdz = b.coverPos.z - b.pos.z;
+        const cd = Math.hypot(cdx, cdz);
+        if (cd > 1.6) { moveX = cdx / cd; moveZ = cdz / cd; speed = 6.2; }
+        else speed = 0;
+        b.yaw = Math.atan2(dx, dz);
+      } else if (d > 28) { moveX = dx / d; moveZ = dz / d; speed = 6.0; }
+      else if (d < 8) { moveX = -dx / d; moveZ = -dz / d; speed = 4.6; }
+      else weave(4.2);
+
+    } else if (!roleBehaves(b)) {
       // the day-one behaviour: mates, bosses and the labs keep it
       if (d > 30) { moveX = dx / d; moveZ = dz / d; speed = 6.6; }
       else if (d < 9) { moveX = -dx / d; moveZ = -dz / d; speed = 4.6; }

@@ -1688,8 +1688,8 @@ function killBot(b, killerName, weaponType) {
     // the winning kill goes straight to the victory screen: no elimination
     // card and no jackpot card coming up over the top of it
     const lastOpponent = state.teamMode
-      ? !bots.some((x) => x.team !== player.team && !x.out && !x.boss)
-      : !bots.some((x) => x.alive && !x.boss);
+      ? !bots.some((x) => x.team !== player.team && !x.out && !x.boss && !x.hench)
+      : !bots.some((x) => x.alive && !x.boss && !x.hench);
     if (!lastOpponent) showResultCard('kill', b.name.toUpperCase());
     killPulse();
     sfx('elim');
@@ -1768,18 +1768,18 @@ function checkMatchEnd() {
   if (state.ended) return;
   if (isRumble() || isSandbox() || isGunGame()) return;
   if (isReload()) {
-    const anyLeft = bots.some((x) => !x.out && !x.boss);
+    const anyLeft = bots.some((x) => !x.out && !x.boss && !x.hench);
     if (!anyLeft && (player.alive || player.respawnAt > 0)) endMatch(true);
     return;
   }
   if (isReloadDuos()) {
-    const foes = bots.filter((b) => b.team !== player.team && !b.boss);
+    const foes = bots.filter((b) => b.team !== player.team && !b.boss && !b.hench);
     if (foes.length && foes.every((b) => b.out)) { endMatch(true); return; }
     if (!player.alive && player.respawnAt <= 0 && !mateAlive()) endMatch(false, player.lastHitBy || 'The Storm');
     return;
   }
   if (isDuos()) {
-    const foes = bots.filter((b) => b.team !== player.team && !b.boss);
+    const foes = bots.filter((b) => b.team !== player.team && !b.boss && !b.hench);
     if (foes.length && foes.every((b) => b.out)) { endMatch(true); return; }
     if (!player.alive && player.out && mateGone()) endMatch(false, player.lastHitBy || 'The Storm');
     return;
@@ -1788,7 +1788,7 @@ function checkMatchEnd() {
     // A free-for-all party: this screen wins once every bot AND the other player
     // are out. Before this the block returned before the win, so a party in a
     // solo mode could never end — the last one left got no card at all.
-    const others = bots.filter((x) => x.alive && !x.boss);
+    const others = bots.filter((x) => x.alive && !x.boss && !x.hench);
     if (others.length === 0 && (net.isHost || !net.hostAlive)) {
       endMatch(player.alive);
       return;
@@ -1798,14 +1798,14 @@ function checkMatchEnd() {
   if (state.partyDuo) {
     // whoever is out keeps watching until the last of them is out: their own
     // match only ends then, not when the one they are watching falls
-    const others = bots.filter((x) => x.alive && !x.boss);
+    const others = bots.filter((x) => x.alive && !x.boss && !x.hench);
     if (others.length === 0 && (net.isHost || !net.hostAlive)) {
       endMatch(player.alive);
       return;
     }
     return;
   }
-  if (player.alive && bots.filter((x) => x.alive && !x.boss).length === 0) endMatch(true);
+  if (player.alive && bots.filter((x) => x.alive && !x.boss && !x.hench).length === 0) endMatch(true);
 }
 
 function addTeamScore(team) {

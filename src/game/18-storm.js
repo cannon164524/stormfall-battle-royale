@@ -156,7 +156,7 @@ function updateStorm(dt) {
     let foes = 0, lastFoe = null;
     for (let i = 0; i < bots.length; i++) {
       const b = bots[i];
-      if (!b.alive || b.out || b.boss) continue;
+      if (!b.alive || b.out || b.boss || b.hench) continue;
       foes++;
       lastFoe = b;
     }

@@ -419,7 +419,7 @@ function guestShotResult(m) {
       // the last body goes straight to the victory screen: no card over it.
       // This condition was inverted, so the card only ever drew on the winning
       // kill — which it is then told to skip — and never on any other.
-      const othersLeft = bots.some((x) => x && !x.remoteHide && !x.boss && x.alive &&
+      const othersLeft = bots.some((x) => x && !x.remoteHide && !x.boss && !x.hench && x.alive &&
         String(x.name || '').toUpperCase() !== dead);
       if (othersLeft && !state.ended) showResultCard('kill', dead || 'THEM');
     }

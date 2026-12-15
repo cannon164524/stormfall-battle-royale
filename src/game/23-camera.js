@@ -34,6 +34,8 @@ function finishChannel() {
   if (c.type === 'extract') extractSprite();
   if (c.type === 'deep') openDeepChest(c.van);
   if (c.type === 'relic') bankRelic();
+  if (c.type === 'vault') openTownVault(c.van);
+  if (c.type === 'bench') finishBenchUpgrade(c.van);
 }
 
 const DEEP_CHANNEL_TIME = 4.5;
@@ -42,12 +44,16 @@ function startChannel(type, van) {
   if (player.channel) return;
   const dur = type === 'extract' ? EXTRACT_TIME
     : type === 'deep' ? DEEP_CHANNEL_TIME
-    : type === 'relic' ? RELIC_BANK_TIME : REBOOT_TIME;
+    : type === 'relic' ? RELIC_BANK_TIME
+    : type === 'vault' ? VAULT_CHANNEL_TIME
+    : type === 'bench' ? BENCH_CHANNEL_TIME : REBOOT_TIME;
   player.channel = { type, van: van || null, start: state.time, end: state.time + dur };
   sfx('reload');
   toast(type === 'extract' ? 'EXTRACTING SPRITE…'
     : type === 'deep' ? 'OPENING A DEEP CHEST…'
-    : type === 'relic' ? 'BANKING THE RELIC…' : 'REBOOTING MATE…', 'sub');
+    : type === 'relic' ? 'BANKING THE RELIC…'
+    : type === 'vault' ? 'OPENING THE VAULT…'
+    : type === 'bench' ? 'WORKING THE BENCH…' : 'REBOOTING MATE…', 'sub');
 }
 
 /* The sea pays more than the shore: the ordinary table, two vault guns and a

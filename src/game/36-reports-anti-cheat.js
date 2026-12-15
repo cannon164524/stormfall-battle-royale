@@ -1127,7 +1127,7 @@ function runDropJoin(ax, az) {
   // survivors already on the ground: a random share of the lobby is still up,
   // scattered inside the circle, and the rest are out. It is a random share,
   // not the ones nearest you — that left the island nearly empty.
-  const live = bots.filter((b) => b && !b.boss);
+  const live = bots.filter((b) => b && !b.boss && !b.hench);
   const keep = Math.max(3, Math.round(live.length * 0.42));
   let placed = 0;
   for (let i = 0; i < live.length; i++) {
@@ -1162,7 +1162,7 @@ function runDropJoin(ax, az) {
       if (b.rig) b.rig.group.visible = false;
     }
   }
-  state.alive = bots.filter((b) => !b.boss && b.alive && !b.out).length + 1;
+  state.alive = bots.filter((b) => !b.boss && !b.hench && b.alive && !b.out).length + 1;
 
   // a run kit: two usable guns, ammo and heals, not a bare spawn
   const pool = lootPoolForMode();

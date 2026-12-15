@@ -45,6 +45,19 @@ function updateDrop(dt) {
   const len = Math.hypot(mx, mz);
   if (len > 1) { mx /= len; mz /= len; }
 
+  // the spot picked on the bus map steers the dive: the stick still steers on top
+  if (player.diveMark) {
+    const mdx = player.diveMark.x - p.x, mdz = player.diveMark.z - p.z;
+    const md = Math.hypot(mdx, mdz);
+    if (md < 5) player.diveMark = null;
+    else {
+      mx = mx * 0.3 + mdx / md;
+      mz = mz * 0.3 + mdz / md;
+      const ml = Math.hypot(mx, mz);
+      if (ml > 1) { mx /= ml; mz /= ml; }
+    }
+  }
+
   // The glider is never pulled for you: SPACE opens it, SPACE again cuts it,
   // and a body that reaches the ground without one pays for it in health.
   if (input.jump) {
@@ -98,6 +111,7 @@ function updateDrop(dt) {
     player.vel.set(0, 0, 0);
     player.dropping = false;
     player.glider = false;
+    player.diveMark = null;
     hideGliderCanopy();
     player.onGround = false;
     player.swimming = true;
@@ -123,6 +137,7 @@ function updateDrop(dt) {
     player.vel.set(0, 0, 0);
     player.dropping = false;
     player.glider = false;
+    player.diveMark = null;
     hideGliderCanopy();
     player.onGround = true;
     if (impact > GLIDE_FALL + 4 && state.time >= (player.noFallUntil || 0)) {
@@ -306,7 +321,9 @@ function updatePlayer(dt) {
     const away = c.van ? Math.hypot(player.pos.x - c.van.x, player.pos.z - c.van.z) : 0;
     if (input.fwd || input.right || input.jump || away > range) {
       player.channel = null;
-      toast(c.type === 'deep' ? 'DEEP CHEST LOST' : 'REBOOT CANCELLED', 'sub');
+      toast(c.type === 'deep' ? 'DEEP CHEST LOST'
+        : c.type === 'vault' ? 'VAULT CLOSED'
+        : c.type === 'bench' ? 'BENCH CANCELLED' : 'REBOOT CANCELLED', 'sub');
     } else if (state.time >= c.end) {
       finishChannel();
     }

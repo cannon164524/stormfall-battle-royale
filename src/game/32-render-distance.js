@@ -115,6 +115,8 @@ function handleCombatInput() {
       if (input.fireJust) startUse();
     } else if (it && it.kind === 'grenade') {
       if (input.fireJust) throwGrenade();
+    } else if (it && it.kind === 'rod') {
+      if (input.fireJust) fishingFire();
     } else if (it && it.kind === 'grappler') {
       if (input.fireJust) grappleFire();
     } else if (it && it.kind === 'sprite') {
@@ -211,6 +213,7 @@ function animate(now) {
   if (gulag.active) {
     updateGulag(dt);
     updateEmote(dt);
+    if (bigMap.open) closeBigMap();
     updatePlayer(dt);
     if (gulag.phase === 'fight') handleCombatInput();
     else input.fireJust = false;
@@ -271,6 +274,7 @@ function animate(now) {
   updateBreath(dt);
   updateAnomaly(dt);
   updateVehicles(dt);
+  updateIslandLife(dt);
   updateLava(dt);
   updateAimLock(dt);
   updateLockMark();

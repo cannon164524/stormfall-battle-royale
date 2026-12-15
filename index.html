@@ -1252,14 +1252,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.2.0</b>
+        <b id="wnVersion">v11.3.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.1.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.2.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A CLEANER FIRST-PERSON SIGHT PICTURE</b> — aiming down the iron sights in first person no longer draws the crosshair over the notch and post, because the sight picture is the reticle; the third-person crosshair is unchanged. First person also takes 40% less of the gun's recoil — camera and view model both — so the post settles back onto the target fast enough to read the next shot.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ISLAND, ON ONE MAP</b> — hold <b>M</b> for the whole island: the nine towns named, the caldera and its vent, the storm's circle and the next one with its countdown and the way it drifts, your marker with the way you face, and whatever you pinged. Scroll or pinch to zoom, drag to pan, click to ping — or, with the bus doors still shut, to pick a landing spot that pulses when they open and steers your dive at it.</div></li>
+      <li><span class="wnTag">02</span><div><b>HENCHMEN, VAULTS, BENCHES</b> — the big building of every town is held by two henchmen; the keeper carries a vault key, and with it the town's vault is marked on your map and opens on a hold for a mythic. Each town square has a bench that takes wood and gold to raise the held gun a rung, Ascendant at the top, and refuses a mythic, a boss weapon or the Edge.</div></li>
+      <li><span class="wnTag">03</span><div><b>SUPPLY CRATES AND FISHING</b> — balloon crates fall inside the storm, marked on the map until someone claims the vault-grade gun inside. And the loot now carries fishing rods: cast at the shore or the shallows, wait for the bite, reel it in, and land a gun, ammo, a heal, a fish that heals when eaten, or the golden rare catch.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1274,6 +1276,16 @@
     <div class="scClock" id="scClock">—</div>
     <div class="scNote" id="scNote">DOORS OPEN MONDAY 7 DECEMBER<br>8:30 AM PST</div>
   </div>
+</div>
+
+<!-- ============================== THE FULL MAP ==============================
+     M opens the whole island: the towns by name, the caldera, the storm's
+     circle and the next one, your marker with the way you face, and anything
+     pinged. Scroll or pinch to zoom, drag to pan, click to mark a ping — or a
+     landing spot while the bus doors are still shut. -->
+<div id="bigMap" class="hide">
+  <canvas id="bigMapCv"></canvas>
+  <div class="bmHead"><b>THE ISLAND</b><span>M OR ESC TO CLOSE · SCROLL OR PINCH TO ZOOM · DRAG TO PAN · CLICK TO MARK</span></div>
 </div>
 
 <!-- ============================== INVENTORY ============================== -->

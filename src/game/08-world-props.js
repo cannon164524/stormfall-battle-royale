@@ -1270,6 +1270,8 @@ const SITE_GAP = 2.5;
 /* The three towns. Each one is a tight group of buildings with a name that is
    printed across the minimap, Fortnite-style, so a drop has a destination. */
 const worldPOIs = [];
+/* The biggest building of each town: the henchmen's house and its vault. */
+const townSeats = [];
 const POI_NAMES = {
   volcanic: ['CALDERA RIM', 'SLAG WORKS', 'ASH FLATS', 'BASALT SPINE', 'EMBER DOCKS',
     'SMOKE HOLLOW', 'THE KILN', 'OBSIDIAN ROW', 'ANVIL POINT'],
@@ -1412,6 +1414,7 @@ function populateWorld() {
   const rng = mulberry32(theme === 'og' ? 20220914 : 20260211);
   worldSites.length = 0;
   worldPOIs.length = 0;
+  townSeats.length = 0;
   drownedQuarter.built = false;
 
   // ---- five named places, one per part of the island, each laid out
@@ -1423,6 +1426,7 @@ function populateWorld() {
     const px = poi.x, pz = poi.z;
     if (terrainHeight(px, pz) < 4) continue;   // that island sank; leave the water to it
     const n = poi.ring + Math.floor(rng() * 2);
+    let bigHouse = null, bigArea = 0;
     for (let j = 0; j < n; j++) {
       let ox = px, oz = pz, rad2 = 0, placed = false, dims = null;
       for (let t = 0; t < 50; t++) {
@@ -1440,6 +1444,11 @@ function populateWorld() {
       siteThemeMode = theme === 'og' ? 'classic' : 'future';
       if (theme === 'og') makeClassicHouse(ox, oz, rot, rng, dims);
       else makeHouse(ox, oz, rot, rng, dims);
+      // the big building is the one the town's henchmen hold
+      if (dims.w * dims.d > bigArea) {
+        bigArea = dims.w * dims.d;
+        bigHouse = { x: ox, z: oz, rot: rot, w: dims.w, d: dims.d };
+      }
       claimSite(ox, oz, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
     }
     // crates, cargo and cover scattered through the square
@@ -1459,6 +1468,7 @@ function populateWorld() {
       claimSite(ox, oz, CONTAINER_R);
     }
     worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: 40 });
+    townSeats.push({ x: px, z: pz, town: p, name: townNames[p] || ('ISLE ' + (p + 1)), house: bigHouse });
   }
 
   // ---- a few lone huts out on the smaller cays and sandbars
@@ -2469,7 +2479,7 @@ function beginStaging() {
   // the bus opens.
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
-    if (b.boss) continue;                   // a boss holds its own ground
+    if (b.boss || b.hench) continue;        // a boss holds its own ground; henchmen their town
     const a = (i / Math.max(1, bots.length)) * TAU + rand(-0.25, 0.25);
     const d = rand(7, 24);
     b.pos.set(player.pos.x + Math.cos(a) * d, 0, player.pos.z + Math.sin(a) * d);
@@ -2551,7 +2561,7 @@ function startBus() {
   const n = Math.max(1, bots.length);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
-    if (b.boss) continue;                   // bosses stay out on the islands
+    if (b.boss || b.hench) continue;        // bosses and henchmen stay out on the islands
     // One at a time, laddered down the run: nobody rides next to anybody else,
     // and nobody is seen in the bus — they drop out of the back when it is
     // their turn.
@@ -2587,6 +2597,15 @@ function leaveBus(auto) {
   aimDown = false;
   input.jump = false;
   state.phase = 'drop';
+  /* A landing spot picked from the bus map: the dive is steered at it and the
+     camera already looks that way the moment you jump. No marker, old drop. */
+  if (!auto && landMark) {
+    const lx = landMark.x - p.x, lz = landMark.z - p.z;
+    if (Math.hypot(lx, lz) > 5) {
+      player.yaw = Math.atan2(lx, lz);
+      player.diveMark = { x: landMark.x, z: landMark.z };
+    }
+  }
   toast(auto ? 'END OF THE LINE · EVERYONE OFF' : 'JUMPED', 'sub');
   sfx('land');
 }

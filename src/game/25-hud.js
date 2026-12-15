@@ -104,6 +104,7 @@ function refreshHotbar() {
       el.style.background = 'linear-gradient(180deg, ' + rgbaOf(col, 0.44) + ', ' +
         rgbaOf(col, 0.16) + ' 58%, rgba(6,11,18,.92))';
       if (it.kind === 'weapon') cnt.textContent = weaponUsesAmmo(it) ? String(it.mag || 0) : '∞';
+      else if (it.kind === 'rod') cnt.textContent = String(it.uses || 0);
       else if (it.count !== undefined) cnt.textContent = 'x' + it.count;
       else cnt.textContent = '';
     }
@@ -414,7 +415,7 @@ function lastFoeTargets() {
   if (!player.alive || player.inBus || state.ended) return null;
   if (state.phase !== 'play' && state.phase !== 'drop') return null;
   if (isRumble() || isSandbox() || isGunGame() || isOG() || isAimTest()) return null;
-  const foes = bots.filter((b) => !b.boss && b.team !== player.team);
+  const foes = bots.filter((b) => !b.boss && !b.hench && b.team !== player.team);
   if (isDuos()) {
     const teams = new Set();
     for (const b of foes) if (!b.out) teams.add(b.team);
@@ -702,7 +703,7 @@ function updateHUD() {
   }
 
   let alive = 0;
-  for (const b of bots) if (b.alive && !b.boss) alive++;
+  for (const b of bots) if (b.alive && !b.boss && !b.hench) alive++;
   // The other player is a body in this match too — a teammate in a team party
   // and a rival in every other mode — and their body is not in bots here: left
   // out, the count read "1 ALIVE" with the two of you still standing.
@@ -793,9 +794,29 @@ function updateHUD() {
       interactTarget = { type: 'van', obj: van };
       promptText = player.channel ? '<b>REBOOTING MATE…</b>' : '<b>E</b> REBOOT MATES';
     } else {
-      const chest = nearestChest(3.2);
-      const shore = chest ? null : nearestLeveeSpot();
-      if (chest) {
+      const vaultNear = nearestVault(player.pos, 3.8);
+      const benchNear = vaultNear ? null : nearestBench(player.pos, 3.4);
+      const chest = (vaultNear || benchNear) ? null : nearestChest(3.2);
+      const shore = (vaultNear || benchNear || chest) ? null : nearestLeveeSpot();
+      if (vaultNear) {
+        if (hasVaultKey(vaultNear.town)) {
+          interactTarget = { type: 'vault', obj: vaultNear };
+          const pctV = (player.channel && player.channel.type === 'vault')
+            ? Math.round(clamp((player.channel.end - state.time) / VAULT_CHANNEL_TIME, 0, 1) * 100) + '%'
+            : '';
+          promptText = pctV ? '<b>OPENING THE VAULT…</b> ' + pctV
+            : '<b>HOLD E</b> OPEN ' + String(vaultNear.name).toUpperCase() + ' VAULT · MYTHIC INSIDE';
+        } else {
+          promptText = 'VAULT SEALED · THE KEEPER HOLDS ITS KEY';
+        }
+      } else if (benchNear) {
+        const chk = benchCheck(currentItem());
+        if (chk.ok) interactTarget = { type: 'bench', obj: benchNear };
+        const pctB = (player.channel && player.channel.type === 'bench')
+          ? Math.round(clamp((player.channel.end - state.time) / BENCH_CHANNEL_TIME, 0, 1) * 100) + '%'
+          : '';
+        promptText = pctB ? '<b>WORKING THE BENCH…</b> ' + pctB : benchPrompt();
+      } else if (chest) {
         interactTarget = { type: chest.deep ? 'deep' : 'chest', obj: chest };
         if (chest.deep) {
           const pct = (player.channel && player.channel.type === 'deep')
@@ -838,6 +859,9 @@ function updateHUD() {
       }
     }
   }
+  // the rod has its own prompt: casting, waiting, the bite, or the reel
+  const fishLine = fishingPromptLine();
+  if (fishLine && (!promptText || fishState.active)) promptText = fishLine;
   if (promptText) { promptEl.innerHTML = promptText; promptEl.classList.add('on'); }
   else promptEl.classList.remove('on');
 
@@ -1060,36 +1084,10 @@ function drawMinimap() {
     ctx.restore();
   }
 
-  const [scx, scy] = w2m(storm.center.x, storm.center.z);
-  const sr = storm.radius * (MAP_SIZE / span);
-
-  // shade everything outside the storm
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, MAP_SIZE, MAP_SIZE);
-  ctx.arc(scx, scy, Math.max(0.5, sr), 0, TAU, true);
-  ctx.fillStyle = 'rgba(146,74,255,0.42)';
-  ctx.fill();
-  ctx.restore();
-
-  ctx.beginPath();
-  ctx.arc(scx, scy, Math.max(0.5, sr), 0, TAU);
-  ctx.strokeStyle = 'rgba(226,188,255,0.95)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // next circle
-  if (storm.state === 'closing') {
-    const [tx, ty] = w2m(storm.targetCenter.x, storm.targetCenter.z);
-    const tr = storm.targetRadius * (MAP_SIZE / span);
-    ctx.beginPath();
-    ctx.arc(tx, ty, Math.max(0.5, tr), 0, TAU);
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([5, 5]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
+  // the storm, the same drawing the full map uses: the hurt circle, the arc of
+  // the close filling in, the next circle faintly and the drift of its eye
+  drawStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  if (storm.active) drawStormCountOn(ctx, 7, 13, 1);
 
   // ---- town names, printed across the map in big type. Drawn after the storm
   // shade so they stay white against the purple.
@@ -1109,6 +1107,9 @@ function drawMinimap() {
     }
     ctx.restore();
   }
+
+  // crates, vaults, the landing spot and pings
+  drawMapMarks(ctx, w2m, MAP_SIZE / span, 1);
 
   // rift anomaly markers — what the active event has spawned
   if (anomaly.type === 'spritehunt' && anomaly.data) {
