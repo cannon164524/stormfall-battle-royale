@@ -9,6 +9,15 @@ const LOOT_MAX = 150;      // hard cap so a long match can never pile up models
 function buildLootModel(item) {
   const g = new THREE.Group();
 
+  /* The page build draws every floor item as one plate in its own colour: a
+     gun model is a dozen meshes, and a town square can hold a dozen guns laid
+     out on the floor. The ring and the beam still carry the rarity colour. */
+  if (PAGE_BUILD) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.4), mat(itemColorHex(item), true));
+    g.add(plate);
+    return g;
+  }
+
   if (item.kind === 'weapon') {
     const built = buildWeaponModel(item.type);
     built.group.scale.setScalar(1.45);

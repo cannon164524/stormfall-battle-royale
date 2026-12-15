@@ -1252,14 +1252,14 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.5.0</b>
+        <b id="wnVersion">v11.6.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.4.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.5.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PAGE BUILD ONLY DRAWS WHAT YOU ARE LOOKING AT</b> — every frame the Chromebook build now tests each bot rig, loot pile, chest, corpse, vehicle, supply crate and prop against the camera's own view before drawing, a whole group at a time. Anything behind you or off to the side is hidden with its whole subtree of meshes and its animation skipped, instead of the renderer walking into it. The exe is unchanged.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE PAGE BUILD DRAWS FEWER MESHES IN A CROWDED TOWN</b> — a town was the one place the Chromebook build dipped, because a house is mostly trim and a floor of guns is mostly gun models. The page build now leaves out decoration (seams, neon strips, signage and the roof mast), grows a bare spire instead of the full crystal tree, keeps one boulder and one tree cone, and draws every floor item as one coloured plate instead of its full model. The exe still draws all of it, and both builds use the same random numbers so an island is the same for everyone in the party.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
