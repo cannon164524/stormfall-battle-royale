@@ -552,7 +552,10 @@ function playerFire() {
   const kick = SHOTGUN_FAMILY.indexOf(wt) >= 0 ? 0.045
     : w.scoped ? (w.auto ? 0.032 : 0.085)
     : wt === 'smg' ? 0.013 : 0.021;
-  camRig.recoil += scopedAds ? kick * 0.15 : kick;
+  // First person: the sights are the reticle, so the camera takes a lighter
+  // kick there — the full third-person kick threw the post off the target
+  // after every shot and you could not see where the next one was going.
+  camRig.recoil += (scopedAds ? kick * 0.15 : kick) * (firstPersonActive() ? FP_RECOIL : 1);
   sfx(w.sfx);
   updateAmmoReadout();
 }

@@ -19,6 +19,9 @@
    passenger in it, not a pair of eyes on a rail. */
 
 const FP_SCALE = 0.95;             // a real gun at arm's length, not a toy at the lens
+/* First person takes a little less of the kick, camera and view model alike: the
+   sight picture is the reticle, so a full jump hides where the next shot goes. */
+const FP_RECOIL = 0.6;
 /* Where the sight lives, in view space. The notch is close to the eye and wide
    enough to see a whole body through; the post is out at the end of the rail. */
 const FP_REAR_Z = -0.26;
@@ -207,7 +210,9 @@ function updateFirstPersonView(dt) {
   const sprint = clamp((speed - 6.4) / 2.2, 0, 1) * (1 - a);
 
   v.kick = Math.max(0, v.kick - dt * 7.5);
-  const kick = v.kick * v.kick;
+  // the view model's own kick is cut with the camera's: the post has to settle
+  // back onto the target fast enough to read the next shot
+  const kick = v.kick * v.kick * FP_RECOIL;
 
   /* The sights are built on the aim axis, so aiming is the pose with no offset
      at all: at aim = 1 the root sits on the lens's own axis and the notch, the

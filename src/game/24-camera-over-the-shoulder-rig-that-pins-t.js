@@ -273,7 +273,12 @@ function updateCrosshair(dt) {
     scopeEl.style.opacity = String(clamp(scopeAmount, 0, 1).toFixed(2));
     scopeEl.classList.toggle('hide', scopeAmount < 0.03);
   }
-  crosshairEl.style.opacity = (player.alive && scopeAmount < 0.5) ? '0.95' : '0';
+  /* First person: aiming down the sights is the reticle — the notch and the
+     post are the sight picture, and a floating crosshair drawn over them covers
+     the one thing the eye is lining up through. Third person keeps its
+     crosshair, aimed or not. */
+  const fpAds = firstPersonActive() && aimDown && !player.using;
+  crosshairEl.style.opacity = (player.alive && scopeAmount < 0.5 && !fpAds) ? '0.95' : '0';
 
   const it = currentItem();
   let gapPx = 6;
