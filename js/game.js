@@ -8832,7 +8832,10 @@ function playerFire() {
   const kick = SHOTGUN_FAMILY.indexOf(wt) >= 0 ? 0.045
     : w.scoped ? (w.auto ? 0.032 : 0.085)
     : wt === 'smg' ? 0.013 : 0.021;
-  camRig.recoil += scopedAds ? kick * 0.15 : kick;
+  // First person: the sights are the reticle, so the camera takes a lighter
+  // kick there — the full third-person kick threw the post off the target
+  // after every shot and you could not see where the next one was going.
+  camRig.recoil += (scopedAds ? kick * 0.15 : kick) * (firstPersonActive() ? FP_RECOIL : 1);
   sfx(w.sfx);
   updateAmmoReadout();
 }
@@ -14861,7 +14864,12 @@ function updateCrosshair(dt) {
     scopeEl.style.opacity = String(clamp(scopeAmount, 0, 1).toFixed(2));
     scopeEl.classList.toggle('hide', scopeAmount < 0.03);
   }
-  crosshairEl.style.opacity = (player.alive && scopeAmount < 0.5) ? '0.95' : '0';
+  /* First person: aiming down the sights is the reticle — the notch and the
+     post are the sight picture, and a floating crosshair drawn over them covers
+     the one thing the eye is lining up through. Third person keeps its
+     crosshair, aimed or not. */
+  const fpAds = firstPersonActive() && aimDown && !player.using;
+  crosshairEl.style.opacity = (player.alive && scopeAmount < 0.5 && !fpAds) ? '0.95' : '0';
 
   const it = currentItem();
   let gapPx = 6;
@@ -17861,8 +17869,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 1 };
-const VERSION_PREV = '11.0.0';
+const VERSION = { season: 11, release: 2 };
+const VERSION_PREV = '11.1.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -25182,6 +25190,9 @@ if (!document.body.classList.contains('launcherShell')) {
    passenger in it, not a pair of eyes on a rail. */
 
 const FP_SCALE = 0.95;             // a real gun at arm's length, not a toy at the lens
+/* First person takes a little less of the kick, camera and view model alike: the
+   sight picture is the reticle, so a full jump hides where the next shot goes. */
+const FP_RECOIL = 0.6;
 /* Where the sight lives, in view space. The notch is close to the eye and wide
    enough to see a whole body through; the post is out at the end of the rail. */
 const FP_REAR_Z = -0.26;
@@ -25370,7 +25381,9 @@ function updateFirstPersonView(dt) {
   const sprint = clamp((speed - 6.4) / 2.2, 0, 1) * (1 - a);
 
   v.kick = Math.max(0, v.kick - dt * 7.5);
-  const kick = v.kick * v.kick;
+  // the view model's own kick is cut with the camera's: the post has to settle
+  // back onto the target fast enough to read the next shot
+  const kick = v.kick * v.kick * FP_RECOIL;
 
   /* The sights are built on the aim axis, so aiming is the pose with no offset
      at all: at aim = 1 the root sits on the lens's own axis and the notch, the
