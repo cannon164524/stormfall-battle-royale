@@ -210,6 +210,7 @@ function animate(now) {
   // this frame out while it runs
   if (gulag.active) {
     updateGulag(dt);
+    updateEmote(dt);
     updatePlayer(dt);
     if (gulag.phase === 'fight') handleCombatInput();
     else input.fireJust = false;
@@ -229,6 +230,9 @@ function animate(now) {
   if (bus) updateBus(dt);
   if (state.phase === 'drop' && !player.dropping) state.phase = 'play';
 
+  // the emote wheel and the body's emote: before the body moves, so a key held
+  // down this frame takes the pose off before the legs answer it
+  updateEmote(dt);
   updatePlayer(dt);
   if (player.gulagDrop && player.onGround) gulagLanded();
   updateSpaceCine(dt);

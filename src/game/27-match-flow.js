@@ -385,6 +385,8 @@ function startMatch() {
   player.pocketType = profile.pocket || 'shock';
   player.pocketCd = 0;
   createPlayerRig();
+  // a new match starts with no emote on and no wheel left open from the last one
+  emoteReset();
   // A party friend is a real fighter in the match. In a team mode they are on
   // your team, and in every other mode they are their own team — the same mate
   // slot is their body either way, driven by their own screen's input.
@@ -928,6 +930,7 @@ function backToMenu() {
     netSend({ t: 'hostleft' });
   }
   gulagReset();
+  emoteReset();
   resetDeathCine();
   hideSpaceCine();
   // the lobby has its own camera, so the view model goes away with the match:
@@ -1218,8 +1221,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 0 };
-const VERSION_PREV = '11.22';
+const VERSION = { season: 11, release: 1 };
+const VERSION_PREV = '11.0.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

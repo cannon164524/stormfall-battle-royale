@@ -258,6 +258,22 @@ function netOnData(raw) {
       }
       break;
     }
+    case 'emote': {
+      // the friend's emote: their body on this screen holds the same pose, and
+      // the sound is heard from where they stand rather than from the camera
+      const id = EMOTE_IDS.indexOf(msg.id) >= 0 ? msg.id : '';
+      if (net.isHost) {
+        const mate = (state.partyDuo && bots[0] && bots[0].remote) ? bots[0] : null;
+        const rig = mate ? mate.rig : net.remoteRig;
+        if (rig) rig.emote = id ? { id: id, t0: state.time } : null;
+        const pos = mate ? mate.pos : (net.guest ? new THREE.Vector3(net.guest.x, net.guest.y, net.guest.z) : null);
+        if (id && pos) sfxEmote(id, pos);
+      } else {
+        if (net.remoteRig) net.remoteRig.emote = id ? { id: id, t0: state.time } : null;
+        if (id) sfxEmote(id, net.hostPos);
+      }
+      break;
+    }
     case 'hostleft':
       // the host walked out of the match: this screen takes it over rather
       // than losing the match with them

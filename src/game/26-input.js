@@ -23,6 +23,7 @@ const KEY_ACTIONS = [
   { id: 'drop', label: 'DROP ITEM', def: 'KeyG' },
   { id: 'salvage', label: 'SALVAGE A GUN', def: 'KeyX' },
   { id: 'inventory', label: 'INVENTORY', def: 'KeyI' },
+  { id: 'emote', label: 'EMOTE WHEEL', def: 'KeyB' },
 ];
 let keyCapture = null;
 
@@ -292,6 +293,9 @@ canvas.addEventListener('click', () => {
 });
 
 document.addEventListener('mousemove', (e) => {
+  // the emote wheel reads the pointer as a direction: the camera stands still
+  // while it is open, so pushing toward an emote does not spin the view
+  if (emoteWheelOpen()) return;
   if (document.pointerLockElement === canvas) {
     input.lookDX += e.movementX || 0;
     input.lookDY += e.movementY || 0;

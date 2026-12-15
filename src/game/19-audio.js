@@ -543,6 +543,29 @@ function playSound(kind, vol) {
     case 'bpBuy': thump({ f1: 280, f2: 1120, dur: 0.9, gain: 0.26, rev: 0.5 }); noiseLayer({ type: 'highpass', f1: 3000, dur: 0.7, gain: 0.12, rev: 0.5 }); break;
     case 'unlock': thump({ f1: 520, f2: 524, dur: 0.4, gain: 0.16, rev: 0.5 }); thump({ f1: 780, f2: 786, dur: 0.5, gain: 0.14, rev: 0.5, at: 0.05 }); noiseLayer({ type: 'highpass', f1: 5000, dur: 0.45, gain: 0.1, rev: 0.5 }); break;
     case 'win': thump({ f1: 523, f2: 523, dur: 0.5, gain: 0.2, rev: 0.5 }); thump({ f1: 659, f2: 659, dur: 0.55, gain: 0.18, rev: 0.5, at: 0.06 }); thump({ f1: 784, f2: 784, dur: 0.7, gain: 0.2, rev: 0.5, at: 0.12 }); break;
+    /* the emotes: each one sounds like what the body is doing — a beat to dance
+       to, a two-note hello for the wave, a body sitting down, a short point */
+    case 'emoteDance':
+      thump({ f1: 118, f2: 96, dur: 0.12, gain: 0.34 });
+      thump({ f1: 180, f2: 140, dur: 0.1, gain: 0.2, at: 0.22 });
+      thump({ f1: 118, f2: 96, dur: 0.12, gain: 0.32, at: 0.44 });
+      thump({ f1: 240, f2: 200, dur: 0.1, gain: 0.22, at: 0.66 });
+      noiseLayer({ type: 'highpass', f1: 5200, dur: 0.05, gain: 0.08, at: 0.22 });
+      noiseLayer({ type: 'highpass', f1: 5200, dur: 0.05, gain: 0.08, at: 0.44 });
+      noiseLayer({ type: 'highpass', f1: 5200, dur: 0.05, gain: 0.08, at: 0.66 });
+      break;
+    case 'emoteWave':
+      thump({ f1: 640, f2: 880, dur: 0.12, gain: 0.2, rev: 0.3 });
+      thump({ f1: 880, f2: 1180, dur: 0.16, gain: 0.18, rev: 0.3, at: 0.1 });
+      break;
+    case 'emoteSit':
+      noiseLayer({ type: 'lowpass', f1: 420, f2: 140, dur: 0.24, gain: 0.4 });
+      thump({ f1: 110, f2: 48, dur: 0.2, gain: 0.32 });
+      break;
+    case 'emotePoint':
+      thump({ f1: 760, f2: 1240, dur: 0.09, gain: 0.22 });
+      noiseLayer({ type: 'bandpass', f1: 2600, q: 3, dur: 0.03, gain: 0.14 });
+      break;
     default: break;
   }
 }

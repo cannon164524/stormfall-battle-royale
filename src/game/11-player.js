@@ -418,6 +418,7 @@ function makeRig(shirt, pants, skin, accent, id) {
     armOff: offArm.root, elbowOff: offArm.elbow,
     mount, flash, weaponType: null, muzzleZ: 0.6,
     flashT: 0, kickT: 0, aimBlend: 0, switchT: 0, look: look,
+    emote: null,
   };
 }
 
@@ -1304,6 +1305,20 @@ function animateRig(rig, speed, t) {
   rig.elbowOff.rotation.x = elOff;
   rig.mount.rotation.x = GUN_LEVEL + mx;
   rig.mount.rotation.z = mz;
+
+  /* ---- planted stance + emote ------------------------------------------
+     The arm splay and the leg anchors are the rig's own rest values; the
+     stance writes them back every frame, and an emote (src/game/41) laid on
+     top owns every limb until it is cleared again. */
+  rig.armGun.rotation.z = 0.14;
+  rig.armOff.rotation.z = -0.18;
+  rig.body.position.z = 0;
+  rig.body.rotation.x = 0;
+  rig.legL.position.y = 0.4;
+  rig.legR.position.y = 0.4;
+  rig.legL.position.z = 0;
+  rig.legR.position.z = 0;
+  if (rig.emote && rig.emote.id) applyEmotePose(rig, t);
 
   if (rig.flashT > 0) {
     rig.flashT -= 0.016;
