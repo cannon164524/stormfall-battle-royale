@@ -532,6 +532,14 @@ function playSound(kind, vol) {
     case 'reload': noiseLayer({ type: 'bandpass', f1: 1900, q: 3, dur: 0.022, gain: 0.26 }); noiseLayer({ type: 'bandpass', f1: 850, q: 2, dur: 0.032, gain: 0.22, at: 0.1 }); break;
     case 'heal': noiseLayer({ type: 'bandpass', f1: 600, f2: 1200, q: 1.2, dur: 0.26, gain: 0.14, rev: 0.3 }); break;
     case 'storm': noiseLayer({ type: 'bandpass', f1: 380, f2: 220, q: 0.6, dur: 0.9, gain: 0.2, rev: 0.4 }); thump({ f1: 92, f2: 58, dur: 0.9, gain: 0.18 }); break;
+    /* an Infinite arriving: a gold slam, two rising chimes and a shower of air */
+    case 'infarrive':
+      thump({ f1: 132, f2: 58, dur: 0.85, gain: 0.32, rev: 0.4 });
+      thump({ f1: 392, f2: 523, dur: 0.7, gain: 0.17, rev: 0.4, at: 0.08 });
+      thump({ f1: 784, f2: 1047, dur: 0.6, gain: 0.13, rev: 0.5, at: 0.22 });
+      noiseLayer({ type: 'bandpass', f1: 5200, f2: 900, q: 0.8, dur: 0.6, gain: 0.2, rev: 0.5 });
+      noiseLayer({ type: 'lowpass', f1: 620, f2: 120, dur: 0.42, gain: 0.24 });
+      break;
     case 'death': noiseLayer({ type: 'lowpass', f1: 520, f2: 90, dur: 0.7, gain: 0.4, rev: 0.4 }); thump({ f1: 230, f2: 38, dur: 0.65, gain: 0.34 }); break;
     case 'bodyfall': noiseLayer({ type: 'lowpass', f1: 320, f2: 110, dur: 0.2, gain: 0.5 }); thump({ f1: 95, f2: 45, dur: 0.16, gain: 0.34 }); break;
     case 'land': noiseLayer({ type: 'lowpass', f1: 300, f2: 110, dur: 0.16, gain: 0.42 }); thump({ f1: 90, f2: 45, dur: 0.12, gain: 0.28 }); break;

@@ -277,6 +277,9 @@ function animate(now) {
   updateNet(dt);
   // the storm waits for the field: it does not tick while the lobby fills or the bus flies
   if (state.phase !== 'staging' && state.phase !== 'bus') updateStorm(dt);
+  // a normal full match is invaded halfway through: the seed says when, and
+  // both screens of a party reach it on the same clock
+  updateInfiniteInvasion();
   updateGunRoll(dt);
   updateTide(dt);
   updateSeaMotion(dt);

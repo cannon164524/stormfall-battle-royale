@@ -19,9 +19,23 @@
    Infinite Chests roll Infinite Rarity — and every invasion the Run has made
    pays +5 Shield, carried as overshield.
 
+   A normal full Battle Royale or Duos match is invaded too: around halfway
+   through the storm's own clock a handful of the bots on the island become
+   Infinites — better than every other bot, with Infinite Rarity guns, a full
+   shield and overshield — and they slam in from the sky in a column of gold,
+   with a gold ring and a shockwave when they land. You get the same gold
+   ring where you stand as it lands. The arriving lives are rolled from the
+   match seed, so a party's two screens see the same invasion.
+
    An Infinite Showdown: the rare invasion where every player in the match is
    an Infinite — no cap of twelve, and every survivor stands inside a gold
-   circle on the map.
+   circle on the map (in a normal match the bots alone are the Infinites, so
+   your own circle is only drawn when you are one).
+
+   The announcer: the arrival, a Showdown, an Infinite elimination and the
+   win each have a line spoken in the device's voice and captioned under the
+   match — "Infinite arrival, Level ___" (past level ten it is unknown),
+   "Infinite Showdown", "Infinite eliminated" and "Infinite Royale!".
 
    The Infinite Royale track: eliminating an Infinite ends their Run and pays
    one point on the track, whichever playlist you are in and without a Run of
@@ -40,14 +54,19 @@
 function invMatchReset() {
   invMatch.active = false;
   invMatch.showdown = false;
+  invMatch.invader = false;
   invMatch.world = 1;
   invMatch.bonus = 0;
   invMatch.share = 0;
   invMatch.bots = 0;
+  invMatch.mid = false;
+  invMatch.arrived = false;
+  invMatch.arriveAt = 0;
   state.worldLevel = 1;
   state.runLost = 0;
   state.runAnchored = false;
   pendingRunLanding = null;
+  infiniteAnnounceReset();
 }
 
 /* Battle Royale and Duos are the Infinite Royale playlists: a Run lives there
@@ -63,10 +82,10 @@ function infiniteBest() { return Math.max(Math.floor(profile.infiniteBest || 0),
 function infiniteKills() { return Math.max(0, Math.min(INF_TRACK_END, Math.floor(profile.infiniteKills || 0))); }
 function infiniteAnchors() { return Math.max(0, Math.floor(profile.infiniteAnchors || 0)); }
 
-/* How many Infinites are still standing in this match: you and every living
-   Infinite bot. */
+/* How many Infinites are still standing in this match: you, when this match
+   has you as one (a CONTINUE RUN), and every living Infinite bot. */
 function infiniteLeft() {
-  let n = player.alive && !player.out ? 1 : 0;
+  let n = invMatch.invader && player.alive && !player.out ? 1 : 0;
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (b && b.infinite && b.alive && !b.out) n++;
@@ -125,6 +144,7 @@ function infiniteCountElim(b) {
   profile.infiniteKills = Math.min(INF_TRACK_END, infiniteKills() + 1);
   saveProfile();
   toast('INFINITE ELIMINATED · ' + infiniteKills() + '/' + INF_TRACK_END, 'sub');
+  infiniteAnnounce('Infinite eliminated');
   infiniteCheckRewards();
   renderInfinitePanel();
 }
@@ -193,6 +213,7 @@ function infiniteWinRun() {
   profile.infiniteLoadout = snapshotLoadout(player.inv || []);
   saveProfile();
   renderInfinitePanel();
+  infiniteAnnounce('Infinite Royale!');
 }
 
 /* The Run is lost: an Infinite Anchor spends itself and saves it — the level,
@@ -249,13 +270,15 @@ function infiniteMakeBot(b, rnd, rpick) {
   b.infinite = true;
   b.runEnded = false;
   b.infCounted = false;
+  b.infArriving = false;
   // their own Infinite Level sits at or under the World Level: the World Level
   // is the highest of everyone who invaded this match
   const lvl = Math.max(1, Math.min(invMatch.world, 1 + Math.floor(r() * invMatch.world)));
   b.infLevel = lvl;
   b.shield = 100;
   b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl));
-  b.skill = clamp((b.skill || 0.5) + 0.1, 0.2, 0.99);
+  // an Infinite is the best fighter on the island: no other bot aims sharper
+  b.skill = 0.99;
   // an Infinite Rarity gun: the top tier of the season, out of the live pool
   if (!isOG() && !isGunGame()) {
     const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
@@ -292,9 +315,13 @@ function infiniteInvasionJoin(ax, az, rr) {
 
   invMatch.active = true;
   invMatch.showdown = rnd() < infiniteShowdownChance(level);
+  invMatch.invader = true;
   invMatch.world = clamp(level, 1, INF_WORLD_MAX);
   invMatch.share = share;
   invMatch.bonus = INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, level));
+  invMatch.mid = false;
+  invMatch.arrived = true;
+  invMatch.arriveAt = 0;
   state.worldLevel = invMatch.world;
 
   if (!noStorm()) {
@@ -430,9 +457,8 @@ function infiniteInvasionJoin(ax, az, rr) {
   player.hp = player.maxHp;
   player.pocketCd = 0;
 
-  groundBurst(player.pos.clone(), 1.15);
-  setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
-  setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
+  // the arrival: the gold column, the ring and the sparks, on you and the spot
+  infiniteArrivalFX(player.pos, { scale: 1.2, player: true });
 
   if (invMatch.showdown) {
     toast('INFINITE SHOWDOWN · WORLD LEVEL ' + invMatch.world, '');
@@ -443,6 +469,243 @@ function infiniteInvasionJoin(ax, az, rr) {
     setTimeout(() => toast('INFINITE LEVEL ' + level + ' · ' + infiniteLeft() +
       ' INFINITES LEFT · +' + invMatch.bonus + ' SHIELD', 'sub'), 1200);
   }
+  // the announcer: the arrival (your own Infinite Level past ten is unknown)
+  // and, when it is one, the Showdown
+  infiniteAnnounce(invMatch.showdown
+    ? [infiniteArrivalLine(Math.max(level, invMatch.world)), 'Infinite Showdown']
+    : infiniteArrivalLine(Math.max(level, invMatch.world)));
+  renderInfinitePanel();
+}
+
+/* ---------------- the invasion halfway through a normal match ---------------- */
+/* Every normal full Battle Royale or Duos match is invaded halfway through the
+   storm's own clock: the clock is the whole of STORM_PHASES at this match's
+   scale, so the invasion lands at half of it whichever modifier is on. */
+function infinitePlanMidInvasion() {
+  if (invMatch.active) return;
+  if (!runPlaylist() || noStorm()) return;
+  if (state.mode !== 'br' && state.mode !== 'duos') return;
+  let total = 0;
+  for (let i = 0; i < STORM_PHASES.length; i++) total += STORM_PHASES[i].wait + STORM_PHASES[i].shrink;
+  total *= stormScale();
+  invMatch.mid = true;
+  invMatch.arrived = false;
+  invMatch.arriveAt = total * 0.5;
+}
+
+/* Every frame: the moment the halfway mark is reached, the invasion lands. */
+function updateInfiniteInvasion() {
+  if (!invMatch.mid || invMatch.arrived || invMatch.active) return;
+  if (state.ended || !player.alive || player.out) return;
+  if (state.phase !== 'play' && state.phase !== 'drop') return;
+  if (state.time < invMatch.arriveAt) return;
+  infiniteMidInvasion();
+}
+
+/* The announcement line: "Infinite arrival, Level ___", with the level
+   unknown past ten (the run's own top tier). */
+function infiniteArrivalLine(level) {
+  const n = Math.floor(Number(level));
+  return 'Infinite arrival, Level ' + (isFinite(n) && n <= 10 ? String(Math.max(0, n)) : 'unknown');
+}
+
+/* A gold column and shockwave where an Infinite comes in. The beam stands
+   before the body lands, the ring rolls out flat on the ground, the sparks
+   climb — and a body close enough feels the shake. */
+function infiniteArrivalFX(pos, opts) {
+  opts = opts || {};
+  const scale = opts.scale === undefined ? 1 : opts.scale;
+  if (!pos || !fxGroup) return;
+  const p = pos.clone();
+  p.y = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR) + 0.08;
+
+  // the column: a tall gold shaft, a white-hot core inside it
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.9 * scale, 0.7 * scale, 76, 16, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc844, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    })
+  );
+  beam.position.set(p.x, p.y + 38, p.z);
+  fxGroup.add(beam);
+  fx.push({ mesh: beam, life: 1.05, max: 1.05 });
+  const core = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.5 * scale, 0.22 * scale, 76, 10, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0xfff3c4, transparent: true, opacity: 0.9, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    })
+  );
+  core.position.set(p.x, p.y + 38, p.z);
+  fxGroup.add(core);
+  fx.push({ mesh: core, life: 0.8, max: 0.8 });
+
+  // the ring on the ground, rolling outward
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.85 * scale, 1.35 * scale, 44),
+    new THREE.MeshBasicMaterial({
+      color: 0xffc844, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(p).setY(p.y + 0.06);
+  fxGroup.add(ring);
+  fx.push({ mesh: ring, life: 0.9, max: 0.9, grow: 30 * scale, flat: true });
+  // a second ring a beat later, lighter and wider
+  setTimeout(() => {
+    if (!fxGroup) return;
+    const r2 = new THREE.Mesh(
+      new THREE.RingGeometry(0.7 * scale, 1.0 * scale, 40),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe08a, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false,
+      })
+    );
+    r2.rotation.x = -Math.PI / 2;
+    r2.position.copy(p).setY(p.y + 0.1);
+    fxGroup.add(r2);
+    fx.push({ mesh: r2, life: 1.0, max: 1.0, grow: 44 * scale, flat: true });
+  }, 140);
+
+  // the flash at the heart of it
+  const flash = new THREE.Mesh(
+    new THREE.SphereGeometry(1.1 * scale, 12, 10),
+    new THREE.MeshBasicMaterial({
+      color: 0xfff7d6, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending,
+    })
+  );
+  flash.position.set(p.x, p.y + 1.0, p.z);
+  fxGroup.add(flash);
+  fx.push({ mesh: flash, life: 0.35, max: 0.35, grow: 5.5 });
+
+  // the sparks climbing around the column
+  for (let i = 0; i < 16; i++) {
+    const a = Math.random() * TAU;
+    const rr = (0.6 + Math.random() * 2.4) * scale;
+    const spark = new THREE.Mesh(
+      new THREE.SphereGeometry(0.09 + Math.random() * 0.09, 5, 4),
+      new THREE.MeshBasicMaterial({ color: 0xffd05a, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    spark.position.set(p.x + Math.cos(a) * rr, p.y + 0.5 + Math.random() * 5.5, p.z + Math.sin(a) * rr);
+    fxGroup.add(spark);
+    fx.push({ mesh: spark, life: 0.75 + Math.random() * 0.6, max: 1.35, rise: 5.5 + Math.random() * 6 });
+  }
+
+  // the body inside the ring feels it, and so does the player watching
+  const dist = player && player.pos ? player.pos.distanceTo(p) : 999;
+  if (opts.player) shake(0.42);
+  else if (dist < 48) shake(Math.max(0.12, 0.3 * (48 - dist) / 48));
+  if (opts.player) sfx('infarrive');
+  else sfxPanned('infarrive', p);
+}
+
+/* A bot that is one of the arriving Infinites: it comes down from the sky over
+   the spot it left, and a thin column of gold falls with it. The landing is
+   the loud part, in updateBot(). */
+function infiniteBotArrive(b) {
+  if (!b) return;
+  const ground = Math.max(terrainHeight(b.pos.x, b.pos.z), TERRAIN_FLOOR);
+  b.pos.y = ground + 64 + Math.random() * 16;
+  b.vel.set(0, -10, 0);
+  b.dropping = true;
+  b.knocked = false;
+  b.out = false;
+  b.alive = true;
+  b.infArriving = true;
+  b.goal = null;
+  b.target = null;
+  if (b.rig) {
+    b.rig.group.visible = true;
+    b.rig.group.position.copy(b.pos);
+  }
+  // the sky column marks where the body is coming down
+  if (fxGroup) {
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.8, 0.3, 50, 10, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: 0xffc844, transparent: true, opacity: 0.75, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      })
+    );
+    beam.position.set(b.pos.x, ground + 25, b.pos.z);
+    fxGroup.add(beam);
+    fx.push({ mesh: beam, life: 1.6, max: 1.6 });
+  }
+}
+
+/* The invasion itself: a handful of the bots still standing become Infinites
+   — or all of them in a Showdown — and slam down from the sky. The draw is
+   the match's own seeded stream, so a party's two screens agree on how many
+   arrive and on which ones they are. */
+function infiniteMidInvasion() {
+  if (!invMatch.mid || invMatch.arrived) return;
+  invMatch.arrived = true;
+  invMatch.mid = false;
+
+  const rnd = mulberry32((state.matchSeed >>> 0) ^ 0x51f1a7);
+  const level = clamp(infiniteLevelNow(), 1, INF_WORLD_MAX);
+  const live = [];
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b || b.boss || b.hench || b.mate || b.remote) continue;
+    if (!b.alive || b.out || b.dropping) continue;
+    live.push(i);
+  }
+  if (!live.length) return;
+
+  const showdown = rnd() < infiniteShowdownChance(level);
+  const order = live.slice();
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  const count = showdown ? order.length
+    : Math.max(1, Math.min(order.length, INF_MAX_INVADERS,
+      Math.round(order.length * (0.25 + rnd() * 0.2))));
+
+  invMatch.active = true;
+  invMatch.showdown = showdown;
+  invMatch.invader = false;
+  invMatch.world = level;
+  invMatch.bonus = 0;
+  invMatch.share = count / Math.max(1, bots.length);
+  invMatch.bots = count;
+  state.worldLevel = invMatch.world;
+
+  let topLevel = 1;
+  for (let k = 0; k < count; k++) {
+    const b = bots[order[k]];
+    if (!b) continue;
+    infiniteMakeBot(b, rnd, null);
+    // an arriving Infinite is the sharpest of the lot and at the World Level
+    b.infLevel = invMatch.world;
+    b.shield = 100;
+    b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * invMatch.world);
+    b.hp = Math.max(b.hp || 100, 100);
+    infiniteBotArrive(b);
+    if (b.infLevel > topLevel) topLevel = b.infLevel;
+  }
+
+  // the user's own arrival: a gold ring where you stand as the invasion lands
+  if (player && player.alive && !player.out) {
+    infiniteArrivalFX(player.pos, { scale: 0.85, player: true });
+  }
+
+  const announceLevel = Math.max(topLevel, infiniteLevelNow());
+  if (invMatch.showdown) {
+    toast('INFINITE SHOWDOWN · WORLD LEVEL ' + invMatch.world, '');
+    setTimeout(() => toast('EVERY INFINITE ON THE ISLAND IS ONE OF THEM · ' + infiniteLeft() + ' LEFT', 'sub'), 1200);
+    showEventBanner('INFINITE SHOWDOWN', 'EVERY INFINITE ON THE ISLAND IS ONE OF THEM', GUN_ICONS.token);
+  } else {
+    toast('INFINITE INVASION · WORLD LEVEL ' + invMatch.world, '');
+    setTimeout(() => toast(infiniteLeft() + ' INFINITES LEFT · BETTER THAN EVERY OTHER BOT', 'sub'), 1200);
+    showEventBanner('INFINITE INVASION', 'INFINITE ARRIVAL · LEVEL ' + (announceLevel > 10 ? 'UNKNOWN' : String(announceLevel)), GUN_ICONS.token);
+  }
+  infiniteAnnounce(showdown
+    ? [infiniteArrivalLine(announceLevel), 'Infinite Showdown']
+    : infiniteArrivalLine(announceLevel));
+  const badge = document.getElementById('modeBadge');
+  if (badge) badge.innerHTML = badgeText();
   renderInfinitePanel();
 }
 
@@ -550,7 +813,7 @@ function drawInfiniteMarks(ctx, toXY, pxPerM, k) {
     ctx.lineWidth = 1.8 * k;
     ctx.stroke();
   }
-  if (player.alive && !player.out) {
+  if (invMatch.invader && player.alive && !player.out) {
     const [px, py] = toXY(player.pos.x, player.pos.z);
     ctx.beginPath();
     ctx.arc(px, py, 15 * k, 0, TAU);

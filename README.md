@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.9.0. It used to be one `index.html` file with
+A third-person battle royale, v11.10.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.9.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.10.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.9.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.10.0.exe` — the portable one, no install, just play.
 
-The `11.9.0` is the version in `package.json`; every build names its exes,
+The `11.10.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.10.0`, not
+its lobby chip and in its What's New card. The next update is `11.11.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.9.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.10.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -106,7 +106,12 @@ bar is now the page's own header — the section's name in big type on the left,
 the wallet's two chips on the right — and the lobby reads as a bento: the
 outfit across the top, the game modes down the left (in the open, on a
 computer, not only in a sheet), the brief down the right, and the dock along
-the foot with the one blue button on it. Quiet labels are in mixed case now
+the foot with the one blue button on it. The Play tab's own room was put back
+together in 11.10.0: the mode cards are the game mode picker at every size —
+a grid in the room on a computer and a sideways shelf under the outfit on a
+phone — the brief scrolls in its own column (under the modes on a phone), the
+old mode bar is gone, and the dock keeps its place at the foot without taking
+the room over; the rail and the tabs are untouched. Quiet labels are in mixed case now
 rather than tiny spaced capitals. The surface is a neutral near-black with one
 blue accent (`#0a84ff`), soft rounded plates (8 · 12 · 18 · 24 px and pills),
 layered elevation, and **Inter** for the text with **Sora** for the display
@@ -119,9 +124,11 @@ build draws none of them, so a Chromebook has nothing to fetch.
 
 ## Infinite Showdown · Infinite Invasion
 
-The Run, the Invasion and the track, copied from **Fortnite: Infinite**
-(Chapter 8, Season 1) and kept in `src/game/44-infinite-showdown-invasion.js`,
-with the constants and the match's own state in `src/game/01-config.js`.
+The Run, the Invasion, the midway invasion and the track, copied from
+**Fortnite: Infinite** (Chapter 8, Season 1) and kept in
+`src/game/44-infinite-showdown-invasion.js` and
+`src/game/45-infinite-announcer.js`, with the constants and the match's own
+state in `src/game/01-config.js`.
 
 - **The Run.** Win a Battle Royale or Duos match and you become an Infinite:
   the Infinite Royale card climbs the Run one Infinite Level, records the
@@ -142,9 +149,28 @@ with the constants and the match's own state in `src/game/01-config.js`.
   overshield. The HUD badge names the World Level and how many Infinites are
   left; the minimap and the full map mark each Infinite with a gold circle and
   print the count under the storm's clock.
+- **The midway invasion.** A normal full Battle Royale or Duos match (not a
+  tournament, not a Run's own invasion) is invaded around halfway through the
+  storm's clock: half the sum of every `STORM_PHASES` wait and shrink at this
+  match's `stormScale()`. At that moment a seeded draw turns a share of the
+  bots still standing into Infinites (a quarter to near half, at most twelve,
+  or every survivor in a Showdown). They are the best fighters on the island:
+  `skill` 0.99, Infinite Rarity guns, a full shield and the World Level's
+  overshield, and they come down from the sky in a gold column and land in a
+  gold ring, shockwave and sparks (`infiniteArrivalFX`). A gold ring lands
+  around you as the invasion does; the player's own CONTINUE RUN arrival uses
+  the same effect. The draw is the match seed, so both screens of a party see
+  the same invasion. A normal match's Infinites do not make you one, so the
+  count and the gold circles on the map belong to the bots alone.
 - **Infinite Showdown.** The rare invasion (one win in twelve at level one,
   climbing with the Run) where every player in the match is an Infinite — no
   cap of twelve and every survivor in a gold circle.
+- **The announcer.** The lines the Infinites are called with, spoken in the
+  device's own voice and captioned in `#annCap` the same way the Gulag says
+  "What happened?": **"Infinite arrival, Level ___"** when Infinites come in
+  (past level ten the level is **unknown**), **"Infinite Showdown"** when a
+  Showdown lands, **"Infinite eliminated"** when you take an Infinite out and
+  **"Infinite Royale!"** when a win climbs the Run.
 - **The Infinite Royale track.** Eliminating an Infinite ends their Run and
   pays one point, in any playlist and without a Run of your own; ordinary
   eliminations pay nothing. Every ten points unlocks a reward to a hundred: an
@@ -351,6 +377,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/39-first-person.js` | first person: the eye, the sight picture and the view model |
 | `src/game/41-emote-wheel.js` | the emote wheel: the four emotes, their poses, and the sync to the other screen |
 | `src/game/42-island-life.js` | the full map, the storm on the map, landing spots, town henchmen and vaults, benches, supply crates, fishing |
+| `src/game/44-infinite-showdown-invasion.js` | the Run, the Infinite Invasion (mid-match too), the Showdown, the track and the gold arrival effect |
+| `src/game/45-infinite-announcer.js` | the Infinite announcer: the spoken and captioned lines |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -476,12 +504,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.9.0` today) with
+publishes the release for the version in `package.json` (`v11.10.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.9.0 → 11.10.0): "version" in package.json,
+# bump the release by one (11.10.0 → 11.11.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -499,7 +527,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.9.0 && git push origin v11.9.0`), through `release.yml`. The version and
+v11.10.0 && git push origin v11.10.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

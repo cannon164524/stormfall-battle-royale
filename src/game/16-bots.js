@@ -682,12 +682,21 @@ function updateBot(b, dt) {
       b.dropping = false;
       b.goal = chooseBotGoal(b);
       b.goalTime = state.time + 9;
+      if (b.infArriving) {
+        b.infArriving = false;
+        infiniteArrivalFX(b.pos, { scale: 1 });
+      }
     } else if (b.pos.y <= g) {
       b.pos.y = g;
       b.vel.y = 0;
       b.dropping = false;
       b.goal = chooseBotGoal(b);
       b.goalTime = state.time + 9;
+      // an arriving Infinite: the gold column and ring land with the body
+      if (b.infArriving) {
+        b.infArriving = false;
+        infiniteArrivalFX(b.pos, { scale: 1 });
+      }
     }
     b.rig.group.position.copy(b.pos);
     return;

@@ -71,14 +71,22 @@ const INF_REWARDS = [
 ];
 /* What this match is: an invasion (you are on a Run in it), a Showdown (every
    player in it is an Infinite), the World Level and the Shield the Run has
-   carried in. Reset at every match start. */
+   carried in. Reset at every match start.
+   - invader is whether you are one of the Infinites in it (only a CONTINUE RUN
+     makes you one; a normal match is invaded by bots alone)
+   - mid and arriveAt plan the invasion that lands halfway through a normal
+     Battle Royale or Duos match, and arrived says it has landed */
 const invMatch = {
   active: false,
   showdown: false,
+  invader: false,
   world: 1,
   bonus: 0,
   share: 0,
   bots: 0,
+  mid: false,
+  arrived: false,
+  arriveAt: 0,
 };
 /* Where a lobby CONTINUE RUN lands, held while the assets finish loading. */
 let pendingRunLanding = null;
