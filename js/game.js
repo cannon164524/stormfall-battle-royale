@@ -12165,8 +12165,12 @@ function updateBot(b, dt) {
   }
   if (b.knocked) { updateBotCrawl(b, dt); return; }
 
-  // a boat carries them: no walking, no swimming, just the hull
-  if (b.boat) return;
+  // a boat carries them: no walking, no swimming, just the hull — an arriving
+  // Infinite leaves the hull for its drop rather than sitting in it for good
+  if (b.boat) {
+    if (b.infArriving) botLeaveBoat(b);
+    else return;
+  }
   if (waterDepthAt(b.pos.x, b.pos.z) > 1.15 && state.time > (b.boatTryAt || 0)) {
     b.boatTryAt = state.time + 1.2;
     botTryBoat(b);
@@ -18207,8 +18211,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 10 };
-const VERSION_PREV = '11.9.0';
+const VERSION = { season: 11, release: 11 };
+const VERSION_PREV = '11.10.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
