@@ -7,7 +7,7 @@ const ADMIN_PASS = 'password123';
    and every flag drops back to off when the page reloads. */
 const admin = {
   unlocked: false,
-  account: false,   // opened by the tester list rather than the password
+  account: false,   // the panel belongs to the tester list, not the password
   god: false,
   aimbot: false,
   oneShot: false,
@@ -62,6 +62,9 @@ function renderAdmin() {
   }
   const entry = document.getElementById('adminEntry');
   if (entry) {
+    // the panel belongs to the tester accounts: everyone else sees no ADMIN
+    // button in the sidebar's foot at all, so there is no door to knock on
+    entry.classList.toggle('hide', !admin.account);
     entry.classList.toggle('on', admin.unlocked);
     entry.textContent = admin.unlocked ? 'ADMIN ·' : 'ADMIN';
   }
@@ -80,6 +83,9 @@ function gateError(msg) {
 }
 
 function openAdminGate() {
+  // only a tester account gets past this point: no button for anyone else,
+  // so the gate never even opens for them
+  if (!admin.account) return;
   // a listed account goes straight in, and so does an unlocked session
   if (admin.account) admin.unlocked = true;
   if (admin.unlocked) { renderAdmin(); switchTab('admin'); return; }
@@ -101,6 +107,9 @@ function closeAdminGate() {
 }
 
 function adminUnlock() {
+  // the password is a tester's second door only: it opens nothing for a
+  // player who is not on the tester list, however it is reached
+  if (!admin.account) { closeAdminGate(); return; }
   const input = document.getElementById('adminPass');
   if (!input || input.value.trim() !== ADMIN_PASS) {
     gateError('WRONG PASSWORD');
@@ -217,6 +226,9 @@ function adminAccountDrop() {
   admin.infMats = false;
   admin.speed = false;
   renderAdmin();
+  // a tester signing out on the admin tab goes back to the play room, since
+  // the panel is no longer theirs to stand in
+  if (state.menuTab === 'admin') switchTab('play');
 }
 
 /* ---- the time-locked tools: the shop line, the pass and the tide ---- */

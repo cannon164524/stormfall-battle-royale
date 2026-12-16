@@ -51,7 +51,9 @@ function boot() {
   // panel to open, after the boot's own play tab.
   const LAUNCHER_PANEL = String(location.hash || '').replace(/^#/, '').split('&')[0];
   const LAUNCHER_PANELS = ['locker', 'sprites', 'shop', 'pass', 'comp', 'mp', 'settings', 'admin'];
-  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0) switchTab(LAUNCHER_PANEL);
+  // the admin panel is a tester's room: a launcher hash of #admin falls back
+  // to the play room for every other account
+  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0 && (LAUNCHER_PANEL !== 'admin' || admin.account)) switchTab(LAUNCHER_PANEL);
   else switchTab('play');
   showLoading();
 

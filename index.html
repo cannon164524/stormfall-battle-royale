@@ -332,7 +332,7 @@
     </nav>
     <div class="sideFoot">
       <button id="accEntry" type="button">SIGN IN</button>
-      <button id="adminEntry">ADMIN</button>
+      <button id="adminEntry" class="hide">ADMIN</button>
       <div class="verTag" id="verTag">v10.42</div>
     </div>
   </aside>
@@ -1303,15 +1303,14 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.11.0</b>
+        <b id="wnVersion">v11.12.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.10.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.11.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE TABS ARE FULL SCREEN</b> — pushing LOCKER, SPRITES, ITEM SHOP, BATTLE PASS, COMPETITIVE, MULTIPLAYER, SETTINGS or ADMIN now hides the Play room for good: the panel fills the whole pane under the header. The Play room's own flex rule was out-ranking <b>.hide</b>, which left the outfit, the mode cards and the brief stacked on top of every tab and squashed it underneath them.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE INVASION ENDS CLEANLY</b> — a bot picked to become an Infinite in a normal match is no longer one sitting in a boat, already knocked down or still in the air: a hull carried the sky drop's flags and never let the bot update, so it stayed alive for good, and a Duos match with that last body left could not end and the victory never came. The Infinites themselves are as hard as they were — 0.99 skill, Infinite Rarity guns and the overshield.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE ADMIN PANEL BELONGS TO THE TESTERS</b> — the ADMIN button in the sidebar's foot and the panel behind it now exist only for tester accounts: everyone else sees neither the button nor the panel, a launcher hash of <b>#admin</b> falls back to the Play room, and signing out hands the room back. The password opens nothing but a tester's own door.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
