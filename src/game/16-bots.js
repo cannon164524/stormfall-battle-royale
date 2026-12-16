@@ -662,8 +662,12 @@ function updateBot(b, dt) {
   }
   if (b.knocked) { updateBotCrawl(b, dt); return; }
 
-  // a boat carries them: no walking, no swimming, just the hull
-  if (b.boat) return;
+  // a boat carries them: no walking, no swimming, just the hull — an arriving
+  // Infinite leaves the hull for its drop rather than sitting in it for good
+  if (b.boat) {
+    if (b.infArriving) botLeaveBoat(b);
+    else return;
+  }
   if (waterDepthAt(b.pos.x, b.pos.z) > 1.15 && state.time > (b.boatTryAt || 0)) {
     b.boatTryAt = state.time + 1.2;
     botTryBoat(b);
