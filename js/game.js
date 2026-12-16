@@ -15973,13 +15973,17 @@ function updateHUD() {
       const chest = (vaultNear || benchNear) ? null : nearestChest(3.2);
       const shore = (vaultNear || benchNear || chest) ? null : nearestLeveeSpot();
       if (vaultNear) {
-        if (hasVaultKey(vaultNear.town)) {
+        // an Infinite Invasion opens every vault: an Infinite Vault has no key
+        const infVault = invMatch.active && !isOG();
+        if (hasVaultKey(vaultNear.town) || infVault) {
           interactTarget = { type: 'vault', obj: vaultNear };
           const pctV = (player.channel && player.channel.type === 'vault')
             ? Math.round(clamp((player.channel.end - state.time) / VAULT_CHANNEL_TIME, 0, 1) * 100) + '%'
             : '';
           promptText = pctV ? '<b>OPENING THE VAULT…</b> ' + pctV
-            : '<b>HOLD E</b> OPEN ' + String(vaultNear.name).toUpperCase() + ' VAULT · MYTHIC INSIDE';
+            : infVault
+              ? '<b>HOLD E</b> OPEN ' + String(vaultNear.name).toUpperCase() + ' INFINITE VAULT · NO KEY NEEDED'
+              : '<b>HOLD E</b> OPEN ' + String(vaultNear.name).toUpperCase() + ' VAULT · MYTHIC INSIDE';
         } else {
           promptText = 'VAULT SEALED · THE KEEPER HOLDS ITS KEY';
         }
