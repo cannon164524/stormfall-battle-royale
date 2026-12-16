@@ -24613,7 +24613,7 @@ function renderRunMenu() {
       rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
   } else {
     note.textContent = 'YOU INVADE A LIVE MATCH WITH THE LOADOUT YOU JUST WON · +' +
-      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow() - 1))) +
+      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow()))) +
       ' SHIELD · TAKE A BREAK TO KEEP THE RUN FOR LATER';
   }
 }
@@ -28076,7 +28076,7 @@ function infiniteMakeBot(b, rnd, rpick) {
   const lvl = Math.max(1, Math.min(invMatch.world, 1 + Math.floor(r() * invMatch.world)));
   b.infLevel = lvl;
   b.shield = 100;
-  b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl - 1));
+  b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl));
   b.skill = clamp((b.skill || 0.5) + 0.1, 0.2, 0.99);
   // an Infinite Rarity gun: the top tier of the season, out of the live pool
   if (!isOG() && !isGunGame()) {
@@ -28116,7 +28116,7 @@ function infiniteInvasionJoin(ax, az, rr) {
   invMatch.showdown = rnd() < infiniteShowdownChance(level);
   invMatch.world = clamp(level, 1, INF_WORLD_MAX);
   invMatch.share = share;
-  invMatch.bonus = INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, level - 1));
+  invMatch.bonus = INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, level));
   state.worldLevel = invMatch.world;
 
   if (!noStorm()) {
