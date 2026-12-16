@@ -18083,8 +18083,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 7 };
-const VERSION_PREV = '11.6.0';
+const VERSION = { season: 11, release: 8 };
+const VERSION_PREV = '11.7.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -20287,6 +20287,16 @@ function switchTab(tab) {
     const el = document.getElementById(panels[k]);
     if (el) el.classList.toggle('hide', k !== tab);
   });
+  // the header over the pane names the section that is open: the tab's own
+  // words, or the panel's title for a section with no tab of its own
+  const tabEl = document.querySelector('.tab[data-tab="' + tab + '"]');
+  const tabTxt = tabEl ? (tabEl.querySelector('.tTxt') || tabEl).textContent : '';
+  const panelEl = panels[tab] ? document.getElementById(panels[tab]) : null;
+  const panelTitle = panelEl ? panelEl.querySelector('.mpTitle') : null;
+  const paneTitleEl = document.getElementById('paneTitle');
+  if (paneTitleEl) {
+    paneTitleEl.textContent = (tabTxt || (panelTitle ? panelTitle.textContent : '') || 'STORMFALL').trim();
+  }
   if (tab === 'shop') renderShop();
   if (tab === 'locker') renderLocker();
   if (tab === 'sprites') renderSprites();
