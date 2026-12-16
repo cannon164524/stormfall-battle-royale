@@ -18172,6 +18172,9 @@ function setMode(m) {
    - season is the season number: everything Season 11 ships reads 11.x
    - release moves on every change once the season is running, and the patch is
      the launch's own 0
+   - release counts past a single digit: 11.10.0 follows 11.9.0, never 12.0.0;
+     the season only becomes 12 when Chapter 2 is finished and the next season
+     opens
    The build is never gated: seasonIsClosed() returns false for it, so the game
    is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
