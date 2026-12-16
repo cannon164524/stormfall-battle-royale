@@ -52,7 +52,51 @@ const state = {
   mods: {},              // active modifiers, latched at match start
   score: { 0: 0, 1: 0 }, // team rumble score
   botTier: 0,            // 0..1, difficulty of the lobby (ranked)
+  worldLevel: 1,         // an Infinite Invasion's World Level (1..10)
+  runLost: 0,            // the Infinite Level the Run ended at, for the death card
+  runAnchored: false,    // an Infinite Anchor saved the Run, for the death card
 };
+
+/* ---- Infinite Showdown · Infinite Invasion ----
+   The Run and the Invasion, after Fortnite: Infinite (Chapter 8, Season 1).
+   The constants and the match's own state live here, with the rest of the
+   config, so the boot can read them before the last module has loaded; the
+   rules themselves are in 44-infinite-showdown-invasion.js. */
+const INF_MAX_INVADERS = 12;    // at most twelve Infinites in one invasion
+const INF_SHARE_MIN = 0.30;     // an invasion lands with 30 to 50 percent left
+const INF_SHARE_MAX = 0.50;
+const INF_SHIELD_STEP = 5;      // +5 Shield for every invasion the Run made
+const INF_SHIELD_CAP = 30;      // the Shield stops climbing at level thirty
+const INF_WORLD_MAX = 10;       // the World Level tops out at ten
+const INF_TRACK_END = 100;      // ten rewards, one every ten eliminations
+const INF_GOLD = '#ffc844';
+/* The track: a reward every ten Infinite eliminations. The Anchor sits on
+   every other milestone; the rest are the season's own unlocks. */
+const INF_REWARDS = [
+  { at: 10, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 20, name: 'INFINITE LOADING SCREEN', kind: 'screen', note: 'LOADING SCREEN' },
+  { at: 30, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 40, name: 'REBLOOMED NIGHT ROSE', kind: 'outfit', note: 'OUTFIT', skin: 'inf_rose' },
+  { at: 50, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 60, name: "BROKEN DEMON'S CHAINS", kind: 'backbling', note: 'BACK BLING' },
+  { at: 70, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 80, name: 'INFINITE BLOOM', kind: 'style', note: 'STYLE · REBLOOMED NIGHT ROSE' },
+  { at: 90, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 100, name: 'RADIANT THORNS', kind: 'pickaxe', note: 'PICKAXE' },
+];
+/* What this match is: an invasion (you are on a Run in it), a Showdown (every
+   player in it is an Infinite), the World Level and the Shield the Run has
+   carried in. Reset at every match start. */
+const invMatch = {
+  active: false,
+  showdown: false,
+  world: 1,
+  bonus: 0,
+  share: 0,
+  bots: 0,
+};
+/* Where a lobby CONTINUE RUN lands, held while the assets finish loading. */
+let pendingRunLanding = null;
 
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
@@ -7958,7 +8002,10 @@ function infiniteLevel() {
 }
 
 function infiniteLootBonus() {
-  return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
+  // the World Level decides the roll in an invasion: the highest Infinite
+  // Level anyone brought into the match
+  const lvl = invMatch.active ? invMatch.world : infiniteLevel();
+  return Math.min(0.18, (lvl - 1) * 0.02);
 }
 
 /* Past level 10, and not before: a run at exactly ten has not earned it. */
@@ -8254,6 +8301,9 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  // an Infinite Chest: in an invasion the World Level rolls the gun up to the
+  // top tier of the season — Infinite Rarity, which no ordinary chest holds
+  if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // a chest in fifty holds the minigun; it is a find, not a guarantee
@@ -8345,8 +8395,12 @@ function finishChestOpen(c, drops, gun) {
     showRareFind(drops[drops.length - 1], 'DEEP CHEST', 'A MEDALLION OUT OF THE SEA FLOOR');
     toast('DEEP CHEST OPENED · THE SEA PAYS', 'sub');
   } else {
-    if (gun.rarity >= R_ASCENDANT) {
+    if (gun.rarity >= R_INFINITE) {
+      showRareFind(gun, 'INFINITE CHEST', 'INFINITE RARITY · ONLY AN INVASION ROLLS IT');
+      toast('INFINITE CHEST OPENED', 'sub');
+    } else if (gun.rarity >= R_ASCENDANT) {
       showRareFind(gun, 'RARE CHEST FIND', 'GRAB IT BEFORE IT VANISHES');
+      toast('CHEST OPENED', 'sub');
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {
@@ -8354,7 +8408,7 @@ function finishChestOpen(c, drops, gun) {
         break;
       }
     }
-    toast('CHEST OPENED', 'sub');
+    if (gun.rarity < R_ASCENDANT) toast('CHEST OPENED', 'sub');
   }
 
   const woodMul = hasBoon('scav') ? 1.5 : 1;
@@ -10087,6 +10141,8 @@ function playerDie(killer) {
     refreshHotbar();
     return;
   }
+  // the Run's own ending is handled where the match ends (endMatch): this is
+  // only the body going down for good
   endMatch(false, killer);
 }
 
@@ -10143,6 +10199,9 @@ function killBot(b, killerName, weaponType) {
     blitzAddXp(1);
     if (siphonActive()) applySiphon();
     advanceGunGame();
+    // an Infinite is down: their Run ends, and the Infinite Royale track
+    // takes a point — only an Infinite counts, never an ordinary body
+    infiniteCountElim(b);
   }
 
   if (isGunGame() && killerName !== 'You' && killerName !== 'Storm') {
@@ -16205,6 +16264,8 @@ function drawMinimap() {
   // the close filling in, the next circle faintly and the drift of its eye
   drawStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
   if (storm.active) drawStormCountOn(ctx, 7, 13, 1);
+  // the invasion's own count, under the storm's: how many Infinites are left
+  if (invMatch.active) drawInfiniteCountOn(ctx, 7, 28, 1);
 
   // ---- town names, printed across the map in big type. Drawn after the storm
   // shade so they stay white against the purple.
@@ -17081,6 +17142,12 @@ function positionFighters() {
 }
 
 function badgeText() {
+  // an Infinite Invasion: the badge names the World Level and how many Infinites
+  // are still standing — a Showdown has no cap, so it counts them all
+  if (invMatch.active) {
+    if (invMatch.showdown) return 'INFINITE SHOWDOWN · <b>' + infiniteLeft() + '</b> INFINITES';
+    return 'INFINITE INVASION · WL <b>' + invMatch.world + '</b> · <b>' + infiniteLeft() + '</b> INFINITES';
+  }
   if (isRumble()) return 'RUMBLE · <b>BLUE v RED</b>';
   if (isRankedReload()) return 'RANKED RELOAD · <b>' + rankInfo(rankedRp()).name + '</b>';
   if (isReloadDuos()) return 'RELOAD DUOS · <b>MATE SURVIVES 20s</b>';
@@ -17211,6 +17278,8 @@ function startMatch() {
   state.blitzXp = 0;
   blitzWheelLvl = -1;
   blitzWheelPct = -1;
+  // a fresh match is nobody's invasion: the Run only follows from here
+  invMatchReset();
 
   const botCount = plannedBotCount();
   // every seeded piece of the world draws from this one stream, in the same
@@ -17523,6 +17592,11 @@ function endMatch(win, killerName) {
   hideDownOverlay();
   closeReport();
 
+  // a tournament match is its own queue: it never climbs or ends the Run —
+  // read before the tournament block clears state.tourneyId
+  const runMatch = runPlaylist() && !state.tourneyId;
+  if (!win && runMatch) infiniteLoseRun();
+
   const placement = placementNow(!!win);
 
   let tourRes = null;
@@ -17583,24 +17657,35 @@ function endMatch(win, killerName) {
     state.tourneyReturn = true;
   }
 
+  // the Run: a loss ends it — an Infinite Anchor may have saved it, and the
+  // card says which happened. A win in a Run playlist climbs it one level.
+  if (!win && state.runLost) sub += ' · RUN ENDED · WAS INFINITE LEVEL ' + state.runLost;
+  else if (!win && state.runAnchored) sub += ' · INFINITE ANCHOR · RUN SAVED';
+  else if (win && runMatch) {
+    sub += ' · INFINITE LEVEL ' + (Math.floor(profile.infiniteLevel || 0) + 1);
+  }
+
   document.getElementById('endSub').textContent = sub;
   document.getElementById('statKills').textContent = player.kills;
   document.getElementById('statDmg').textContent = Math.round(player.damage);
   document.getElementById('statTime').textContent = fmtTime(state.time);
 
   if (win) {
-    // A win is a level: the infinite run climbs once per victory and is kept on
-    // the profile, so it follows the account rather than the session.
-    profile.infiniteLevel = Math.max(0, Math.floor(profile.infiniteLevel || 0)) + 1;
-    saveProfile();
+    // A win in a Battle Royale or Duos playlist is a level: the Run climbs one
+    // Infinite Level, the record notes it, and the loadout the win was taken
+    // with is the one the invasion drops with. Other playlists leave the Run
+    // where it is and continue their own queue.
+    const runWin = runMatch;
+    if (runWin) infiniteWinRun(); else saveProfile();
     state.timeScale = 0.35;
     announce({
       kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
-      sub: 'INFINITE LEVEL ' + profile.infiniteLevel, icon: CREST_CROWN, dur: 3200,
+      sub: runWin ? 'INFINITE LEVEL ' + profile.infiniteLevel : 'THE STORM HAS PASSED',
+      icon: CREST_CROWN, dur: 3200,
     });
-    // The old victory card is replaced by the ascent: ten seconds into space,
-    // then the run menu asks whether to continue.
-    setTimeout(() => startSpaceCine(profile.infiniteLevel), 900);
+    // The victory card is replaced by the ascent: ten seconds into space, then
+    // the Infinite Royale card asks: continue the Run, or take a break.
+    setTimeout(() => startSpaceCine(runWin ? profile.infiniteLevel : 0), 900);
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -17973,13 +18058,16 @@ function renderParty() {
   });
 
   if (btn) {
+    // a Run turns the button into CONTINUE RUN: it slams into a live match
+    // instead of opening a fresh lobby
+    const runNow = runPlaylist() && onARun();
     if (!on) {
       btn.disabled = false;
-      btn.textContent = 'DEPLOY';
+      btn.textContent = runNow ? 'CONTINUE RUN' : 'DEPLOY';
     } else if (iAmHost) {
       const both = party.hostReady && party.guestReady;
       btn.disabled = !both;
-      btn.textContent = both ? 'START MATCH' : 'WAITING FOR READY';
+      btn.textContent = both ? (runNow ? 'CONTINUE RUN' : 'START MATCH') : 'WAITING FOR READY';
     } else {
       btn.disabled = true;
       btn.textContent = 'HOST STARTS';
@@ -17988,6 +18076,7 @@ function renderParty() {
 
   const q = document.getElementById('queueMode');
   if (q && on) q.textContent = 'PARTY · ' + partyModeName(state.mode) + ' — ' + plannedBotCount() + ' OPPONENTS';
+  renderInfinitePanel();
 }
 
 function partyToggleReady() {
@@ -18068,6 +18157,7 @@ function setMode(m) {
   // the bus lines are only worth picking in a mode that opens on the bus
   setBusRoute(busRoute ? busRoute.id : '');
   refreshRank();
+  renderInfinitePanel();
   // tell the friend what the host just picked
   if (partyInParty() && net.isHost) partySendState();
 }
@@ -18083,8 +18173,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 8 };
-const VERSION_PREV = '11.7.0';
+const VERSION = { season: 11, release: 9 };
+const VERSION_PREV = '11.8.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -18106,12 +18196,9 @@ function setVersionUI() {
   if (kicker) kicker.textContent = 'CHAPTER ' + CHAPTER;
   // the season tag on the in-game mode badge reads the chapter
   document.body.style.setProperty('--seasonTag', '"C' + CHAPTER + '"');
-  // the infinite run level is a life-time count of wins
-  const inf = document.getElementById('infLevelTag');
-  if (inf) {
-    inf.textContent = 'INFINITE LVL ' + Math.max(0, Math.floor(profile.infiniteLevel || 0));
-    inf.classList.toggle('hide', !(profile.infiniteLevel > 0));
-  }
+  // the Infinite Royale: the hero's tag, the lobby's panel and the dock's
+  // CONTINUE RUN all read from the same place
+  renderInfinitePanel();
 }
 
 /* ---------------- tester accounts ----------------
@@ -18369,6 +18456,9 @@ const SKINS = [
   { id: 's10b3', name: 'Neap Tide', shirt: 0x5fd0ff, pants: 0x123040, skin: 0xf0c9a0, accent: 0xffffff, rarity: 4 },
   { id: 's10b4', name: 'Fresh Wreck', shirt: 0x2f6a58, pants: 0x0f2620, skin: 0xd8a878, accent: 0xc6ff4a, rarity: 5 },
   { id: 's10b5', name: 'Grey Gull', shirt: 0xb8c4cc, pants: 0x2a3038, skin: 0xf0c9a0, accent: 0x7fe3ff, rarity: 5 },
+  /* the Infinite Royale track: forty Infinite eliminations unlock it. It has no
+     price and no shop line, so the track is the only way to hold it */
+  { id: 'inf_rose', name: 'Rebloomed Night Rose', shirt: 0x5a1e3a, pants: 0x1c0c18, skin: 0xe8b98a, accent: 0xff5ea8, rarity: 5 },
 ];
 
 /* ---- the item shop line ----
@@ -18525,6 +18615,14 @@ function defaultProfile() {
     tokenPending: false, tokenOfferMin: false,
     pearlCycle: 0,
     infiniteLevel: 0,
+    // the Infinite Royale: the best Run ever reached, the Infinite eliminations
+    // toward the track, the milestones claimed, the Anchors held, and the
+    // loadout the last win was taken with (the one an invasion drops with)
+    infiniteBest: 0,
+    infiniteKills: 0,
+    infiniteClaimed: [],
+    infiniteAnchors: 0,
+    infiniteLoadout: null,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -18590,8 +18688,17 @@ function loadProfileFrom(p) {
         // which shop cycle the last pearl was found in: one pearl per refresh,
         // and the record follows the account
         base.pearlCycle = Math.max(0, Math.floor(p.pearlCycle || 0));
-        // wins in the infinite run: it only ever climbs, and it follows the account
+        // the Run: the level it stands at now (zero is no Run at all), the best
+        // Run ever reached, and the Infinite Royale track. All of it follows
+        // the account.
         base.infiniteLevel = Math.max(0, Math.floor(p.infiniteLevel || 0));
+        base.infiniteBest = Math.max(base.infiniteLevel, Math.floor(p.infiniteBest || 0));
+        base.infiniteKills = Math.max(0, Math.min(100, Math.floor(p.infiniteKills || 0)));
+        base.infiniteClaimed = Array.isArray(p.infiniteClaimed)
+          ? p.infiniteClaimed.map((n) => Math.floor(n)).filter((n) => n > 0 && n <= 100)
+          : [];
+        base.infiniteAnchors = Math.max(0, Math.min(99, Math.floor(p.infiniteAnchors || 0)));
+        base.infiniteLoadout = Array.isArray(p.infiniteLoadout) ? p.infiniteLoadout : null;
         // a pearl held on the account waits on every machine, not just this one
         base.tokenPending = !!p.tokenPending;
         base.tokenOfferMin = !!p.tokenOfferMin;
@@ -20649,6 +20756,10 @@ document.getElementById('playBtn').addEventListener('click', () => {
       return;
     }
   }
+  /* On a Run the button is CONTINUE RUN: it slams straight into an invasion
+     of a live match — no fresh lobby, and no first-person card, which the Run
+     already answered on the way in. */
+  if (runPlaylist() && onARun()) { deployLobbyRun(); return; }
   /* Battle Royale and Duos ask how you want to see the island before they drop
      you on it. Ranked and Reload never ask: first person is not there yet. */
   if (fpOfferedNow()) { openFpPick(deployNow); return; }
@@ -24439,6 +24550,20 @@ function renderRunMenu() {
   if (!menu) return;
   const cont = document.getElementById('runContinue');
   const note = document.getElementById('runNote');
+  const bestEl = document.getElementById('scRunBest');
+  if (bestEl) bestEl.textContent = String(infiniteBest());
+  const titleEl = document.getElementById('scRunTitle');
+  const runNow = runPlaylist() && !state.tourneyRunId;
+  if (titleEl) titleEl.textContent = runNow ? 'YOU ARE AN INFINITE' : 'CONTINUE THE RUN?';
+  // the top line names the Infinite Level and the record on a Run; any other
+  // queue only continues itself, so it has no Infinite Level to show
+  const topEl = menu.querySelector('.scRunTop');
+  if (topEl) {
+    topEl.innerHTML = runNow
+      ? 'INFINITE LEVEL <b id="scRunLevel">' + infiniteLevelNow() +
+        '</b> · BEST <b id="scRunBest">' + infiniteBest() + '</b>'
+      : 'CONTINUE RUN';
+  }
   const mineEl = document.getElementById('runReadyMine');
   const theirsEl = document.getElementById('runReadyTheirs');
   const inParty = partyInParty();
@@ -24487,7 +24612,9 @@ function renderRunMenu() {
     note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
       rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
   } else {
-    note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
+    note.textContent = 'YOU INVADE A LIVE MATCH WITH THE LOADOUT YOU JUST WON · +' +
+      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow() - 1))) +
+      ' SHIELD · TAKE A BREAK TO KEEP THE RUN FOR LATER';
   }
 }
 
@@ -24523,8 +24650,10 @@ function endInfiniteRun() {
 
 /* Drop into a match that has been running: storm in its middle phase, most of
    the lobby already gone, the survivors on the ground and the player arriving
-   from the sky with a workable kit rather than a fresh spawn. */
-function startInfiniteRunMatch() {
+   from the sky with a workable kit rather than a fresh spawn. Where it lands
+   is the point the slam fell into — or, from the lobby's CONTINUE RUN, the
+   point the run picked. */
+function startInfiniteRunMatch(landX, landZ) {
   /* A run does not quietly drop the queue it was in: a tournament continues
      into the next game of that same event, and a ranked match continues into
      another ranked match, because the mode is the one the last match ended in
@@ -24551,9 +24680,10 @@ function startInfiniteRunMatch() {
     state.partyTeam = false;
   }
   startMatch();
-  // where the slam was aimed: the same point the descent fell into
-  const ax = spaceWorld.slamX || 0;
-  const az = spaceWorld.slamZ || 0;
+  // where the slam was aimed: the same point the descent fell into, unless
+  // the lobby's CONTINUE RUN picked the point itself
+  const ax = typeof landX === 'number' ? landX : (spaceWorld.slamX || 0);
+  const az = typeof landZ === 'number' ? landZ : (spaceWorld.slamZ || 0);
   runDropJoin(ax, az);
   // The friend's screen builds the island from the seed the start message
   // carries: the point the slam fell into goes with it, so the two drop in
@@ -24564,9 +24694,10 @@ function startInfiniteRunMatch() {
 }
 
 /* The drop into a run already at war, applied on both screens from the same
-   point and the same seed: the storm half spent, the survivors dug in, an
+   point and the same seed: the storm part spent, the survivors dug in, an
    arriving body 92 seconds in with a workable kit. Every draw comes from the
-   match seed, so the friend's island is this one. */
+   match seed, so the friend's island is this one. A Run in a Battle Royale or
+   Duos playlist takes the Infinite Invasion instead (44-…). */
 function runDropJoin(ax, az) {
   // The way down is over: the ascent drove the lens from up in space, and on
   // the friend's screen nothing had taken it away — the run card was pressed,
@@ -24586,6 +24717,16 @@ function runDropJoin(ax, az) {
   player.onGround = true;
   player.vel.set(0, 0, 0);
   player.pos.set(ax, Math.max(terrainHeight(ax, az), TERRAIN_FLOOR) + 0.12, az);
+
+  // the Infinite Invasion: a Run in a Battle Royale or Duos playlist drops
+  // into the live match with everything the Invasion brings — 30 to 50 percent
+  // of the lobby still standing, up to twelve Infinites, a World Level, the
+  // winning loadout and +5 Shield for every invasion the Run has made
+  if (runPlaylist() && onARun()) {
+    infiniteInvasionJoin(ax, az, rr);
+    return;
+  }
+
   // the slam: light, dust and a shockwave, no damage to anyone
   groundBurst(player.pos.clone(), 1.2);
   shockwaveFX(player.pos.clone(), 4.2);
@@ -24679,7 +24820,7 @@ function runDropJoin(ax, az) {
   groundBurst(player.pos.clone(), 1.15);
   setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
   setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
-  toast('INFINITE RUN · LEVEL ' + profile.infiniteLevel, '');
+  toast('CONTINUE RUN · ' + modeDef().name, '');
   setTimeout(() => toast('THE ISLAND IS ALREADY AT WAR · LAND RUNNING', 'sub'), 1200);
 }
 
@@ -24765,7 +24906,9 @@ function boot() {
           showSeasonClosed();
         } else if (pendingStart) {
           pendingStart = false;
-          startMatch();
+          // a pending CONTINUE RUN drops into its invasion; anything else is
+          // the ordinary deploy
+          startPendingMatch();
         } else if (TEST_QUICK_START) {
           startMatch();
         } else if (!profile.spritePicked) {
@@ -26658,8 +26801,17 @@ function drawMapMarks(ctx, toXY, pxPerM, k) {
     const [x, y] = toXY(sd.x, sd.z);
     drawCrateMark(ctx, x, y, 5.5 * k);
   }
-  // vaults whose key you carry, until they are opened
-  if (player.vaultKeys && player.vaultKeys.length) {
+  // vaults whose key you carry, until they are opened — and in an invasion
+  // every vault is an Infinite Vault: it opens without a key, so all of them
+  // are marked
+  if (invMatch.active) {
+    for (let i = 0; i < townVaults.length; i++) {
+      const v = townVaults[i];
+      if (v.opened) continue;
+      const [x, y] = toXY(v.x, v.z);
+      drawVaultMark(ctx, x, y, 6 * k);
+    }
+  } else if (player.vaultKeys && player.vaultKeys.length) {
     for (let i = 0; i < townVaults.length; i++) {
       const v = townVaults[i];
       if (v.opened || player.vaultKeys.indexOf(v.town) < 0) continue;
@@ -26667,6 +26819,9 @@ function drawMapMarks(ctx, toXY, pxPerM, k) {
       drawVaultMark(ctx, x, y, 6 * k);
     }
   }
+  // the Infinites in an invasion: a gold circle round each one, so the map
+  // says where to hunt and where to keep clear
+  drawInfiniteMarks(ctx, toXY, pxPerM, k);
   // the landing spot: it pulses once the bus doors are open
   if (landMark && (player.inBus || player.dropping)) {
     const [x, y] = toXY(landMark.x, landMark.z);
@@ -26856,6 +27011,8 @@ function drawBigMap() {
     const ty1 = clamp(cy1 - rr1 * 0.72, 40, H - 30);
     drawStormCountOn(ctx, tx1, ty1, 1.6);
   }
+  // and how many Infinites are left beside it, on the same map
+  if (invMatch.active) drawInfiniteCountOn(ctx, 16, 22, 1.6);
 }
 
 /* =========================================================================
@@ -27097,7 +27254,10 @@ function nearestVault(pos, range) {
 
 function openTownVault(v) {
   if (!v || v.opened) return;
-  if (!hasVaultKey(v.town)) {
+  // an Infinite drops into the match: every vault is an Infinite Vault, and it
+  // opens without a key. It holds Infinite Rarity gear, a Sprite and gold.
+  const infVault = invMatch.active && !isOG();
+  if (!hasVaultKey(v.town) && !infVault) {
     toast('THE VAULT IS SEALED · THE KEEPER HOLDS ITS KEY', 'sub');
     sfx('reload');
     return;
@@ -27106,15 +27266,27 @@ function openTownVault(v) {
   if (v.lid) { v.lid.rotation.x = -1.15; v.lid.position.y = 1.5; }
   if (v.glow) v.glow.material.opacity = 0.18;
   if (v.beam) v.beam.material.opacity = 0.04;
-  const pool = mythicPoolForMode();
-  const gunType = pick(pool.length ? pool : [lootWeaponType()]);
-  spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, makeWeapon(gunType, R_MYTHIC));
-  spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeGold(150));
+  if (infVault) {
+    // an Infinite Vault: an Infinite Rarity gun, a Sprite pod and gold —
+    // the World Level's own shelf
+    spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, infiniteRarityWeapon());
+    spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeSpritePod(pick(SPRITE_IDS)));
+    spawnLoot(v.x, v.y + 0.5, v.z + 1.1, makeGold(200));
+  } else {
+    const pool = mythicPoolForMode();
+    const gunType = pick(pool.length ? pool : [lootWeaponType()]);
+    spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, makeWeapon(gunType, R_MYTHIC));
+    spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeGold(150));
+  }
   const ki = (player.vaultKeys || []).indexOf(v.town);
   if (ki >= 0) player.vaultKeys.splice(ki, 1);
   shockwaveFX(new THREE.Vector3(v.x, v.y + 0.6, v.z), 3.2);
   sfx('unlock');
-  toast(String(v.name).toUpperCase() + ' VAULT OPEN · A MYTHIC IS INSIDE', 'sub');
+  if (infVault) {
+    toast(String(v.name).toUpperCase() + ' INFINITE VAULT OPEN · INFINITE RARITY INSIDE', 'sub');
+  } else {
+    toast(String(v.name).toUpperCase() + ' VAULT OPEN · A MYTHIC IS INSIDE', 'sub');
+  }
 }
 
 /* =========================================================================
@@ -27648,3 +27820,613 @@ function renderView() {
   if (PAGE_BUILD) updateViewCull();
   renderer.render(scene, camera);
 }
+/* =========================================================================
+   INFINITE SHOWDOWN · INFINITE INVASION
+   The Run and the Invasion, after Fortnite: Infinite (Chapter 8, Season 1).
+
+   A Run: win a Battle Royale (or Duos) match and you become an Infinite. The
+   Infinite Royale card then offers CONTINUE RUN — which slams you into a match
+   that is already at war, with the loadout you just won with — or TAKE A
+   BREAK, which parks the Run in the lobby: the Play button becomes CONTINUE
+   RUN and the line over it shows your Infinite Level and your personal best
+   until you pick the Run back up. The Run is only lost by being eliminated
+   (and an Infinite Anchor saves it from that), or by END RUN in the lobby's
+   Infinite Royale panel.
+
+   An Infinite Invasion: the match you drop into is already on its way. 30 to
+   50 percent of the lobby is still standing, the storm is two or three rings
+   in, and up to twelve of the players in it are Infinites (you among them).
+   The World Level is the highest Infinite Level of anyone who invaded: it
+   decides how good the loot is — the Infinite Vaults open without a key, the
+   Infinite Chests roll Infinite Rarity — and every invasion the Run has made
+   pays +5 Shield, carried as overshield.
+
+   An Infinite Showdown: the rare invasion where every player in the match is
+   an Infinite — no cap of twelve, and every survivor stands inside a gold
+   circle on the map.
+
+   The Infinite Royale track: eliminating an Infinite ends their Run and pays
+   one point on the track, whichever playlist you are in and without a Run of
+   your own. Every ten points unlocks a reward, up to a hundred: an Infinite
+   Anchor at ten, thirty, fifty, seventy and ninety (the gizmo that saves a
+   Run through an elimination), a loading screen at twenty, the Rebloomed
+   Night Rose outfit at forty, the Broken Demon's Chains at sixty, the
+   Infinite Bloom style at eighty and the Radiant Thorns at a hundred. Only
+   Infinites count: an ordinary elimination pays nothing.
+   ========================================================================= */
+
+/* The constants (INF_*) and the match's own state (invMatch) live in
+   01-config.js, with the rest of the config: the boot reads them before this
+   file has loaded. What follows are the rules. */
+
+function invMatchReset() {
+  invMatch.active = false;
+  invMatch.showdown = false;
+  invMatch.world = 1;
+  invMatch.bonus = 0;
+  invMatch.share = 0;
+  invMatch.bots = 0;
+  state.worldLevel = 1;
+  state.runLost = 0;
+  state.runAnchored = false;
+  pendingRunLanding = null;
+}
+
+/* Battle Royale and Duos are the Infinite Royale playlists: a Run lives there
+   and nowhere else. Ranked, Reload, the labs and a tournament keep their own
+   queues. */
+function runPlaylist(mode) {
+  const m = mode || state.mode;
+  return !state.tourneyId && (m === 'br' || m === 'duos');
+}
+function onARun() { return Math.floor(profile.infiniteLevel || 0) > 0; }
+function infiniteLevelNow() { return Math.max(1, Math.floor(profile.infiniteLevel || 1)); }
+function infiniteBest() { return Math.max(Math.floor(profile.infiniteBest || 0), Math.floor(profile.infiniteLevel || 0)); }
+function infiniteKills() { return Math.max(0, Math.min(INF_TRACK_END, Math.floor(profile.infiniteKills || 0))); }
+function infiniteAnchors() { return Math.max(0, Math.floor(profile.infiniteAnchors || 0)); }
+
+/* How many Infinites are still standing in this match: you and every living
+   Infinite bot. */
+function infiniteLeft() {
+  let n = player.alive && !player.out ? 1 : 0;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (b && b.infinite && b.alive && !b.out) n++;
+  }
+  return n;
+}
+
+/* A Showdown's chance at the next invasion: one win in twelve at level one,
+   climbing a little with every level the Run holds. */
+function infiniteShowdownChance(level) {
+  const lvl = level === undefined ? infiniteLevelNow() : level;
+  return clamp(0.08 + 0.03 * Math.max(0, lvl - 1), 0.08, 0.45);
+}
+
+/* ---------------- the Infinite Royale track ---------------- */
+function infiniteClaimedAt(at) {
+  return (profile.infiniteClaimed || []).indexOf(at) >= 0;
+}
+
+function infiniteNextReward() {
+  const kills = infiniteKills();
+  for (let i = 0; i < INF_REWARDS.length; i++) {
+    if (kills < INF_REWARDS[i].at) return INF_REWARDS[i];
+  }
+  return null;
+}
+
+function infiniteGrantReward(r) {
+  if (!profile.infiniteClaimed) profile.infiniteClaimed = [];
+  if (profile.infiniteClaimed.indexOf(r.at) < 0) profile.infiniteClaimed.push(r.at);
+  if (r.kind === 'anchor') profile.infiniteAnchors = infiniteAnchors() + 1;
+  // the outfit goes into the locker: only the track can hand it over
+  if (r.kind === 'outfit' && r.skin && profile.owned.indexOf(r.skin) < 0) profile.owned.push(r.skin);
+  saveProfile();
+  toast('INFINITE ROYALE · ' + r.name + ' UNLOCKED', '');
+  showEventBanner('INFINITE ROYALE · ' + r.at + ' ELIMINATIONS', r.name + ' · ' + r.note, GUN_ICONS.token);
+  sfx('unlock');
+  renderInfinitePanel();
+  if (r.kind === 'outfit') renderLocker();
+}
+
+function infiniteCheckRewards() {
+  const kills = infiniteKills();
+  for (let i = 0; i < INF_REWARDS.length; i++) {
+    const r = INF_REWARDS[i];
+    if (kills >= r.at && !infiniteClaimedAt(r.at)) infiniteGrantReward(r);
+  }
+}
+
+/* An Infinite is down: their Run ends and the track takes a point. Only an
+   Infinite counts — an ordinary elimination pays nothing. */
+function infiniteCountElim(b) {
+  if (!b || !b.infinite || b.infCounted) return;
+  b.infCounted = true;
+  b.runEnded = true;
+  profile.infiniteKills = Math.min(INF_TRACK_END, infiniteKills() + 1);
+  saveProfile();
+  toast('INFINITE ELIMINATED · ' + infiniteKills() + '/' + INF_TRACK_END, 'sub');
+  infiniteCheckRewards();
+  renderInfinitePanel();
+}
+
+/* ---------------- the winning loadout ---------------- */
+function snapshotLoadout(inv) {
+  const out = [];
+  for (let i = 0; i < (inv || []).length; i++) {
+    const it = inv[i];
+    if (!it) { out.push(null); continue; }
+    const rec = { kind: it.kind };
+    if (it.type !== undefined) rec.type = it.type;
+    if (it.rarity !== undefined) rec.rarity = it.rarity;
+    if (it.mag !== undefined) rec.mag = it.mag;
+    if (it.count !== undefined) rec.count = it.count;
+    if (it.spriteId !== undefined) rec.spriteId = it.spriteId;
+    if (it.town !== undefined) rec.town = it.town;
+    if (it.attach && it.attach.length) rec.attach = it.attach.slice();
+    out.push(rec);
+  }
+  return out;
+}
+
+function itemFromSnapshot(rec) {
+  if (!rec || !rec.kind) return null;
+  if (rec.kind === 'weapon') {
+    if (!WEAPONS[rec.type]) return null;
+    const it = makeWeapon(rec.type, rec.rarity === undefined ? 0 : rec.rarity);
+    if (rec.attach) it.attach = rec.attach.slice();
+    return it;
+  }
+  if (rec.kind === 'heal') return HEALS[rec.type] ? makeHeal(rec.type, rec.count || 1) : null;
+  if (rec.kind === 'grenade') return GRENADES[rec.type] ? makeGrenade(rec.type, rec.count || 1) : null;
+  if (rec.kind === 'grappler') return makeGrappler();
+  if (rec.kind === 'attach') return ATTACHMENTS[rec.type] ? makeAttachment(rec.type) : null;
+  if (rec.kind === 'boon') return BOONS[rec.type] ? makeBoon(rec.type) : null;
+  if (rec.kind === 'sprite') return SPRITES[rec.spriteId] ? makeSpritePod(rec.spriteId) : null;
+  if (rec.kind === 'vaultkey') return makeVaultKey(rec.town);
+  if (rec.kind === 'token') return makeToken();
+  if (rec.kind === 'gold') return makeGold(rec.amount);
+  return null;
+}
+
+/* The loadout the last win was taken with, rebuilt for the invasion: the guns
+   keep the rarity (and the fittings) they won with, a gun the magazine it
+   carried, a heal its count. Null when the Run has no loadout on file. */
+function runLoadoutForInvasion() {
+  const snap = profile.infiniteLoadout;
+  if (!snap || !snap.length) return null;
+  const out = [null, null, null, null, null];
+  let any = false;
+  for (let i = 0; i < snap.length && i < out.length; i++) {
+    out[i] = itemFromSnapshot(snap[i]);
+    if (out[i]) any = true;
+  }
+  return any ? out : null;
+}
+
+/* ---------------- the Run ---------------- */
+/* A win in a Battle Royale or Duos playlist: the Run climbs one Infinite
+   Level, the record notes it, and the loadout the win was taken with is kept
+   for the invasion. */
+function infiniteWinRun() {
+  profile.infiniteLevel = Math.max(0, Math.floor(profile.infiniteLevel || 0)) + 1;
+  profile.infiniteBest = Math.max(infiniteBest(), profile.infiniteLevel);
+  profile.infiniteLoadout = snapshotLoadout(player.inv || []);
+  saveProfile();
+  renderInfinitePanel();
+}
+
+/* The Run is lost: an Infinite Anchor spends itself and saves it — the level,
+   the record and the loadout all stay — and with no Anchor the Run ends with
+   the body. Called where the body is truly out (after the Gulag, after every
+   respawn the match has). */
+function infiniteLoseRun() {
+  if (!onARun() || !runPlaylist()) return false;
+  // the match ends once: a card already written with the Run's ending stays
+  if (state.runLost || state.runAnchored) return false;
+  if (infiniteAnchors() > 0) {
+    profile.infiniteAnchors = infiniteAnchors() - 1;
+    saveProfile();
+    const left = profile.infiniteAnchors;
+    state.runAnchored = true;
+    toast('INFINITE ANCHOR · YOUR RUN IS SAVED', '');
+    setTimeout(() => toast('INFINITE LEVEL ' + profile.infiniteLevel +
+      ' · ' + left + ' ANCHOR' + (left === 1 ? '' : 'S') + ' LEFT', 'sub'), 1400);
+    showEventBanner('INFINITE ANCHOR', 'YOUR RUN IS SAVED · INFINITE LEVEL ' + profile.infiniteLevel, GUN_ICONS.token);
+    sfx('unlock');
+    renderInfinitePanel();
+    return true;
+  }
+  const lost = Math.max(1, Math.floor(profile.infiniteLevel || 0));
+  state.runLost = lost;
+  profile.infiniteLevel = 0;
+  profile.infiniteLoadout = null;
+  saveProfile();
+  toast('RUN ENDED · INFINITE LEVEL ' + lost, 'sub');
+  renderInfinitePanel();
+  return false;
+}
+
+/* END RUN in the lobby: the Run is put down on purpose, the record stays. */
+function infiniteAbandonRun() {
+  if (!onARun()) return;
+  const lost = Math.floor(profile.infiniteLevel || 0);
+  profile.infiniteLevel = 0;
+  profile.infiniteLoadout = null;
+  saveProfile();
+  toast('RUN ENDED · INFINITE LEVEL ' + lost + ' · BEST ' + infiniteBest(), 'sub');
+  sfx('switch');
+  renderParty();
+  renderInfinitePanel();
+}
+
+/* ---------------- the Infinite Invasion ---------------- */
+/* One bot in the match is an Infinite: they bring the gun that only an
+   Infinite Vault holds, and the Shield their own Run has carried — +5 for
+   every invasion they made. */
+function infiniteMakeBot(b, rnd, rpick) {
+  if (!b) return;
+  const r = rnd || Math.random;
+  b.infinite = true;
+  b.runEnded = false;
+  b.infCounted = false;
+  // their own Infinite Level sits at or under the World Level: the World Level
+  // is the highest of everyone who invaded this match
+  const lvl = Math.max(1, Math.min(invMatch.world, 1 + Math.floor(r() * invMatch.world)));
+  b.infLevel = lvl;
+  b.shield = 100;
+  b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl - 1));
+  b.skill = clamp((b.skill || 0.5) + 0.1, 0.2, 0.99);
+  // an Infinite Rarity gun: the top tier of the season, out of the live pool
+  if (!isOG() && !isGunGame()) {
+    const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
+    if (pool.length) {
+      const type = rpick ? rpick(pool) : pool[Math.floor(r() * pool.length)];
+      const w = makeWeapon(type, R_INFINITE);
+      b.weapon = w;
+      b.mag = WEAPONS[w.type].mag;
+      b.loadout = [w];
+      b.activeSlot = 0;
+      if (b.rig && !state.remoteJoin) setRigWeapon(b.rig, w.type);
+    }
+  }
+}
+
+/* The Infinite Invasion itself: the match you slam into when a Run continues.
+   Every draw comes from the match seed, so a party's two screens see the same
+   match — the same survivors, the same Infinites, the same World Level. */
+function infiniteInvasionJoin(ax, az, rr) {
+  const rnd = rr || mulberry32((state.matchSeed >>> 0) ^ 0x51f1a7);
+  const rpick = (arr) => (arr.length ? arr[Math.floor(rnd() * arr.length)] : null);
+  const level = infiniteLevelNow();
+  // the mate (and a party friend) is not one of the lobby's fighters: they
+  // land beside you, on your team, and are never counted as an Infinite
+  const live = bots.filter((b) => b && !b.boss && !b.hench && !b.mate && !b.remote);
+  // 30 to 50 percent of the lobby is still standing when the invasion lands
+  const share = INF_SHARE_MIN + rnd() * (INF_SHARE_MAX - INF_SHARE_MIN);
+  const keep = Math.max(3, Math.min(live.length, Math.round(live.length * share)));
+  // the storm has already moved: two rings in when half are still in it,
+  // three as it gets down toward thirty
+  const phase = share > 0.42 ? 2 : 3;
+  let sr = 300;
+  for (let i = 0; i < phase; i++) sr *= STORM_PHASES[i].radius;
+
+  invMatch.active = true;
+  invMatch.showdown = rnd() < infiniteShowdownChance(level);
+  invMatch.world = clamp(level, 1, INF_WORLD_MAX);
+  invMatch.share = share;
+  invMatch.bonus = INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, level - 1));
+  state.worldLevel = invMatch.world;
+
+  if (!noStorm()) {
+    storm.active = true;
+    storm.phase = phase;
+    storm.state = 'waiting';
+    storm.radius = sr;
+    storm.startRadius = sr;
+    storm.targetRadius = sr;
+    storm.center = { x: ax, z: az };
+    storm.startCenter = { x: ax, z: az };
+    storm.targetCenter = { x: ax, z: az };
+    storm.timer = 10 * stormScale();
+    storm.shrinkTotal = (STORM_PHASES[phase] ? STORM_PHASES[phase].shrink : 18) * stormScale();
+    storm.dps = STORM_PHASES[phase] ? STORM_PHASES[phase].dps : 3;
+    storm.pulled = false;
+  }
+
+  // who is still standing: a seeded shuffle, so both screens pick the same
+  const order = [];
+  for (let i = 0; i < live.length; i++) order.push(i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  const survivor = {};
+  for (let i = 0; i < keep; i++) survivor[order[i]] = true;
+  // the Infinites: a Showdown has no cap — every survivor is one; an invasion
+  // brings at most twelve into the match, the invader among them
+  let infCount = 0;
+  if (invMatch.showdown) infCount = keep;
+  else infCount = Math.min(INF_MAX_INVADERS - 1, keep, Math.max(1, Math.round(keep * (0.2 + rnd() * 0.35))));
+  const isInf = {};
+  for (let i = 0; i < infCount; i++) isInf[order[i]] = true;
+  invMatch.bots = infCount;
+
+  for (let i = 0; i < live.length; i++) {
+    const b = live[i];
+    b.infinite = false;
+    b.infCounted = false;
+    if (survivor[i]) {
+      b.dropping = false;
+      b.out = false;
+      b.alive = true;
+      b.knocked = false;
+      b.hp = 60 + rnd() * 40;
+      b.shield = rnd() < 0.5 ? 50 : 0;
+      b.overshield = 25;
+      // dug in around the landing point, inside the storm circle
+      const ba = rnd() * TAU;
+      const br = Math.sqrt(rnd()) * Math.max(8, storm.active ? storm.radius * 0.8 : 90);
+      const bx = ax + Math.cos(ba) * br;
+      const bz = az + Math.sin(ba) * br;
+      b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
+      b.vel.set(0, 0, 0);
+      b.goal = null;
+      b.target = null;
+      if (b.rig) {
+        b.rig.group.visible = true;
+        b.rig.group.position.copy(b.pos);
+      }
+      if (isInf[i]) infiniteMakeBot(b, rnd, rpick);
+    } else {
+      b.alive = false;
+      b.out = true;
+      b.dropping = false;
+      b.knocked = false;
+      if (b.rig) b.rig.group.visible = false;
+    }
+  }
+  state.alive = bots.filter((b) => !b.boss && !b.hench && b.alive && !b.out).length + 1;
+
+  // the mate in Duos (a bot mate, or a party friend's body) lands beside you
+  for (let i = 0; i < bots.length; i++) {
+    const m = bots[i];
+    if (!m || !(m.mate || m.remote)) continue;
+    m.dropping = false;
+    m.out = false;
+    m.alive = true;
+    m.knocked = false;
+    m.infinite = false;
+    if (!m.remote) m.hp = Math.max(m.hp || 80, 80);
+    const mx = ax + rand(-6, 6);
+    const mz = az + rand(-6, 6);
+    m.pos.set(mx, Math.max(terrainHeight(mx, mz), TERRAIN_FLOOR) + 0.12, mz);
+    m.vel.set(0, 0, 0);
+    if (m.rig && !m.remote) {
+      m.rig.group.visible = true;
+      m.rig.group.position.copy(m.pos);
+    }
+  }
+
+  // the loadout the last win was taken with arrives loaded for the invasion
+  const kit = runLoadoutForInvasion();
+  if (kit) {
+    player.inv = kit;
+    let slot = 0;
+    for (let i = 0; i < kit.length; i++) if (kit[i] && kit[i].kind === 'weapon') { slot = i; break; }
+    player.slot = slot;
+    const held = kit[slot] && kit[slot].kind === 'weapon' ? kit[slot].type : defaultStartWeapon();
+    player.ammo = ammoKit(held);
+    for (let i = 0; i < kit.length; i++) {
+      const it = kit[i];
+      if (!it || it.kind !== 'weapon') continue;
+      const am = WEAPONS[it.type].ammo;
+      player.ammo[am] = Math.max(player.ammo[am] || 0, 150);
+    }
+    if (player.rig) setRigWeapon(player.rig, held);
+  } else {
+    // a Run carried in from an older build has no loadout on file: a workable
+    // kit, the same two guns and heals every run dropped with
+    const pool = lootPoolForMode();
+    const g1 = rpick(pool) || 'pistol';
+    const rest = pool.filter((t) => t !== g1);
+    const g2 = rest.length ? rpick(rest) : g1;
+    player.inv = [
+      makeWeapon(g1, 2), makeWeapon(g2, 1),
+      makeHeal('shield', 2), makeHeal('mini', 3), makeHeal('bandage', 2),
+    ];
+    player.slot = 0;
+    player.ammo = ammoKit(g1);
+    player.ammo[WEAPONS[g1].ammo] = 150;
+    player.ammo[WEAPONS[g2].ammo] = Math.max(player.ammo[WEAPONS[g2].ammo] || 0, 120);
+    if (player.rig) setRigWeapon(player.rig, g1);
+  }
+  refreshHotbar();
+
+  // every invasion the Run has made pays +5 Shield, carried as overshield —
+  // over whatever the body already wears, never under it
+  player.shield = 100;
+  player.maxOvershield = Math.max(player.maxOvershield || 50, 50 + invMatch.bonus);
+  player.overshield = player.maxOvershield;
+  player.hp = player.maxHp;
+  player.pocketCd = 0;
+
+  groundBurst(player.pos.clone(), 1.15);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
+  setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
+
+  if (invMatch.showdown) {
+    toast('INFINITE SHOWDOWN · WORLD LEVEL ' + invMatch.world, '');
+    setTimeout(() => toast('EVERY PLAYER IN THIS MATCH IS AN INFINITE · ' + infiniteLeft() + ' LEFT', 'sub'), 1200);
+    showEventBanner('INFINITE SHOWDOWN', 'EVERY PLAYER IN THIS MATCH IS AN INFINITE', GUN_ICONS.token);
+  } else {
+    toast('INFINITE INVASION · WORLD LEVEL ' + invMatch.world, '');
+    setTimeout(() => toast('INFINITE LEVEL ' + level + ' · ' + infiniteLeft() +
+      ' INFINITES LEFT · +' + invMatch.bonus + ' SHIELD', 'sub'), 1200);
+  }
+  renderInfinitePanel();
+}
+
+/* The lobby's CONTINUE RUN: the same slam the Infinite Royale card makes,
+   only without the climb into space. Where it lands comes from the match seed,
+   so a party's two screens land on the same spot. */
+function startLobbyRun() {
+  if (!runPlaylist() || !onARun()) { startMatch(); return; }
+  const seed = state.netSetup && state.netSetup.seed
+    ? (state.netSetup.seed >>> 0)
+    : ((Math.random() * 0x7fffffff) | 0);
+  const rr = mulberry32(seed ^ 0x6d2b79f5);
+  const a = rr() * TAU;
+  const r = 70 + Math.sqrt(rr()) * 110;
+  startInfiniteRunMatch(Math.cos(a) * r, Math.sin(a) * r);
+}
+
+function deployLobbyRun() {
+  showMatchfinder(() => {
+    if (!assets.ready) {
+      pendingStart = true;
+      const seed = (Math.random() * 0x7fffffff) | 0;
+      const rr = mulberry32(seed ^ 0x6d2b79f5);
+      const a = rr() * TAU;
+      const r = 70 + Math.sqrt(rr()) * 110;
+      pendingRunLanding = { x: Math.cos(a) * r, z: Math.sin(a) * r };
+      showLoading();
+      return;
+    }
+    startLobbyRun();
+  });
+}
+
+/* Called by the boot when the assets land after a pending start: a pending
+   CONTINUE RUN drops into its invasion rather than into a fresh lobby. */
+function startPendingMatch() {
+  if (pendingRunLanding) {
+    const p = pendingRunLanding;
+    pendingRunLanding = null;
+    startInfiniteRunMatch(p.x, p.z);
+    return;
+  }
+  startMatch();
+}
+
+/* ---------------- the loot of an invasion ---------------- */
+/* An Infinite Rarity gun: the top tier of the season, which no ordinary roll
+   and no ordinary chest can hand over. */
+function infiniteRarityWeapon() {
+  // a gun that pins its own rarity (the Minigun) can never come out Infinite,
+  // so the roll skips those, and a melee gun is never an Infinite weapon
+  const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
+  if (runGunOpen()) return makeWeapon('infinite', R_INFINITE);
+  if (pool.length) return makeWeapon(pick(pool), R_INFINITE);
+  return makeWeapon('infinite', R_INFINITE);
+}
+
+function runGunOpen() {
+  return !isOG() && !isGunGame() && WEAPONS.infinite && infiniteLevelNow() > INFINITE_LEVEL;
+}
+
+/* The chance a chest in an invasion is an Infinite Chest: the World Level
+   decides how often one turns up. */
+function infiniteChestChance() {
+  if (!invMatch.active || isOG()) return 0;
+  return clamp(0.04 + invMatch.world * 0.02, 0.04, 0.25);
+}
+
+/* ---------------- the maps ---------------- */
+/* The count that sits on the map beside the storm's: how many Infinites are
+   left, and the World Level they brought in. */
+function drawInfiniteCountOn(ctx, x, y, k) {
+  if (!invMatch.active) return;
+  const left = infiniteLeft();
+  const txt = left + ' INFINITE' + (left === 1 ? '' : 'S') + ' LEFT' +
+    (invMatch.showdown ? ' · SHOWDOWN' : ' · WL ' + invMatch.world);
+  ctx.save();
+  ctx.font = '800 ' + (k > 1.2 ? 14 : 10) + 'px Archivo, Inter, system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = k > 1.2 ? 4 : 3;
+  ctx.strokeStyle = 'rgba(3,9,12,.9)';
+  ctx.strokeText(txt, x, y);
+  ctx.fillStyle = INF_GOLD;
+  ctx.fillText(txt, x, y);
+  ctx.restore();
+}
+
+/* Each Infinite in an invasion has their radius marked on the map: a gold
+   circle around where they stand, so the map says where to hunt or where to
+   stay clear of. The circle is an area, not a pin: the exact spot is not
+   shown, and your own circle is drawn with them. */
+function drawInfiniteMarks(ctx, toXY, pxPerM, k) {
+  if (!invMatch.active) return;
+  ctx.save();
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b || !b.infinite || !b.alive || b.out) continue;
+    const [ix, iy] = toXY(b.pos.x, b.pos.z);
+    ctx.beginPath();
+    ctx.arc(ix, iy, 15 * k, 0, TAU);
+    ctx.fillStyle = 'rgba(255,200,68,.16)';
+    ctx.fill();
+    ctx.strokeStyle = INF_GOLD;
+    ctx.lineWidth = 1.8 * k;
+    ctx.stroke();
+  }
+  if (player.alive && !player.out) {
+    const [px, py] = toXY(player.pos.x, player.pos.z);
+    ctx.beginPath();
+    ctx.arc(px, py, 15 * k, 0, TAU);
+    ctx.strokeStyle = INF_GOLD;
+    ctx.lineWidth = 1.8 * k;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------------- the lobby's Infinite Royale panel ---------------- */
+function renderInfinitePanel() {
+  const lvl = Math.max(0, Math.floor(profile.infiniteLevel || 0));
+  const best = infiniteBest();
+  const kills = infiniteKills();
+  const anchors = infiniteAnchors();
+  // the hero's tag names the Run
+  const inf = document.getElementById('infLevelTag');
+  if (inf) {
+    inf.textContent = 'INFINITE LEVEL ' + lvl + ' · BEST ' + best;
+    inf.classList.toggle('hide', lvl <= 0);
+  }
+  const set = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el && el.textContent !== txt) el.textContent = txt;
+  };
+  set('infLvl', lvl > 0 ? String(lvl) : '—');
+  set('infBest', String(best));
+  set('infKills', kills + ' / ' + INF_TRACK_END);
+  set('infAnchors', String(anchors));
+  const fill = document.getElementById('infFill');
+  if (fill) fill.style.width = clamp(kills / INF_TRACK_END, 0, 1) * 100 + '%';
+  const next = infiniteNextReward();
+  set('infNext', next
+    ? 'NEXT · ' + next.name + ' AT ' + next.at + ' (' + Math.max(0, next.at - kills) + ' TO GO)'
+    : 'ALL TEN REWARDS UNLOCKED');
+  const endBtn = document.getElementById('infEndBtn');
+  if (endBtn) endBtn.classList.toggle('hide', lvl <= 0);
+  // the dock: CONTINUE RUN on a Run, and the line over it names the Run
+  const btn = document.getElementById('playBtn');
+  if (btn && !partyInParty() && (btn.textContent === 'DEPLOY' || btn.textContent === 'CONTINUE RUN')) {
+    btn.textContent = lvl > 0 && runPlaylist() ? 'CONTINUE RUN' : 'DEPLOY';
+  }
+  const sub = document.getElementById('queueSub');
+  if (sub && runPlaylist()) {
+    if (lvl > 0) {
+      sub.textContent = 'INFINITE LEVEL ' + lvl + ' · PERSONAL BEST ' + best + ' · INVADE A LIVE MATCH';
+      sub.dataset.inf = '1';
+    } else if (sub.dataset.inf === '1') {
+      sub.textContent = modeDef().desc;
+      delete sub.dataset.inf;
+    }
+  }
+}
+
+const infEndEl = document.getElementById('infEndBtn');
+if (infEndEl) infEndEl.addEventListener('click', () => { audioInit(); infiniteAbandonRun(); });
