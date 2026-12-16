@@ -1014,7 +1014,7 @@ function renderRunMenu() {
       rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
   } else {
     note.textContent = 'YOU INVADE A LIVE MATCH WITH THE LOADOUT YOU JUST WON · +' +
-      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow() - 1))) +
+      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow()))) +
       ' SHIELD · TAKE A BREAK TO KEEP THE RUN FOR LATER';
   }
 }
