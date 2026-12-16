@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/game.css">
 </head>
-<body class="ui9 ui10 ui12">
+<body class="ui9 ui10 ui12 ui13">
 
 <canvas id="game"></canvas>
 
@@ -291,29 +291,60 @@
 
 <!-- ============================== MENU ============================== -->
 <div id="menu">
-  <div class="menuTop">
+  <aside class="sideNav">
     <div class="brand">
       <div class="logo">STORMFALL</div>
       <div class="tagline">CHAPTER <b>2</b></div>
     </div>
-    <nav class="tabs">
-      <button class="tab active" data-tab="play">PLAY</button>
-      <button class="tab" data-tab="locker">LOCKER</button>
-      <button class="tab" data-tab="sprites">SPRITES</button>
-      <button class="tab" data-tab="shop">ITEM SHOP</button>
-      <button class="tab" data-tab="pass">BATTLE PASS</button>
-      <button class="tab" data-tab="comp">COMPETITIVE</button>
-      <button class="tab" data-tab="mp">MULTIPLAYER</button>
-      <button class="tab" data-tab="settings">SETTINGS</button>
+    <nav class="tabs" aria-label="Sections">
+      <button class="tab active" data-tab="play" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5 19 12 8 18.5z"/></svg>
+        <span class="tTxt">PLAY</span>
+      </button>
+      <button class="tab" data-tab="locker" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.2V7.4a2 2 0 1 1 2.4 2"/><path d="M12 9.2 3.7 15.3a1.3 1.3 0 0 0 .8 2.4h15a1.3 1.3 0 0 0 .8-2.4z"/></svg>
+        <span class="tTxt">LOCKER</span>
+      </button>
+      <button class="tab" data-tab="sprites" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6 13.9 10.1 20.4 12 13.9 13.9 12 20.4 10.1 13.9 3.6 12 10.1 10.1z"/></svg>
+        <span class="tTxt">SPRITES</span>
+      </button>
+      <button class="tab" data-tab="shop" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 8.2h14.8l-1.1 11.4H5.7z"/><path d="M8.6 8.2V6.4a3.4 3.4 0 0 1 6.8 0v1.8"/></svg>
+        <span class="tTxt">ITEM SHOP</span>
+      </button>
+      <button class="tab" data-tab="pass" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 8h16.4v2.8a1.6 1.6 0 0 0 0 3.4V17H3.8v-2.8a1.6 1.6 0 0 0 0-3.4z"/><path d="M14.2 8v9"/></svg>
+        <span class="tTxt">BATTLE PASS</span>
+      </button>
+      <button class="tab" data-tab="comp" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 4.6h8.8v4.1a4.4 4.4 0 0 1-8.8 0z"/><path d="M7.6 6.2H5.1a2.5 2.5 0 0 0 2.5 3.8M16.4 6.2h2.5a2.5 2.5 0 0 1-2.5 3.8"/><path d="M12 13.1v3.4M8.8 19.4h6.4"/></svg>
+        <span class="tTxt">COMPETITIVE</span>
+      </button>
+      <button class="tab" data-tab="mp" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.2" cy="8.6" r="3"/><path d="M3.8 19.2c0-3 2.4-5 5.4-5s5.4 2 5.4 5"/><circle cx="16.9" cy="9.8" r="2.3"/><path d="M16.6 14.7c2.3.2 3.8 2 3.8 4.5"/></svg>
+        <span class="tTxt">MULTIPLAYER</span>
+      </button>
+      <button class="tab" data-tab="settings" type="button">
+        <svg class="tIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M12 3.2v2.5M12 18.3v2.5M3.2 12h2.5M18.3 12h2.5M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/></svg>
+        <span class="tTxt">SETTINGS</span>
+      </button>
     </nav>
-    <div class="topRight">
-      <div class="cashTag"><i class="cashCoin">$</i><b id="cashAmount">0</b></div>
-      <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
+    <div class="sideFoot">
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry">ADMIN</button>
       <div class="verTag" id="verTag">v10.42</div>
     </div>
-  </div>
+  </aside>
+
+  <div class="mainPane">
+    <header class="paneHead">
+      <div class="paneTitle" id="paneTitle">PLAY</div>
+      <div class="topRight">
+        <div class="cashTag"><i class="cashCoin">$</i><b id="cashAmount">0</b></div>
+        <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
+      </div>
+    </header>
 
   <div class="lobby" id="lobbyEl">
     <div id="lobbyHero">
@@ -336,6 +367,21 @@
       <div class="motdBody" id="motdBody"></div>
       <a class="motdLink hide" id="motdLink" target="_blank" rel="noopener noreferrer"></a>
     </div>
+    <button id="modeBar" type="button">
+      <span class="mbLabel">GAME MODE</span>
+      <b id="mbMode">BATTLE ROYALE</b>
+      <span class="mbHint">CHANGE MODE</span>
+    </button>
+
+    <div id="routeRow">
+      <span class="routeLabel">BUS LINE</span>
+      <button class="routeChip on" data-route="" type="button">ANY</button>
+      <button class="routeChip" data-route="north" type="button">NORTHERN</button>
+      <button class="routeChip" data-route="east" type="button">EASTERN</button>
+      <button class="routeChip" data-route="south" type="button">SOUTHERN</button>
+    </div>
+
+    <div class="lobbyCols">
     <div class="modeRow" id="modeRowEl">
       <div class="mpkHead">
         <span class="mpkTitle">ALL GAME MODES</span>
@@ -460,20 +506,6 @@
       </div>
     </div>
 
-    <button id="modeBar" type="button">
-      <span class="mbLabel">GAME MODE</span>
-      <b id="mbMode">BATTLE ROYALE</b>
-      <span class="mbHint">CHANGE MODE</span>
-    </button>
-
-    <div id="routeRow">
-      <span class="routeLabel">BUS LINE</span>
-      <button class="routeChip on" data-route="" type="button">ANY</button>
-      <button class="routeChip" data-route="north" type="button">NORTHERN</button>
-      <button class="routeChip" data-route="east" type="button">EASTERN</button>
-      <button class="routeChip" data-route="south" type="button">SOUTHERN</button>
-    </div>
-
     <div class="lobbyFoot">
       <div class="seatPanel" id="botSeatEl">
         <div class="seatLabel">LOBBY SIZE</div>
@@ -551,6 +583,7 @@
           <li><kbd data-bind="inventory"></kbd> Inventory</li>
         </ul>
       </div>
+    </div>
     </div>
   </div>
 
@@ -903,6 +936,7 @@
       <button class="mpBack" id="adminLock">LOCK PANEL</button>
     </div>
   </section>
+  </div>
 
   <!-- ============================== DEEP PEARL ==============================
        The pearl pulled out of a chest is held on the account, not on this
@@ -1252,15 +1286,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.7.0</b>
+        <b id="wnVersion">v11.8.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.6.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.7.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>FIRST PERSON: THE GUN SHOWS THE BLOOM</b> — the barrel only ever jumped up, while the round went off wherever the spread pointed, so the two agreed on nothing. The bloom is now thrown in the gun's own plane — to one side and up or down — the gun in your hands jumps exactly there, and the round leaves along the barrel you can see. The barrel settles back from the jump over about a tenth of a second.</div></li>
-      <li><span class="wnTag">02</span><div><b>A NEW LOOK</b> — the whole interface is repainted: one quiet neutral surface, one vivid blue accent, soft rounded plates instead of the hard rectangles, layered shadows, and Inter and Sora for the type. The lobby, the mode cards, the top bar, the store, the locker, the battle pass, the dialogs, the settings and the touch pad all wear it, and nothing moved: it is the same screen, dressed differently.</div></li>
+      <li><span class="wnTag">01</span><div><b>A NEW SHAPE: THE SIDEBAR</b> — the tabs have left the bar across the top and are a column of their own down the left, each with a line icon and its name, the wordmark above them and the account under them. What was the top bar is now the page's own header: the open section's name in big type at the left, the wallet's two chips at its right. The store, the locker, the battle pass, the sprites, competitive, multiplayer and the settings all open under it.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE LOBBY, AS A BENTO</b> — the outfit card runs across the top, the game modes are cards in the open down the left on a computer, the brief sits down the right, and the dock along the foot holds the one blue button. On a phone the mode cards stay in the full-screen sheet behind the game mode bar, and the whole rail lies down across the top. Quiet labels are in mixed case now instead of tiny spaced capitals.</div></li>
+      <li><span class="wnTag">03</span><div><b>ONE BLUE, QUIET PLATES</b> — a neutral near-black with one accent, soft 8 · 12 · 18 · 24 px plates and circle keys and switches: the wallet's coins in green and blue, the switches in green when they are on, the mode cards lit in blue only on the pick. The match, the dialogs and the touch pad keep their round cards, and the same Reduce motion and Performance switches settle it all.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

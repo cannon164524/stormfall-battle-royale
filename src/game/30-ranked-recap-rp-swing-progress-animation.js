@@ -780,6 +780,16 @@ function switchTab(tab) {
     const el = document.getElementById(panels[k]);
     if (el) el.classList.toggle('hide', k !== tab);
   });
+  // the header over the pane names the section that is open: the tab's own
+  // words, or the panel's title for a section with no tab of its own
+  const tabEl = document.querySelector('.tab[data-tab="' + tab + '"]');
+  const tabTxt = tabEl ? (tabEl.querySelector('.tTxt') || tabEl).textContent : '';
+  const panelEl = panels[tab] ? document.getElementById(panels[tab]) : null;
+  const panelTitle = panelEl ? panelEl.querySelector('.mpTitle') : null;
+  const paneTitleEl = document.getElementById('paneTitle');
+  if (paneTitleEl) {
+    paneTitleEl.textContent = (tabTxt || (panelTitle ? panelTitle.textContent : '') || 'STORMFALL').trim();
+  }
   if (tab === 'shop') renderShop();
   if (tab === 'locker') renderLocker();
   if (tab === 'sprites') renderSprites();

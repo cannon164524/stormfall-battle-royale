@@ -11737,3 +11737,1540 @@ body.ui12.perf .tbtn {
   backdrop-filter: none;
   background: rgba(17, 19, 26, .94);
 }
+
+
+
+/* ============================================================================
+   UI 13 · THE SIDEBAR
+
+   A new shape for the front end, not another coat of paint on the last one.
+   The tabs have left the bar across the top and become a column of their
+   own down the left, with the wordmark above them and the account under
+   them; the page has a header with the section's name on it and the wallet
+   at its right; and the lobby reads as a bento — the outfit across the top,
+   the modes down the left, the brief down the right, the dock along the
+   foot, with the brief in panel language instead of tiny spaced capitals.
+
+   Every selector is scoped under body.ui13 and written at the end of the
+   sheet, so it outranks ui9, ui10 and ui12 without a fight. The match HUD,
+   the dialogs and the touch pad keep the quiet cards ui12 gave them; this
+   layer takes the menu apart and puts it back together.
+   ========================================================================== */
+
+body.ui13 {
+  /* the surface: a neutral near-black, one blue, hairline rules */
+  --n-bg: #08080a;
+  --n-side: rgba(20, 20, 24, .72);
+  --n-dock: rgba(24, 24, 28, .74);
+  --n-line: rgba(255, 255, 255, .08);
+  --n-line-2: rgba(255, 255, 255, .16);
+  --n-ink: #f5f5f7;
+  --n-ink-2: rgba(235, 235, 245, .62);
+  --n-ink-3: rgba(235, 235, 245, .36);
+  --n-accent: #0a84ff;
+  --n-accent-2: #64d2ff;
+  --n-mint: #30d158;
+  --n-amber: #ff9f0a;
+  --n-rose: #ff453a;
+
+  /* the shape: 8 · 12 · 18 · 24 · pill, one lit hairline and a soft shadow */
+  --n-r-sm: 8px;
+  --n-r-md: 12px;
+  --n-r-lg: 18px;
+  --n-r-xl: 24px;
+  --n-r-pill: 999px;
+  --n-top: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --n-shadow: 0 18px 44px -22px rgba(0, 0, 0, .85), 0 2px 8px rgba(0, 0, 0, .4);
+  --n-glow: 0 0 0 1px rgba(10, 132, 255, .32), 0 18px 40px -18px rgba(10, 132, 255, .55);
+
+  /* the type: Sora for the heads, Inter for the rest */
+  --n-font: 'Inter', system-ui, sans-serif;
+  --n-display: 'Sora', 'Inter', system-ui, sans-serif;
+
+  /* the older names land on the new palette, so the HUD and the dialogs
+     beside this layer wear the same blue and the same ink */
+  --accent: var(--n-accent);
+  --ui-accent: var(--n-accent);
+  --m-accent: var(--n-accent);
+  --ui-accent-ink: #fff;
+  --m-accent-ink: #fff;
+  --ui-accent-2: var(--n-accent-2);
+  --m-accent-2: var(--n-accent-2);
+  --lime: var(--n-accent-2);
+  --ui-ink: var(--n-ink);
+  --m-ink: var(--n-ink);
+  --ui-ink-2: var(--n-ink-2);
+  --m-ink-2: var(--n-ink-2);
+  --ui-ink-3: var(--n-ink-3);
+  --m-ink-3: var(--n-ink-3);
+  --ui-line: var(--n-line);
+  --m-line: var(--n-line);
+  --ui-line-2: var(--n-line-2);
+  --m-line-2: var(--n-line-2);
+}
+
+/* ---- the field: a rail down the left, the page at its right ---------------- */
+body.ui13 #menu {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  background:
+    radial-gradient(64% 50% at 86% -12%, rgba(10, 132, 255, .17), transparent 70%),
+    radial-gradient(52% 44% at 4% 112%, rgba(100, 210, 255, .08), transparent 70%),
+    var(--n-bg);
+}
+body.ui13 #menu::before,
+body.ui13 #menu::after { display: none; }
+
+/* ---- the rail: the wordmark, the sections, the account --------------------- */
+body.ui13 .sideNav {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 26px 14px 18px 16px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-right: 1px solid var(--n-line);
+  background: var(--n-side);
+  -webkit-backdrop-filter: blur(30px) saturate(1.5);
+  backdrop-filter: blur(30px) saturate(1.5);
+  scrollbar-width: none;
+}
+body.ui13 .sideNav::-webkit-scrollbar { display: none; }
+
+body.ui13 #menu .brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  order: 0;
+  padding: 0 10px;
+  line-height: 1;
+}
+body.ui13 #menu .logo {
+  font-family: var(--n-display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -.03em;
+  line-height: 1;
+  color: #fff;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+}
+body.ui13 #menu .tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .07);
+  font-family: var(--n-font);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 1.3;
+  color: var(--n-ink-2);
+}
+body.ui13 #menu .tagline b { color: #fff; font-weight: 700; }
+
+body.ui13 #menu .tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap !important;
+  gap: 2px;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible !important;
+  scrollbar-width: none;
+}
+body.ui13 #menu .tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  flex: 0 0 auto !important;
+  padding: 10px 12px !important;
+  border: 0;
+  border-radius: var(--n-r-md);
+  background: transparent;
+  color: var(--n-ink-2);
+  font-family: var(--n-font);
+  font-size: 13.5px !important;
+  font-weight: 500;
+  letter-spacing: -.005em !important;
+  line-height: 1.2;
+  text-align: left;
+  text-transform: capitalize;
+  text-shadow: none;
+  box-shadow: none;
+  clip-path: none;
+  transition: background .16s ease, color .16s ease;
+}
+body.ui13 #menu .tab .tIc {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .8;
+}
+body.ui13 #menu .tab .tTxt {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body.ui13 #menu .tab:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+body.ui13 #menu .tab.active {
+  background: var(--n-accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 10px 24px -12px rgba(10, 132, 255, .85);
+}
+body.ui13 #menu .tab.active .tIc { opacity: 1; }
+
+body.ui13 .sideFoot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--n-line);
+}
+body.ui13 #menu #accEntry,
+body.ui13 #menu #adminEntry {
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--n-r-md);
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  line-height: 1.2;
+  text-align: center;
+  clip-path: none;
+  box-shadow: none;
+  transition: background .16s ease, color .16s ease;
+}
+body.ui13 #menu #accEntry:hover { background: rgba(255, 255, 255, .13); }
+body.ui13 #menu #adminEntry { background: none; color: var(--n-ink-2); }
+body.ui13 #menu #adminEntry:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+body.ui13 #menu #adminEntry.on { background: rgba(255, 69, 58, .16); color: #ff8a80; }
+body.ui13 #menu .verTag {
+  width: 100%;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--n-font);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  color: var(--n-ink-3);
+  text-align: center;
+}
+
+/* ---- the pane: a header with the section's name, then the room ------------- */
+body.ui13 .mainPane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: 0 28px;
+  overflow: hidden;
+}
+body.ui13 .mainPane > * { flex: 0 0 auto; min-width: 0; }
+body.ui13 .paneHead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 2px 14px;
+}
+body.ui13 #paneTitle {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--n-display);
+  font-weight: 800;
+  font-size: clamp(30px, 3.6vw, 42px);
+  line-height: 1;
+  letter-spacing: -.03em;
+  color: #fff;
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.ui13 #menu .topRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  margin: 0;
+  order: 0;
+}
+body.ui13 #menu .cashTag,
+body.ui13 #menu .vbTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .05);
+  box-shadow: var(--n-top);
+  font-family: var(--n-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--n-ink);
+}
+body.ui13 #menu .cashCoin,
+body.ui13 #menu .vbCoin {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: none;
+  font-family: var(--n-font);
+  font-size: 10px;
+  font-weight: 700;
+}
+body.ui13 #menu .cashCoin { background: linear-gradient(180deg, #4cd964, #24a148); color: #04230f; }
+body.ui13 #menu .vbCoin { background: linear-gradient(180deg, #7cd8ff, #0a84ff); color: #02233f; }
+body.ui13 #menu .capTag {
+  margin-left: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--n-line-2);
+  font-family: var(--n-font);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--n-amber);
+}
+
+/* ---- the lobby: one column that scrolls, the hero across the top ----------- */
+body.ui13 #lobbyEl {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: 0 2px 18px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .16) transparent;
+}
+body.ui13 #lobbyEl > * { flex: 0 0 auto; min-width: 0; order: 0; }
+
+body.ui13 #lobbyEl #lobbyHero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 168px;
+  padding: 24px 28px;
+  overflow: hidden;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-xl);
+  background:
+    radial-gradient(70% 120% at 8% 0%, rgba(10, 132, 255, .26), transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .02));
+  box-shadow: var(--n-top), var(--n-shadow);
+}
+body.ui13 #lobbyEl #lobbyHero .heroGlow { display: none; }
+body.ui13 #lobbyEl #lobbyHero .heroMeta { position: relative; z-index: 1; min-width: 0; }
+body.ui13 #lobbyEl #lobbyHero .heroKicker {
+  display: block;
+  margin: 0 0 10px;
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: capitalize;
+  color: var(--n-accent-2);
+}
+body.ui13 #lobbyEl #lobbyHero .heroName {
+  font-family: var(--n-display);
+  font-weight: 800;
+  font-style: normal;
+  font-size: clamp(34px, 4.2vw, 52px);
+  line-height: .98;
+  letter-spacing: -.035em;
+  color: #fff;
+  border: 0;
+  padding: 0;
+}
+body.ui13 #lobbyEl #lobbyHero .heroTag {
+  display: inline-block;
+  margin: 14px 6px 0 0;
+  padding: 5px 12px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .05);
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl #lobbyHero .heroFig {
+  position: relative;
+  z-index: 1;
+  order: 2;
+  width: 170px;
+  height: 150px;
+  margin: 0 0 0 auto;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+}
+body.ui13 #lobbyEl #lobbyHero .heroFig > * {
+  transform: scale(1.55);
+  transform-origin: bottom center;
+  margin: 0;
+}
+
+body.ui13 #lobbyEl #motd {
+  position: relative;
+  inset: auto;
+  width: auto;
+  margin: 0;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-xl);
+  background: rgba(255, 255, 255, .04);
+  box-shadow: var(--n-top);
+  clip-path: none;
+}
+body.ui13 #lobbyEl #motd .motdTag {
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: capitalize;
+  color: var(--n-accent-2);
+}
+body.ui13 #lobbyEl #motd .motdTitle {
+  font-family: var(--n-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+  text-transform: none;
+  color: #fff;
+}
+body.ui13 #lobbyEl #motd .motdBody {
+  margin-top: 6px;
+  font-family: var(--n-font);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl #motd #motdClose {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: var(--n-ink-2);
+  font-size: 17px;
+}
+body.ui13 #lobbyEl #motd .motdLink {
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--n-accent-2);
+}
+
+/* the game mode bar is the phone's way in; on a computer the cards show */
+body.ui13 #menu #modeBar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px 16px 12px 20px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-lg);
+  background: rgba(255, 255, 255, .05);
+  box-shadow: var(--n-top);
+  text-align: left;
+  clip-path: none;
+}
+body.ui13 #menu #modeBar .mbLabel {
+  display: block;
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu #mbMode {
+  font-family: var(--n-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui13 #menu #modeBar .mbHint {
+  margin-left: auto;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: var(--n-accent);
+  color: #fff;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+}
+
+body.ui13 #lobbyEl #routeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  width: auto;
+  max-width: none;
+}
+body.ui13 #lobbyEl #routeRow .routeLabel {
+  margin-right: 4px;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #lobbyEl #routeRow .routeChip {
+  padding: 7px 14px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .04);
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+body.ui13 #lobbyEl #routeRow .routeChip:hover { color: #fff; background: rgba(255, 255, 255, .09); }
+body.ui13 #lobbyEl #routeRow .routeChip.on {
+  border-color: transparent;
+  background: var(--n-accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* the two columns under the hero: the cards on the left, the brief on the right */
+body.ui13 .lobbyCols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 344px);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+body.ui13 #lobbyEl #modeRowEl { grid-column: auto; grid-row: auto; }
+body.ui13 #lobbyEl .lobbyFoot {
+  grid-column: auto;
+  grid-row: auto;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+}
+
+/* on a computer the modes are the room: the same cards, in the open */
+@media (min-width: 900px) {
+  body.ui13 #menu:not(.modesOpen) #modeRowEl {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(212px, 1fr));
+    gap: 10px;
+    align-content: start;
+    align-items: stretch;
+    width: auto;
+    max-width: none;
+    overflow: visible;
+    padding: 0;
+  }
+  body.ui13 #menu:not(.modesOpen) #modeRowEl .mpkHead { display: none; }
+  body.ui13 #menu #modeBar { display: none; }
+}
+
+/* the mode cards: one quiet tile, the accent only on the pick */
+body.ui13 #menu #modeRowEl .modeBtn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 3px;
+  min-height: 98px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-lg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  box-shadow: var(--n-top);
+  clip-path: none;
+  transition: transform .18s cubic-bezier(.2, .8, .3, 1), border-color .16s ease, background .16s ease;
+}
+body.ui13 #menu #modeRowEl .modeBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--n-line-2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04));
+}
+body.ui13 #menu #modeRowEl .modeBtn.active {
+  border-color: rgba(10, 132, 255, .66);
+  background: linear-gradient(180deg, rgba(10, 132, 255, .24), rgba(10, 132, 255, .07));
+  box-shadow: var(--n-top), 0 16px 30px -18px rgba(10, 132, 255, .7);
+}
+body.ui13 #menu #modeRowEl .modeBtn::before { display: none; }
+body.ui13 #menu #modeRowEl .modeKicker {
+  font-family: var(--n-font);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu #modeRowEl .modeKicker.new { color: var(--n-amber); }
+body.ui13 #menu #modeRowEl .modeName {
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-style: normal;
+  font-size: 17px;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui13 #menu #modeRowEl .modeFoot {
+  margin-top: 2px;
+  font-family: var(--n-font);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu #modeRowEl .modeFoot b { color: var(--n-ink); font-weight: 600; font-size: 11px; }
+body.ui13 #menu #modeRowEl .modeTick {
+  display: block;
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+body.ui13 #menu #modeRowEl .modeBtn.active .modeTick {
+  border-color: var(--n-accent);
+  background: var(--n-accent);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, .22);
+}
+body.ui13 #menu #modeRowEl .modeBtn.active .modeTick::after { display: none; }
+
+/* ---- the brief: quiet cards, the label in mixed case ----------------------- */
+body.ui13 #lobbyEl .seatPanel,
+body.ui13 #lobbyEl .sidePanel {
+  padding: 16px 18px 18px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-lg);
+  background: rgba(255, 255, 255, .045);
+  box-shadow: var(--n-top);
+  clip-path: none;
+}
+body.ui13 #lobbyEl .seatLabel {
+  margin-bottom: 12px;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #lobbyEl .seatRow { display: flex; align-items: center; gap: 12px; }
+body.ui13 #lobbyEl .stepBtn {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font-family: var(--n-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background .16s ease, transform .1s ease;
+}
+body.ui13 #lobbyEl .stepBtn:hover { background: rgba(255, 255, 255, .16); }
+body.ui13 #lobbyEl .stepBtn:active { transform: scale(.94); }
+body.ui13 #lobbyEl #botRange {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 4px;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .14);
+  -webkit-appearance: none;
+  appearance: none;
+}
+body.ui13 #lobbyEl #botRange::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  -webkit-appearance: none;
+  appearance: none;
+}
+body.ui13 #lobbyEl #botRange::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+body.ui13 #lobbyEl .seatCount {
+  margin-top: 12px;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl .seatCount b {
+  font-family: var(--n-display);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui13 #lobbyEl .reloadRules { display: flex; flex-wrap: wrap; gap: 6px; }
+body.ui13 #lobbyEl .reloadRules span {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .07);
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl .reloadRules b { font-family: var(--n-display); font-size: 12px; color: #fff; font-weight: 700; }
+
+body.ui13 #lobbyEl .pocketPick { display: flex; gap: 6px; }
+body.ui13 #lobbyEl .pocketOpt,
+body.ui13 #lobbyEl .modChip {
+  padding: 9px 6px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .07);
+  color: var(--n-ink-2);
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  box-shadow: none;
+  transition: background .15s ease, color .15s ease, transform .1s ease;
+}
+body.ui13 #lobbyEl .pocketOpt:hover,
+body.ui13 #lobbyEl .modChip:hover { background: rgba(255, 255, 255, .13); color: #fff; }
+body.ui13 #lobbyEl .pocketOpt.sel,
+body.ui13 #lobbyEl .pocketOpt.on,
+body.ui13 #lobbyEl .modChip.on,
+body.ui13 #lobbyEl .modChip.sel {
+  background: var(--n-accent);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: none;
+}
+body.ui13 #lobbyEl .modChip::before { border-color: rgba(255, 255, 255, .42); border-radius: 3px; }
+body.ui13 #lobbyEl .modChip.on::before { background: #fff; border-color: #fff; }
+body.ui13 #lobbyEl .modChip .uxTick { border-color: #0a84ff; }
+
+body.ui13 #lobbyEl .rankRow { display: flex; align-items: center; gap: 12px; }
+body.ui13 #lobbyEl .rankCrest {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  font-family: var(--n-display);
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: none;
+}
+body.ui13 #lobbyEl .rankName {
+  font-family: var(--n-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.1;
+  color: #fff;
+}
+body.ui13 #lobbyEl .rankRp {
+  margin-top: 2px;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--n-ink-3);
+}
+body.ui13 #lobbyEl .rankBar {
+  height: 4px;
+  margin-top: 12px;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .12);
+  overflow: hidden;
+}
+body.ui13 #lobbyEl .rankBar > i {
+  border-radius: var(--n-r-pill);
+  background: linear-gradient(90deg, var(--n-accent), var(--n-accent-2));
+}
+
+body.ui13 #lobbyEl #contractList { display: flex; flex-direction: column; gap: 10px; margin-top: 0; }
+body.ui13 #lobbyEl #contractList .ctRow {
+  gap: 10px;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl #contractList .ctRow b { font-family: var(--n-display); font-weight: 700; color: #fff; }
+body.ui13 #lobbyEl #contractList .ctRow.done,
+body.ui13 #lobbyEl #contractList .ctRow.done b { color: var(--n-amber); }
+body.ui13 #lobbyEl #contractList .ctBar {
+  width: 56px;
+  height: 4px;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden;
+}
+body.ui13 #lobbyEl #contractList .ctBar i { border-radius: var(--n-r-pill); background: var(--n-amber); }
+
+body.ui13 #lobbyEl .keyList { font-family: var(--n-font); font-size: 12px; color: var(--n-ink-2); }
+body.ui13 #menu kbd,
+body.ui13 #menu .tuKey kbd,
+body.ui13 #menu .bindKey {
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .09);
+  box-shadow: none;
+  font-family: var(--n-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--n-ink);
+}
+
+/* ---- the dock: the player, the queue, the one loud button ------------------ */
+body.ui13 #playRowEl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 2px 18px;
+  padding: 10px 12px 10px 14px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-xl);
+  background: var(--n-dock);
+  box-shadow: var(--n-top), var(--n-shadow);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  backdrop-filter: blur(26px) saturate(1.4);
+}
+body.ui13 #playRowEl .playerCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 18px 5px 5px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .06);
+  box-shadow: none;
+  clip-path: none;
+}
+body.ui13 #playRowEl .pcAvatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: end center;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(10, 132, 255, .42), rgba(10, 132, 255, .12));
+  overflow: hidden;
+}
+body.ui13 #playRowEl .pcAvatar .mini { transform: scale(.42); transform-origin: bottom center; margin: 0; }
+body.ui13 #playRowEl .pcName {
+  font-family: var(--n-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-transform: capitalize;
+  color: #fff;
+}
+body.ui13 #playRowEl .pcSkin {
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #playRowEl .queueInfo { min-width: 0; margin: 0; }
+body.ui13 #playRowEl .queueMode {
+  font-family: var(--n-font);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.25;
+  text-transform: capitalize;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.ui13 #playRowEl .queueSub {
+  margin-top: 2px;
+  font-family: var(--n-font);
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--n-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.ui13 #playRowEl .seasonTimer {
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+  white-space: nowrap;
+}
+body.ui13 #playRowEl .seasonTimer b { color: var(--n-ink-2); font-weight: 600; }
+body.ui13 #playRowEl #playBtn {
+  margin-left: 0;
+  padding: 14px 42px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-style: normal;
+  font-size: 17px;
+  letter-spacing: -.01em;
+  text-transform: capitalize;
+  color: #fff;
+  background: linear-gradient(180deg, #3d9bff, #0a84ff);
+  box-shadow: 0 14px 30px -12px rgba(10, 132, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .32);
+  clip-path: none;
+  text-shadow: none;
+  white-space: nowrap;
+  transition: transform .12s ease, filter .16s ease;
+}
+body.ui13 #playRowEl #playBtn:hover { filter: brightness(1.08); }
+body.ui13 #playRowEl #playBtn:active { transform: translateY(1px); }
+body.ui13 #playRowEl #playBtn:disabled { filter: grayscale(.5) brightness(.75); }
+
+/* ---- the two notices between the lobby and the dock ------------------------ */
+body.ui13 #menu #suspBanner {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 2px 13px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--n-r-md);
+  background: rgba(255, 69, 58, .15);
+  color: #ffb4ae;
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  clip-path: none;
+}
+body.ui13 #menu #suspBanner b { font-family: var(--n-font); font-weight: 700; letter-spacing: .02em; }
+body.ui13 #menu .partyBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 2px 13px;
+  padding: 10px 12px;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-xl);
+  background: rgba(255, 255, 255, .045);
+  box-shadow: var(--n-top);
+}
+body.ui13 #menu .partySlot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--n-r-md);
+  background: rgba(255, 255, 255, .06);
+}
+body.ui13 #menu .partyWho {
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+}
+body.ui13 #menu .partyReady {
+  font-family: var(--n-font);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .partyReady.on { color: var(--n-mint); }
+body.ui13 #menu .partyModeBox { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+body.ui13 #menu .partyModeBox span {
+  font-family: var(--n-font);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .partyModeBox b {
+  font-family: var(--n-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-transform: capitalize;
+  color: #fff;
+}
+body.ui13 #menu .partyBtn {
+  margin-left: auto;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: var(--n-accent);
+  color: #fff;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+}
+body.ui13 #menu .partyBtn.on { background: rgba(255, 255, 255, .12); }
+
+/* ---- the panels: the store, the locker, the pass, every tab ---------------- */
+body.ui13 #menu .menuPanel {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-xl);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015));
+  box-shadow: var(--n-top), var(--n-shadow);
+  overflow: hidden;
+  clip-path: none;
+}
+body.ui13 #menu .menuPanel .mpHead {
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 16px 24px 14px;
+  border-bottom: 1px solid var(--n-line);
+  background: none;
+}
+body.ui13 #menu .menuPanel .mpHead .mpTitle { display: none; }
+body.ui13 #menu .menuPanel .mpKicker {
+  margin: 0;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .menuPanel .mpMeta,
+body.ui13 #menu .menuPanel .passState {
+  padding: 0;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+  text-align: right;
+}
+body.ui13 #menu .menuPanel .mpScroll { flex: 1 1 auto; min-height: 0; padding: 0; overflow: auto; }
+body.ui13 #menu .menuPanel .mpFoot {
+  flex: 0 0 auto;
+  padding: 14px 24px 18px;
+  border-top: 1px solid var(--n-line);
+  gap: 10px;
+  background: none;
+}
+body.ui13 #menu .menuPanel .mpRot {
+  margin: 0;
+  padding: 12px 24px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .menuPanel .mpRot b { font-family: var(--n-display); font-size: 13px; font-weight: 700; color: var(--n-ink); }
+
+/* the room inside each panel gets a gutter of its own */
+body.ui13 #menu .menuPanel .cardGrid { padding: 20px 24px 24px; gap: 12px; }
+body.ui13 #menu .menuPanel .passTrack { padding: 18px 24px 24px; gap: 10px; }
+body.ui13 #menu .menuPanel .spriteGrid { padding: 20px 24px 24px; gap: 12px; }
+body.ui13 #menu .menuPanel .mpBlocks { padding: 20px 24px 24px; gap: 14px; }
+body.ui13 #menu .menuPanel .setGrid { padding: 20px 24px 24px; gap: 12px; }
+body.ui13 #menu .menuPanel .compExchangeWrap { margin: 0; padding: 20px 24px 4px; }
+body.ui13 #menu .menuPanel .compBoardWrap { margin: 14px 0 0; padding: 16px 24px 24px; border-top: 1px solid var(--n-line); }
+body.ui13 #menu .menuPanel .passBarWrap { padding: 14px 24px 0; gap: 8px; }
+body.ui13 #menu #panelAdmin .mpScroll { padding: 20px 24px 24px; }
+body.ui13 #menu #panelAdmin .seatLabel { margin: 20px 0 10px; }
+body.ui13 #menu #panelAdmin .seatLabel:first-child { margin-top: 0; }
+
+/* the cards in the panels: one rounded tile, the accent on what is worn */
+body.ui13 #menu .card,
+body.ui13 #menu .spriteCard,
+body.ui13 #menu .mpBlock,
+body.ui13 #menu .tier,
+body.ui13 #menu .compCard {
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-lg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02));
+  box-shadow: var(--n-top);
+  clip-path: none;
+}
+body.ui13 #menu .card:hover { transform: translateY(-2px); border-color: var(--n-line-2); }
+body.ui13 #menu .card.equipped { border-color: rgba(10, 132, 255, .62); box-shadow: var(--n-glow); }
+body.ui13 #menu .card.locked { opacity: .45; }
+
+/* every button inside a panel: a quiet pill, one loud primary */
+body.ui13 #menu .cardBtn,
+body.ui13 #menu .exBtn,
+body.ui13 #menu .mpBack,
+body.ui13 #menu .mpAction,
+body.ui13 #menu .tmChip,
+body.ui13 #menu .optChip,
+body.ui13 #menu .partyBtn,
+body.ui13 #menu .setReset,
+body.ui13 #menu .setAction {
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .07);
+  color: var(--n-ink);
+  font-family: var(--n-font);
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: none;
+  clip-path: none;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .1s ease;
+}
+body.ui13 #menu .cardBtn:hover,
+body.ui13 #menu .exBtn:hover,
+body.ui13 #menu .mpBack:hover,
+body.ui13 #menu .mpAction:hover,
+body.ui13 #menu .tmChip:hover,
+body.ui13 #menu .optChip:hover,
+body.ui13 #menu .setReset:hover,
+body.ui13 #menu .setAction:hover {
+  background: rgba(255, 255, 255, .13);
+  border-color: transparent;
+  color: #fff;
+}
+body.ui13 #menu .cardBtn.buy,
+body.ui13 #menu .buyBig,
+body.ui13 #menu #buyPassBtn {
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: linear-gradient(180deg, #3d9bff, #0a84ff);
+  color: #fff;
+  font-family: var(--n-font);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  box-shadow: 0 12px 26px -14px rgba(10, 132, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+body.ui13 #menu .cardBtn:active,
+body.ui13 #menu .mpAction:active,
+body.ui13 #menu .mpBack:active,
+body.ui13 #menu .buyBig:active { transform: scale(.97); }
+body.ui13 #menu .optChip.on,
+body.ui13 #menu .tmChip.on {
+  border-color: transparent;
+  background: var(--n-accent);
+  color: #fff;
+}
+body.ui13 #menu .adminChip {
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-md);
+  background: rgba(255, 255, 255, .05);
+  color: var(--n-ink);
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: capitalize;
+}
+body.ui13 #menu .adminChip b { text-transform: capitalize; color: var(--n-ink-3); font-weight: 500; }
+body.ui13 #menu .adminChip.on { border-color: rgba(255, 69, 58, .6); background: rgba(255, 69, 58, .16); }
+body.ui13 #menu .adminWarn {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--n-r-md);
+  background: rgba(255, 159, 10, .12);
+  color: #ffd699;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* the pass: one bar, one count */
+body.ui13 #menu .passBar { height: 6px; border-radius: var(--n-r-pill); background: rgba(255, 255, 255, .12); overflow: hidden; }
+body.ui13 #menu .passBar > i { border-radius: var(--n-r-pill); background: linear-gradient(90deg, var(--n-accent), var(--n-accent-2)); }
+body.ui13 #menu .passInfo {
+  font-family: var(--n-font);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .passInfo span:first-child { text-transform: capitalize; }
+
+/* the settings cards */
+body.ui13 #menu .setCard {
+  border: 1px solid var(--n-line);
+  border-radius: var(--n-r-lg);
+  background: rgba(255, 255, 255, .045);
+  box-shadow: var(--n-top);
+}
+body.ui13 #menu .setTitle {
+  font-family: var(--n-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  text-transform: capitalize;
+  color: #fff;
+}
+body.ui13 #menu .setSub {
+  margin-top: 3px;
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: capitalize;
+  color: var(--n-ink-3);
+}
+body.ui13 #menu .setNote { font-family: var(--n-font); color: var(--n-ink-2); line-height: 1.55; }
+body.ui13 #menu .setChips span {
+  border: 0;
+  border-radius: var(--n-r-pill);
+  background: rgba(255, 255, 255, .07);
+  text-transform: capitalize;
+  color: var(--n-ink-2);
+}
+body.ui13 #menu .setSwitch { border: 0; background: rgba(255, 255, 255, .16); }
+body.ui13 #menu .setSwitch[aria-checked="true"] { background: var(--n-mint); }
+body.ui13 #menu .setSwitch[aria-checked="true"] i { background: #fff; }
+body.ui13 #menu .setRange { accent-color: var(--n-accent); }
+body.ui13 #menu .setVal { font-family: var(--n-display); font-style: normal; font-weight: 700; color: #fff; }
+body.ui13 #menu .setDanger { border: 0; border-radius: var(--n-r-pill); background: rgba(255, 69, 58, .18); color: #ff9b92; font-family: var(--n-font); font-weight: 600; }
+
+/* ---- the mode sheet: on a phone it is the picker, full screen -------------- */
+body.ui13 #menu.modesOpen .modeRow {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)) !important;
+  align-content: start !important;
+  align-items: start !important;
+  gap: 12px !important;
+  padding: 86px 28px 40px !important;
+  background: var(--n-bg) !important;
+  z-index: 68 !important;
+}
+body.ui13 #menu.modesOpen .modeRow .mpkHead {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  z-index: 69 !important;
+  padding: 18px 28px 14px !important;
+  margin: 0 !important;
+  background: var(--n-bg) !important;
+  border-bottom: 1px solid var(--n-line) !important;
+}
+body.ui13 #menu.modesOpen .mpkTitle {
+  font-family: var(--n-font) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: capitalize !important;
+  color: var(--n-ink-3) !important;
+}
+body.ui13 #menu.modesOpen #modesClose {
+  padding: 9px 20px !important;
+  border: 0 !important;
+  border-radius: var(--n-r-pill) !important;
+  background: rgba(255, 255, 255, .1) !important;
+  color: #fff !important;
+  font-family: var(--n-font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: capitalize !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeGroupLabel {
+  display: block !important;
+  grid-column: 1 / -1 !important;
+  margin: 10px 0 0 !important;
+  padding: 0 2px !important;
+  font-family: var(--n-font) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: capitalize !important;
+  color: var(--n-ink-2) !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn {
+  padding: 16px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: var(--n-r-lg) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)) !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn::before { display: none !important; }
+body.ui13 #menu.modesOpen .modeRow .modeBtn.active {
+  border-color: rgba(10, 132, 255, .7) !important;
+  background: linear-gradient(180deg, rgba(10, 132, 255, .26), rgba(10, 132, 255, .08)) !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn .modeKicker {
+  font-family: var(--n-font) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: capitalize !important;
+  color: var(--n-ink-3) !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn .modeKicker.new { color: var(--n-amber) !important; }
+body.ui13 #menu.modesOpen .modeRow .modeBtn .modeName {
+  font-family: var(--n-display) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.02em !important;
+  color: #fff !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn .modeFoot {
+  font-family: var(--n-font) !important;
+  font-size: 11px !important;
+  letter-spacing: 0 !important;
+  text-transform: capitalize !important;
+  color: var(--n-ink-3) !important;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn .modeTick {
+  display: block !important;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+}
+body.ui13 #menu.modesOpen .modeRow .modeBtn.active .modeTick {
+  border-color: var(--n-accent);
+  background: var(--n-accent);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, .22);
+}
+
+/* ---- the launcher's Store page: no rail, the panel fills the frame --------- */
+body.ui13.launcherShell .sideNav { display: none !important; }
+body.ui13.launcherShell #menu { display: block !important; }
+body.ui13.launcherShell .mainPane { height: 100%; padding: 0 14px 14px; }
+
+/* ---- the narrow page: the rail lies down across the top -------------------- */
+@media (max-width: 1099px) {
+  body.ui13 .lobbyCols { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 899px) {
+  body.ui13 #menu {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  body.ui13 .sideNav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    height: auto;
+    padding: 12px 14px 10px;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--n-line);
+  }
+  body.ui13 #menu .brand { padding: 0 2px; }
+  body.ui13 #menu .tagline { display: none; }
+  body.ui13 #menu .tabs {
+    order: 5;
+    flex: 1 0 100%;
+    flex-direction: row;
+    gap: 4px;
+    padding: 2px 0;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  body.ui13 #menu .tab {
+    width: auto;
+    gap: 8px;
+    padding: 8px 14px !important;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+  body.ui13 #menu .tab .tIc { width: 17px; height: 17px; }
+  body.ui13 .sideFoot {
+    margin-top: 0;
+    margin-left: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding-top: 0;
+    border-top: 0;
+  }
+  body.ui13 #menu #accEntry,
+  body.ui13 #menu #adminEntry { width: auto; padding: 8px 12px; font-size: 10.5px; }
+  body.ui13 #menu .verTag { display: none; }
+  body.ui13 .mainPane { height: auto; padding: 0 14px; }
+  body.ui13 .paneHead { padding: 14px 2px 10px; }
+  body.ui13 #paneTitle { font-size: 28px; }
+  body.ui13 #lobbyEl { gap: 12px; padding: 0 0 16px !important; }
+  body.ui13 #lobbyEl #lobbyHero { min-height: 0; gap: 12px; padding: 18px 18px 20px; }
+  body.ui13 #lobbyEl #lobbyHero .heroName { font-size: clamp(28px, 7vw, 36px); }
+  body.ui13 #lobbyEl #lobbyHero .heroFig { width: 110px; height: 128px; margin: 0; }
+  body.ui13 #lobbyEl #lobbyHero .heroFig > * { transform: scale(1.05); }
+  body.ui13 #menu #modeBar,
+  body.ui13.og-ui #menu #modeBar { display: flex; }
+  body.ui13 #playRowEl { flex-wrap: wrap; gap: 10px; margin: 0 0 14px; padding: 10px; }
+  body.ui13 #playRowEl .playerCard { order: 1; flex: 0 0 auto; }
+  body.ui13 #playRowEl .seasonTimer { order: 2; margin-left: auto; }
+  body.ui13 #playRowEl .queueInfo { order: 3; flex: 1 0 100%; padding: 2px 6px 0; }
+  body.ui13 #playRowEl #playBtn { order: 4; flex: 1 0 100%; margin: 0; padding: 15px 0; text-align: center; }
+  body.ui13 #menu .menuPanel .mpHead { padding: 14px 16px 12px; }
+  body.ui13 #menu .menuPanel .mpFoot { padding: 12px 16px 14px; }
+  body.ui13 #menu .menuPanel .cardGrid { padding: 16px 16px 20px; }
+  body.ui13 #menu .menuPanel .passTrack { padding: 14px 16px 20px; }
+  body.ui13 #menu .menuPanel .spriteGrid { padding: 16px 16px 20px; }
+  body.ui13 #menu .menuPanel .mpBlocks { padding: 16px 16px 20px; grid-template-columns: minmax(0, 1fr); }
+  body.ui13 #menu .menuPanel .setGrid { padding: 16px 16px 20px; }
+  body.ui13 #menu .menuPanel .mpRot { padding: 10px 16px 0; }
+  body.ui13 #menu .menuPanel .passBarWrap { padding: 12px 16px 0; }
+  body.ui13 #menu #panelAdmin .mpScroll { padding: 16px 16px 20px; }
+  body.ui13 #menu.modesOpen .modeRow {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding: 76px 14px 30px !important;
+  }
+  body.ui13 #menu.modesOpen .modeRow .mpkHead { padding: 14px 14px 12px !important; }
+}
+
+@media (max-width: 560px) {
+  body.ui13 .sideNav { padding: 10px 12px 8px; }
+  body.ui13 #menu .tab { padding: 7px 12px !important; font-size: 11.5px !important; }
+  body.ui13 #paneTitle { font-size: 26px; }
+  body.ui13 #menu .cashTag,
+  body.ui13 #menu .vbTag { gap: 5px; padding: 4px 10px 4px 4px; font-size: 11px; }
+  body.ui13 #menu .cashCoin,
+  body.ui13 #menu .vbCoin { width: 17px; height: 17px; font-size: 9px; }
+  body.ui13 #lobbyEl #lobbyHero .heroFig { width: 88px; height: 104px; }
+  body.ui13 #lobbyEl #lobbyHero .heroFig > * { transform: scale(.86); }
+  body.ui13 #lobbyEl .lobbyFoot { gap: 10px !important; }
+}
+
+/* a short window: the hero tucks in, the title gets back its room */
+@media (max-height: 640px) and (min-width: 900px) {
+  body.ui13 .paneHead { padding: 14px 2px 10px; }
+  body.ui13 #paneTitle { font-size: 30px; }
+  body.ui13 #lobbyEl #lobbyHero { min-height: 0; padding: 16px 20px; }
+  body.ui13 #lobbyEl #lobbyHero .heroName { font-size: 32px; }
+  body.ui13 #lobbyEl #lobbyHero .heroFig { width: 120px; height: 132px; }
+  body.ui13 #lobbyEl #lobbyHero .heroFig > * { transform: scale(1.1); }
+}
+
+/* the new shape still settles when somebody asks it to, and still drops its
+   blur on the performance switch */
+body.ui13.less-motion #menu .tab,
+body.ui13.less-motion #menu .modeBtn,
+body.ui13.less-motion #menu #playBtn,
+body.ui13.less-motion #menu .stepBtn,
+body.ui13.less-motion #menu .card { transition: none; }
+body.ui13.perf .sideNav,
+body.ui13.perf #playRowEl {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: #16161a;
+}
