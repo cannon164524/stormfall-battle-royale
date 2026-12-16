@@ -1090,6 +1090,8 @@ function drawMinimap() {
   // the close filling in, the next circle faintly and the drift of its eye
   drawStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
   if (storm.active) drawStormCountOn(ctx, 7, 13, 1);
+  // the invasion's own count, under the storm's: how many Infinites are left
+  if (invMatch.active) drawInfiniteCountOn(ctx, 7, 28, 1);
 
   // ---- town names, printed across the map in big type. Drawn after the storm
   // shade so they stay white against the purple.

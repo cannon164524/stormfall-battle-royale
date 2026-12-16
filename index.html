@@ -564,6 +564,20 @@
         <div id="contractList"></div>
       </div>
 
+      <!-- INFINITE ROYALE — the Run, the record and the elimination track.
+           A win in Battle Royale or Duos starts a Run; eliminating Infinites
+           climbs the track, a reward every ten, up to a hundred. -->
+      <div class="seatPanel" id="infinitePanel">
+        <div class="seatLabel">INFINITE ROYALE</div>
+        <div class="infRow"><span>INFINITE LEVEL</span><b id="infLvl">—</b></div>
+        <div class="infRow"><span>PERSONAL BEST</span><b id="infBest">0</b></div>
+        <div class="infRow"><span>INFINITE ELIMINATIONS</span><b id="infKills">0 / 100</b></div>
+        <div class="rankBar infBar"><i id="infFill"></i></div>
+        <div class="infNext" id="infNext">NEXT · INFINITE ANCHOR AT 10 (10 TO GO)</div>
+        <div class="infRow"><span>INFINITE ANCHORS</span><b id="infAnchors">0</b></div>
+        <button class="mpBack infEndBtn hide" id="infEndBtn" type="button">END RUN</button>
+      </div>
+
       <div class="sidePanel">
         <div class="seatLabel">CONTROLS</div>
         <ul class="keyList">
@@ -1259,14 +1273,14 @@
   <div class="scStars" id="scStars"></div>
   <div class="scWarp" id="scWarp"></div>
   <div class="scPlanet"></div>
-  <div class="scCleared" id="scCleared">STORM CLEARED</div>
+  <div class="scCleared" id="scCleared">INFINITE ROYALE</div>
   <div class="scRun hide" id="runMenu">
-    <div class="scRunTop">RUN AT LEVEL <b id="scRunLevel">1</b></div>
-    <div class="scRunTitle" id="scRunTitle">CONTINUE THE RUN?</div>
-    <div class="scRunBody">Drop back into an island already at war: the storm is closing, the loot has been picked over and the survivors are dug in. Win again to climb another level. End the run to return to the lobby.</div>
+    <div class="scRunTop">INFINITE LEVEL <b id="scRunLevel">1</b> · BEST <b id="scRunBest">1</b></div>
+    <div class="scRunTitle" id="scRunTitle">YOU ARE AN INFINITE</div>
+    <div class="scRunBody">Continue the Run to invade a live match with the loadout you just won: 30 to 50 percent of the lobby is still standing, up to twelve are Infinites, and the World Level decides what the vaults hold. Win again and it is onto the next — every invasion pays +5 Shield. Take a break and the Run waits in the lobby; it only ends if you are eliminated.</div>
     <div class="scRunBtns">
       <button id="runContinue" class="scContinue">CONTINUE RUN</button>
-      <button id="runEnd" class="scEnd">END RUN</button>
+      <button id="runEnd" class="scEnd">TAKE A BREAK</button>
     </div>
     <!-- a party run is continued by both screens: these say who has pressed it -->
     <div class="scRunReady">
@@ -1286,16 +1300,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.8.0</b>
+        <b id="wnVersion">v11.9.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.7.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.8.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A NEW SHAPE: THE SIDEBAR</b> — the tabs have left the bar across the top and are a column of their own down the left, each with a line icon and its name, the wordmark above them and the account under them. What was the top bar is now the page's own header: the open section's name in big type at the left, the wallet's two chips at its right. The store, the locker, the battle pass, the sprites, competitive, multiplayer and the settings all open under it.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE LOBBY, AS A BENTO</b> — the outfit card runs across the top, the game modes are cards in the open down the left on a computer, the brief sits down the right, and the dock along the foot holds the one blue button. On a phone the mode cards stay in the full-screen sheet behind the game mode bar, and the whole rail lies down across the top. Quiet labels are in mixed case now instead of tiny spaced capitals.</div></li>
-      <li><span class="wnTag">03</span><div><b>ONE BLUE, QUIET PLATES</b> — a neutral near-black with one accent, soft 8 · 12 · 18 · 24 px plates and circle keys and switches: the wallet's coins in green and blue, the switches in green when they are on, the mode cards lit in blue only on the pick. The match, the dialogs and the touch pad keep their round cards, and the same Reduce motion and Performance switches settle it all.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE RUN: INFINITE ROYALE</b> — win a Battle Royale or Duos match and you become an Infinite. The Infinite Royale card offers CONTINUE RUN — which slams you into a match already at war with the loadout you just won — or TAKE A BREAK, which parks the Run in the lobby: the Play button becomes CONTINUE RUN and shows your Infinite Level and your personal best until you pick it back up. The Run is only lost by being eliminated (an Infinite Anchor saves it from that, and burns itself), or by END RUN in the lobby's new Infinite Royale panel.</div></li>
+      <li><span class="wnTag">02</span><div><b>INFINITE INVASION &amp; INFINITE SHOWDOWN</b> — continuing a Run invades a live match: 30 to 50 percent of the lobby is still standing, the storm is two or three rings in, and up to twelve of the players in it are Infinites (you among them). The World Level is your Infinite Level: it raises the loot roll, opens the town vaults without a key as Infinite Vaults (Infinite Rarity gear, a Sprite pod and gold) and turns some chests into Infinite Chests, which roll Infinite Rarity. Every invasion the Run has made pays +5 Shield, carried as overshield. Sometimes the invasion is an Infinite Showdown: no cap of twelve, every player in the match an Infinite. The map marks each Infinite with a gold circle and counts how many are left.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE INFINITE ROYALE TRACK</b> — eliminating an Infinite ends their Run and puts a point on the track, whichever playlist you are in and without a Run of your own; ordinary eliminations pay nothing. Every ten eliminations unlocks a reward, up to a hundred: an Infinite Anchor at 10, 30, 50, 70 and 90 (the gizmo that keeps your Run level and loadout through an elimination), an Infinite loading screen at 20, the Rebloomed Night Rose outfit at 40 (it lands in your locker), the Broken Demon's Chains at 60, the Infinite Bloom style at 80 and the Radiant Thorns at 100. The lobby's Infinite Royale panel shows the level, the record, the track and your Anchors.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

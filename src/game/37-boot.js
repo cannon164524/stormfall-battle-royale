@@ -80,7 +80,9 @@ function boot() {
           showSeasonClosed();
         } else if (pendingStart) {
           pendingStart = false;
-          startMatch();
+          // a pending CONTINUE RUN drops into its invasion; anything else is
+          // the ordinary deploy
+          startPendingMatch();
         } else if (TEST_QUICK_START) {
           startMatch();
         } else if (!profile.spritePicked) {

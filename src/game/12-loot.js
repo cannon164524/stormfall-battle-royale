@@ -329,7 +329,10 @@ function infiniteLevel() {
 }
 
 function infiniteLootBonus() {
-  return Math.min(0.12, (infiniteLevel() - 1) * 0.02);
+  // the World Level decides the roll in an invasion: the highest Infinite
+  // Level anyone brought into the match
+  const lvl = invMatch.active ? invMatch.world : infiniteLevel();
+  return Math.min(0.18, (lvl - 1) * 0.02);
 }
 
 /* Past level 10, and not before: a run at exactly ten has not earned it. */
@@ -625,6 +628,9 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  // an Infinite Chest: in an invasion the World Level rolls the gun up to the
+  // top tier of the season — Infinite Rarity, which no ordinary chest holds
+  if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // a chest in fifty holds the minigun; it is a find, not a guarantee
@@ -716,8 +722,12 @@ function finishChestOpen(c, drops, gun) {
     showRareFind(drops[drops.length - 1], 'DEEP CHEST', 'A MEDALLION OUT OF THE SEA FLOOR');
     toast('DEEP CHEST OPENED · THE SEA PAYS', 'sub');
   } else {
-    if (gun.rarity >= R_ASCENDANT) {
+    if (gun.rarity >= R_INFINITE) {
+      showRareFind(gun, 'INFINITE CHEST', 'INFINITE RARITY · ONLY AN INVASION ROLLS IT');
+      toast('INFINITE CHEST OPENED', 'sub');
+    } else if (gun.rarity >= R_ASCENDANT) {
       showRareFind(gun, 'RARE CHEST FIND', 'GRAB IT BEFORE IT VANISHES');
+      toast('CHEST OPENED', 'sub');
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {
@@ -725,7 +735,7 @@ function finishChestOpen(c, drops, gun) {
         break;
       }
     }
-    toast('CHEST OPENED', 'sub');
+    if (gun.rarity < R_ASCENDANT) toast('CHEST OPENED', 'sub');
   }
 
   const woodMul = hasBoon('scav') ? 1.5 : 1;

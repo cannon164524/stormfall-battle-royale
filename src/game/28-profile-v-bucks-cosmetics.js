@@ -146,6 +146,9 @@ const SKINS = [
   { id: 's10b3', name: 'Neap Tide', shirt: 0x5fd0ff, pants: 0x123040, skin: 0xf0c9a0, accent: 0xffffff, rarity: 4 },
   { id: 's10b4', name: 'Fresh Wreck', shirt: 0x2f6a58, pants: 0x0f2620, skin: 0xd8a878, accent: 0xc6ff4a, rarity: 5 },
   { id: 's10b5', name: 'Grey Gull', shirt: 0xb8c4cc, pants: 0x2a3038, skin: 0xf0c9a0, accent: 0x7fe3ff, rarity: 5 },
+  /* the Infinite Royale track: forty Infinite eliminations unlock it. It has no
+     price and no shop line, so the track is the only way to hold it */
+  { id: 'inf_rose', name: 'Rebloomed Night Rose', shirt: 0x5a1e3a, pants: 0x1c0c18, skin: 0xe8b98a, accent: 0xff5ea8, rarity: 5 },
 ];
 
 /* ---- the item shop line ----
@@ -302,6 +305,14 @@ function defaultProfile() {
     tokenPending: false, tokenOfferMin: false,
     pearlCycle: 0,
     infiniteLevel: 0,
+    // the Infinite Royale: the best Run ever reached, the Infinite eliminations
+    // toward the track, the milestones claimed, the Anchors held, and the
+    // loadout the last win was taken with (the one an invasion drops with)
+    infiniteBest: 0,
+    infiniteKills: 0,
+    infiniteClaimed: [],
+    infiniteAnchors: 0,
+    infiniteLoadout: null,
     freeShop: null,
     sprites: {}, sprite: '', spritePicked: false,
     pocket: 'shock',
@@ -367,8 +378,17 @@ function loadProfileFrom(p) {
         // which shop cycle the last pearl was found in: one pearl per refresh,
         // and the record follows the account
         base.pearlCycle = Math.max(0, Math.floor(p.pearlCycle || 0));
-        // wins in the infinite run: it only ever climbs, and it follows the account
+        // the Run: the level it stands at now (zero is no Run at all), the best
+        // Run ever reached, and the Infinite Royale track. All of it follows
+        // the account.
         base.infiniteLevel = Math.max(0, Math.floor(p.infiniteLevel || 0));
+        base.infiniteBest = Math.max(base.infiniteLevel, Math.floor(p.infiniteBest || 0));
+        base.infiniteKills = Math.max(0, Math.min(100, Math.floor(p.infiniteKills || 0)));
+        base.infiniteClaimed = Array.isArray(p.infiniteClaimed)
+          ? p.infiniteClaimed.map((n) => Math.floor(n)).filter((n) => n > 0 && n <= 100)
+          : [];
+        base.infiniteAnchors = Math.max(0, Math.min(99, Math.floor(p.infiniteAnchors || 0)));
+        base.infiniteLoadout = Array.isArray(p.infiniteLoadout) ? p.infiniteLoadout : null;
         // a pearl held on the account waits on every machine, not just this one
         base.tokenPending = !!p.tokenPending;
         base.tokenOfferMin = !!p.tokenOfferMin;

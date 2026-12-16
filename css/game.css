@@ -13274,3 +13274,45 @@ body.ui13.perf #playRowEl {
   backdrop-filter: none;
   background: #16161a;
 }
+
+
+
+/* ============================== INFINITE ROYALE ==============================
+   The Run, the track and the Infinite Anchors, down in the lobby's corner.
+   The panel sits with the other seat panels and reads in the same type; the
+   track bar is the rank bar's own shape, in gold. */
+body.ui13 #lobbyEl .infRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font-family: var(--n-font);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--n-ink-2);
+}
+body.ui13 #lobbyEl .infRow span { text-transform: capitalize; }
+body.ui13 #lobbyEl .infRow b {
+  font-family: var(--n-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #fff;
+  white-space: nowrap;
+}
+body.ui13 #lobbyEl .infBar { margin-top: 10px; }
+body.ui13 #lobbyEl .infBar > i { background: linear-gradient(90deg, #ff9f0a, #ffc844); }
+body.ui13 #lobbyEl .infNext {
+  margin-top: 8px;
+  font-family: var(--n-font);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--n-ink-3);
+}
+body.ui13 #lobbyEl .infEndBtn {
+  margin-top: 12px;
+  padding: 8px 14px;
+  font-size: 11px;
+}

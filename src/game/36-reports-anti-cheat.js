@@ -951,6 +951,20 @@ function renderRunMenu() {
   if (!menu) return;
   const cont = document.getElementById('runContinue');
   const note = document.getElementById('runNote');
+  const bestEl = document.getElementById('scRunBest');
+  if (bestEl) bestEl.textContent = String(infiniteBest());
+  const titleEl = document.getElementById('scRunTitle');
+  const runNow = runPlaylist() && !state.tourneyRunId;
+  if (titleEl) titleEl.textContent = runNow ? 'YOU ARE AN INFINITE' : 'CONTINUE THE RUN?';
+  // the top line names the Infinite Level and the record on a Run; any other
+  // queue only continues itself, so it has no Infinite Level to show
+  const topEl = menu.querySelector('.scRunTop');
+  if (topEl) {
+    topEl.innerHTML = runNow
+      ? 'INFINITE LEVEL <b id="scRunLevel">' + infiniteLevelNow() +
+        '</b> · BEST <b id="scRunBest">' + infiniteBest() + '</b>'
+      : 'CONTINUE RUN';
+  }
   const mineEl = document.getElementById('runReadyMine');
   const theirsEl = document.getElementById('runReadyTheirs');
   const inParty = partyInParty();
@@ -999,7 +1013,9 @@ function renderRunMenu() {
     note.textContent = 'CONTINUE RUN · ' + (isRankedReload() ? 'RELOAD' : 'RANKED') + ' · ' +
       rankedRp() + ' RP · ' + rankInfo(rankedRp()).name;
   } else {
-    note.textContent = 'YOU RE-ENTER A MATCH ALREADY IN PROGRESS';
+    note.textContent = 'YOU INVADE A LIVE MATCH WITH THE LOADOUT YOU JUST WON · +' +
+      (INF_SHIELD_STEP * Math.max(0, Math.min(INF_SHIELD_CAP, infiniteLevelNow() - 1))) +
+      ' SHIELD · TAKE A BREAK TO KEEP THE RUN FOR LATER';
   }
 }
 
@@ -1035,8 +1051,10 @@ function endInfiniteRun() {
 
 /* Drop into a match that has been running: storm in its middle phase, most of
    the lobby already gone, the survivors on the ground and the player arriving
-   from the sky with a workable kit rather than a fresh spawn. */
-function startInfiniteRunMatch() {
+   from the sky with a workable kit rather than a fresh spawn. Where it lands
+   is the point the slam fell into — or, from the lobby's CONTINUE RUN, the
+   point the run picked. */
+function startInfiniteRunMatch(landX, landZ) {
   /* A run does not quietly drop the queue it was in: a tournament continues
      into the next game of that same event, and a ranked match continues into
      another ranked match, because the mode is the one the last match ended in
@@ -1063,9 +1081,10 @@ function startInfiniteRunMatch() {
     state.partyTeam = false;
   }
   startMatch();
-  // where the slam was aimed: the same point the descent fell into
-  const ax = spaceWorld.slamX || 0;
-  const az = spaceWorld.slamZ || 0;
+  // where the slam was aimed: the same point the descent fell into, unless
+  // the lobby's CONTINUE RUN picked the point itself
+  const ax = typeof landX === 'number' ? landX : (spaceWorld.slamX || 0);
+  const az = typeof landZ === 'number' ? landZ : (spaceWorld.slamZ || 0);
   runDropJoin(ax, az);
   // The friend's screen builds the island from the seed the start message
   // carries: the point the slam fell into goes with it, so the two drop in
@@ -1076,9 +1095,10 @@ function startInfiniteRunMatch() {
 }
 
 /* The drop into a run already at war, applied on both screens from the same
-   point and the same seed: the storm half spent, the survivors dug in, an
+   point and the same seed: the storm part spent, the survivors dug in, an
    arriving body 92 seconds in with a workable kit. Every draw comes from the
-   match seed, so the friend's island is this one. */
+   match seed, so the friend's island is this one. A Run in a Battle Royale or
+   Duos playlist takes the Infinite Invasion instead (44-…). */
 function runDropJoin(ax, az) {
   // The way down is over: the ascent drove the lens from up in space, and on
   // the friend's screen nothing had taken it away — the run card was pressed,
@@ -1098,6 +1118,16 @@ function runDropJoin(ax, az) {
   player.onGround = true;
   player.vel.set(0, 0, 0);
   player.pos.set(ax, Math.max(terrainHeight(ax, az), TERRAIN_FLOOR) + 0.12, az);
+
+  // the Infinite Invasion: a Run in a Battle Royale or Duos playlist drops
+  // into the live match with everything the Invasion brings — 30 to 50 percent
+  // of the lobby still standing, up to twelve Infinites, a World Level, the
+  // winning loadout and +5 Shield for every invasion the Run has made
+  if (runPlaylist() && onARun()) {
+    infiniteInvasionJoin(ax, az, rr);
+    return;
+  }
+
   // the slam: light, dust and a shockwave, no damage to anyone
   groundBurst(player.pos.clone(), 1.2);
   shockwaveFX(player.pos.clone(), 4.2);
@@ -1191,7 +1221,7 @@ function runDropJoin(ax, az) {
   groundBurst(player.pos.clone(), 1.15);
   setTimeout(() => groundBurst(player.pos.clone(), 0.75), 130);
   setTimeout(() => groundBurst(player.pos.clone(), 0.5), 260);
-  toast('INFINITE RUN · LEVEL ' + profile.infiniteLevel, '');
+  toast('CONTINUE RUN · ' + modeDef().name, '');
   setTimeout(() => toast('THE ISLAND IS ALREADY AT WAR · LAND RUNNING', 'sub'), 1200);
 }
 

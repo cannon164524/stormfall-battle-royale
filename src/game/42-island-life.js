@@ -322,8 +322,17 @@ function drawMapMarks(ctx, toXY, pxPerM, k) {
     const [x, y] = toXY(sd.x, sd.z);
     drawCrateMark(ctx, x, y, 5.5 * k);
   }
-  // vaults whose key you carry, until they are opened
-  if (player.vaultKeys && player.vaultKeys.length) {
+  // vaults whose key you carry, until they are opened — and in an invasion
+  // every vault is an Infinite Vault: it opens without a key, so all of them
+  // are marked
+  if (invMatch.active) {
+    for (let i = 0; i < townVaults.length; i++) {
+      const v = townVaults[i];
+      if (v.opened) continue;
+      const [x, y] = toXY(v.x, v.z);
+      drawVaultMark(ctx, x, y, 6 * k);
+    }
+  } else if (player.vaultKeys && player.vaultKeys.length) {
     for (let i = 0; i < townVaults.length; i++) {
       const v = townVaults[i];
       if (v.opened || player.vaultKeys.indexOf(v.town) < 0) continue;
@@ -331,6 +340,9 @@ function drawMapMarks(ctx, toXY, pxPerM, k) {
       drawVaultMark(ctx, x, y, 6 * k);
     }
   }
+  // the Infinites in an invasion: a gold circle round each one, so the map
+  // says where to hunt and where to keep clear
+  drawInfiniteMarks(ctx, toXY, pxPerM, k);
   // the landing spot: it pulses once the bus doors are open
   if (landMark && (player.inBus || player.dropping)) {
     const [x, y] = toXY(landMark.x, landMark.z);
@@ -520,6 +532,8 @@ function drawBigMap() {
     const ty1 = clamp(cy1 - rr1 * 0.72, 40, H - 30);
     drawStormCountOn(ctx, tx1, ty1, 1.6);
   }
+  // and how many Infinites are left beside it, on the same map
+  if (invMatch.active) drawInfiniteCountOn(ctx, 16, 22, 1.6);
 }
 
 /* =========================================================================
@@ -761,7 +775,10 @@ function nearestVault(pos, range) {
 
 function openTownVault(v) {
   if (!v || v.opened) return;
-  if (!hasVaultKey(v.town)) {
+  // an Infinite drops into the match: every vault is an Infinite Vault, and it
+  // opens without a key. It holds Infinite Rarity gear, a Sprite and gold.
+  const infVault = invMatch.active && !isOG();
+  if (!hasVaultKey(v.town) && !infVault) {
     toast('THE VAULT IS SEALED · THE KEEPER HOLDS ITS KEY', 'sub');
     sfx('reload');
     return;
@@ -770,15 +787,27 @@ function openTownVault(v) {
   if (v.lid) { v.lid.rotation.x = -1.15; v.lid.position.y = 1.5; }
   if (v.glow) v.glow.material.opacity = 0.18;
   if (v.beam) v.beam.material.opacity = 0.04;
-  const pool = mythicPoolForMode();
-  const gunType = pick(pool.length ? pool : [lootWeaponType()]);
-  spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, makeWeapon(gunType, R_MYTHIC));
-  spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeGold(150));
+  if (infVault) {
+    // an Infinite Vault: an Infinite Rarity gun, a Sprite pod and gold —
+    // the World Level's own shelf
+    spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, infiniteRarityWeapon());
+    spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeSpritePod(pick(SPRITE_IDS)));
+    spawnLoot(v.x, v.y + 0.5, v.z + 1.1, makeGold(200));
+  } else {
+    const pool = mythicPoolForMode();
+    const gunType = pick(pool.length ? pool : [lootWeaponType()]);
+    spawnLoot(v.x + 1.25, v.y + 0.6, v.z + 0.3, makeWeapon(gunType, R_MYTHIC));
+    spawnLoot(v.x - 1.25, v.y + 0.5, v.z - 0.3, makeGold(150));
+  }
   const ki = (player.vaultKeys || []).indexOf(v.town);
   if (ki >= 0) player.vaultKeys.splice(ki, 1);
   shockwaveFX(new THREE.Vector3(v.x, v.y + 0.6, v.z), 3.2);
   sfx('unlock');
-  toast(String(v.name).toUpperCase() + ' VAULT OPEN · A MYTHIC IS INSIDE', 'sub');
+  if (infVault) {
+    toast(String(v.name).toUpperCase() + ' INFINITE VAULT OPEN · INFINITE RARITY INSIDE', 'sub');
+  } else {
+    toast(String(v.name).toUpperCase() + ' VAULT OPEN · A MYTHIC IS INSIDE', 'sub');
+  }
 }
 
 /* =========================================================================

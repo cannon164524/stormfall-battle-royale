@@ -1142,6 +1142,10 @@ document.getElementById('playBtn').addEventListener('click', () => {
       return;
     }
   }
+  /* On a Run the button is CONTINUE RUN: it slams straight into an invasion
+     of a live match — no fresh lobby, and no first-person card, which the Run
+     already answered on the way in. */
+  if (runPlaylist() && onARun()) { deployLobbyRun(); return; }
   /* Battle Royale and Duos ask how you want to see the island before they drop
      you on it. Ranked and Reload never ask: first person is not there yet. */
   if (fpOfferedNow()) { openFpPick(deployNow); return; }

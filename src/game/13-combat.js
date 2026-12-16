@@ -1678,6 +1678,8 @@ function playerDie(killer) {
     refreshHotbar();
     return;
   }
+  // the Run's own ending is handled where the match ends (endMatch): this is
+  // only the body going down for good
   endMatch(false, killer);
 }
 
@@ -1734,6 +1736,9 @@ function killBot(b, killerName, weaponType) {
     blitzAddXp(1);
     if (siphonActive()) applySiphon();
     advanceGunGame();
+    // an Infinite is down: their Run ends, and the Infinite Royale track
+    // takes a point — only an Infinite counts, never an ordinary body
+    infiniteCountElim(b);
   }
 
   if (isGunGame() && killerName !== 'You' && killerName !== 'Storm') {

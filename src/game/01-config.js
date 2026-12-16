@@ -37,7 +37,51 @@ const state = {
   mods: {},              // active modifiers, latched at match start
   score: { 0: 0, 1: 0 }, // team rumble score
   botTier: 0,            // 0..1, difficulty of the lobby (ranked)
+  worldLevel: 1,         // an Infinite Invasion's World Level (1..10)
+  runLost: 0,            // the Infinite Level the Run ended at, for the death card
+  runAnchored: false,    // an Infinite Anchor saved the Run, for the death card
 };
+
+/* ---- Infinite Showdown · Infinite Invasion ----
+   The Run and the Invasion, after Fortnite: Infinite (Chapter 8, Season 1).
+   The constants and the match's own state live here, with the rest of the
+   config, so the boot can read them before the last module has loaded; the
+   rules themselves are in 44-infinite-showdown-invasion.js. */
+const INF_MAX_INVADERS = 12;    // at most twelve Infinites in one invasion
+const INF_SHARE_MIN = 0.30;     // an invasion lands with 30 to 50 percent left
+const INF_SHARE_MAX = 0.50;
+const INF_SHIELD_STEP = 5;      // +5 Shield for every invasion the Run made
+const INF_SHIELD_CAP = 30;      // the Shield stops climbing at level thirty
+const INF_WORLD_MAX = 10;       // the World Level tops out at ten
+const INF_TRACK_END = 100;      // ten rewards, one every ten eliminations
+const INF_GOLD = '#ffc844';
+/* The track: a reward every ten Infinite eliminations. The Anchor sits on
+   every other milestone; the rest are the season's own unlocks. */
+const INF_REWARDS = [
+  { at: 10, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 20, name: 'INFINITE LOADING SCREEN', kind: 'screen', note: 'LOADING SCREEN' },
+  { at: 30, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 40, name: 'REBLOOMED NIGHT ROSE', kind: 'outfit', note: 'OUTFIT', skin: 'inf_rose' },
+  { at: 50, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 60, name: "BROKEN DEMON'S CHAINS", kind: 'backbling', note: 'BACK BLING' },
+  { at: 70, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 80, name: 'INFINITE BLOOM', kind: 'style', note: 'STYLE · REBLOOMED NIGHT ROSE' },
+  { at: 90, name: 'INFINITE ANCHOR', kind: 'anchor', note: 'GIZMO · SAVES YOUR RUN' },
+  { at: 100, name: 'RADIANT THORNS', kind: 'pickaxe', note: 'PICKAXE' },
+];
+/* What this match is: an invasion (you are on a Run in it), a Showdown (every
+   player in it is an Infinite), the World Level and the Shield the Run has
+   carried in. Reset at every match start. */
+const invMatch = {
+  active: false,
+  showdown: false,
+  world: 1,
+  bonus: 0,
+  share: 0,
+  bots: 0,
+};
+/* Where a lobby CONTINUE RUN lands, held while the assets finish loading. */
+let pendingRunLanding = null;
 
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match

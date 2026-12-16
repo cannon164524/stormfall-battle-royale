@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.8.0. It used to be one `index.html` file with
+A third-person battle royale, v11.9.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.8.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.9.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.8.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.9.0.exe` — the portable one, no install, just play.
 
-The `11.8.0` is the version in `package.json`; every build names its exes,
+The `11.9.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.8.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.9.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -114,6 +114,42 @@ Performance switches.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
+
+## Infinite Showdown · Infinite Invasion
+
+The Run, the Invasion and the track, copied from **Fortnite: Infinite**
+(Chapter 8, Season 1) and kept in `src/game/44-infinite-showdown-invasion.js`,
+with the constants and the match's own state in `src/game/01-config.js`.
+
+- **The Run.** Win a Battle Royale or Duos match and you become an Infinite:
+  the Infinite Royale card climbs the Run one Infinite Level, records the
+  personal best and keeps the loadout the win was taken with. CONTINUE RUN
+  slams you into a live match with that loadout; TAKE A BREAK parks the Run in
+  the lobby, where the Play button becomes CONTINUE RUN and shows the level and
+  the record. The Run is only lost by being eliminated (an Infinite Anchor
+  saves it and burns itself) or by END RUN in the lobby's Infinite Royale
+  panel. Ranked, Reload, the labs and a tournament never touch the Run.
+- **Infinite Invasion.** Continuing a Run joins a match already at war: 30 to
+  50 percent of the lobby is still standing (seeded with the match), the storm
+  is two or three rings in, and up to twelve of the players in it are Infinites
+  — you among them. The **World Level** is the highest Infinite Level in the
+  match: it raises the loot roll (`infiniteLootBonus`), turns the town vaults
+  into **Infinite Vaults** (no key needed; Infinite Rarity gear, a Sprite pod
+  and gold) and rolls some chests as **Infinite Chests** (Infinite Rarity
+  guns). Every invasion the Run has made pays **+5 Shield**, carried as
+  overshield. The HUD badge names the World Level and how many Infinites are
+  left; the minimap and the full map mark each Infinite with a gold circle and
+  print the count under the storm's clock.
+- **Infinite Showdown.** The rare invasion (one win in twelve at level one,
+  climbing with the Run) where every player in the match is an Infinite — no
+  cap of twelve and every survivor in a gold circle.
+- **The Infinite Royale track.** Eliminating an Infinite ends their Run and
+  pays one point, in any playlist and without a Run of your own; ordinary
+  eliminations pay nothing. Every ten points unlocks a reward to a hundred: an
+  Infinite Anchor at 10, 30, 50, 70 and 90; an Infinite loading screen at 20;
+  the Rebloomed Night Rose outfit at 40 (it lands in the locker); the Broken
+  Demon's Chains at 60; the Infinite Bloom style at 80; the Radiant Thorns at
+  100.
 
 ## The twenty transitions
 
@@ -438,7 +474,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.8.0` today) with
+publishes the release for the version in `package.json` (`v11.9.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -461,7 +497,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.8.0 && git push origin v11.8.0`), through `release.yml`. The version and
+v11.9.0 && git push origin v11.9.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

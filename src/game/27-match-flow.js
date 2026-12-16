@@ -222,6 +222,12 @@ function positionFighters() {
 }
 
 function badgeText() {
+  // an Infinite Invasion: the badge names the World Level and how many Infinites
+  // are still standing — a Showdown has no cap, so it counts them all
+  if (invMatch.active) {
+    if (invMatch.showdown) return 'INFINITE SHOWDOWN · <b>' + infiniteLeft() + '</b> INFINITES';
+    return 'INFINITE INVASION · WL <b>' + invMatch.world + '</b> · <b>' + infiniteLeft() + '</b> INFINITES';
+  }
   if (isRumble()) return 'RUMBLE · <b>BLUE v RED</b>';
   if (isRankedReload()) return 'RANKED RELOAD · <b>' + rankInfo(rankedRp()).name + '</b>';
   if (isReloadDuos()) return 'RELOAD DUOS · <b>MATE SURVIVES 20s</b>';
@@ -352,6 +358,8 @@ function startMatch() {
   state.blitzXp = 0;
   blitzWheelLvl = -1;
   blitzWheelPct = -1;
+  // a fresh match is nobody's invasion: the Run only follows from here
+  invMatchReset();
 
   const botCount = plannedBotCount();
   // every seeded piece of the world draws from this one stream, in the same
@@ -664,6 +672,11 @@ function endMatch(win, killerName) {
   hideDownOverlay();
   closeReport();
 
+  // a tournament match is its own queue: it never climbs or ends the Run —
+  // read before the tournament block clears state.tourneyId
+  const runMatch = runPlaylist() && !state.tourneyId;
+  if (!win && runMatch) infiniteLoseRun();
+
   const placement = placementNow(!!win);
 
   let tourRes = null;
@@ -724,24 +737,35 @@ function endMatch(win, killerName) {
     state.tourneyReturn = true;
   }
 
+  // the Run: a loss ends it — an Infinite Anchor may have saved it, and the
+  // card says which happened. A win in a Run playlist climbs it one level.
+  if (!win && state.runLost) sub += ' · RUN ENDED · WAS INFINITE LEVEL ' + state.runLost;
+  else if (!win && state.runAnchored) sub += ' · INFINITE ANCHOR · RUN SAVED';
+  else if (win && runMatch) {
+    sub += ' · INFINITE LEVEL ' + (Math.floor(profile.infiniteLevel || 0) + 1);
+  }
+
   document.getElementById('endSub').textContent = sub;
   document.getElementById('statKills').textContent = player.kills;
   document.getElementById('statDmg').textContent = Math.round(player.damage);
   document.getElementById('statTime').textContent = fmtTime(state.time);
 
   if (win) {
-    // A win is a level: the infinite run climbs once per victory and is kept on
-    // the profile, so it follows the account rather than the session.
-    profile.infiniteLevel = Math.max(0, Math.floor(profile.infiniteLevel || 0)) + 1;
-    saveProfile();
+    // A win in a Battle Royale or Duos playlist is a level: the Run climbs one
+    // Infinite Level, the record notes it, and the loadout the win was taken
+    // with is the one the invasion drops with. Other playlists leave the Run
+    // where it is and continue their own queue.
+    const runWin = runMatch;
+    if (runWin) infiniteWinRun(); else saveProfile();
     state.timeScale = 0.35;
     announce({
       kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
-      sub: 'INFINITE LEVEL ' + profile.infiniteLevel, icon: CREST_CROWN, dur: 3200,
+      sub: runWin ? 'INFINITE LEVEL ' + profile.infiniteLevel : 'THE STORM HAS PASSED',
+      icon: CREST_CROWN, dur: 3200,
     });
-    // The old victory card is replaced by the ascent: ten seconds into space,
-    // then the run menu asks whether to continue.
-    setTimeout(() => startSpaceCine(profile.infiniteLevel), 900);
+    // The victory card is replaced by the ascent: ten seconds into space, then
+    // the Infinite Royale card asks: continue the Run, or take a break.
+    setTimeout(() => startSpaceCine(runWin ? profile.infiniteLevel : 0), 900);
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -1114,13 +1138,16 @@ function renderParty() {
   });
 
   if (btn) {
+    // a Run turns the button into CONTINUE RUN: it slams into a live match
+    // instead of opening a fresh lobby
+    const runNow = runPlaylist() && onARun();
     if (!on) {
       btn.disabled = false;
-      btn.textContent = 'DEPLOY';
+      btn.textContent = runNow ? 'CONTINUE RUN' : 'DEPLOY';
     } else if (iAmHost) {
       const both = party.hostReady && party.guestReady;
       btn.disabled = !both;
-      btn.textContent = both ? 'START MATCH' : 'WAITING FOR READY';
+      btn.textContent = both ? (runNow ? 'CONTINUE RUN' : 'START MATCH') : 'WAITING FOR READY';
     } else {
       btn.disabled = true;
       btn.textContent = 'HOST STARTS';
@@ -1129,6 +1156,7 @@ function renderParty() {
 
   const q = document.getElementById('queueMode');
   if (q && on) q.textContent = 'PARTY · ' + partyModeName(state.mode) + ' — ' + plannedBotCount() + ' OPPONENTS';
+  renderInfinitePanel();
 }
 
 function partyToggleReady() {
@@ -1209,6 +1237,7 @@ function setMode(m) {
   // the bus lines are only worth picking in a mode that opens on the bus
   setBusRoute(busRoute ? busRoute.id : '');
   refreshRank();
+  renderInfinitePanel();
   // tell the friend what the host just picked
   if (partyInParty() && net.isHost) partySendState();
 }
@@ -1224,8 +1253,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 8 };
-const VERSION_PREV = '11.7.0';
+const VERSION = { season: 11, release: 9 };
+const VERSION_PREV = '11.8.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -1247,12 +1276,9 @@ function setVersionUI() {
   if (kicker) kicker.textContent = 'CHAPTER ' + CHAPTER;
   // the season tag on the in-game mode badge reads the chapter
   document.body.style.setProperty('--seasonTag', '"C' + CHAPTER + '"');
-  // the infinite run level is a life-time count of wins
-  const inf = document.getElementById('infLevelTag');
-  if (inf) {
-    inf.textContent = 'INFINITE LVL ' + Math.max(0, Math.floor(profile.infiniteLevel || 0));
-    inf.classList.toggle('hide', !(profile.infiniteLevel > 0));
-  }
+  // the Infinite Royale: the hero's tag, the lobby's panel and the dock's
+  // CONTINUE RUN all read from the same place
+  renderInfinitePanel();
 }
 
 /* ---------------- tester accounts ----------------
