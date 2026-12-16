@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.6.0. It used to be one `index.html` file with
+A third-person battle royale, v11.7.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,17 +18,17 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.6.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.7.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.6.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.7.0.exe` — the portable one, no install, just play.
 
-The `11.6.0` is the version in `package.json`; every build names its exes,
+The `11.7.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.6.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.7.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -92,6 +92,20 @@ keeps the F row for its own keys. The launcher stays behind the game the way the
 Epic one does, comes back the size and page it was left at, and closes with the
 app. The profile, the saved settings and the ranked progress live in the app's
 user data, so they survive an update.
+
+## The look
+
+The game's interface wears **UI 12 · Modern** — the last coat in
+`css/game.css`, scoped under `body.ui12` (a class on the page's body). It is a
+quiet neutral surface on one vivid blue accent, soft rounded plates (10 · 14 · 20
+· 26 px and pills) instead of hard rectangles, layered elevation, and **Inter**
+for every label with **Sora** for the display type. It changes how the interface
+looks and not where it sits: the layout, the safe areas and the touch geometry
+are left to the layers under it, and it is settled by the same Reduce motion and
+Performance switches.
+
+The game's sound is synthesised, the texture pack is real files and the page
+build draws none of them, so a Chromebook has nothing to fetch.
 
 ## The twenty transitions
 
@@ -416,7 +430,7 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.6.0` today) with
+publishes the release for the version in `package.json` (`v11.7.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
@@ -439,7 +453,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.6.0 && git push origin v11.6.0`), through `release.yml`. The version and
+v11.7.0 && git push origin v11.7.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

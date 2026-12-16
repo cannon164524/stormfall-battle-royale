@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#04070c">
+<meta name="theme-color" content="#06070a">
 <title>Stormfall — Battle Royale</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%230b1214'/%3E%3Cpath%20d='M8%208h16'%20stroke='%233fe0c5'%20stroke-width='2'/%3E%3Cpath%20d='M40%206%2016%2036h13l-5%2022%2024-32H34z'%20fill='%23c2ff3d'/%3E%3C/svg%3E">
 <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%230b1214'/%3E%3Cpath%20d='M8%208h16'%20stroke='%233fe0c5'%20stroke-width='2'/%3E%3Cpath%20d='M40%206%2016%2036h13l-5%2022%2024-32H34z'%20fill='%23c2ff3d'/%3E%3C/svg%3E">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/game.css">
 </head>
-<body class="ui9 ui10">
+<body class="ui9 ui10 ui12">
 
 <canvas id="game"></canvas>
 
@@ -1252,14 +1252,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.6.0</b>
+        <b id="wnVersion">v11.7.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.5.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.6.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE PAGE BUILD DRAWS FEWER MESHES IN A CROWDED TOWN</b> — a town was the one place the Chromebook build dipped, because a house is mostly trim and a floor of guns is mostly gun models. The page build now leaves out decoration (seams, neon strips, signage and the roof mast), grows a bare spire instead of the full crystal tree, keeps one boulder and one tree cone, and draws every floor item as one coloured plate instead of its full model. The exe still draws all of it, and both builds use the same random numbers so an island is the same for everyone in the party.</div></li>
+      <li><span class="wnTag">01</span><div><b>FIRST PERSON: THE GUN SHOWS THE BLOOM</b> — the barrel only ever jumped up, while the round went off wherever the spread pointed, so the two agreed on nothing. The bloom is now thrown in the gun's own plane — to one side and up or down — the gun in your hands jumps exactly there, and the round leaves along the barrel you can see. The barrel settles back from the jump over about a tenth of a second.</div></li>
+      <li><span class="wnTag">02</span><div><b>A NEW LOOK</b> — the whole interface is repainted: one quiet neutral surface, one vivid blue accent, soft rounded plates instead of the hard rectangles, layered shadows, and Inter and Sora for the type. The lobby, the mode cards, the top bar, the store, the locker, the battle pass, the dialogs, the settings and the touch pad all wear it, and nothing moved: it is the same screen, dressed differently.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

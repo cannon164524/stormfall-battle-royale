@@ -10916,3 +10916,824 @@ body.less-motion #tutorial {
   0% { transform: scale(1.22) translateY(-4px); filter: brightness(1.9); }
   100% { transform: none; filter: none; }
 }
+
+
+
+/* ============================================================================
+   UI 12 · MODERN
+
+   The last coat on the whole interface: a quiet neutral surface, one vivid
+   accent, generous radii, layered elevation and Inter for the type. It is scoped
+   under body.ui12, so it outranks every earlier layer without !important, and
+   it changes how the interface looks and not where it sits: the layout, the safe
+   areas and the touch geometry are left to the layers under it.
+   ========================================================================== */
+
+body.ui12 {
+  /* --- the surface --------------------------------------------------------- */
+  --m-bg: #06070a;
+  --m-surface: #11131a;
+  --m-surface-2: #171a23;
+  --m-line: rgba(255, 255, 255, .075);
+  --m-line-2: rgba(255, 255, 255, .14);
+  --m-ink: #f4f6fa;
+  --m-ink-2: rgba(238, 242, 249, .62);
+  --m-ink-3: rgba(238, 242, 249, .38);
+  --m-accent: #5b9cff;
+  --m-accent-2: #7cd4ff;
+  --m-accent-ink: #06142e;
+  --m-mint: #3ddc97;
+  --m-amber: #ffb547;
+  --m-rose: #ff5c7a;
+
+  /* --- one shape language: 10 · 14 · 20 · 26 · pill ------------------------- */
+  --m-r-sm: 10px;
+  --m-r-md: 14px;
+  --m-r-lg: 20px;
+  --m-r-xl: 26px;
+  --m-r-pill: 999px;
+
+  /* --- elevation: a hairline lit top, two soft shadows --------------------- */
+  --m-shadow-sm: 0 1px 2px rgba(0, 0, 0, .45);
+  --m-shadow: 0 14px 34px -14px rgba(0, 0, 0, .78), 0 2px 8px rgba(0, 0, 0, .45);
+  --m-shadow-lg: 0 30px 70px -28px rgba(0, 0, 0, .86), 0 6px 18px rgba(0, 0, 0, .5);
+  --m-top: inset 0 1px 0 rgba(255, 255, 255, .07);
+  --m-glow: 0 0 0 1px rgba(91, 156, 255, .32), 0 20px 44px -20px rgba(91, 156, 255, .5);
+
+  /* --- the old names, repainted into the same family ------------------------- */
+  --bg: var(--m-bg);
+  --panel: var(--m-surface);
+  --line: var(--m-line);
+  --ink: var(--m-ink);
+  --ink-dim: var(--m-ink-2);
+  --accent: var(--m-accent);
+  --gold: var(--m-amber);
+  --danger: var(--m-rose);
+  --ok: var(--m-mint);
+  --lime: var(--m-accent-2);
+  --ui-ink: var(--m-ink);
+  --ui-ink-2: var(--m-ink-2);
+  --ui-ink-3: var(--m-ink-3);
+  --ui-line: var(--m-line);
+  --ui-line-2: var(--m-line-2);
+  --ui-accent: var(--m-accent);
+  --ui-accent-ink: var(--m-accent-ink);
+  --ui-mint: var(--m-mint);
+  --ui-amber: var(--m-amber);
+  --ui-rose: var(--m-rose);
+  --ui-r1: var(--m-r-sm);
+  --ui-r2: var(--m-r-md);
+  --ui-r3: var(--m-r-lg);
+  --ui-r4: var(--m-r-xl);
+  --ui-rp: var(--m-r-pill);
+  --ui-glass: linear-gradient(180deg, rgba(23, 26, 35, .82), rgba(12, 14, 20, .9));
+  --ui-plate: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .012));
+  --ui-top: var(--m-top);
+  --ui-lift: var(--m-shadow);
+  --hudPanel: rgba(11, 13, 19, .68);
+  --hudLime: var(--m-accent);
+  --hudLine: var(--m-line);
+  --hudLine2: var(--m-line-2);
+
+  /* --- type: Sora for the display, Inter for the rest, close tracking ------- */
+  --display: 'Sora', Inter, system-ui, sans-serif;
+  --label: 'Inter', system-ui, sans-serif;
+  --body: 'Inter', system-ui, sans-serif;
+
+  font-family: var(--body);
+  color: var(--m-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* the modern focus ring: a soft accent halo, only on the keys */
+body.ui12 :focus-visible {
+  outline: 2px solid var(--m-accent);
+  outline-offset: 2px;
+  border-radius: var(--m-r-sm);
+}
+
+/* ---- the shell: a dark field with two soft lights --------------------------- */
+body.ui12 #menu {
+  background:
+    radial-gradient(80% 52% at 12% -8%, rgba(46, 92, 200, .34), transparent 62%),
+    radial-gradient(70% 54% at 96% 108%, rgba(22, 108, 140, .3), transparent 60%),
+    linear-gradient(180deg, #080a10 0%, #06070a 62%);
+  padding: 14px 16px 18px;
+}
+
+/* ---- the top bar: one floating slab ---------------------------------------- */
+body.ui12 .menuTop {
+  margin: 0 2px 14px;
+  padding: 8px 10px 8px 18px;
+  gap: 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(17, 19, 26, .72);
+  box-shadow: var(--m-top), var(--m-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+body.ui12 .logo {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 19px;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui12 .tagline { display: none; }
+
+/* the tabs: one segmented control */
+body.ui12 .tabs {
+  padding: 4px;
+  gap: 2px;
+  border: 0;
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .05);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .28);
+}
+body.ui12 .tab {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--m-r-pill);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--m-ink-2);
+  transition: background .18s ease, color .18s ease;
+}
+body.ui12 .tab:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+body.ui12 .tab.active {
+  color: var(--m-accent-ink);
+  background: linear-gradient(180deg, #dbeaff, #a9c9ff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+
+/* the chips on the right: quiet pills, one coin each */
+body.ui12 .topRight { gap: 8px; }
+body.ui12 .cashTag,
+body.ui12 .vbTag {
+  padding: 5px 12px 5px 6px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .045);
+  font-family: var(--body);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--m-ink);
+}
+body.ui12 .cashCoin,
+body.ui12 .vbCoin {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+body.ui12 #accEntry,
+body.ui12 #adminEntry {
+  padding: 6px 13px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .1em;
+  color: var(--m-ink-2);
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+body.ui12 #accEntry:hover,
+body.ui12 #adminEntry:hover {
+  color: #fff;
+  border-color: var(--m-line-2);
+  background: rgba(255, 255, 255, .06);
+}
+body.ui12 .verTag {
+  padding: 5px 11px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .03);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--m-ink-3);
+}
+
+/* ---- the lobby: a hero card, one column of modes, one column of the rest ----- */
+body.ui12 .lobby { gap: 14px; padding: 0 2px 12px; }
+
+body.ui12 #lobbyHero {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-xl);
+  background:
+    radial-gradient(90% 130% at 20% 0%, rgba(91, 156, 255, .26), transparent 60%),
+    linear-gradient(180deg, rgba(23, 27, 38, .86), rgba(13, 15, 22, .92));
+  box-shadow: var(--m-top), var(--m-shadow);
+  overflow: hidden;
+}
+body.ui12 .heroKicker {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: var(--m-accent-2);
+}
+body.ui12 .heroName {
+  font-family: var(--display);
+  font-weight: 800;
+  font-style: normal;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui12 .heroTag {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .05);
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--m-ink-2);
+}
+
+body.ui12 #motd {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(17, 19, 26, .74);
+  box-shadow: var(--m-top), var(--m-shadow);
+}
+body.ui12 .motdTag {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--m-accent-2);
+}
+body.ui12 .motdTitle {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #fff;
+}
+body.ui12 .motdBody {
+  font-family: var(--body);
+  color: var(--m-ink-2);
+  line-height: 1.6;
+}
+
+/* ---- the modes: rounded cards, a soft hover, one accent on the pick ---------- */
+body.ui12 .mpkTitle {
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--m-ink-3);
+}
+body.ui12 #modesClose {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .04);
+  color: var(--m-ink-2);
+  font-family: var(--body);
+  letter-spacing: .1em;
+}
+body.ui12 .modeGroupLabel {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--m-ink-3);
+}
+body.ui12 .modeBtn {
+  padding: 13px 15px 11px;
+  border: 1px solid var(--m-line);
+  border-left: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: linear-gradient(180deg, rgba(26, 30, 41, .74), rgba(15, 17, 24, .82));
+  box-shadow: var(--m-top), 0 6px 18px -12px rgba(0, 0, 0, .7);
+  clip-path: none;
+  transition: transform .18s cubic-bezier(.2, .8, .3, 1), border-color .18s ease,
+    background .18s ease, box-shadow .18s ease;
+}
+body.ui12 .modeBtn:hover {
+  transform: translateY(-2px);
+  border-color: var(--m-line-2);
+  background: linear-gradient(180deg, rgba(34, 39, 53, .78), rgba(18, 21, 29, .86));
+  box-shadow: var(--m-top), 0 14px 28px -14px rgba(0, 0, 0, .8);
+}
+body.ui12 .modeBtn.active {
+  border-color: rgba(91, 156, 255, .7);
+  border-left-color: rgba(91, 156, 255, .7);
+  background:
+    radial-gradient(90% 130% at 15% 0%, rgba(91, 156, 255, .28), transparent 62%),
+    linear-gradient(180deg, rgba(26, 37, 64, .9), rgba(14, 19, 34, .92));
+  box-shadow: var(--m-glow);
+}
+body.ui12 .modeKicker {
+  font-family: var(--body);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--m-ink-3);
+}
+body.ui12 .modeKicker.new { color: var(--m-amber); }
+body.ui12 .modeName {
+  font-family: var(--display);
+  font-weight: 700;
+  font-style: normal;
+  font-size: clamp(14px, 1.6vw, 19px);
+  letter-spacing: -.01em;
+  color: #fff;
+}
+body.ui12 .modeFoot {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--m-ink-3);
+}
+body.ui12 .modeFoot b { color: var(--m-ink); font-weight: 600; }
+body.ui12 .modeTick {
+  width: 10px; height: 10px;
+  border: 1.5px solid rgba(255, 255, 255, .2);
+  border-radius: 50%;
+  transition: border-color .18s ease, background .18s ease;
+}
+body.ui12 .modeBtn.active .modeTick {
+  border-color: var(--m-accent);
+  background: var(--m-accent);
+  box-shadow: 0 0 0 3px rgba(91, 156, 255, .22);
+}
+body.ui12 .modeBtn.active .modeTick::after { display: none; }
+
+/* ---- the foot of the lobby: rounded panels and quiet keys -------------------- */
+body.ui12 .seatPanel,
+body.ui12 .sidePanel {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(17, 19, 26, .7);
+  box-shadow: var(--m-top), 0 10px 26px -16px rgba(0, 0, 0, .7);
+}
+body.ui12 .seatLabel {
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--m-ink-3);
+}
+body.ui12 .stepBtn {
+  width: 34px; height: 34px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+  background: rgba(255, 255, 255, .05);
+  font-family: var(--display);
+  font-size: 17px;
+  color: var(--m-ink);
+  transition: background .16s ease, border-color .16s ease, transform .1s ease;
+}
+body.ui12 .stepBtn:hover { background: rgba(255, 255, 255, .1); border-color: var(--m-line-2); }
+body.ui12 .stepBtn:active { transform: scale(.96); }
+body.ui12 #botRange {
+  height: 5px;
+  border-radius: var(--m-r-pill);
+  background: linear-gradient(90deg, var(--m-accent), rgba(91, 156, 255, .22));
+}
+body.ui12 #botRange::-webkit-slider-thumb {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .5), 0 0 0 4px rgba(91, 156, 255, .22);
+}
+body.ui12 .seatCount b { font-family: var(--display); font-weight: 700; }
+body.ui12 .reloadRules span {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .035);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--m-ink-2);
+}
+body.ui12 .reloadRules b { color: var(--m-ink); font-family: var(--display); }
+body.ui12 .keyList { font-family: var(--body); color: var(--m-ink-2); }
+body.ui12 kbd,
+body.ui12 .tuKey kbd,
+body.ui12 .bindKey {
+  border: 1px solid var(--m-line-2);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 2px rgba(0, 0, 0, .4);
+  font-family: var(--body);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--m-ink);
+}
+
+/* ---- the play row: the one loud button on the screen ------------------------ */
+body.ui12 .playRow {
+  border-top: 0;
+  margin-top: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-xl);
+  background: rgba(17, 19, 26, .72);
+  box-shadow: var(--m-top), var(--m-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+body.ui12 .playerCard {
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(255, 255, 255, .045);
+}
+body.ui12 .pcName { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; }
+body.ui12 .pcSkin {
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  color: var(--m-ink-3);
+}
+body.ui12 .queueMode {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: .01em;
+  color: #fff;
+}
+body.ui12 .queueSub {
+  font-family: var(--body);
+  font-size: 11px;
+  letter-spacing: .01em;
+  color: var(--m-ink-2);
+  margin-top: 3px;
+}
+body.ui12 .seasonTimer {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .04);
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  color: var(--m-ink-2);
+}
+body.ui12 #playBtn {
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 700;
+  font-size: clamp(18px, 2vw, 24px);
+  letter-spacing: .01em;
+  padding: 13px 52px;
+  border: 0;
+  border-radius: var(--m-r-pill);
+  color: #fff;
+  background: linear-gradient(180deg, #6aa8ff, #3f78ff);
+  clip-path: none;
+  box-shadow: 0 10px 26px -10px rgba(70, 128, 255, .8), inset 0 1px 0 rgba(255, 255, 255, .35);
+  text-shadow: none;
+  transition: transform .12s ease, filter .18s ease, box-shadow .18s ease;
+}
+body.ui12 #playBtn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 16px 34px -10px rgba(70, 128, 255, .9), inset 0 1px 0 rgba(255, 255, 255, .4);
+}
+body.ui12 #playBtn:active { transform: translateY(1px) scale(.99); }
+
+/* ---- the party bar: two seats and a mode, in one pill ------------------------ */
+body.ui12 .partyBar {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(17, 19, 26, .74);
+  box-shadow: var(--m-top), var(--m-shadow);
+}
+body.ui12 .partySlot {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: rgba(255, 255, 255, .035);
+}
+body.ui12 .partyBtn,
+body.ui12 .partyReady {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-pill);
+}
+body.ui12 #suspBanner {
+  border: 1px solid rgba(255, 92, 122, .4);
+  border-radius: var(--m-r-md);
+  background: rgba(60, 14, 24, .78);
+}
+
+/* ---- the panels: the store, the locker, the pass, every tab ----------------- */
+body.ui12 .menuPanel {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-xl);
+  background: linear-gradient(180deg, rgba(19, 22, 32, .9), rgba(10, 12, 18, .94));
+  box-shadow: var(--m-top), var(--m-shadow-lg);
+}
+body.ui12 .mpHead {
+  border-bottom: 1px solid var(--m-line);
+  padding-bottom: 14px;
+}
+body.ui12 .mpKicker {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: var(--m-accent-2);
+}
+body.ui12 .mpTitle {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui12 .mpMeta {
+  font-family: var(--body);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: .08em;
+  color: var(--m-ink-3);
+}
+body.ui12 .mpRot {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .04);
+  font-family: var(--body);
+  letter-spacing: .04em;
+  color: var(--m-ink-2);
+}
+body.ui12 .mpRot b { font-family: var(--display); color: var(--m-ink); }
+
+/* the cards inside the shop and the locker: one rounded tile */
+body.ui12 .card {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: linear-gradient(180deg, rgba(28, 32, 44, .72), rgba(15, 17, 25, .82));
+  box-shadow: var(--m-top), 0 8px 20px -12px rgba(0, 0, 0, .7);
+  clip-path: none;
+  transition: transform .18s cubic-bezier(.2, .8, .3, 1), border-color .18s ease, box-shadow .18s ease;
+}
+body.ui12 .card:hover { transform: translateY(-2px); border-color: var(--m-line-2); }
+body.ui12 .card.equipped {
+  border-color: rgba(91, 156, 255, .7);
+  box-shadow: var(--m-glow);
+}
+body.ui12 .card.locked { opacity: .5; }
+body.ui12 .spriteCard {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: linear-gradient(180deg, rgba(28, 32, 44, .72), rgba(15, 17, 25, .82));
+  box-shadow: var(--m-top);
+  clip-path: none;
+}
+
+/* every button inside a panel: quiet pill, one loud primary */
+body.ui12 .cardBtn,
+body.ui12 .exBtn,
+body.ui12 .mpBack,
+body.ui12 .mpAction,
+body.ui12 .tmChip,
+body.ui12 .modChip,
+body.ui12 .optChip,
+body.ui12 .pocketOpt,
+body.ui12 .partyBtn {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-pill);
+  background: rgba(255, 255, 255, .05);
+  color: var(--m-ink);
+  font-family: var(--body);
+  font-weight: 600;
+  letter-spacing: .06em;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .1s ease;
+}
+body.ui12 .cardBtn:hover,
+body.ui12 .exBtn:hover,
+body.ui12 .mpBack:hover,
+body.ui12 .mpAction:hover,
+body.ui12 .tmChip:hover,
+body.ui12 .modChip:hover,
+body.ui12 .optChip:hover,
+body.ui12 .pocketOpt:hover {
+  background: rgba(255, 255, 255, .1);
+  border-color: var(--m-line-2);
+}
+body.ui12 .cardBtn.buy,
+body.ui12 .buyBig,
+body.ui12 #buyPassBtn {
+  border: 0;
+  border-radius: var(--m-r-pill);
+  background: linear-gradient(180deg, #6aa8ff, #3f78ff);
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgba(70, 128, 255, .8);
+}
+body.ui12 .cardBtn:active,
+body.ui12 .mpAction:active,
+body.ui12 .mpBack:active,
+body.ui12 .buyBig:active { transform: scale(.97); }
+body.ui12 .modChip.on,
+body.ui12 .optChip.on,
+body.ui12 .tmChip.on,
+body.ui12 .pocketOpt.on {
+  border-color: rgba(91, 156, 255, .7);
+  background: rgba(91, 156, 255, .18);
+  color: #fff;
+}
+
+/* the settings cards */
+body.ui12 .setCard {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(255, 255, 255, .03);
+  box-shadow: var(--m-top);
+}
+body.ui12 .setTitle { font-family: var(--display); font-weight: 700; letter-spacing: -.01em; color: #fff; }
+body.ui12 .setSub {
+  font-family: var(--body);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  color: var(--m-ink-3);
+}
+body.ui12 .setNote { font-family: var(--body); color: var(--m-ink-2); line-height: 1.6; }
+body.ui12 .setSwitch {
+  border: 1px solid var(--m-line-2);
+  background: rgba(255, 255, 255, .07);
+}
+body.ui12 .setSwitch[aria-checked="true"] {
+  background: linear-gradient(180deg, #7fb6ff, #4f86ff);
+  border-color: transparent;
+}
+body.ui12 .setRange {
+  accent-color: var(--m-accent);
+}
+
+/* the pass */
+body.ui12 .passBar { border-radius: var(--m-r-pill); }
+body.ui12 .passBar i { border-radius: var(--m-r-pill); }
+body.ui12 .passTier {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: rgba(255, 255, 255, .03);
+}
+
+/* ---- the dialogs: one rounded glass card ------------------------------------ */
+body.ui12 .wnCard,
+body.ui12 .scCard,
+body.ui12 .accBox,
+body.ui12 .gateBox,
+body.ui12 .repCard,
+body.ui12 .tuCard,
+body.ui12 .fpCard,
+body.ui12 .fpkCard,
+body.ui12 .spkCard,
+body.ui12 .rrCard {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-xl);
+  background: linear-gradient(180deg, rgba(22, 25, 36, .98), rgba(11, 13, 19, .99));
+  box-shadow: var(--m-top), var(--m-shadow-lg);
+  clip-path: none;
+}
+body.ui12 .wnVersion b,
+body.ui12 .verTag { font-family: var(--body); letter-spacing: .06em; }
+body.ui12 .wnTitle,
+body.ui12 .tuTitle,
+body.ui12 .fpTitle,
+body.ui12 .fpkTitle {
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #fff;
+}
+body.ui12 .wnTag { border-radius: var(--m-r-pill); }
+body.ui12 .wnList li {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  background: rgba(255, 255, 255, .03);
+}
+body.ui12 #wnClose,
+body.ui12 .tuNext,
+body.ui12 .tuSkip,
+body.ui12 .tuPrev,
+body.ui12 .fpkOpt,
+body.ui12 .fpkCancel {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-pill);
+  font-family: var(--body);
+  font-weight: 600;
+}
+body.ui12 .tuNext,
+body.ui12 .fpkOpt.on {
+  border-color: transparent;
+  background: linear-gradient(180deg, #6aa8ff, #3f78ff);
+  color: #fff;
+}
+
+/* ---- the inventory and the vending panel ------------------------------------ */
+body.ui12 .invPanel,
+body.ui12 .vendCard,
+body.ui12 .fpCard {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-lg);
+  background: linear-gradient(180deg, rgba(22, 25, 36, .98), rgba(11, 13, 19, .99));
+  box-shadow: var(--m-top), var(--m-shadow-lg);
+  clip-path: none;
+}
+body.ui12 .invSlot {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+  clip-path: none;
+}
+body.ui12 .invSlot.active { border-color: rgba(91, 156, 255, .7); }
+body.ui12 .vendRow {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+  background: rgba(255, 255, 255, .03);
+}
+
+/* ---- inside the match: the plates pick up the same radii --------------------- */
+body.ui12 #modeBadge,
+body.ui12 #quitBtn,
+body.ui12 #questLine {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-pill);
+  background: rgba(11, 13, 19, .68);
+  box-shadow: var(--m-top);
+  clip-path: none;
+}
+body.ui12 #stormInfo {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-lg);
+  background: rgba(11, 13, 19, .68);
+  box-shadow: var(--m-top);
+  clip-path: none;
+}
+body.ui12 #stormBar { border-radius: var(--m-r-pill); }
+body.ui12 #stormBarFill { border-radius: var(--m-r-pill); background: linear-gradient(90deg, #6aa8ff, #9fc6ff); }
+body.ui12 .mapFrame,
+body.ui12 .metaCell,
+body.ui12 #vitals,
+body.ui12 #hotbar,
+body.ui12 #ammoBox,
+body.ui12 #pocketSlot,
+body.ui12 .bar {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-md);
+  clip-path: none;
+}
+body.ui12 .slot {
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-r-sm);
+  clip-path: none;
+}
+body.ui12 .slot.active { border-color: rgba(91, 156, 255, .7); }
+body.ui12 .feedRow { border-radius: var(--m-r-sm); }
+body.ui12 .toast,
+body.ui12 #lobbyToasts .toast {
+  border: 1px solid var(--m-line-2);
+  border-radius: var(--m-r-pill);
+  box-shadow: var(--m-shadow);
+}
+body.ui12 .ann { border-radius: var(--m-r-lg); }
+
+/* the touch pad keeps its shape language, only rounded */
+body.ui12 .tbtn {
+  border: 1px solid var(--m-line-2);
+  border-radius: 18px;
+  background: rgba(11, 13, 19, .6);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+}
+body.ui12 .tbtn[data-act="fire"] {
+  border-color: rgba(91, 156, 255, .55);
+  background: rgba(91, 156, 255, .18);
+}
+
+/* ---- the scrollbars: thin and quiet ----------------------------------------- */
+body.ui12 ::-webkit-scrollbar { width: 8px; height: 8px; }
+body.ui12 ::-webkit-scrollbar-track { background: transparent; }
+body.ui12 ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .14);
+  border-radius: var(--m-r-pill);
+}
+body.ui12 ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .24); }
+body.ui12 { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .16) transparent; }
+
+/* the modern look still settles when somebody asks it to */
+body.ui12.less-motion .tab,
+body.ui12.less-motion .modeBtn,
+body.ui12.less-motion .card,
+body.ui12.less-motion #playBtn,
+body.ui12.less-motion .stepBtn {
+  transition: none;
+}
+body.ui12.perf .menuTop,
+body.ui12.perf .playRow,
+body.ui12.perf .tbtn {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(17, 19, 26, .94);
+}

@@ -22,6 +22,10 @@ const FP_SCALE = 0.95;             // a real gun at arm's length, not a toy at t
 /* First person takes a little less of the kick, camera and view model alike: the
    sight picture is the reticle, so a full jump hides where the next shot goes. */
 const FP_RECOIL = 0.6;
+/* How long the barrel keeps the bloom of the shot it fired: it jumps to the side
+   and up or down with the round, and settles back in a little over a tenth of a
+   second. A shotless bounce would be a lie about where the bullet went. */
+const FP_BLOOM_TIME = 0.16;
 /* Where the sight lives, in view space. The notch is close to the eye and wide
    enough to see a whole body through; the post is out at the end of the rail. */
 const FP_REAR_Z = -0.26;
@@ -64,6 +68,9 @@ function fpSightHeight(type) {
 const fpView = {
   root: null, gun: null, sights: null, flash: null, type: null,
   aim: 0, kick: 0, flashT: 0, bob: 0, tip: 0.5, sight: 0,
+  // the barrel's own last bloom, in the lens's plane: x to the right and y up,
+  // in radians, and how much of its clock is left
+  bloomX: 0, bloomY: 0, bloomT: 0,
 };
 
 /* The sight picture. A rear ring you look the whole world through, and a front
@@ -210,6 +217,10 @@ function updateFirstPersonView(dt) {
   const sprint = clamp((speed - 6.4) / 2.2, 0, 1) * (1 - a);
 
   v.kick = Math.max(0, v.kick - dt * 7.5);
+  // the barrel's bloom settles from the side it jumped to: the gun was thrown
+  // there by its own round, and the round went where the barrel now points
+  v.bloomT = Math.max(0, v.bloomT - dt);
+  const bloomK = v.bloomT > 0 ? v.bloomT / FP_BLOOM_TIME : 0;
   // the view model's own kick is cut with the camera's: the post has to settle
   // back onto the target fast enough to read the next shot
   const kick = v.kick * v.kick * FP_RECOIL;
@@ -222,8 +233,10 @@ function updateFirstPersonView(dt) {
   let px = lerp(hipX, 0, a) + swayX + bobX;
   let py = lerp(hipY, 0, a) + swayY + bobY - sprint * 0.09;
   let pz = lerp(hipZ, -0.40, a) + kick * 0.035;
-  let rx = lerp(-0.03, 0, a) - kick * 0.26 - sprint * 0.4;
-  let ry = lerp(-0.22, 0, a) - sprint * 0.55;
+  // the bloom the last round left: the barrel turns to the side it went and up
+  // or down with it, so what the gun does is what the bullet does
+  let rx = lerp(-0.03, 0, a) - sprint * 0.4 + v.bloomY * bloomK;
+  let ry = lerp(-0.22, 0, a) - sprint * 0.55 - v.bloomX * bloomK;
   let rz = lerp(0.06, 0, a) + sprint * 0.55;
 
   // reloading: the gun cants and dips so the mag well shows, as it does in view

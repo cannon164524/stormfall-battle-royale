@@ -418,6 +418,18 @@ function playerFire() {
   camera.getWorldDirection(base);
   // Admin aimbot: snap the shot onto the closest enemy your crosshair is near.
   const aimDir = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
+  /* First person: the bloom is thrown in the gun's own plane — to one side and
+     up or down — and the gun in your hands is turned exactly there. The lens has
+     no roll, so its right and up sit square on the screen. */
+  const fpShoot = firstPersonActive();
+  let fRight = null, fUp = null;
+  if (fpShoot) {
+    const ref = Math.abs(base.y) > 0.95
+      ? new THREE.Vector3(-Math.cos(player.yaw), 0, Math.sin(player.yaw))
+      : new THREE.Vector3().copy(camera.up);
+    fRight = new THREE.Vector3().crossVectors(base, ref).normalize();
+    fUp = new THREE.Vector3().crossVectors(fRight, base).normalize();
+  }
   const scopedAds = aimDown && !!w.scoped;
   // The crosshair and the bullets now read from this same number.
   const spread = aimDir ? 0 : currentSpread(w);
@@ -452,6 +464,7 @@ function playerFire() {
   }
   const spriteMul = (hasSpritePower('dmg') ? 1.12 : 1) * (player.lumenReady ? 2 : 1);
   player.lumenReady = false;
+  let gunBloomX = 0, gunBloomY = 0;
   for (let p = 0; p < shots; p++) {
     const dir = (aimDir || base).clone();
     if (pelletCone) {
@@ -460,12 +473,23 @@ function playerFire() {
       const rad = shotSpread * ring * (0.94 + Math.random() * 0.12);
       dir.addScaledVector(coneRight, Math.cos(ang) * rad);
       dir.addScaledVector(coneUp, Math.sin(ang) * rad);
+    } else if (fpShoot) {
+      // the bloom in the gun's plane: the round leaves where the barrel jumps
+      dir.addScaledVector(fRight, rand(-1, 1) * shotSpread);
+      dir.addScaledVector(fUp, rand(-1, 1) * shotSpread);
     } else {
       dir.x += rand(-1, 1) * shotSpread;
       dir.y += rand(-1, 1) * shotSpread;
       dir.z += rand(-1, 1) * shotSpread;
     }
     dir.normalize();
+    if (fpShoot && p === 0 && !aimDir) {
+      // how far the first round in the plane is from the lens's own aim: the
+      // gun takes that same turn, so the barrel points along its shot
+      const dx = dir.x - base.x, dy = dir.y - base.y, dz = dir.z - base.z;
+      gunBloomX = dx * fRight.x + dy * fRight.y + dz * fRight.z;
+      gunBloomY = dx * fUp.x + dy * fUp.y + dz * fUp.z;
+    }
     const hit = hitTest(origin, dir, w.range, null, player.team);
     // the medallions and the sets are damage, not defence
     const champion = (hasBoon('med_ember') ? 1.12 : 1) * (hasSet('warden') ? 1.1 : 1);
@@ -547,6 +571,15 @@ function playerFire() {
       tracerFX(muzzle, hit.point, laserTint(it.type));
       land();
     }
+  }
+
+  /* The gun in your hands takes the first round's own bloom: it jumps to the
+     side and up or down with where that round went, so the barrel you can see
+     is the barrel the bullet left along. */
+  if (fpShoot && fpView.root) {
+    fpView.bloomX = gunBloomX;
+    fpView.bloomY = gunBloomY;
+    fpView.bloomT = FP_BLOOM_TIME;
   }
 
   const kick = SHOTGUN_FAMILY.indexOf(wt) >= 0 ? 0.045
