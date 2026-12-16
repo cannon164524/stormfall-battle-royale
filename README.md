@@ -24,7 +24,9 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 
 The `11.9.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The exe is still named `Stormfall`,
+its lobby chip and in its What's New card. The next update is `11.10.0`, not
+`12.0.0`: the release number counts up past nine, and the season only becomes
+12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
@@ -479,8 +481,8 @@ the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump "version" in package.json, VERSION in src/game/27-match-flow.js and the
-# note in index.html, then
+# bump the release by one (11.9.0 → 11.10.0): "version" in package.json,
+# VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
 
