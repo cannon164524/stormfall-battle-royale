@@ -1498,6 +1498,10 @@ const GLOW_LIST = [GLOW.teal, GLOW.ice, GLOW.pink, GLOW.lime];
 /* A visual-only block hung off a building, rotated into its local frame.
    localBox also registers a collider; trim, seams and signage never need one. */
 function localDeco(g, x, z, rot, lx, ly, lz, geo, material) {
+  // The page build leaves decoration out. Trims, seams, neon strips and signage
+  // are the most numerous meshes a town has — more than its walls — and not one
+  // of them is something the game reads or a player aims at.
+  if (PAGE_BUILD) return null;
   const cs = Math.cos(rot), sn = Math.sin(rot);
   const wx = x + lx * cs + lz * sn;
   const wz = z - lx * sn + lz * cs;
@@ -1522,22 +1526,34 @@ function makeTree(x, z, rng) {
   g.add(trunk);
 
   const coreMat = rng() < 0.22 ? GLOW.pink : GLOW.teal;
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * s, 0.11 * s, th * 0.86, 5), coreMat);
-  core.position.y = th * 0.56;
-  g.add(core);
-
   const shardMat = mat(rng() < 0.5 ? 0x24444c : 0x2b3a4c, true);
-  for (let i = 0; i < 3; i++) {
-    const rr = (1.45 - i * 0.32) * s;
-    const shard = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.5, 1.7 * s, 4), shardMat);
-    shard.position.set(Math.cos(i * 2.3) * 0.45 * s, th * 0.62 + i * 1.3 * s, Math.sin(i * 2.3) * 0.45 * s);
-    shard.rotation.y = i * 0.7;
-    shard.rotation.z = 0.08 * (i - 1);
-    shard.castShadow = true;
+  const crownMat = rng() < 0.3 ? GLOW.lime : GLOW.ice;
+  /* The rng runs to the end whichever build this is: the exe and the page must
+     draw the same numbers or a mixed party would build two islands. The page
+     build grows a bare spire — the trunk, one shard and the crown — where the
+     exe grows the core and all three shards. */
+  if (PAGE_BUILD) {
+    const shard = new THREE.Mesh(new THREE.ConeGeometry((1.45 * s) * 0.5, 1.7 * s, 4), shardMat);
+    shard.position.set(0.45 * s, th * 0.62, 0);
+    shard.rotation.y = 0.7;
     g.add(shard);
+  } else {
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.075 * s, 0.11 * s, th * 0.86, 5), coreMat);
+    core.position.y = th * 0.56;
+    g.add(core);
+
+    for (let i = 0; i < 3; i++) {
+      const rr = (1.45 - i * 0.32) * s;
+      const shard = new THREE.Mesh(new THREE.ConeGeometry(rr * 0.5, 1.7 * s, 4), shardMat);
+      shard.position.set(Math.cos(i * 2.3) * 0.45 * s, th * 0.62 + i * 1.3 * s, Math.sin(i * 2.3) * 0.45 * s);
+      shard.rotation.y = i * 0.7;
+      shard.rotation.z = 0.08 * (i - 1);
+      shard.castShadow = true;
+      g.add(shard);
+    }
   }
 
-  const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.3 * s, 0), rng() < 0.3 ? GLOW.lime : GLOW.ice);
+  const crown = new THREE.Mesh(new THREE.OctahedronGeometry(0.3 * s, 0), crownMat);
   crown.position.y = th + 1.2 * s;
   g.add(crown);
 
@@ -1563,13 +1579,21 @@ function makeRock(x, z, rng) {
   const veinCount = 2 + Math.floor(rng() * 2);
   for (let i = 0; i < veinCount; i++) {
     const a = rng() * TAU;
-    const shard = new THREE.Mesh(new THREE.ConeGeometry(0.12 + rng() * 0.14, s * (0.7 + rng() * 0.7), 4), rng() < 0.3 ? GLOW.lime : GLOW.teal);
+    const vRad = 0.12 + rng() * 0.14;
+    const vLen = s * (0.7 + rng() * 0.7);
+    const vGlow = rng() < 0.3 ? GLOW.lime : GLOW.teal;
+    const vY = s * (0.55 + rng() * 0.4);
+    const vTilt = (rng() - 0.5) * 0.5;
+    // the rng runs first either way so the page and the exe build the same
+    // island; the page build just leaves the rock as its one mesh
+    if (PAGE_BUILD) continue;
+    const shard = new THREE.Mesh(new THREE.ConeGeometry(vRad, vLen, 4), vGlow);
     shard.position.set(
       x + Math.cos(a) * s * 0.45,
-      y + s * (0.55 + rng() * 0.4),
+      y + vY,
       z + Math.sin(a) * s * 0.45
     );
-    shard.rotation.z = (rng() - 0.5) * 0.5;
+    shard.rotation.z = vTilt;
     propsGroup.add(shard);
   }
 
@@ -1664,16 +1688,20 @@ function makeHouse(x, z, rot, rng, dims) {
     localDeco(g, x, z, rot, wxs, highY + 2.2, 0, new THREE.BoxGeometry(0.06, 0.7, Math.max(2, d * 0.5)), GLOW.ice);
   }
 
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 4.2, 6), mat(0x1a252c, true));
-  mast.position.set(0, top + 0.44 + 2.1, 0);
-  g.add(mast);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), GLOW.amber);
-  beacon.position.set(0, top + 0.44 + 4.3, 0);
-  g.add(beacon);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 6, 18), trim);
-  ring.position.set(0, top + 0.44 + 3.4, 0);
-  ring.rotation.x = Math.PI / 2;
-  g.add(ring);
+  if (!PAGE_BUILD) {
+    // the mast, beacon and ring are the last of a building's meshes, and the
+    // page build does without them
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 4.2, 6), mat(0x1a252c, true));
+    mast.position.set(0, top + 0.44 + 2.1, 0);
+    g.add(mast);
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 6), GLOW.amber);
+    beacon.position.set(0, top + 0.44 + 4.3, 0);
+    g.add(beacon);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.05, 6, 18), trim);
+    ring.position.set(0, top + 0.44 + 3.4, 0);
+    ring.rotation.x = Math.PI / 2;
+    g.add(ring);
+  }
 
   // interior loot
   for (let i = 0; i < (rng() < 0.55 ? 2 : 1); i++) {
@@ -1700,9 +1728,11 @@ function makeClassicTree(x, z, rng) {
   const leaf = mat(pick([0x2f633f, 0x3b7a4a, 0x2a5c38, 0x4a8a55]), true);
   for (let i = 0; i < 3; i++) {
     const r = (2.4 - i * 0.55) * s;
+    const spin = rng() * TAU;
+    if (PAGE_BUILD && i > 0) continue;    // one cone on the page build; rng still runs
     const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 3.4 * s, 7), leaf);
     cone.position.y = th * (0.72 + i * 0.17);
-    cone.rotation.y = rng() * TAU;
+    cone.rotation.y = spin;
     cone.castShadow = true;
     g.add(cone);
   }
@@ -1728,10 +1758,12 @@ function makeClassicRock(x, z, rng) {
 
   for (let i = 0; i < 2; i++) {
     const r2 = s * (0.28 + rng() * 0.22);
-    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r2, 0), stone);
     const a = rng() * TAU;
+    const rx = rng() * 3, ry = rng() * 3, rz = rng() * 3;
+    if (PAGE_BUILD) continue;             // the page build keeps the one boulder; rng still runs
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r2, 0), stone);
     b.position.set(x + Math.cos(a) * s * 0.9, y + r2 * 0.6, z + Math.sin(a) * s * 0.9);
-    b.rotation.set(rng() * 3, rng() * 3, rng() * 3);
+    b.rotation.set(rx, ry, rz);
     b.castShadow = true;
     propsGroup.add(b);
   }
@@ -7605,6 +7637,15 @@ const LOOT_MAX = 150;      // hard cap so a long match can never pile up models
 /* Real 3D models for floor loot instead of plain cubes. */
 function buildLootModel(item) {
   const g = new THREE.Group();
+
+  /* The page build draws every floor item as one plate in its own colour: a
+     gun model is a dozen meshes, and a town square can hold a dozen guns laid
+     out on the floor. The ring and the beam still carry the rarity colour. */
+  if (PAGE_BUILD) {
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.28, 0.4), mat(itemColorHex(item), true));
+    g.add(plate);
+    return g;
+  }
 
   if (item.kind === 'weapon') {
     const built = buildWeaponModel(item.type);
@@ -18009,8 +18050,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 5 };
-const VERSION_PREV = '11.4.0';
+const VERSION = { season: 11, release: 6 };
+const VERSION_PREV = '11.5.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
