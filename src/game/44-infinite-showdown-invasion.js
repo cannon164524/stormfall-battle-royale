@@ -648,7 +648,7 @@ function infiniteMidInvasion() {
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b || b.boss || b.hench || b.mate || b.remote) continue;
-    if (!b.alive || b.out || b.dropping) continue;
+    if (!b.alive || b.out || b.dropping || b.boat || b.knocked) continue;
     live.push(i);
   }
   if (!live.length) return;
