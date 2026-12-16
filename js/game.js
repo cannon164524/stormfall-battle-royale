@@ -18211,8 +18211,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 11 };
-const VERSION_PREV = '11.10.0';
+const VERSION = { season: 11, release: 12 };
+const VERSION_PREV = '11.11.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -23314,7 +23314,7 @@ const ADMIN_PASS = 'password123';
    and every flag drops back to off when the page reloads. */
 const admin = {
   unlocked: false,
-  account: false,   // opened by the tester list rather than the password
+  account: false,   // the panel belongs to the tester list, not the password
   god: false,
   aimbot: false,
   oneShot: false,
@@ -23369,6 +23369,9 @@ function renderAdmin() {
   }
   const entry = document.getElementById('adminEntry');
   if (entry) {
+    // the panel belongs to the tester accounts: everyone else sees no ADMIN
+    // button in the sidebar's foot at all, so there is no door to knock on
+    entry.classList.toggle('hide', !admin.account);
     entry.classList.toggle('on', admin.unlocked);
     entry.textContent = admin.unlocked ? 'ADMIN ·' : 'ADMIN';
   }
@@ -23387,6 +23390,9 @@ function gateError(msg) {
 }
 
 function openAdminGate() {
+  // only a tester account gets past this point: no button for anyone else,
+  // so the gate never even opens for them
+  if (!admin.account) return;
   // a listed account goes straight in, and so does an unlocked session
   if (admin.account) admin.unlocked = true;
   if (admin.unlocked) { renderAdmin(); switchTab('admin'); return; }
@@ -23408,6 +23414,9 @@ function closeAdminGate() {
 }
 
 function adminUnlock() {
+  // the password is a tester's second door only: it opens nothing for a
+  // player who is not on the tester list, however it is reached
+  if (!admin.account) { closeAdminGate(); return; }
   const input = document.getElementById('adminPass');
   if (!input || input.value.trim() !== ADMIN_PASS) {
     gateError('WRONG PASSWORD');
@@ -23524,6 +23533,9 @@ function adminAccountDrop() {
   admin.infMats = false;
   admin.speed = false;
   renderAdmin();
+  // a tester signing out on the admin tab goes back to the play room, since
+  // the panel is no longer theirs to stand in
+  if (state.menuTab === 'admin') switchTab('play');
 }
 
 /* ---- the time-locked tools: the shop line, the pass and the tide ---- */
@@ -24918,7 +24930,9 @@ function boot() {
   // panel to open, after the boot's own play tab.
   const LAUNCHER_PANEL = String(location.hash || '').replace(/^#/, '').split('&')[0];
   const LAUNCHER_PANELS = ['locker', 'sprites', 'shop', 'pass', 'comp', 'mp', 'settings', 'admin'];
-  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0) switchTab(LAUNCHER_PANEL);
+  // the admin panel is a tester's room: a launcher hash of #admin falls back
+  // to the play room for every other account
+  if (document.body.classList.contains('launcherShell') && LAUNCHER_PANELS.indexOf(LAUNCHER_PANEL) >= 0 && (LAUNCHER_PANEL !== 'admin' || admin.account)) switchTab(LAUNCHER_PANEL);
   else switchTab('play');
   showLoading();
 
