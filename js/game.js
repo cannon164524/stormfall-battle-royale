@@ -4594,8 +4594,11 @@ const WEAPONS = {
      within the gun's range, and the mushroom locks; the round then steers to
      them. Aim near them, not pinned on them. */
   sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 1.0, noFalloff: true },
-  /* Exotic: no magazine at all, and it spins up while the trigger is held. */
-  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
+  /* Exotic: no magazine at all, and it spins up while the trigger is held. The
+     spin has no top: every whole step doubles the fire rate again, so it climbs
+     past its own 1400 and keeps climbing — at spinLaser the rounds run
+     together into one beam and it is a laser (laserBeam in 13-combat.js). */
+  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, spinStep: 0.05, spinLaser: 3, laserDps: 190, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
      harder — up to three times. */
   infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },
@@ -8818,6 +8821,19 @@ function bloomCap(w) {
   return Math.min(BLOOM_ADD_MAX, w.spread * (rapidFire(w) ? 1.1 : 1.6));
 }
 
+/* The Volcanic Minigun's spin. It has no top: every whole step on the spin
+   doubles the fire rate again — 700, 1400, 2800, 5600 and on — and the number
+   never stops climbing while the trigger is held. Past `spinLaser` the rounds
+   run together into one beam, and the gun is a laser (laserBeam below). */
+function spinRpm(w, spin) {
+  const base = Math.max(1, w.rpm || 1);
+  const top = Math.max(base * 2, w.spinTop || base * 2);
+  return base * Math.pow(top / base, Math.max(0, spin || 0));
+}
+function spinIsLaser(w, spin) {
+  return !!w.spin && (spin || 0) >= (w.spinLaser || 3);
+}
+
 function playerFire() {
   if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
   if (!player.alive || player.dropping || player.knocked) return;
@@ -8875,12 +8891,14 @@ function playerFire() {
     }
   }
   if (usesAmmo && !adminOn('infAmmo')) it.mag = Math.max(0, (it.mag || 0) - 1);
-  // The minigun spins up while it is held, so the same trigger gets faster.
+  // The Volcanic Minigun spins up while it is held and never stops: the same
+  // trigger gets faster until the rounds are one beam.
   let rpm = w.rpm;
   if (w.spin) {
-    it.spin = clamp((it.spin || 0) + 0.05, 0, 1);
-    rpm = lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin);
+    it.spin = (it.spin || 0) + (w.spinStep || 0.05);
+    rpm = spinRpm(w, it.spin);
     it.spinCount = (it.spinCount || 0) + 1;
+    if (spinIsLaser(w, it.spin)) { laserBeam(it, w); return; }
   }
   player.nextFire = state.time + 60 / (rpm * (hasSpritePower('rpm') ? 1.15 : 1));
 
@@ -9062,6 +9080,66 @@ function playerFire() {
   camRig.recoil += (scopedAds ? kick * 0.15 : kick) * (firstPersonActive() ? FP_RECOIL : 1);
   sfx(w.sfx);
   updateAmmoReadout();
+}
+
+/* ---- THE VOLCANIC MINIGUN AT THE END OF ITS SPIN ----
+   Past spinLaser the gun is no longer a gun: it is a laser. There are no
+   rounds left to make out — the beam is drawn every frame from the barrel to
+   whatever the crosshair is on, and that whatever burns. The burn is per
+   second, so a fast frame and a slow one pay the same, and the spin keeps
+   climbing behind it: the readout goes on up and the beam burns harder. */
+function laserBeam(it, w) {
+  const dt = Math.max(0.001, Math.min(0.1,
+    state.time - (it.laserAt == null ? state.time - 0.016 : it.laserAt)));
+  it.laserAt = state.time;
+  player.nextFire = state.time;
+  player.lastShotAt = state.time;
+  it.lastShotAt = state.time;
+
+  const origin = camera.position.clone();
+  const base = new THREE.Vector3();
+  camera.getWorldDirection(base);
+  const aim = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
+  const dir = aim || base;
+  const hit = hitTest(origin, dir, w.range, null, player.team);
+
+  const muzzle = new THREE.Vector3();
+  if (firstPersonActive() && fpMuzzleWorld(muzzle)) { /* the view model's muzzle */ }
+  else if (player.rig && player.rig.flash) player.rig.flash.getWorldPosition(muzzle);
+  else { muzzle.copy(player.pos); muzzle.y += 1.35; }
+
+  const end = hit.point ? hit.point.clone() : origin.clone().addScaledVector(dir, w.range);
+  const mult = RARITY[it.rarity].mult * (hasSpritePower('dmg') ? 1.12 : 1) *
+    (adminOn('oneShot') ? 100 : 1) * (hasBoon('med_ember') ? 1.12 : 1) *
+    (hasSet('warden') ? 1.1 : 1);
+  const over = Math.max(0, it.spin - (w.spinLaser || 3));
+  const burn = (w.laserDps || 180) * mult * (1 + over * 0.2) * dt;
+
+  if (hit.kind !== 'none') {
+    applyShotDamage(hit, burn, w.hs || 1, 'You', hit.dist, false);
+    // the belt's shove and its every-twentieth blast keep their own pace
+    if (state.time - (it.laserSpecialAt == null ? -9 : it.laserSpecialAt) > 0.16) {
+      it.laserSpecialAt = state.time;
+      weaponSpecial(w, hit, dir, burn * 6);
+    }
+    if (state.time - (it.laserBlastAt == null ? -9 : it.laserBlastAt) > 0.5 && hit.point) {
+      it.laserBlastAt = state.time;
+      blastDamage(hit.point, w.blastR || 3, w.blastDmg || 30, hit.bot);
+    }
+  }
+  // the beam: two pooled tracers laid on the same line every frame read as
+  // one burning line from the barrel to the mark
+  tracerFX(muzzle, end, 0xffb347);
+  tracerFX(muzzle, end, 0xff5a2a);
+  flashMuzzle(player.rig);
+  camRig.recoil += 0.0016;
+  // a beam does not bloom: the reticle stays the reticle
+  player.bloom = 0;
+  if (state.time - (it.laserHumAt == null ? -9 : it.laserHumAt) > 0.11) {
+    it.laserHumAt = state.time;
+    sfx('beamBurn');
+    updateAmmoReadout();
+  }
 }
 
 /* Out of reserve ammo: the first dry gun hands you an ammo synth — unless you
@@ -13648,6 +13726,29 @@ function playSound(kind, vol) {
       noiseLayer({ type: 'bandpass', f1: 5200, f2: 900, q: 0.8, dur: 0.6, gain: 0.2, rev: 0.5 });
       noiseLayer({ type: 'lowpass', f1: 620, f2: 120, dur: 0.42, gain: 0.24 });
       break;
+    /* the Infinite Run breaking: glass under a dropped sky — a bright burst
+       that falls away, then the low thud of the level hitting the floor */
+    case 'shatter':
+      noiseLayer({ type: 'highpass', f1: 7200, f2: 2600, dur: 0.16, gain: 0.34 });
+      noiseLayer({ type: 'bandpass', f1: 4200, f2: 900, q: 1.2, dur: 0.55, gain: 0.34, rev: 0.35, at: 0.04 });
+      thump({ f1: 520, f2: 70, dur: 0.6, gain: 0.34, at: 0.02 });
+      noiseLayer({ type: 'lowpass', f1: 800, f2: 160, dur: 0.7, gain: 0.3, at: 0.18 });
+      break;
+    /* the Infinite Level rolling up one: a rising three-note chime over a
+       soft shimmer */
+    case 'inflevel':
+      thump({ f1: 523, f2: 523, dur: 0.42, gain: 0.17, rev: 0.5 });
+      thump({ f1: 784, f2: 786, dur: 0.5, gain: 0.17, rev: 0.5, at: 0.18 });
+      thump({ f1: 1047, f2: 1049, dur: 0.62, gain: 0.15, rev: 0.5, at: 0.5 });
+      noiseLayer({ type: 'highpass', f1: 5200, f2: 7000, dur: 0.5, gain: 0.09, rev: 0.5, at: 0.3 });
+      break;
+    /* the Volcanic Minigun as a laser: the beam itself, a low growl under a
+       tearing hiss */
+    case 'beamBurn':
+      thump({ type: 'sawtooth', f1: 88, f2: 92, dur: 0.16, gain: 0.14, rev: 0.3 });
+      thump({ type: 'square', f1: 240, f2: 230, dur: 0.14, gain: 0.08 });
+      noiseLayer({ type: 'bandpass', f1: 3200, f2: 2400, q: 0.9, dur: 0.14, gain: 0.14, rev: 0.3 });
+      break;
     case 'death': noiseLayer({ type: 'lowpass', f1: 520, f2: 90, dur: 0.7, gain: 0.4, rev: 0.4 }); thump({ f1: 230, f2: 38, dur: 0.65, gain: 0.34 }); break;
     case 'bodyfall': noiseLayer({ type: 'lowpass', f1: 320, f2: 110, dur: 0.2, gain: 0.5 }); thump({ f1: 95, f2: 45, dur: 0.16, gain: 0.34 }); break;
     case 'land': noiseLayer({ type: 'lowpass', f1: 300, f2: 110, dur: 0.16, gain: 0.42 }); thump({ f1: 90, f2: 45, dur: 0.12, gain: 0.28 }); break;
@@ -14628,7 +14729,9 @@ function updatePlayer(dt) {
       player.overheated = false;
     }
     if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
-      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * 0.9);
+      // the spin comes down faster the higher it climbed: a laser that was
+      // let go of falls back to a gun in a second or two, not a minute
+      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * (0.9 + (heldIt.spin || 0) * 0.6));
     }
   } else {
     player.heat = itemHeat(heldIt);
@@ -15336,7 +15439,8 @@ function refreshHotbar() {
       ammoResEl.textContent = ' | BLADE';
     } else if (w.spin) {
       ammoMagEl.textContent = '∞';
-      ammoResEl.textContent = ' | ' + Math.round(lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin || 0)) + ' RPM';
+      ammoResEl.textContent = ' | ' + (spinIsLaser(w, it.spin || 0) ? 'LASER'
+        : Math.round(spinRpm(w, it.spin || 0)) + ' RPM');
     } else {
       ammoMagEl.textContent = player.reloading ? '—' : '∞';
       ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
@@ -15446,7 +15550,8 @@ function updateAmmoReadout() {
     if (ammoResEl) {
       if (sw && sw.melee) ammoResEl.textContent = ' | BLADE';
       else if (sw && sw.spin) {
-        ammoResEl.textContent = ' | ' + Math.round(lerp(sw.rpm, sw.spinTop || sw.rpm * 2, it.spin || 0)) + ' RPM';
+        ammoResEl.textContent = ' | ' + (spinIsLaser(sw, it.spin || 0) ? 'LASER'
+          : Math.round(spinRpm(sw, it.spin || 0)) + ' RPM');
       } else {
         ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
       }
@@ -17630,7 +17735,15 @@ function endMatch(win, killerName) {
   // a tournament match is its own queue: it never climbs or ends the Run —
   // read before the tournament block clears state.tourneyId
   const runMatch = runPlaylist() && !state.tourneyId;
-  if (!win && runMatch) infiniteLoseRun();
+  if (!win && runMatch) {
+    infiniteLoseRun();
+    // the Run's own card over the death screen: the break, or the Anchor that
+    // saved it — the card says which and leaves on its own (44-infinite)
+    if (state.runLost) showInfiniteEnd('lose', state.runLost, 0);
+    else if (state.runAnchored) {
+      showInfiniteEnd('saved', 0, Math.max(1, Math.floor(profile.infiniteLevel || 0)));
+    }
+  }
 
   const placement = placementNow(!!win);
 
@@ -17711,6 +17824,8 @@ function endMatch(win, killerName) {
     // with is the one the invasion drops with. Other playlists leave the Run
     // where it is and continue their own queue.
     const runWin = runMatch;
+    const runFrom = Math.floor(profile.infiniteLevel || 0);
+    const bestBefore = infiniteBest();
     if (runWin) infiniteWinRun(); else saveProfile();
     state.timeScale = 0.35;
     announce({
@@ -17718,9 +17833,16 @@ function endMatch(win, killerName) {
       sub: runWin ? 'INFINITE LEVEL ' + profile.infiniteLevel : 'THE STORM HAS PASSED',
       icon: CREST_CROWN, dur: 3200,
     });
-    // The victory card is replaced by the ascent: ten seconds into space, then
+    // The victory card is replaced by the Run's own card — the Infinite Level
+    // rolls up one — and then by the ascent: ten seconds into space, where
     // the Infinite Royale card asks: continue the Run, or take a break.
-    setTimeout(() => startSpaceCine(runWin ? profile.infiniteLevel : 0), 900);
+    if (runWin) {
+      const runTo = Math.floor(profile.infiniteLevel || 0);
+      setTimeout(() => showInfiniteEnd('win', runFrom, runTo, { best: runTo > bestBefore }), 700);
+      setTimeout(() => startSpaceCine(profile.infiniteLevel), 3700);
+    } else {
+      setTimeout(() => startSpaceCine(0), 900);
+    }
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -18214,8 +18336,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 14 };
-const VERSION_PREV = '11.13.0';
+const VERSION = { season: 11, release: 15 };
+const VERSION_PREV = '11.14.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -23664,6 +23786,84 @@ document.querySelectorAll('.adminChip').forEach((c) => {
   });
 });
 
+/* ---- the mid-match panel: F9 ----
+   The admin panel is a tab of the lobby menu, so a match had none. F9 drops
+   this one over the HUD for a tester account (or one who has unlocked the
+   panel), and Escape or F9 closes it. The chips are the lobby panel's own, so
+   a toggle reads on both sides, and the one thing this one gives a match is
+   the Volcanic Minigun in the slot in your hands. */
+const adminMidEl = document.getElementById('adminMid');
+
+function adminMidShown() {
+  return !!adminMidEl && !adminMidEl.classList.contains('hide');
+}
+
+function adminMidOpen() {
+  if (!adminMidEl) return;
+  if (!admin.unlocked) { toast('ADMIN IS LOCKED', 'sub'); return; }
+  adminMidEl.classList.remove('hide');
+  renderAdmin();
+  // the cursor has to be free to press anything: the pointer is let go, and
+  // the trigger is dropped with it
+  clearCombatInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  sfx('switch');
+}
+
+function adminMidClose() {
+  if (!adminMidEl) return;
+  adminMidEl.classList.add('hide');
+  // back into the match: the pointer is the crosshair again
+  if (!COARSE && (state.phase === 'play' || state.phase === 'drop')) lockPointer();
+}
+
+function adminMidToggle() {
+  if (adminMidShown()) adminMidClose(); else adminMidOpen();
+}
+
+/* The Volcanic Minigun goes into the slot in your hands, so the panel closes
+   onto a minigun already in them: no belt to load, no magazine to run dry —
+   hold the trigger and it spins up until it is a laser. */
+function adminGiveMinigun() {
+  if (!admin.unlocked) return;
+  if (!player.alive) { toast('START A MATCH FIRST', 'sub'); return; }
+  const it = makeWeapon('vulcanminigun', R_EXOTIC);
+  const slot = player.slot >= 0 && player.slot < player.inv.length ? player.slot : 0;
+  player.inv[slot] = it;
+  player.slot = slot;
+  player.reloading = false;
+  refreshHotbar();
+  updateAmmoReadout();
+  sfx('unlock');
+  toast('EXOTIC MINIGUN · VOLCANIC MINIGUN', 'sub');
+  setTimeout(() => toast('HOLD FIRE · IT SPINS UP UNTIL IT IS A LASER', 'sub'), 1300);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (keyCapture || e.repeat) return;
+  if (e.code === 'F9') {
+    if (state.phase !== 'play' && state.phase !== 'drop') return;
+    e.preventDefault();
+    adminMidToggle();
+    return;
+  }
+  if (e.code === 'Escape' && adminMidShown()) {
+    e.preventDefault();
+    adminMidClose();
+  }
+}, true);
+
+const adminMidCloseEl = document.getElementById('adminMidClose');
+if (adminMidCloseEl) adminMidCloseEl.addEventListener('click', adminMidClose);
+const adminMidMinigunEl = document.getElementById('adminMidMinigun');
+if (adminMidMinigunEl) {
+  adminMidMinigunEl.addEventListener('click', () => { audioInit(); adminGiveMinigun(); adminMidClose(); });
+}
+const adminMidRefillEl = document.getElementById('adminMidRefill');
+if (adminMidRefillEl) adminMidRefillEl.addEventListener('click', () => { audioInit(); adminRefill(); });
+const adminMidKillEl = document.getElementById('adminMidKill');
+if (adminMidKillEl) adminMidKillEl.addEventListener('click', () => { audioInit(); adminKillAll(); });
+
 /* =========================================================================
    REPORTS / ANTI-CHEAT
    ========================================================================= */
@@ -28768,6 +28968,127 @@ function renderInfinitePanel() {
 
 const infEndEl = document.getElementById('infEndBtn');
 if (infEndEl) infEndEl.addEventListener('click', () => { audioInit(); infiniteAbandonRun(); });
+
+/* ---------------- the Run's card at the end of a match ----------------
+   The Run has a card of its own over everything the moment a match ends, so
+   the counter is never something to go looking for:
+
+   - WIN in a Battle Royale or Duos playlist: the Infinite Level rolls up one.
+     The orb fills gold, the number counts from the level it was to the level
+     it is now on an ease-out, and it lands with a pop. A new record says so.
+   - LOSE on a Run with no Infinite Anchor to spend: the Run shatters. The
+     number cracks in two, the two halves fall away, the shards scatter, the
+     card shakes and the flash goes red, and it says what the level was.
+   - An Infinite Anchor that saves the Run shows the same card in gold: the
+     level stands still and the card counts the Anchors left.
+
+   The card is self-timing — it leaves on its own — so nothing has to close
+   it, and a match that ends any other way (a tournament, Reload, Ranked, the
+   OG island) never sees it. */
+let infEndTimers = [];
+
+function infEndHide() {
+  for (let i = 0; i < infEndTimers.length; i++) clearTimeout(infEndTimers[i]);
+  infEndTimers = [];
+  const el = document.getElementById('infEnd');
+  if (!el) return;
+  el.classList.add('hide');
+  el.classList.remove('win', 'lose', 'saved', 'leaving');
+}
+
+/* The shards of the break: a ring of glass triangles under the orb, each one
+   thrown its own way by the two properties the keyframes read. */
+function infEndShards() {
+  const host = document.getElementById('ieShards');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!(typeof UX_MOTION === 'function' && UX_MOTION())) return;
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('i');
+    s.className = 'ieShard';
+    const a = (i / 22) * TAU + Math.random() * 0.5;
+    const d = 90 + Math.random() * 210;
+    s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
+    s.style.setProperty('--dy', (Math.sin(a) * d + 70).toFixed(0) + 'px');
+    s.style.setProperty('--rot', ((Math.random() - 0.5) * 900).toFixed(0) + 'deg');
+    s.style.animationDelay = (0.16 + Math.random() * 0.18).toFixed(2) + 's';
+    s.style.width = (9 + Math.random() * 13).toFixed(0) + 'px';
+    s.style.height = (11 + Math.random() * 16).toFixed(0) + 'px';
+    host.appendChild(s);
+  }
+}
+
+/* kind is 'win', 'lose' or 'saved'. from and to are the Infinite Level
+   before and after the match (a loss sends only the level that was lost). */
+function showInfiniteEnd(kind, from, to, opts) {
+  const el = document.getElementById('infEnd');
+  if (!el) return;
+  infEndHide();
+  const o = opts || {};
+  const best = infiniteBest();
+  const was = Math.max(0, Math.floor(from || 0));
+  const now = Math.max(0, Math.floor(to || 0));
+  const lost = Math.max(1, was);
+
+  const kicker = document.getElementById('ieKicker');
+  const title = document.getElementById('ieTitle');
+  const sub = document.getElementById('ieSub');
+  const lvl = document.getElementById('ieLvl');
+  const halfL = document.getElementById('ieHalfL');
+  const halfR = document.getElementById('ieHalfR');
+  const shown = kind === 'lose' ? String(lost) : String(now);
+  if (lvl) { lvl.textContent = shown; if (lvl.classList) lvl.classList.remove('pop'); }
+  if (halfL) halfL.textContent = shown;
+  if (halfR) halfR.textContent = shown;
+  infEndShards();
+
+  if (kind === 'lose') {
+    if (kicker) kicker.textContent = 'INFINITE RUN ENDED';
+    if (title) title.textContent = 'RUN SHATTERED';
+    if (sub) sub.textContent = 'WAS INFINITE LEVEL ' + lost + ' · BEST ' + best + ' · THE RUN IS OVER';
+    sfx('shatter');
+  } else if (kind === 'saved') {
+    const left = infiniteAnchors();
+    if (kicker) kicker.textContent = 'INFINITE ANCHOR';
+    if (title) title.textContent = 'RUN SAVED';
+    if (sub) sub.textContent = 'INFINITE LEVEL ' + Math.max(1, now) + ' HELD · ' +
+      left + ' ANCHOR' + (left === 1 ? '' : 'S') + ' LEFT';
+    sfx('unlock');
+  } else {
+    if (kicker) kicker.textContent = 'INFINITE LEVEL';
+    if (title) title.textContent = o.best ? 'NEW PERSONAL BEST' : 'INFINITE ROYALE';
+    if (sub) sub.textContent = 'LEVEL ' + was + ' → ' + now + ' · BEST ' + best;
+    sfx('inflevel');
+    // the counter rolls from the level it was to the level it is now on an
+    // ease-out, and the last step lands with its own pop
+    const still = !(typeof UX_MOTION === 'function' && UX_MOTION());
+    if (lvl && now > was && !still) {
+      const start = performance.now();
+      const span = 1150;
+      const tick = (t) => {
+        const k = Math.min(1, (t - start) / span);
+        const e = 1 - Math.pow(1 - k, 3);
+        const v = Math.round(was + (now - was) * e);
+        if (lvl.textContent !== String(v)) lvl.textContent = String(v);
+        if (k < 1) requestAnimationFrame(tick);
+        else if (lvl.classList) {
+          lvl.classList.add('pop');
+          infEndTimers.push(setTimeout(() => lvl.classList.remove('pop'), 420));
+        }
+      };
+      lvl.textContent = String(was);
+      requestAnimationFrame(tick);
+    }
+  }
+
+  el.classList.add(kind);
+  el.classList.remove('hide', 'leaving');
+  const hold = kind === 'lose' ? 3600 : (kind === 'saved' ? 2500 : 2900);
+  infEndTimers.push(setTimeout(() => {
+    el.classList.add('leaving');
+    infEndTimers.push(setTimeout(infEndHide, 420));
+  }, hold));
+}
 /* =========================================================================
    THE INFINITE ANNOUNCER
    The lines the Infinite events are called with, after Fortnite: Infinite:
