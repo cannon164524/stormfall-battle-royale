@@ -349,10 +349,15 @@ function updatePlayer(dt) {
     } else {
       player.overheated = false;
     }
-    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
-      // the spin comes down faster the higher it climbed: a laser that was
-      // let go of falls back to a gun in a second or two, not a minute
-      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * (0.9 + (heldIt.spin || 0) * 0.6));
+    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > SPIN_COOL_HOLD) {
+      // the spin holds for a couple of seconds, then comes down: a laser that
+      // was let go of is a gun again about two and a half seconds later
+      heldIt.spin = spinCool(heldIt.spin || 0, dt);
+      if (heldIt.spin <= 0) {
+        heldIt.spin = 0;
+        heldIt.laserAt = null;
+        heldIt.laserHumAt = null;
+      }
     }
   } else {
     player.heat = itemHeat(heldIt);

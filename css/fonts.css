@@ -1,19 +1,21 @@
-/* Stormfall — Season 11. Fortnite's own current type: Heading Now (the trial
- * cut, four weights in fonts/), the face Fortnite's menu has worn since
- * Chapter 5 — Burbank was its former UI font and only the logo keeps it now,
- * and the heavy condensed cut was too hard to read at label size.
+/* Stormfall — Season 11. Fortnite's own type: Noto Sans, the face Fortnite sets
+ * its small text in — and the one the game can actually ship: Heading Now (the
+ * menu face) is a trial cut with no digits in it, so every counter, price,
+ * timer and number came out as empty boxes. Noto Sans is open (the SIL Open
+ * Font License), it carries the numerals, and it is easy on the eye at label
+ * size, which the heavy condensed faces were not.
  *
- * The files are kept with the game, so the desktop app and the single-file
- * page wear the face with the network off; the single-file build writes them
- * in as data URIs (tools/build-single-file.mjs).
+ * Four weights, in fonts/: 400 the regular, 500 the medium, 700 the bold and
+ * 900 the black for the display lines. They are kept with the game, so the
+ * desktop app and the single-file page wear the face with the network off; the
+ * single-file build writes them in as data URIs (tools/build-single-file.mjs).
  *
  * Every family the stylesheets name — Anton, Barlow Condensed, Barlow Semi
  * Condensed, Archivo, Sora and Inter — is declared here on these four files
  * over the whole weight range, so everything they set (the lobby, the HUD, the
- * shop, the panels) lands on Heading Now and none of the rules have to be
- * rewritten: 400 the regular, 500 the medium, 700 the bold and 900 the heavy.
- * There is no Google Fonts <link> in index.html any more: the one file is the
- * only source of type the page has. */
+ * shop, the panels) lands on Noto Sans and none of the rules have to be
+ * rewritten. There is no Google Fonts <link> in index.html any more: the one
+ * file is the only source of type the page has. */
 
 /* ---- Anton: the display lines ---- */
 @font-face {
@@ -21,28 +23,28 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Anton';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Anton';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Anton';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
 
 /* ---- Archivo: the older layers' display lines ---- */
@@ -51,28 +53,28 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
 
 /* ---- Sora: the later layers' display lines ---- */
@@ -81,28 +83,28 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Sora';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Sora';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Sora';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
 
 /* ---- Inter: the panels' body text ---- */
@@ -111,28 +113,28 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
 
 /* ---- Barlow Condensed: every label and number ---- */
@@ -141,28 +143,28 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
 
 /* ---- Barlow Semi Condensed: the body copy ---- */
@@ -171,26 +173,26 @@
   font-style: normal;
   font-weight: 100 400;
   font-display: swap;
-  src: url('../fonts/heading-now-44-regular.woff') format('woff');
+  src: url('../fonts/noto-sans-400.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Semi Condensed';
   font-style: normal;
   font-weight: 500 500;
   font-display: swap;
-  src: url('../fonts/heading-now-45-medium.woff') format('woff');
+  src: url('../fonts/noto-sans-500.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Semi Condensed';
   font-style: normal;
   font-weight: 600 700;
   font-display: swap;
-  src: url('../fonts/heading-now-46-bold.woff') format('woff');
+  src: url('../fonts/noto-sans-700.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Barlow Semi Condensed';
   font-style: normal;
   font-weight: 800 900;
   font-display: swap;
-  src: url('../fonts/heading-now-48-heavy.woff') format('woff');
+  src: url('../fonts/noto-sans-900.woff2') format('woff2');
 }
