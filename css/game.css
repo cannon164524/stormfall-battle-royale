@@ -13912,12 +13912,16 @@ body.ui14 #menu .tab {
 }
 body.ui14 #menu .tab .tIc { display: none; }
 body.ui14 #menu .tab:hover { background: none; color: #fff; opacity: .78; }
+/* the pill is a fill, not a swap: the interface's own state animation would fade
+   the label out from under it, so on this layer the tab does not animate */
 body.ui14 #menu .tab.active {
-  background: var(--fn-pill);
-  color: var(--fn-on-pill);
-  text-shadow: none;
-  box-shadow: none;
-  opacity: 1;
+  background: var(--fn-pill) !important;
+  color: var(--fn-on-pill) !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  animation: none !important;
 }
 
 /* the wallet, the avatar and the version live at the right end of the row */
