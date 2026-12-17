@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.14.0. It used to be one `index.html` file with
+A third-person battle royale, v11.15.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.14.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.15.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.14.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.15.0.exe` — the portable one, no install, just play.
 
-The `11.14.0` is the version in `package.json`; every build names its exes,
+The `11.15.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.15.0`, not
+its lobby chip and in its What's New card. The next update is `11.16.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.14.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.15.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -136,11 +136,13 @@ it:
   the price set into the bottom of the art, a lit white ring on the tile you are
   on, and the page dots down the left of the shop.
 
-Type is Fortnite's own throughout — **Burbank Big Condensed** (the Bold cut,
-`fonts/burbank-big-condensed-bold.woff`), declared in `css/fonts.css` under
-every family the sheet names (Anton, Barlow Condensed, Barlow Semi Condensed,
-Archivo, Sora, Inter), so the lobby, the HUD, the shop and the panels all land
-on it — and everything else is flat: no
+Type is Fortnite's own **current** menu face — **Heading Now** (four weights,
+`fonts/heading-now-44-regular.woff`, `-45-medium`, `-46-bold`, `-48-heavy`),
+declared in `css/fonts.css` under every family the sheet names (Anton,
+Barlow Condensed, Barlow Semi Condensed, Archivo, Sora, Inter), so the lobby,
+the HUD, the shop and the panels all land on it. Burbank (the old UI face,
+now the logo's) was the heavy condensed cut that read badly at label size and
+is gone. Everything else is flat: no
 blur on the lobby card, no gradients on the buttons, no drop shadows on panels.
 Every selector is scoped under `body.ui14` and written at the end of the
 sheet, so it outranks UI 9 through 13 without a fight. The layer settles under
@@ -148,6 +150,24 @@ the same Reduce motion and Performance switches.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
+
+## Admin panel
+
+The developer panel is for the tester accounts (`ADMIN_ACCOUNTS` in
+`src/game/27-match-flow.js`): the ADMIN button in the lobby's footer opens the
+gate (a listed account holds the panel already) and its tab in the menu holds
+the cheats — god mode, aimbot, one shot, no heat, infinite mats, super speed —
+and the quick actions (refill, loadout, eliminate all bots, the ranks, the
+shop's line, the pass, the tide). Every toggle is session only, and the panel
+is locked again by LOCK PANEL.
+
+**In a match**, F9 drops `#adminMid` over the HUD (`src/game/35-admin-panel.js`,
+the markup in `index.html`, the styles at the end of `css/game.css`): the same
+chips, a refill, eliminate all bots, and **GIVE EXOTIC MINIGUN** — which puts
+the Volcanic Minigun into the slot in your hands. The pointer is let free for
+the panel and the match keeps running behind it; F9 or Escape closes it and
+the pointer is the crosshair again. It only opens for a tester account, or for
+one who has unlocked the panel in the lobby.
 
 ## Infinite Showdown · Infinite Invasion
 
@@ -165,6 +185,20 @@ state in `src/game/01-config.js`.
   the record. The Run is only lost by being eliminated (an Infinite Anchor
   saves it and burns itself) or by END RUN in the lobby's Infinite Royale
   panel. Ranked, Reload, the labs and a tournament never touch the Run.
+- **The Run's card at the end of a match** (`#infEnd`, `showInfiniteEnd`). It
+  is over the death card, the victory card and the ascent at z 295, and it is
+  self-timing: a win in a Run playlist rolls the Infinite Level up one — the
+  orb fills gold, a ring runs out from it, the number counts from the level it
+  was to the level it is now on an ease-out and lands with a pop, and a new
+  record says NEW PERSONAL BEST — while the ascent waits until the number has
+  landed (700 ms in, 2900 ms up, then `startSpaceCine`). A loss with no
+  Anchor breaks it: the number is cut in two, the two halves fall away, 22
+  shards scatter, the card shakes, the flash goes red and it says WAS
+  INFINITE LEVEL n. An Anchor that saves the Run shows the same card in gold
+  with the level held and the Anchors left counted. `body.perf` and
+  `body.less-motion` keep the card still: the halves hold their split and the
+  crack stays drawn. `sfx('shatter')` and `sfx('inflevel')` are its two sounds.
+  The death card's own text still carries the short RUN ENDED / ANCHOR line.
 - **Infinite Invasion.** Continuing a Run joins a match already at war: 30 to
   50 percent of the lobby is still standing (seeded with the match), the storm
   is two or three rings in, and up to twelve of the players in it are Infinites
@@ -368,8 +402,13 @@ drops with your loot.
 
 **New base mechanics.** The Trench Breaker loads one shell at a time
 (`perPellet`); the Pulse Blaster runs a thirty-shot `cells` bank that opens its
-cone and overheats after the bank; the Volcanic Minigun has no magazine, spins
-from 700 to 1400 rpm and detonates every twentieth round; the Sporecaster locks
+cone and overheats after the bank; the Volcanic Minigun has no magazine and
+spins up without a top — the fire rate doubles again with every step past
+its 1400, and past spin 3 (`spinLaser`) it is a laser (`laserBeam` in
+`src/game/13-combat.js`): one beam from the barrel to whatever the crosshair
+is on, burning 190 per second (up 20% per step of spin) with `LASER` on the
+readout, and every fifth of a second it still shoves and every half second
+it still detonates; the Sporecaster locks
 after one second and its round steers; the Infinite Edge is a melee blade that
 gains 18% damage per elimination; shockwaves and the grappler carry their fall
 damage and impulses do not; and the med kit heals 60 over four seconds.
@@ -418,7 +457,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `assets/` | the pack: textures, the splash and menu art, the tray icon, the WAV sounds |
 | `assets/models/` | the guns: one real `.glb` per flooded gun, and a manifest that lists them |
 | `vendor/three.module.js` | three.js r160, from the app instead of a CDN |
-| `fonts/` | the type: `burbank-big-condensed-bold.woff` (Fortnite's own face, the one `css/fonts.css` serves under every family name) and the woff2 files it replaced |
+| `fonts/` | the type: `heading-now-44-regular.woff`, `-45-medium`, `-46-bold` and `-48-heavy` (Fortnite's current menu face, the ones `css/fonts.css` serves under every family name) and the woff2 files it replaced |
 | `electron/` | the windows: a loopback server, the menu, the tray, profile backup and restore, deep links, the file check, updates |
 | `electron/files.json` | the build manifest: SHA-256 of the shipped files the anti-cheat hashes back |
 | `server/party-server.js` | the party relay, started with the app |
@@ -537,12 +576,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.14.0` today) with
+publishes the release for the version in `package.json` (`v11.15.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.14.0 → 11.15.0): "version" in package.json,
+# bump the release by one (11.15.0 → 11.16.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -560,7 +599,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.14.0 && git push origin v11.14.0`), through `release.yml`. The version and
+v11.15.0 && git push origin v11.15.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

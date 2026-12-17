@@ -350,7 +350,9 @@ function updatePlayer(dt) {
       player.overheated = false;
     }
     if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
-      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * 0.9);
+      // the spin comes down faster the higher it climbed: a laser that was
+      // let go of falls back to a gun in a second or two, not a minute
+      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * (0.9 + (heldIt.spin || 0) * 0.6));
     }
   } else {
     player.heat = itemHeat(heldIt);

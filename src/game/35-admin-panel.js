@@ -343,3 +343,81 @@ document.querySelectorAll('.adminChip').forEach((c) => {
   });
 });
 
+/* ---- the mid-match panel: F9 ----
+   The admin panel is a tab of the lobby menu, so a match had none. F9 drops
+   this one over the HUD for a tester account (or one who has unlocked the
+   panel), and Escape or F9 closes it. The chips are the lobby panel's own, so
+   a toggle reads on both sides, and the one thing this one gives a match is
+   the Volcanic Minigun in the slot in your hands. */
+const adminMidEl = document.getElementById('adminMid');
+
+function adminMidShown() {
+  return !!adminMidEl && !adminMidEl.classList.contains('hide');
+}
+
+function adminMidOpen() {
+  if (!adminMidEl) return;
+  if (!admin.unlocked) { toast('ADMIN IS LOCKED', 'sub'); return; }
+  adminMidEl.classList.remove('hide');
+  renderAdmin();
+  // the cursor has to be free to press anything: the pointer is let go, and
+  // the trigger is dropped with it
+  clearCombatInput();
+  if (document.pointerLockElement) document.exitPointerLock();
+  sfx('switch');
+}
+
+function adminMidClose() {
+  if (!adminMidEl) return;
+  adminMidEl.classList.add('hide');
+  // back into the match: the pointer is the crosshair again
+  if (!COARSE && (state.phase === 'play' || state.phase === 'drop')) lockPointer();
+}
+
+function adminMidToggle() {
+  if (adminMidShown()) adminMidClose(); else adminMidOpen();
+}
+
+/* The Volcanic Minigun goes into the slot in your hands, so the panel closes
+   onto a minigun already in them: no belt to load, no magazine to run dry —
+   hold the trigger and it spins up until it is a laser. */
+function adminGiveMinigun() {
+  if (!admin.unlocked) return;
+  if (!player.alive) { toast('START A MATCH FIRST', 'sub'); return; }
+  const it = makeWeapon('vulcanminigun', R_EXOTIC);
+  const slot = player.slot >= 0 && player.slot < player.inv.length ? player.slot : 0;
+  player.inv[slot] = it;
+  player.slot = slot;
+  player.reloading = false;
+  refreshHotbar();
+  updateAmmoReadout();
+  sfx('unlock');
+  toast('EXOTIC MINIGUN · VOLCANIC MINIGUN', 'sub');
+  setTimeout(() => toast('HOLD FIRE · IT SPINS UP UNTIL IT IS A LASER', 'sub'), 1300);
+}
+
+window.addEventListener('keydown', (e) => {
+  if (keyCapture || e.repeat) return;
+  if (e.code === 'F9') {
+    if (state.phase !== 'play' && state.phase !== 'drop') return;
+    e.preventDefault();
+    adminMidToggle();
+    return;
+  }
+  if (e.code === 'Escape' && adminMidShown()) {
+    e.preventDefault();
+    adminMidClose();
+  }
+}, true);
+
+const adminMidCloseEl = document.getElementById('adminMidClose');
+if (adminMidCloseEl) adminMidCloseEl.addEventListener('click', adminMidClose);
+const adminMidMinigunEl = document.getElementById('adminMidMinigun');
+if (adminMidMinigunEl) {
+  adminMidMinigunEl.addEventListener('click', () => { audioInit(); adminGiveMinigun(); adminMidClose(); });
+}
+const adminMidRefillEl = document.getElementById('adminMidRefill');
+if (adminMidRefillEl) adminMidRefillEl.addEventListener('click', () => { audioInit(); adminRefill(); });
+const adminMidKillEl = document.getElementById('adminMidKill');
+if (adminMidKillEl) adminMidKillEl.addEventListener('click', () => { audioInit(); adminKillAll(); });
+

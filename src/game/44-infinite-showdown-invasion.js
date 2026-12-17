@@ -875,3 +875,124 @@ function renderInfinitePanel() {
 
 const infEndEl = document.getElementById('infEndBtn');
 if (infEndEl) infEndEl.addEventListener('click', () => { audioInit(); infiniteAbandonRun(); });
+
+/* ---------------- the Run's card at the end of a match ----------------
+   The Run has a card of its own over everything the moment a match ends, so
+   the counter is never something to go looking for:
+
+   - WIN in a Battle Royale or Duos playlist: the Infinite Level rolls up one.
+     The orb fills gold, the number counts from the level it was to the level
+     it is now on an ease-out, and it lands with a pop. A new record says so.
+   - LOSE on a Run with no Infinite Anchor to spend: the Run shatters. The
+     number cracks in two, the two halves fall away, the shards scatter, the
+     card shakes and the flash goes red, and it says what the level was.
+   - An Infinite Anchor that saves the Run shows the same card in gold: the
+     level stands still and the card counts the Anchors left.
+
+   The card is self-timing — it leaves on its own — so nothing has to close
+   it, and a match that ends any other way (a tournament, Reload, Ranked, the
+   OG island) never sees it. */
+let infEndTimers = [];
+
+function infEndHide() {
+  for (let i = 0; i < infEndTimers.length; i++) clearTimeout(infEndTimers[i]);
+  infEndTimers = [];
+  const el = document.getElementById('infEnd');
+  if (!el) return;
+  el.classList.add('hide');
+  el.classList.remove('win', 'lose', 'saved', 'leaving');
+}
+
+/* The shards of the break: a ring of glass triangles under the orb, each one
+   thrown its own way by the two properties the keyframes read. */
+function infEndShards() {
+  const host = document.getElementById('ieShards');
+  if (!host) return;
+  host.innerHTML = '';
+  if (!(typeof UX_MOTION === 'function' && UX_MOTION())) return;
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement('i');
+    s.className = 'ieShard';
+    const a = (i / 22) * TAU + Math.random() * 0.5;
+    const d = 90 + Math.random() * 210;
+    s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(0) + 'px');
+    s.style.setProperty('--dy', (Math.sin(a) * d + 70).toFixed(0) + 'px');
+    s.style.setProperty('--rot', ((Math.random() - 0.5) * 900).toFixed(0) + 'deg');
+    s.style.animationDelay = (0.16 + Math.random() * 0.18).toFixed(2) + 's';
+    s.style.width = (9 + Math.random() * 13).toFixed(0) + 'px';
+    s.style.height = (11 + Math.random() * 16).toFixed(0) + 'px';
+    host.appendChild(s);
+  }
+}
+
+/* kind is 'win', 'lose' or 'saved'. from and to are the Infinite Level
+   before and after the match (a loss sends only the level that was lost). */
+function showInfiniteEnd(kind, from, to, opts) {
+  const el = document.getElementById('infEnd');
+  if (!el) return;
+  infEndHide();
+  const o = opts || {};
+  const best = infiniteBest();
+  const was = Math.max(0, Math.floor(from || 0));
+  const now = Math.max(0, Math.floor(to || 0));
+  const lost = Math.max(1, was);
+
+  const kicker = document.getElementById('ieKicker');
+  const title = document.getElementById('ieTitle');
+  const sub = document.getElementById('ieSub');
+  const lvl = document.getElementById('ieLvl');
+  const halfL = document.getElementById('ieHalfL');
+  const halfR = document.getElementById('ieHalfR');
+  const shown = kind === 'lose' ? String(lost) : String(now);
+  if (lvl) { lvl.textContent = shown; if (lvl.classList) lvl.classList.remove('pop'); }
+  if (halfL) halfL.textContent = shown;
+  if (halfR) halfR.textContent = shown;
+  infEndShards();
+
+  if (kind === 'lose') {
+    if (kicker) kicker.textContent = 'INFINITE RUN ENDED';
+    if (title) title.textContent = 'RUN SHATTERED';
+    if (sub) sub.textContent = 'WAS INFINITE LEVEL ' + lost + ' · BEST ' + best + ' · THE RUN IS OVER';
+    sfx('shatter');
+  } else if (kind === 'saved') {
+    const left = infiniteAnchors();
+    if (kicker) kicker.textContent = 'INFINITE ANCHOR';
+    if (title) title.textContent = 'RUN SAVED';
+    if (sub) sub.textContent = 'INFINITE LEVEL ' + Math.max(1, now) + ' HELD · ' +
+      left + ' ANCHOR' + (left === 1 ? '' : 'S') + ' LEFT';
+    sfx('unlock');
+  } else {
+    if (kicker) kicker.textContent = 'INFINITE LEVEL';
+    if (title) title.textContent = o.best ? 'NEW PERSONAL BEST' : 'INFINITE ROYALE';
+    if (sub) sub.textContent = 'LEVEL ' + was + ' → ' + now + ' · BEST ' + best;
+    sfx('inflevel');
+    // the counter rolls from the level it was to the level it is now on an
+    // ease-out, and the last step lands with its own pop
+    const still = !(typeof UX_MOTION === 'function' && UX_MOTION());
+    if (lvl && now > was && !still) {
+      const start = performance.now();
+      const span = 1150;
+      const tick = (t) => {
+        const k = Math.min(1, (t - start) / span);
+        const e = 1 - Math.pow(1 - k, 3);
+        const v = Math.round(was + (now - was) * e);
+        if (lvl.textContent !== String(v)) lvl.textContent = String(v);
+        if (k < 1) requestAnimationFrame(tick);
+        else if (lvl.classList) {
+          lvl.classList.add('pop');
+          infEndTimers.push(setTimeout(() => lvl.classList.remove('pop'), 420));
+        }
+      };
+      lvl.textContent = String(was);
+      requestAnimationFrame(tick);
+    }
+  }
+
+  el.classList.add(kind);
+  el.classList.remove('hide', 'leaving');
+  const hold = kind === 'lose' ? 3600 : (kind === 'saved' ? 2500 : 2900);
+  infEndTimers.push(setTimeout(() => {
+    el.classList.add('leaving');
+    infEndTimers.push(setTimeout(infEndHide, 420));
+  }, hold));
+}

@@ -219,8 +219,11 @@ const WEAPONS = {
      within the gun's range, and the mushroom locks; the round then steers to
      them. Aim near them, not pinned on them. */
   sporecaster: { name: 'Sporecaster', ammo: 'medium', dmg: 34, rpm: 60, mag: 3, reload: 2.4, spread: 0.020, ads: 0.008, pellets: 1, hs: 1.4, range: 220, auto: false, sfx: 'geyser', bulletSpeed: 78, homing: true, lockTime: 1.0, noFalloff: true },
-  /* Exotic: no magazine at all, and it spins up while the trigger is held. */
-  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
+  /* Exotic: no magazine at all, and it spins up while the trigger is held. The
+     spin has no top: every whole step doubles the fire rate again, so it climbs
+     past its own 1400 and keeps climbing — at spinLaser the rounds run
+     together into one beam and it is a laser (laserBeam in 13-combat.js). */
+  vulcanminigun: { name: 'Volcanic Minigun', ammo: 'light', dmg: 15, rpm: 700, mag: 0, reload: 0, spread: 0.045, ads: 0.030, pellets: 1, hs: 1.4, range: 180, auto: true, sfx: 'minigun', spin: true, spinTop: 1400, spinStep: 0.05, spinLaser: 3, laserDps: 190, every: 20, blastR: 3, blastDmg: 30, lowGrav: true, fixedRarity: R_EXOTIC },
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
      harder — up to three times. */
   infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },

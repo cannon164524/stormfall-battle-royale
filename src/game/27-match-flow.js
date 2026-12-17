@@ -677,7 +677,15 @@ function endMatch(win, killerName) {
   // a tournament match is its own queue: it never climbs or ends the Run —
   // read before the tournament block clears state.tourneyId
   const runMatch = runPlaylist() && !state.tourneyId;
-  if (!win && runMatch) infiniteLoseRun();
+  if (!win && runMatch) {
+    infiniteLoseRun();
+    // the Run's own card over the death screen: the break, or the Anchor that
+    // saved it — the card says which and leaves on its own (44-infinite)
+    if (state.runLost) showInfiniteEnd('lose', state.runLost, 0);
+    else if (state.runAnchored) {
+      showInfiniteEnd('saved', 0, Math.max(1, Math.floor(profile.infiniteLevel || 0)));
+    }
+  }
 
   const placement = placementNow(!!win);
 
@@ -758,6 +766,8 @@ function endMatch(win, killerName) {
     // with is the one the invasion drops with. Other playlists leave the Run
     // where it is and continue their own queue.
     const runWin = runMatch;
+    const runFrom = Math.floor(profile.infiniteLevel || 0);
+    const bestBefore = infiniteBest();
     if (runWin) infiniteWinRun(); else saveProfile();
     state.timeScale = 0.35;
     announce({
@@ -765,9 +775,16 @@ function endMatch(win, killerName) {
       sub: runWin ? 'INFINITE LEVEL ' + profile.infiniteLevel : 'THE STORM HAS PASSED',
       icon: CREST_CROWN, dur: 3200,
     });
-    // The victory card is replaced by the ascent: ten seconds into space, then
+    // The victory card is replaced by the Run's own card — the Infinite Level
+    // rolls up one — and then by the ascent: ten seconds into space, where
     // the Infinite Royale card asks: continue the Run, or take a break.
-    setTimeout(() => startSpaceCine(runWin ? profile.infiniteLevel : 0), 900);
+    if (runWin) {
+      const runTo = Math.floor(profile.infiniteLevel || 0);
+      setTimeout(() => showInfiniteEnd('win', runFrom, runTo, { best: runTo > bestBefore }), 700);
+      setTimeout(() => startSpaceCine(profile.infiniteLevel), 3700);
+    } else {
+      setTimeout(() => startSpaceCine(0), 900);
+    }
   } else if (isOG()) {
     // the day-one build ended on the end screen itself, not in a cinematic
     showEndScreen(false);
@@ -1261,8 +1278,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 14 };
-const VERSION_PREV = '11.13.0';
+const VERSION = { season: 11, release: 15 };
+const VERSION_PREV = '11.14.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

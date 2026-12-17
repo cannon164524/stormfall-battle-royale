@@ -540,6 +540,29 @@ function playSound(kind, vol) {
       noiseLayer({ type: 'bandpass', f1: 5200, f2: 900, q: 0.8, dur: 0.6, gain: 0.2, rev: 0.5 });
       noiseLayer({ type: 'lowpass', f1: 620, f2: 120, dur: 0.42, gain: 0.24 });
       break;
+    /* the Infinite Run breaking: glass under a dropped sky — a bright burst
+       that falls away, then the low thud of the level hitting the floor */
+    case 'shatter':
+      noiseLayer({ type: 'highpass', f1: 7200, f2: 2600, dur: 0.16, gain: 0.34 });
+      noiseLayer({ type: 'bandpass', f1: 4200, f2: 900, q: 1.2, dur: 0.55, gain: 0.34, rev: 0.35, at: 0.04 });
+      thump({ f1: 520, f2: 70, dur: 0.6, gain: 0.34, at: 0.02 });
+      noiseLayer({ type: 'lowpass', f1: 800, f2: 160, dur: 0.7, gain: 0.3, at: 0.18 });
+      break;
+    /* the Infinite Level rolling up one: a rising three-note chime over a
+       soft shimmer */
+    case 'inflevel':
+      thump({ f1: 523, f2: 523, dur: 0.42, gain: 0.17, rev: 0.5 });
+      thump({ f1: 784, f2: 786, dur: 0.5, gain: 0.17, rev: 0.5, at: 0.18 });
+      thump({ f1: 1047, f2: 1049, dur: 0.62, gain: 0.15, rev: 0.5, at: 0.5 });
+      noiseLayer({ type: 'highpass', f1: 5200, f2: 7000, dur: 0.5, gain: 0.09, rev: 0.5, at: 0.3 });
+      break;
+    /* the Volcanic Minigun as a laser: the beam itself, a low growl under a
+       tearing hiss */
+    case 'beamBurn':
+      thump({ type: 'sawtooth', f1: 88, f2: 92, dur: 0.16, gain: 0.14, rev: 0.3 });
+      thump({ type: 'square', f1: 240, f2: 230, dur: 0.14, gain: 0.08 });
+      noiseLayer({ type: 'bandpass', f1: 3200, f2: 2400, q: 0.9, dur: 0.14, gain: 0.14, rev: 0.3 });
+      break;
     case 'death': noiseLayer({ type: 'lowpass', f1: 520, f2: 90, dur: 0.7, gain: 0.4, rev: 0.4 }); thump({ f1: 230, f2: 38, dur: 0.65, gain: 0.34 }); break;
     case 'bodyfall': noiseLayer({ type: 'lowpass', f1: 320, f2: 110, dur: 0.2, gain: 0.5 }); thump({ f1: 95, f2: 45, dur: 0.16, gain: 0.34 }); break;
     case 'land': noiseLayer({ type: 'lowpass', f1: 300, f2: 110, dur: 0.16, gain: 0.42 }); thump({ f1: 90, f2: 45, dur: 0.12, gain: 0.28 }); break;

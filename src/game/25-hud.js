@@ -133,7 +133,8 @@ function refreshHotbar() {
       ammoResEl.textContent = ' | BLADE';
     } else if (w.spin) {
       ammoMagEl.textContent = '∞';
-      ammoResEl.textContent = ' | ' + Math.round(lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin || 0)) + ' RPM';
+      ammoResEl.textContent = ' | ' + (spinIsLaser(w, it.spin || 0) ? 'LASER'
+        : Math.round(spinRpm(w, it.spin || 0)) + ' RPM');
     } else {
       ammoMagEl.textContent = player.reloading ? '—' : '∞';
       ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
@@ -243,7 +244,8 @@ function updateAmmoReadout() {
     if (ammoResEl) {
       if (sw && sw.melee) ammoResEl.textContent = ' | BLADE';
       else if (sw && sw.spin) {
-        ammoResEl.textContent = ' | ' + Math.round(lerp(sw.rpm, sw.spinTop || sw.rpm * 2, it.spin || 0)) + ' RPM';
+        ammoResEl.textContent = ' | ' + (spinIsLaser(sw, it.spin || 0) ? 'LASER'
+          : Math.round(spinRpm(sw, it.spin || 0)) + ' RPM');
       } else {
         ammoResEl.textContent = player.overheated ? ' | OVERHEATED' : ' | HEAT ' + Math.round(clamp(player.heat || 0, 0, 1) * 100) + '%';
       }

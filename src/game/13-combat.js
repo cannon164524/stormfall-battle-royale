@@ -347,6 +347,19 @@ function bloomCap(w) {
   return Math.min(BLOOM_ADD_MAX, w.spread * (rapidFire(w) ? 1.1 : 1.6));
 }
 
+/* The Volcanic Minigun's spin. It has no top: every whole step on the spin
+   doubles the fire rate again — 700, 1400, 2800, 5600 and on — and the number
+   never stops climbing while the trigger is held. Past `spinLaser` the rounds
+   run together into one beam, and the gun is a laser (laserBeam below). */
+function spinRpm(w, spin) {
+  const base = Math.max(1, w.rpm || 1);
+  const top = Math.max(base * 2, w.spinTop || base * 2);
+  return base * Math.pow(top / base, Math.max(0, spin || 0));
+}
+function spinIsLaser(w, spin) {
+  return !!w.spin && (spin || 0) >= (w.spinLaser || 3);
+}
+
 function playerFire() {
   if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
   if (!player.alive || player.dropping || player.knocked) return;
@@ -404,12 +417,14 @@ function playerFire() {
     }
   }
   if (usesAmmo && !adminOn('infAmmo')) it.mag = Math.max(0, (it.mag || 0) - 1);
-  // The minigun spins up while it is held, so the same trigger gets faster.
+  // The Volcanic Minigun spins up while it is held and never stops: the same
+  // trigger gets faster until the rounds are one beam.
   let rpm = w.rpm;
   if (w.spin) {
-    it.spin = clamp((it.spin || 0) + 0.05, 0, 1);
-    rpm = lerp(w.rpm, w.spinTop || w.rpm * 2, it.spin);
+    it.spin = (it.spin || 0) + (w.spinStep || 0.05);
+    rpm = spinRpm(w, it.spin);
     it.spinCount = (it.spinCount || 0) + 1;
+    if (spinIsLaser(w, it.spin)) { laserBeam(it, w); return; }
   }
   player.nextFire = state.time + 60 / (rpm * (hasSpritePower('rpm') ? 1.15 : 1));
 
@@ -591,6 +606,66 @@ function playerFire() {
   camRig.recoil += (scopedAds ? kick * 0.15 : kick) * (firstPersonActive() ? FP_RECOIL : 1);
   sfx(w.sfx);
   updateAmmoReadout();
+}
+
+/* ---- THE VOLCANIC MINIGUN AT THE END OF ITS SPIN ----
+   Past spinLaser the gun is no longer a gun: it is a laser. There are no
+   rounds left to make out — the beam is drawn every frame from the barrel to
+   whatever the crosshair is on, and that whatever burns. The burn is per
+   second, so a fast frame and a slow one pay the same, and the spin keeps
+   climbing behind it: the readout goes on up and the beam burns harder. */
+function laserBeam(it, w) {
+  const dt = Math.max(0.001, Math.min(0.1,
+    state.time - (it.laserAt == null ? state.time - 0.016 : it.laserAt)));
+  it.laserAt = state.time;
+  player.nextFire = state.time;
+  player.lastShotAt = state.time;
+  it.lastShotAt = state.time;
+
+  const origin = camera.position.clone();
+  const base = new THREE.Vector3();
+  camera.getWorldDirection(base);
+  const aim = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
+  const dir = aim || base;
+  const hit = hitTest(origin, dir, w.range, null, player.team);
+
+  const muzzle = new THREE.Vector3();
+  if (firstPersonActive() && fpMuzzleWorld(muzzle)) { /* the view model's muzzle */ }
+  else if (player.rig && player.rig.flash) player.rig.flash.getWorldPosition(muzzle);
+  else { muzzle.copy(player.pos); muzzle.y += 1.35; }
+
+  const end = hit.point ? hit.point.clone() : origin.clone().addScaledVector(dir, w.range);
+  const mult = RARITY[it.rarity].mult * (hasSpritePower('dmg') ? 1.12 : 1) *
+    (adminOn('oneShot') ? 100 : 1) * (hasBoon('med_ember') ? 1.12 : 1) *
+    (hasSet('warden') ? 1.1 : 1);
+  const over = Math.max(0, it.spin - (w.spinLaser || 3));
+  const burn = (w.laserDps || 180) * mult * (1 + over * 0.2) * dt;
+
+  if (hit.kind !== 'none') {
+    applyShotDamage(hit, burn, w.hs || 1, 'You', hit.dist, false);
+    // the belt's shove and its every-twentieth blast keep their own pace
+    if (state.time - (it.laserSpecialAt == null ? -9 : it.laserSpecialAt) > 0.16) {
+      it.laserSpecialAt = state.time;
+      weaponSpecial(w, hit, dir, burn * 6);
+    }
+    if (state.time - (it.laserBlastAt == null ? -9 : it.laserBlastAt) > 0.5 && hit.point) {
+      it.laserBlastAt = state.time;
+      blastDamage(hit.point, w.blastR || 3, w.blastDmg || 30, hit.bot);
+    }
+  }
+  // the beam: two pooled tracers laid on the same line every frame read as
+  // one burning line from the barrel to the mark
+  tracerFX(muzzle, end, 0xffb347);
+  tracerFX(muzzle, end, 0xff5a2a);
+  flashMuzzle(player.rig);
+  camRig.recoil += 0.0016;
+  // a beam does not bloom: the reticle stays the reticle
+  player.bloom = 0;
+  if (state.time - (it.laserHumAt == null ? -9 : it.laserHumAt) > 0.11) {
+    it.laserHumAt = state.time;
+    sfx('beamBurn');
+    updateAmmoReadout();
+  }
 }
 
 /* Out of reserve ammo: the first dry gun hands you an ammo synth — unless you

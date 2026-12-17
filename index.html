@@ -1039,6 +1039,44 @@
 </div>
 
 
+<!-- ============================== ADMIN · MID MATCH ==============================
+     The lobby's admin panel sits behind the menu, so a match had none. F9
+     drops this one over the HUD for a tester account (or one who has unlocked
+     the panel): the cheats, a refill, and the Volcanic Minigun into the slot
+     in your hands. Escape or F9 closes it, and it leaves the pointer free
+     while it is up. The chips are the lobby panel's own, so a toggle reads on
+     both sides (35-admin-panel.js). -->
+<div id="adminMid" class="hide" role="dialog" aria-modal="false" aria-labelledby="adminMidTitle">
+  <div class="amCard">
+    <div class="amHead">
+      <div>
+        <div class="amKicker">DEVELOPER · IN MATCH</div>
+        <div class="amTitle" id="adminMidTitle">ADMIN PANEL</div>
+      </div>
+      <button class="amClose" id="adminMidClose" type="button">ESC</button>
+    </div>
+    <div class="seatLabel">CHEATS</div>
+    <div class="adminGrid">
+      <button class="adminChip" data-adm="god">GOD MODE<b>NO DAMAGE</b></button>
+      <button class="adminChip" data-adm="aimbot">AIMBOT<b>LOCK + NO SPREAD</b></button>
+      <button class="adminChip" data-adm="oneShot">ONE SHOT<b>1000 DAMAGE</b></button>
+      <button class="adminChip" data-adm="infAmmo">NO HEAT<b>NEVER OVERHEATS</b></button>
+      <button class="adminChip" data-adm="infMats">INFINITE MATS<b>FREE BUILDS</b></button>
+      <button class="adminChip" data-adm="speed">SUPER SPEED<b>2.4X MOVE</b></button>
+    </div>
+    <div class="seatLabel">EXOTIC</div>
+    <div class="adminActions">
+      <button class="mpAction" id="adminMidMinigun">GIVE EXOTIC MINIGUN</button>
+    </div>
+    <div class="seatLabel">QUICK ACTIONS</div>
+    <div class="adminActions">
+      <button class="mpAction" id="adminMidRefill">REFILL HEALTH + AMMO</button>
+      <button class="mpAction" id="adminMidKill">ELIMINATE ALL BOTS</button>
+    </div>
+    <div class="amNote">F9 OR ESC CLOSES · THE SESSION ONLY</div>
+  </div>
+</div>
+
 <div id="adminGate" class="hide">
   <div class="gateBox">
     <div class="gateKicker">RESTRICTED</div>
@@ -1099,6 +1137,36 @@
       <div><b id="statTime">0:00</b><span>SURVIVED</span></div>
     </div>
     <button id="againBtn">MAIN MENU</button>
+  </div>
+</div>
+
+<!-- ============================== THE RUN AT THE END OF A MATCH ==============================
+     The Infinite Run's card, over the death card, the victory card and the
+     ascent: a win rolls the Infinite Level up one — the orb fills, the number
+     counts to the new level and lands — and a loss breaks it: the number
+     cracks in two, the two halves fall away, the shards scatter and the
+     streak is gone. An Infinite Anchor that saves the Run shows the same card
+     with the level held. It is self-timing and leaves on its own; the code is
+     showInfiniteEnd in src/game/44-infinite-showdown-invasion.js. -->
+<div id="infEnd" class="hide" aria-live="assertive">
+  <div class="ieFx">
+    <div class="ieFlash"></div>
+    <div class="ieRing"></div>
+    <div class="ieShards" id="ieShards"></div>
+  </div>
+  <div class="ieInner">
+    <div class="ieKicker" id="ieKicker">INFINITE LEVEL</div>
+    <div class="ieOrb">
+      <svg class="ieCrack" viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M46 2 L92 72 L64 86 L120 130 L98 140 L166 198" />
+        <path d="M92 72 L52 116 M120 130 L150 158" />
+      </svg>
+      <span class="ieLvl" id="ieLvl">0</span>
+      <span class="ieHalf ieL" id="ieHalfL" aria-hidden="true">0</span>
+      <span class="ieHalf ieR" id="ieHalfR" aria-hidden="true">0</span>
+    </div>
+    <div class="ieTitle" id="ieTitle">INFINITE ROYALE</div>
+    <div class="ieSub" id="ieSub"></div>
   </div>
 </div>
 
@@ -1334,16 +1402,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.14.0</b>
+        <b id="wnVersion">v11.15.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.13.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.14.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE GAME WEARS FORTNITE'S OWN TYPE</b> — every headline, label, number and price is now drawn in Burbank Big Condensed, the face Fortnite's lobby, HUD and shop are set in, instead of Anton and Barlow. The font ships with the game, so the exe and the one-file page both wear it with the network off.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE LOBBY AND THE HUD</b> — the section names, the mode title, the PLAY button, the health and shield numbers, the slot counters and the kill feed are all Burbank now, condensed and heavy the way Fortnite's are.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE SHOP, THE LOCKER AND THE PANELS</b> — the tile names, the prices, the pass tiers, the match brief, the dialogs and the result cards take the same face, so one street-clean type runs from the lobby to the last screen.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE RUN HAS A CARD AT THE END OF A MATCH</b> — win on a Run and the Infinite Level rolls up one on a glowing orb, the number counting to the new level and landing with a pop, and a new record says so. Lose with no Anchor to spend and it breaks: the number cracks in two, the halves fall away, the shards scatter and the card shakes red. An Anchor that saves the Run is the same card in gold, with the level held.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE VOLCANIC MINIGUN NEVER STOPS SPINNING UP</b> — hold the trigger and the fire rate doubles again and again with no top to stop at, and past the spin it is a laser: one beam from the barrel to whatever the crosshair is on, burning per second while the readout says LASER.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE TYPE IS HEADING NOW, AND F9 IS AN ADMIN PANEL IN A MATCH</b> — Fortnite's current menu face (Heading Now, four weights) replaces the heavy condensed one that was hard to read at label size. And F9 in a match drops the developer panel over the HUD for a tester account: the cheats, a refill, and GIVE EXOTIC MINIGUN into your hands.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
