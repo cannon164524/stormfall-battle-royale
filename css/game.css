@@ -16428,10 +16428,25 @@ body.ui14 #playRowEl #playBtn:disabled {
    THE NARROW PAGE
 
    Last of all, because these restate rules the block above wrote with
-   !important: a phone and a Chromebook window lay the sections along one row
-   above the art, put the card across the foot of the screen, and keep the orb
-   in the corner without crowding the card.
+   !important: the section row has to hold every name without clipping one, and
+   a phone lays it along a single line above the art with the card across the
+   foot of the screen.
    ========================================================================== */
+@media (max-width: 1500px) {
+  body.ui14 #menu .cashTag { display: none !important; }
+  body.ui14 #menu .verTag { display: none !important; }
+  body.ui14 #menu .tab { font-size: 14.5px !important; padding: 9px 11px !important; }
+  body.ui14 #menu .tabs { gap: 2px !important; margin-left: 16px !important; }
+  body.ui14 #menu #accEntry { padding: 7px 11px !important; font-size: 13px !important; }
+}
+@media (max-width: 1280px) {
+  body.ui14 #menu .tab { font-size: 13px !important; padding: 8px 8px !important; letter-spacing: .02em !important; }
+  body.ui14 #menu .tabs { gap: 0 !important; margin-left: 12px !important; }
+  body.ui14 #menu .logo { font-size: 18px !important; }
+  body.ui14 .sideFoot { gap: 5px !important; padding-left: 8px !important; }
+  body.ui14 #menu .fnAvatar { width: 34px !important; height: 34px !important; }
+}
+
 @media (max-width: 1180px) {
   body.ui14 #playRowEl { left: 26px !important; bottom: 26px !important; width: 330px !important; padding: 20px 18px 18px !important; }
   body.ui14 #playRowEl .fnModeTitle { font-size: 38px !important; }
@@ -16440,6 +16455,23 @@ body.ui14 #playRowEl #playBtn:disabled {
   body.ui14 .fnLevel .fnOrb { width: 84px !important; height: 84px !important; }
   body.ui14 .fnLevel .fnOrb b { font-size: 50px !important; }
   body.ui14 .fnLevel .fnLevelLabel { font-size: 17px !important; }
+}
+
+/* the section row has to hold all eight names without clipping one: the wallet
+   and the version chip give way before a section does */
+@media (max-width: 1500px) {
+  body.ui14 #menu .cashTag { display: none !important; }
+  body.ui14 #menu .verTag { display: none !important; }
+  body.ui14 #menu .tab { font-size: 14.5px !important; padding: 9px 11px !important; }
+  body.ui14 #menu .tabs { gap: 2px !important; margin-left: 16px !important; }
+  body.ui14 #menu #accEntry { padding: 7px 11px !important; font-size: 13px !important; }
+}
+@media (max-width: 1280px) {
+  body.ui14 #menu .tab { font-size: 13px !important; padding: 8px 8px !important; letter-spacing: .02em !important; }
+  body.ui14 #menu .tabs { gap: 0 !important; margin-left: 12px !important; }
+  body.ui14 #menu .logo { font-size: 18px !important; }
+  body.ui14 .sideFoot { gap: 5px !important; padding-left: 8px !important; }
+  body.ui14 #menu .fnAvatar { width: 34px !important; height: 34px !important; }
 }
 
 @media (max-width: 900px) {
