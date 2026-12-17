@@ -1040,6 +1040,7 @@ function setBotCount(n) {
   const def = modeDef();
   const q = document.getElementById('queueMode');
   if (q && def.queue) q.textContent = def.short + ' — ' + def.queue(state.botsWanted);
+  renderFrontEnd();
 }
 botRangeEl.addEventListener('input', () => setBotCount(parseInt(botRangeEl.value, 10)));
 document.getElementById('botMinus').addEventListener('click', () => { setBotCount(state.botsWanted - 1); sfx('reload'); });
@@ -1234,8 +1235,10 @@ function setMode(m) {
   if (sub) sub.textContent = def.desc;
   const mb = document.getElementById('mbMode');
   if (mb) mb.textContent = def.name.toUpperCase();
+  // the card's own two lines over the yellow button
+  renderFrontEnd();
   const menuEl = document.getElementById('menu');
-  if (menuEl) menuEl.classList.remove('modesOpen');
+  if (menuEl) menuEl.classList.remove('modesOpen', 'settingsOpen');
   // the bus lines are only worth picking in a mode that opens on the bus
   setBusRoute(busRoute ? busRoute.id : '');
   refreshRank();
@@ -1258,8 +1261,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 12 };
-const VERSION_PREV = '11.11.0';
+const VERSION = { season: 11, release: 13 };
+const VERSION_PREV = '11.12.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -1284,6 +1287,8 @@ function setVersionUI() {
   // the Infinite Royale: the hero's tag, the lobby's panel and the dock's
   // CONTINUE RUN all read from the same place
   renderInfinitePanel();
+  // and the card in the corner: the mode's two lines and its chip
+  if (typeof renderFrontEnd === 'function') renderFrontEnd();
 }
 
 /* ---------------- tester accounts ----------------

@@ -406,6 +406,8 @@ function accountStatus(text) {
   if (el) el.textContent = account.signedIn ? account.name.toUpperCase() : 'SIGN IN';
   const note = document.getElementById('accStatus');
   if (note) note.textContent = text || '';
+  // the name plate over the outfit is the account's name
+  if (typeof renderFrontEnd === 'function') renderFrontEnd();
 }
 
 function accountSetMode(mode) {

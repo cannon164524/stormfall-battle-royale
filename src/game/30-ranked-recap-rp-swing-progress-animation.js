@@ -416,6 +416,8 @@ function renderShop() {
     const free = skinIsFree(sk.id);
     const d = document.createElement('div');
     d.className = 'card' + (owned ? ' equipped' : '');
+    // the tile wears the outfit's own colour, as a Chapter 8 shop tile does
+    d.style.setProperty('--fnTint', RARITY[sk.rarity].color + '80');
     d.innerHTML =
       '<div class="rarBar" style="background:' + RARITY[sk.rarity].color + '"></div>' +
       miniHTML(sk) +
@@ -441,6 +443,7 @@ function renderLocker() {
     if (owned) ownedCount++;
     const d = document.createElement('div');
     d.className = 'card' + (equipped ? ' equipped' : '') + (!owned ? ' locked' : '');
+    d.style.setProperty('--fnTint', RARITY[sk.rarity].color + '80');
     d.innerHTML =
       '<div class="rarBar" style="background:' + RARITY[sk.rarity].color + '"></div>' +
       miniHTML(sk) +
@@ -766,7 +769,12 @@ document.querySelectorAll('.pocketOpt').forEach((b) => {
 function switchTab(tab) {
   state.menuTab = tab;
   const menuEl = document.getElementById('menu');
-  if (menuEl) menuEl.classList.remove('modesOpen');
+  if (menuEl) {
+    menuEl.classList.remove('modesOpen', 'settingsOpen');
+    // the Play room is the key art, not a page on a dark field: the art is
+    // painted only while it is the room that is open
+    menuEl.classList.toggle('onPlay', tab === 'play');
+  }
   document.querySelectorAll('.tab').forEach((t) => {
     t.classList.toggle('active', t.dataset.tab === tab);
   });

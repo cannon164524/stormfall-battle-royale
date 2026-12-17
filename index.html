@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/game.css">
 </head>
-<body class="ui9 ui10 ui12 ui13">
+<body class="ui9 ui10 ui12 ui13 ui14">
 
 <canvas id="game"></canvas>
 
@@ -293,6 +293,9 @@
 <div id="menu">
   <aside class="sideNav">
     <div class="brand">
+      <span class="bnMark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 7.6 12 4l8 3.6v5.1c0 3.6-2.7 6.5-8 7.3-5.3-.8-8-3.7-8-7.3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 11.1h6M9 14.3h4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </span>
       <div class="logo">STORMFALL</div>
       <div class="tagline">CHAPTER <b>2</b></div>
     </div>
@@ -331,24 +334,37 @@
       </button>
     </nav>
     <div class="sideFoot">
+      <div class="cashTag"><i class="cashCoin">$</i><b id="cashAmount">0</b></div>
+      <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
       <button id="accEntry" type="button">SIGN IN</button>
       <button id="adminEntry" class="hide">ADMIN</button>
+      <button class="fnBurger" id="fnMenuBtn" type="button" aria-label="Menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="fnAvatar" id="pcAvatar"></div>
+      <span id="pcSkin" class="fnOff">RECRUIT</span>
       <div class="verTag" id="verTag">v10.42</div>
+      <div class="seasonTimer" id="seasonTimer">CHAPTER 2</div>
     </div>
   </aside>
 
   <div class="mainPane">
     <header class="paneHead">
       <div class="paneTitle" id="paneTitle">PLAY</div>
-      <div class="topRight">
-        <div class="cashTag"><i class="cashCoin">$</i><b id="cashAmount">0</b></div>
-        <div class="vbTag"><i class="vbCoin">V</i><b id="vbAmount">0</b><span class="capTag hide" id="vbCap">CAP</span></div>
-      </div>
     </header>
 
   <div class="lobby" id="lobbyEl">
+    <!-- the art: a nebula sky, two golden arcs, and the dark mirror floor the
+         outfit stands on. UI 14 draws it in CSS so the page has no texture. -->
+    <div class="fnArt" aria-hidden="true">
+      <i class="fnArc fnArc1"></i>
+      <i class="fnArc fnArc2"></i>
+      <i class="fnFloor"></i>
+    </div>
+
     <div id="lobbyHero">
       <div class="heroGlow"></div>
+      <div class="heroDisc"></div>
       <div class="heroFig" id="lobbyHeroFig"></div>
       <div class="heroMeta">
         <span class="heroKicker" id="heroKicker">CHAPTER 2</span>
@@ -356,6 +372,14 @@
         <span class="heroTag">THE CALDERA</span>
         <span class="heroTag hide" id="infLevelTag">INFINITE LVL 0</span>
       </div>
+    </div>
+
+    <!-- the right side of the lobby: the Infinite Level orb and the personal
+         best chip — the only two things Fortnite puts on that side -->
+    <div class="fnLevel">
+      <div class="fnLevelLabel">INFINITE LEVEL</div>
+      <div class="fnOrb"><b id="fnOrbLvl">0</b></div>
+      <div class="fnBest"><span>PERSONAL BEST</span><b id="fnBestLvl">0</b></div>
     </div>
 
     <div id="motd" class="hide" role="status" aria-live="polite">
@@ -367,24 +391,19 @@
       <div class="motdBody" id="motdBody"></div>
       <a class="motdLink hide" id="motdLink" target="_blank" rel="noopener noreferrer"></a>
     </div>
+
+    <!-- the phone's way into the picker, and the bus line: the cards are the
+         picker at every size now, so the bar only exists for older pages -->
     <button id="modeBar" type="button">
       <span class="mbLabel">GAME MODE</span>
       <b id="mbMode">BATTLE ROYALE</b>
       <span class="mbHint">CHANGE MODE</span>
     </button>
 
-    <div id="routeRow">
-      <span class="routeLabel">BUS LINE</span>
-      <button class="routeChip on" data-route="" type="button">ANY</button>
-      <button class="routeChip" data-route="north" type="button">NORTHERN</button>
-      <button class="routeChip" data-route="east" type="button">EASTERN</button>
-      <button class="routeChip" data-route="south" type="button">SOUTHERN</button>
-    </div>
-
     <div class="lobbyCols">
     <div class="modeRow" id="modeRowEl">
       <div class="mpkHead">
-        <span class="mpkTitle">ALL GAME MODES</span>
+        <span class="mpkTitle">GAME MODES</span>
         <button id="modesClose" type="button">CLOSE</button>
       </div>
       <div class="modeGroup">
@@ -507,6 +526,15 @@
     </div>
 
     <div class="lobbyFoot">
+      <!-- the bus lines: which way the bus crosses the island -->
+      <div id="routeRow">
+        <span class="routeLabel">BUS LINE</span>
+        <button class="routeChip on" data-route="" type="button">ANY</button>
+        <button class="routeChip" data-route="north" type="button">NORTHERN</button>
+        <button class="routeChip" data-route="east" type="button">EASTERN</button>
+        <button class="routeChip" data-route="south" type="button">SOUTHERN</button>
+      </div>
+
       <div class="seatPanel" id="botSeatEl">
         <div class="seatLabel">LOBBY SIZE</div>
         <div class="seatRow">
@@ -625,18 +653,24 @@
   </div>
 
   <div class="playRow" id="playRowEl">
-    <div class="playerCard">
-      <div class="pcAvatar" id="pcAvatar"></div>
-      <div class="pcInfo">
-        <div class="pcName">YOU</div>
-        <div class="pcSkin" id="pcSkin">Recruit</div>
-      </div>
+    <button class="fnBrief" id="fnBriefBtn" type="button" aria-label="Match settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 3.4v2.4M12 18.2v2.4M3.4 12h2.4M18.2 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M18 6l-1.7 1.7M7.7 16.3 6 18"/></svg>
+    </button>
+    <b class="fnModeTitle" id="fnModeTitle">BATTLE ROYALE</b>
+    <div class="fnChipRow">
+      <button class="fnChip" id="fnSettingsChip" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2"/><circle cx="9" cy="16" r="2.2"/></svg>
+        <span id="fnChipMode">Solo · 20 Bots</span>
+      </button>
+      <button class="fnChip fnHolo" id="fnSpriteChip" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 4.2 14 9.6l5.4 2-5.4 2-2 5.4-2-5.4-5.4-2 5.4-2z"/></svg>
+        <b>Equip A Sprite</b>
+      </button>
     </div>
     <div class="queueInfo">
       <div class="queueMode" id="queueMode">SOLO — <span id="queueBots">24</span> OPPONENTS</div>
       <div class="queueSub" id="queueSub">Survive the storm. Take the crown.</div>
     </div>
-    <div class="seasonTimer" id="seasonTimer">CHAPTER 2</div>
     <button id="playBtn">DEPLOY</button>
   </div>
 
@@ -1303,14 +1337,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.12.0</b>
+        <b id="wnVersion">v11.13.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.11.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.12.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ADMIN PANEL BELONGS TO THE TESTERS</b> — the ADMIN button in the sidebar's foot and the panel behind it now exist only for tester accounts: everyone else sees neither the button nor the panel, a launcher hash of <b>#admin</b> falls back to the Play room, and signing out hands the room back. The password opens nothing but a tester's own door.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE LOBBY IS A LOBBY NOW</b> — the page of cards is gone. The Play room is the full-bleed key art: a nebula sky with two golden arcs over a dark mirror floor, your outfit standing in the middle on a glowing disc with its name plate above its head. The sections are one flat row of white capitals along the top and the only pill on it is the one you are in. Bottom left is a single plum card — the mode in two lines, the settings chip, the seasonal chip — and the big flat neon-yellow button under them. Top right is the Infinite Level orb with its blue bloom and the personal-best chevron.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE HUD IS FORTNITE'S</b> — health and shield are two plain bars with no border and their numbers beside them, shield over health; the slot row is right-anchored with the magazine readout at its left behind a cyan rule; the counters are a column beside a square minimap wearing cyan corner brackets; and the reticle is an open bracket square with a centre dot.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE SHOP IS A WALL OF ART</b> — tall rounded tiles whose whole face takes the outfit's own colour, the name and price set into the art, a lit white ring on the tile you are on, and the page dots down the left. The locker wears the same tiles.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

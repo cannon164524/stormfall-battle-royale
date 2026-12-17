@@ -844,6 +844,10 @@ function renderInfinitePanel() {
   set('infBest', String(best));
   set('infKills', kills + ' / ' + INF_TRACK_END);
   set('infAnchors', String(anchors));
+  // the lobby's own readout, top right: the orb of Infinite Level and the
+  // bevelled personal-best chip under it
+  set('fnOrbLvl', String(lvl));
+  set('fnBestLvl', String(best));
   const fill = document.getElementById('infFill');
   if (fill) fill.style.width = clamp(kills / INF_TRACK_END, 0, 1) * 100 + '%';
   const next = infiniteNextReward();

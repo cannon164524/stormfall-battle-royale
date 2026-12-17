@@ -466,7 +466,6 @@ function refreshWallet() {
   const pcSkin = document.getElementById('pcSkin');
   const pcAvatar = document.getElementById('pcAvatar');
   const heroFig = document.getElementById('lobbyHeroFig');
-  const heroName = document.getElementById('lobbyHeroName');
   if (pcSkin) {
     const sk = equippedSkin();
     pcSkin.textContent = sk.name.toUpperCase();
@@ -478,7 +477,9 @@ function refreshWallet() {
       heroFig.dataset.skin = sk.id;
       heroFig.innerHTML = miniHTML(sk);
     }
-    if (heroName) heroName.textContent = sk.name.toUpperCase();
+    // the name plate over the figure is the player's, not the outfit's: the
+    // front end fills it (and the level badge beside it) when the room is drawn
+    if (typeof renderFrontEnd === 'function') renderFrontEnd();
   }
 }
 

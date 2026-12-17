@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.12.0. It used to be one `index.html` file with
+A third-person battle royale, v11.13.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.12.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.13.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.12.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.13.0.exe` — the portable one, no install, just play.
 
-The `11.12.0` is the version in `package.json`; every build names its exes,
+The `11.13.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.13.0`, not
+its lobby chip and in its What's New card. The next update is `11.14.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.12.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.13.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -97,31 +97,48 @@ user data, so they survive an update.
 
 ## The look
 
-The game's interface wears **UI 13 · The Sidebar** — the last layer in
-`css/game.css`, scoped under `body.ui13` (a class on the page's body). It is a
-new shape and not a new coat of paint: the tabs have left the bar across the
-top and are a column of their own down the left, each with a line icon and its
-name, with the wordmark over them and the account under them. What was the top
-bar is now the page's own header — the section's name in big type on the left,
-the wallet's two chips on the right — and the lobby reads as a bento: the
-outfit across the top, the game modes down the left (in the open, on a
-computer, not only in a sheet), the brief down the right, and the dock along
-the foot with the one blue button on it. The Play tab's own room was put back
-together in 11.10.0: the mode cards are the game mode picker at every size —
-a grid in the room on a computer and a sideways shelf under the outfit on a
-phone — the brief scrolls in its own column (under the modes on a phone), the
-old mode bar is gone, and the dock keeps its place at the foot without taking
-the room over; the rail and the tabs are untouched. Every other tab is full
-screen: pushing LOCKER, SPRITES, ITEM SHOP, BATTLE PASS, COMPETITIVE,
-MULTIPLAYER, SETTINGS or ADMIN hides the Play room for good (the play room's
-own flex rule had out-ranked `.hide`, so it stayed on top of every tab and
-squashed it underneath the game modes). Quiet labels are in mixed case now
-rather than tiny spaced capitals. The surface is a neutral near-black with one
-blue accent (`#0a84ff`), soft rounded plates (8 · 12 · 18 · 24 px and pills),
-layered elevation, and **Inter** for the text with **Sora** for the display
-type. The match HUD, the dialogs and the touch pad keep the round cards of
-UI 12, and the whole layer is settled by the same Reduce motion and
-Performance switches.
+The game's interface wears **UI 14 · Infinite** — the last layer in
+`css/game.css`, scoped under `body.ui14` (a class on the page's body). It is a
+copy of the front end Fortnite Infinite (Chapter 8, Season 1) ships, measured
+off 1920×1080 captures, and it replaces the sidebar shape rather than restyling
+it:
+
+- **The lobby is the key art.** Full-bleed: a violet nebula sky, two golden
+  arcs sweeping across it, a starfield, and a dark mirror floor along the
+  bottom. Your outfit stands centred on a bright disc with the party's name
+  plate above its head (a red class badge carrying the battle pass tier, then
+  the name in white condensed type). There is no page of cards.
+- **The sections are one flat row** of white condensed capitals along the top —
+  PLAY · LOCKER · SPRITES · SHOP · BATTLE PASS · COMPETITIVE · MULTIPLAYER ·
+  SETTINGS — and the only pill on it is the section you are in (`#e6ace4` with
+  near-black plum type). The wallet, the menu button and the round avatar sit at
+  the right end of the same row.
+- **The card in the bottom-left corner** (`#460b4b → #571348`, 20 px radius) is
+  the mode: its name in two white lines, a dusty-rose settings chip
+  (`#a94b8a`), the holographic seasonal chip, and the big flat neon-yellow
+  button (`#f8fd25`, 18 px radius, near-black tracked capitals). Clicking the
+  settings chip opens the match brief down the right of the room — lobby size,
+  pocket item, modifiers, rank, contracts and the Infinite Royale.
+- **Top right** is the Infinite Level: the label, the blue orb with its bloom
+  and its big numeral, and the bevelled personal-best chevron under it.
+- **The HUD** takes the same measurements: shield and health are two plain bars
+  with no border and their numbers beside them (cyan over green, shield ~70 % of
+  health's height); the slot row is right-anchored with the magazine at its left
+  behind a cyan rule and a solid white band across the selected slot's foot;
+  the counters are a column beside a square minimap wearing cyan corner
+  brackets and violet bloom; the reticle is an open bracket square with a centre
+  dot; the kill feed is plain text with a hard shadow.
+- **The shop and the locker** are a wall of tall art tiles (272 × 394 with a
+  22 px radius) whose whole face takes the outfit's rarity colour, the name and
+  the price set into the bottom of the art, a lit white ring on the tile you are
+  on, and the page dots down the left of the shop.
+
+Type is one condensed family throughout — **Barlow Condensed** for labels and
+numbers, **Anton** for the display lines — and everything else is flat: no
+blur on the lobby card, no gradients on the buttons, no drop shadows on panels.
+Every selector is scoped under `body.ui14` and written at the end of the
+sheet, so it outranks UI 9 through 13 without a fight. The layer settles under
+the same Reduce motion and Performance switches.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
@@ -388,6 +405,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/42-island-life.js` | the full map, the storm on the map, landing spots, town henchmen and vaults, benches, supply crates, fishing |
 | `src/game/44-infinite-showdown-invasion.js` | the Run, the Infinite Invasion (mid-match too), the Showdown, the track and the gold arrival effect |
 | `src/game/45-infinite-announcer.js` | the Infinite announcer: the spoken and captioned lines |
+| `src/game/46-front-end.js` | the lobby's Fortnite card: the mode's two lines, its chip and the two buttons |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -513,12 +531,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.12.0` today) with
+publishes the release for the version in `package.json` (`v11.13.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.12.0 → 11.13.0): "version" in package.json,
+# bump the release by one (11.13.0 → 11.14.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -536,7 +554,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.12.0 && git push origin v11.12.0`), through `release.yml`. The version and
+v11.13.0 && git push origin v11.13.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
