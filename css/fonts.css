@@ -1,76 +1,59 @@
-/* Stormfall — Season 9. The webfonts, kept with the game so the desktop app
- * looks the same with the network switched off. The Google Fonts <link> in
- * index.html stays as the browser path; these faces are declared after it, so
- * they win wherever the files are here. */
+/* Stormfall — Season 11. Fortnite's own type: Burbank Big Condensed (the Bold
+ * cut, in fonts/burbank-big-condensed-bold.woff). It is kept with the game, so
+ * the desktop app and the single-file page wear it with the network off; the
+ * single-file build writes it in as a data URI (tools/build-single-file.mjs).
+ *
+ * Every family the stylesheets name — Anton, Barlow Condensed, Barlow Semi
+ * Condensed, Archivo, Sora and Inter — is declared here on that one file and
+ * over the whole weight range, so everything they set (the lobby, the HUD, the
+ * shop, the panels) lands on Burbank and none of the rules have to be
+ * rewritten. There is no Google Fonts <link> in index.html any more: the one
+ * file is the only source of type the page has. */
 
 @font-face {
   font-family: 'Anton';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/anton-latin-400-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }
 
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/archivo-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }
 
 @font-face {
   font-family: 'Sora';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/sora-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }
 
 @font-face {
   font-family: 'Inter';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/inter-latin-400-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }
 
 @font-face {
   font-family: 'Barlow Condensed';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('../fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }
 
 @font-face {
   font-family: 'Barlow Semi Condensed';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('../fonts/barlow-semi-condensed-latin-500-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('../fonts/barlow-semi-condensed-latin-600-normal.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Barlow Semi Condensed';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('../fonts/barlow-semi-condensed-latin-700-normal.woff2') format('woff2');
+  src: url('../fonts/burbank-big-condensed-bold.woff') format('woff');
 }

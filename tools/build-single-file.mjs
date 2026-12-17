@@ -32,7 +32,26 @@ const pkg = JSON.parse(read('package.json'));
 const version = pkg.version;
 
 let html = read('index.html');
-const css = read('css/fonts.css') + '\n' + read('css/game.css');
+
+/* The page is one file with nothing beside it, so a font it names by path is a
+   font it does not have: each url('../fonts/…') is replaced by the file itself,
+   written in as a data URI, so the game wears its own type from a file:// path
+   with the network off. A font the stylesheet names and the build cannot find
+   stops the build here rather than shipping a page in the fallback face. */
+const FONT_URL = /url\('\.\.\/fonts\/([^']+)'\)/g;
+function inlineFonts(source) {
+  return source.replace(FONT_URL, (all, name) => {
+    const file = join(root, 'fonts', name);
+    if (!existsSync(file)) {
+      console.error('single file: fonts/' + name + ' is missing');
+      process.exit(1);
+    }
+    const type = name.endsWith('.woff2') ? 'woff2' : 'woff';
+    return "url('data:font/" + type + ';base64,' + readFileSync(file).toString('base64') + "')";
+  });
+}
+
+const css = inlineFonts(read('css/fonts.css') + '\n' + read('css/game.css'));
 const watchdog = read('js/boot.js');
 const desktop = read('js/desktop.js');
 let game = read('js/game.js');
