@@ -933,35 +933,13 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
    1366x768 has far less room than a desktop with a real card. Nothing about
    this reaches the Windows build, which keeps its own numbers. */
 const PAGE_BUILD = false;
-/* THE SCHOOL LAPTOP: the page pasted into Codecademy's editor runs inside a
-   small preview frame under codecademy.com, where the school's filter lets
-   little else through and the frame is slow. The frame says so: its own host
-   name, the page that refers it, or the frame it sits in (Chrome lists its
-   ancestors). `?school` says so anywhere (for trying it on a laptop at home).
-   There the island is drawn at 0.62x with a 72 m draw distance, the fewest
-   props, the slowest HUD and bots thinking four at a time, so the game still
-   reads as the game inside the frame. It only ever applies to a page build,
-   never the exe. */
-function schoolFrame() {
-  try {
-    if (/(^|\.)codecademy\.com$/i.test(location.hostname || '')) return true;
-    if (/codecademy\.com/i.test(document.referrer || '')) return true;
-    const anc = location.ancestorOrigins;
-    if (anc && anc.length) {
-      for (let i = 0; i < anc.length; i++) if (/codecademy\.com/i.test(anc[i])) return true;
-    }
-  } catch (e) { /* ignore */ }
-  return false;
-}
-const SCHOOL_BUILD = PAGE_BUILD && (schoolFrame() || /[?&]school\b/.test(location.search || ''));
 /* The page starts near its real resolution and the adaptive ladder below only
    trims it a little (0.8 down to 0.62): the rest of the page's speed comes from
    the lighter scene it draws (fewer props, an opaque sea, fewer terrain
    triangles, bots thinking in thirds, the HUD repainting slower), so the image
-   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6; the
-   school frame starts lower and may drop further (0.62/0.45). */
-const PERF_PIXEL_RATIO = SCHOOL_BUILD ? 0.62 : PAGE_BUILD ? 0.8 : 0.75;
-const MIN_PIXEL_SCALE = SCHOOL_BUILD ? 0.45 : PAGE_BUILD ? 0.62 : 0.6;
+   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6. */
+const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.8 : 0.75;
+const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.62 : 0.6;
 /* Adaptive resolution: this multiplies the base ratio when frames get long. */
 let pixelScale = 1;
 let qualityAcc = 0;
@@ -1175,7 +1153,7 @@ function buildTerrain(map) {
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   // the page build draws a lighter grid: a third less vertices in the one mesh
   // that is always on screen
-  const segs = SCHOOL_BUILD ? 96 : PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
+  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -1257,7 +1235,7 @@ function buildTerrain(map) {
       ? { color: 0x11606e }
       : { color: 0x11606e, transparent: true, opacity: 0.88 };
     waterMesh = new THREE.Mesh(
-      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, SCHOOL_BUILD ? 36 : PAGE_BUILD ? 48 : 96, 1),
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, PAGE_BUILD ? 48 : 96, 1),
       new THREE.MeshLambertMaterial(waterOpts)
     );
     waterMesh.rotation.x = -Math.PI / 2;
@@ -3138,7 +3116,7 @@ function populateWorld() {
 
   // trees (kept out of buildings) — fewer on the page build: every tree is four
   // draw calls, and the forest is scenery rather than anything you can use
-  const treeTries = SCHOOL_BUILD ? 80 : PAGE_BUILD ? 110 : 200;
+  const treeTries = PAGE_BUILD ? 110 : 200;
   for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 255 * shrink;
@@ -3151,7 +3129,7 @@ function populateWorld() {
   }
 
   // rocks
-  const rockTries = SCHOOL_BUILD ? 30 : PAGE_BUILD ? 42 : 80;
+  const rockTries = PAGE_BUILD ? 42 : 80;
   for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 265 * shrink;
@@ -12963,7 +12941,7 @@ const storm = {
 
 function buildStormVisual() {
   if (storm.visual) return;
-  const geo = new THREE.CylinderGeometry(1, 1, 1, SCHOOL_BUILD ? 28 : PAGE_BUILD ? 40 : 80, 1, true);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, PAGE_BUILD ? 40 : 80, 1, true);
   const stormMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -14028,7 +14006,7 @@ function tracerFX(from, to, color) {
     // the page build keeps a smaller pool: fewer cylinders standing in the
     // scene means less to draw on an integrated GPU, and 24 is still more
     // tracers than a fight ever has in the air at once
-    if (tracerPool.length >= (SCHOOL_BUILD ? 14 : PAGE_BUILD ? 24 : 40)) return;
+    if (tracerPool.length >= (PAGE_BUILD ? 24 : 40)) return;
     const group = new THREE.Group();
     const core = new THREE.Mesh(
       new THREE.CylinderGeometry(0.022, 0.022, 1, 5),
@@ -14076,7 +14054,7 @@ function spawnTravelBullet(from, to, speed, onLand, color, resolve, homing) {
   const settle = () => {
     if (onLand) onLand(resolve ? resolve() : null);
   };
-  if (bullets.length > (SCHOOL_BUILD ? 10 : PAGE_BUILD ? 16 : 24) || dist < 1) { settle(); return; }
+  if (bullets.length > (PAGE_BUILD ? 16 : 24) || dist < 1) { settle(); return; }
   const dir = to.clone().sub(from);
   if (dir.lengthSq() < 1e-6) { settle(); return; }
   dir.normalize();
@@ -18519,8 +18497,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 20 };
-const VERSION_PREV = '11.19.0';
+const VERSION = { season: 11, release: 21 };
+const VERSION_PREV = '11.20.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -21221,9 +21199,8 @@ let mapAcc = 0;   // the minimap's own tick, so the page build can halve it
    ========================================================================= */
 /* The page build draws less of the island: 105 m instead of 140 m, which is
    where a Chromebook's frame budget goes furthest. Bots, props and loot all
-   read this same number. The school frame (a page pasted into Codecademy)
-   draws 72 m of it. */
-const RENDER_DIST = SCHOOL_BUILD ? 72 : PAGE_BUILD ? 105 : 140;
+   read this same number. */
+const RENDER_DIST = PAGE_BUILD ? 105 : 140;
 let rdAccum = 0;
 
 function updateRenderDistance(dt) {
@@ -21248,7 +21225,7 @@ function updateRenderDistance(dt) {
   // A bot is a rig of a few dozen meshes: the page build draws them closer in
   // (62% of its draw distance) so a screen full of fighters does not turn into
   // a thousand draw calls.
-  const botR = R * (SCHOOL_BUILD ? 0.5 : PAGE_BUILD ? 0.62 : 0.85);
+  const botR = R * (PAGE_BUILD ? 0.62 : 0.85);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.rig) continue;
@@ -21396,10 +21373,10 @@ function animate(now) {
      steps and its 0.6 floor. */
   qualityAcc += dtBase;
   qualityFrames++;
-  const qWindow = SCHOOL_BUILD ? 1 : PAGE_BUILD ? 1 : 3;
-  const qTarget = SCHOOL_BUILD ? 45 : PAGE_BUILD ? 55 : 50;
-  const qStep = SCHOOL_BUILD ? 0.06 : PAGE_BUILD ? 0.045 : 0.15;
-  const qDrops = SCHOOL_BUILD ? 6 : PAGE_BUILD ? 4 : 3;
+  const qWindow = PAGE_BUILD ? 1 : 3;
+  const qTarget = PAGE_BUILD ? 55 : 50;
+  const qStep = PAGE_BUILD ? 0.045 : 0.15;
+  const qDrops = PAGE_BUILD ? 4 : 3;
   if (qualityAcc >= qWindow) {
     const fps = qualityFrames / qualityAcc;
     qualityAcc = 0;
@@ -21483,7 +21460,7 @@ function animate(now) {
        of them a frame on the page build, with the step passed in so their
        timers stay honest. A Chromebook's CPU is sharing one core with the
        canvas, so the page gives the brains notice. */
-    const botStep = SCHOOL_BUILD ? 4 : PAGE_BUILD ? 3 : 2;
+    const botStep = PAGE_BUILD ? 3 : 2;
     botPhase = (botPhase + 1) % botStep;
     for (let i = botPhase; i < bots.length; i += botStep) {
       const b = bots[i];
@@ -21531,7 +21508,7 @@ function animate(now) {
   /* The HUD writes a pile of DOM every tick, which is CPU time a Chromebook
      would rather give the canvas: the page build repaints it 12 times a
      second instead of 20. */
-  if (hudAcc >= (SCHOOL_BUILD ? 0.12 : PAGE_BUILD ? 0.08 : 0.05)) {
+  if (hudAcc >= (PAGE_BUILD ? 0.08 : 0.05)) {
     hudAcc = 0;
     updateTourPlacement();
     updateRankPlacement();
@@ -21540,7 +21517,7 @@ function animate(now) {
        expensive thing the HUD does. The page build gives it every third tick:
        at four frames a second an arrow does not read any slower. */
     mapAcc++;
-    if (SCHOOL_BUILD ? (mapAcc % 4) === 0 : (!PAGE_BUILD || (mapAcc % 3) === 0)) drawMinimap();
+    if (!PAGE_BUILD || (mapAcc % 3) === 0) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;
@@ -24598,10 +24575,7 @@ function accountSignOut() {
    only thing that sends a player back to the gate. */
 async function accountBoot() {
   const saved = accountSaved();
-  // the school frame cannot reach the account service: a fresh start there
-  // goes straight to offline play rather than to a sign-in card that could not
-  // sign anyone in
-  if (!saved) { if (!SCHOOL_BUILD) openAccountGate('in'); return; }
+  if (!saved) { openAccountGate('in'); return; }
   account.name = saved.name;
   account.uid = saved.uid || '';
   account.access = saved.access || '';
@@ -24610,13 +24584,6 @@ async function accountBoot() {
   // The tester account keeps its panel even while the account service is
   // unreachable: the panel is local and this device already holds its session.
   adminAccountGrant(saved.name);
-  if (SCHOOL_BUILD) {
-    // no account call is made from the school frame: the profile stays the one
-    // on this device, and nothing is pushed
-    account.signedIn = false;
-    accountStatus('OFFLINE · SIGN IN TO SYNC YOUR ITEMS');
-    return;
-  }
   try {
     await accountToken();
     if (!account.uid) {
@@ -25492,9 +25459,6 @@ async function loadMotd() {
 
   try {
     const base = MOTD_URL;
-    // the school frame cannot reach a Gist: only the message already here is
-    // shown, so no blocked request waits in the background
-    if (SCHOOL_BUILD) { motdShow(data); return; }
     const res = await fetch(base + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const parsed = JSON.parse(await res.text());
@@ -25605,8 +25569,6 @@ function loadWeaponStats() {
   } catch (e) { /* ignore */ }
 
   if (!WEAPON_STATS_URL) return;
-  // the school frame cannot reach a Gist: the tuned table is not asked for
-  if (SCHOOL_BUILD) return;
   fetch(WEAPON_STATS_URL + '?t=' + Date.now(), { cache: 'no-store' })
     .then((res) => res.ok ? res.text() : null)
     .then((text) => {
@@ -29590,7 +29552,7 @@ function calderaVis() {
   const eg = new THREE.Group();
   eg.visible = false;
   scene.add(eg);
-  const n = SCHOOL_BUILD ? 10 : PAGE_BUILD ? 16 : 30;
+  const n = PAGE_BUILD ? 16 : 30;
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(
       new THREE.SphereGeometry(0.26, 5, 4),
