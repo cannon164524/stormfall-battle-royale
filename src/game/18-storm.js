@@ -31,7 +31,7 @@ const storm = {
 
 function buildStormVisual() {
   if (storm.visual) return;
-  const geo = new THREE.CylinderGeometry(1, 1, 1, PAGE_BUILD ? 40 : 80, 1, true);
+  const geo = new THREE.CylinderGeometry(1, 1, 1, SCHOOL_BUILD ? 28 : PAGE_BUILD ? 40 : 80, 1, true);
   const stormMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,

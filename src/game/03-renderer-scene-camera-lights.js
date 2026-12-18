@@ -13,13 +13,23 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
    1366x768 has far less room than a desktop with a real card. Nothing about
    this reaches the Windows build, which keeps its own numbers. */
 const PAGE_BUILD = false;
+/* THE SCHOOL LAPTOP: the page pasted into Codecademy's editor runs inside a
+   small preview frame on codecademy.com, where the school's filter lets little
+   else through and the frame is slow. The frame's host name says so, and
+   `?school` says so anywhere (for trying it on a laptop at home); there the
+   island is drawn at 0.62x with a 72 m draw distance, the fewest props, the
+   slowest HUD and bots thinking four at a time, so the game still reads as the
+   game inside the frame. It only ever applies to a page build, never the exe. */
+const SCHOOL_BUILD = PAGE_BUILD && (/(^|\.)codecademy\.com$/i.test(location.hostname || '') ||
+  /[?&]school\b/.test(location.search || ''));
 /* The page starts near its real resolution and the adaptive ladder below only
    trims it a little (0.8 down to 0.62): the rest of the page's speed comes from
    the lighter scene it draws (fewer props, an opaque sea, fewer terrain
    triangles, bots thinking in thirds, the HUD repainting slower), so the image
-   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6. */
-const PERF_PIXEL_RATIO = PAGE_BUILD ? 0.8 : 0.75;
-const MIN_PIXEL_SCALE = PAGE_BUILD ? 0.62 : 0.6;
+   never has to go blocky to hold a frame rate. The exe keeps 0.75/0.6; the
+   school frame starts lower and may drop further (0.62/0.45). */
+const PERF_PIXEL_RATIO = SCHOOL_BUILD ? 0.62 : PAGE_BUILD ? 0.8 : 0.75;
+const MIN_PIXEL_SCALE = SCHOOL_BUILD ? 0.45 : PAGE_BUILD ? 0.62 : 0.6;
 /* Adaptive resolution: this multiplies the base ratio when frames get long. */
 let pixelScale = 1;
 let qualityAcc = 0;

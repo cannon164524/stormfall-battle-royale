@@ -3,8 +3,9 @@
    ========================================================================= */
 /* The page build draws less of the island: 105 m instead of 140 m, which is
    where a Chromebook's frame budget goes furthest. Bots, props and loot all
-   read this same number. */
-const RENDER_DIST = PAGE_BUILD ? 105 : 140;
+   read this same number. The school frame (a page pasted into Codecademy)
+   draws 72 m of it. */
+const RENDER_DIST = SCHOOL_BUILD ? 72 : PAGE_BUILD ? 105 : 140;
 let rdAccum = 0;
 
 function updateRenderDistance(dt) {
@@ -29,7 +30,7 @@ function updateRenderDistance(dt) {
   // A bot is a rig of a few dozen meshes: the page build draws them closer in
   // (62% of its draw distance) so a screen full of fighters does not turn into
   // a thousand draw calls.
-  const botR = R * (PAGE_BUILD ? 0.62 : 0.85);
+  const botR = R * (SCHOOL_BUILD ? 0.5 : PAGE_BUILD ? 0.62 : 0.85);
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.rig) continue;
@@ -177,10 +178,10 @@ function animate(now) {
      steps and its 0.6 floor. */
   qualityAcc += dtBase;
   qualityFrames++;
-  const qWindow = PAGE_BUILD ? 1 : 3;
-  const qTarget = PAGE_BUILD ? 55 : 50;
-  const qStep = PAGE_BUILD ? 0.045 : 0.15;
-  const qDrops = PAGE_BUILD ? 4 : 3;
+  const qWindow = SCHOOL_BUILD ? 1 : PAGE_BUILD ? 1 : 3;
+  const qTarget = SCHOOL_BUILD ? 45 : PAGE_BUILD ? 55 : 50;
+  const qStep = SCHOOL_BUILD ? 0.06 : PAGE_BUILD ? 0.045 : 0.15;
+  const qDrops = SCHOOL_BUILD ? 6 : PAGE_BUILD ? 4 : 3;
   if (qualityAcc >= qWindow) {
     const fps = qualityFrames / qualityAcc;
     qualityAcc = 0;
@@ -264,7 +265,7 @@ function animate(now) {
        of them a frame on the page build, with the step passed in so their
        timers stay honest. A Chromebook's CPU is sharing one core with the
        canvas, so the page gives the brains notice. */
-    const botStep = PAGE_BUILD ? 3 : 2;
+    const botStep = SCHOOL_BUILD ? 4 : PAGE_BUILD ? 3 : 2;
     botPhase = (botPhase + 1) % botStep;
     for (let i = botPhase; i < bots.length; i += botStep) {
       const b = bots[i];
@@ -312,7 +313,7 @@ function animate(now) {
   /* The HUD writes a pile of DOM every tick, which is CPU time a Chromebook
      would rather give the canvas: the page build repaints it 12 times a
      second instead of 20. */
-  if (hudAcc >= (PAGE_BUILD ? 0.08 : 0.05)) {
+  if (hudAcc >= (SCHOOL_BUILD ? 0.12 : PAGE_BUILD ? 0.08 : 0.05)) {
     hudAcc = 0;
     updateTourPlacement();
     updateRankPlacement();
@@ -321,7 +322,7 @@ function animate(now) {
        expensive thing the HUD does. The page build gives it every third tick:
        at four frames a second an arrow does not read any slower. */
     mapAcc++;
-    if (!PAGE_BUILD || (mapAcc % 3) === 0) drawMinimap();
+    if (SCHOOL_BUILD ? (mapAcc % 4) === 0 : (!PAGE_BUILD || (mapAcc % 3) === 0)) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;

@@ -97,7 +97,7 @@ function calderaVis() {
   const eg = new THREE.Group();
   eg.visible = false;
   scene.add(eg);
-  const n = PAGE_BUILD ? 16 : 30;
+  const n = SCHOOL_BUILD ? 10 : PAGE_BUILD ? 16 : 30;
   for (let i = 0; i < n; i++) {
     const m = new THREE.Mesh(
       new THREE.SphereGeometry(0.26, 5, 4),

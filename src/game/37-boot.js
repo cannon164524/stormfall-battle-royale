@@ -200,6 +200,9 @@ async function loadMotd() {
 
   try {
     const base = MOTD_URL;
+    // the school frame cannot reach a Gist: only the message already here is
+    // shown, so no blocked request waits in the background
+    if (SCHOOL_BUILD) { motdShow(data); return; }
     const res = await fetch(base + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const parsed = JSON.parse(await res.text());
@@ -310,6 +313,8 @@ function loadWeaponStats() {
   } catch (e) { /* ignore */ }
 
   if (!WEAPON_STATS_URL) return;
+  // the school frame cannot reach a Gist: the tuned table is not asked for
+  if (SCHOOL_BUILD) return;
   fetch(WEAPON_STATS_URL + '?t=' + Date.now(), { cache: 'no-store' })
     .then((res) => res.ok ? res.text() : null)
     .then((text) => {
