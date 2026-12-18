@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.27.0. It used to be one `index.html` file with
+A third-person battle royale, v11.28.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.27.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.28.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.27.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.28.0.exe` — the portable one, no install, just play.
 
-The `11.27.0` is the version in `package.json`; every build names its exes,
+The `11.28.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.28.0`, not
+its lobby chip and in its What's New card. The next update is `11.29.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.27.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.28.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -434,10 +434,13 @@ last ring cannot emote, and the emote ends the moment you move or fire.
 
 **M** opens the full map (`src/game/42-island-life.js`): the nine towns named,
 the caldera and its vent, the storm's circle and the next one with its countdown
-and the way it drifts, your own marker with the way you face, and whatever you
-pinged. The relief is the same canvas the minimap crops, so the two agree; the
-storm is drawn by one shared function on both. Scroll or pinch zooms, dragging
-pans, a click pings — or, while the bus doors are still shut, marks a landing
+and the way it drifts, your own marker with the way you face, whatever you
+pinged, and the rift gates — a cyan ring with a diamond in the colour of the
+end it comes out of, faint once the storm has closed it, and on the full map
+only the line from one end of a pair to its other. The relief is the same
+canvas the minimap crops, so the two agree; the storm and the gates are drawn
+by one shared function on both. Scroll or pinch zooms,
+dragging pans, a click pings — or, while the bus doors are still shut, marks a landing
 spot that pulses when they open and steers the dive at it.
 
 The big building in every town is held by two henchmen: one KEEPER with the
@@ -573,6 +576,59 @@ the vents, so a party's two screens throw the same ones.
   ("the lava does not burn you") turns the flows', the bombs' and the
   burning ground's fire damage off, and the shove stays.
 
+## The rift gates
+
+Three pairs of gates open on the caldera island at the start of every match
+(`src/game/49-rift-gates.js`): step into one — **E** — and you come out of the
+back of its twin across the island. One `mulberry32` stream from the match
+seed (`0x51f1a7fe`) places them, so a party's two screens see the same gates
+in the same places: each gate stands 70 to 250 m from the island's middle, on
+land above the tide and clear of the vent's pool, and a pair's ends are at
+least `RIFT_GATE_MIN_D` (90 m) apart. On the day-one island there are none.
+
+- **In the world** a gate is a door of light, not a solid thing: a ring of
+  `RIFT_GATE_R` (2.2 m) standing on the ground, a white inner ring, a veil of
+  colour inside it, a swirl turning the other way in the veil and sparks
+  lifting out of its foot. Additive light, drawn over the terrain and through
+  the air, so it reads from far. Each pair is two different colours (cyan and
+  magenta; violet and cyan; magenta and violet).
+- **A step** puts the body out through the twin's ring, clear of it on its
+  far side (`RIFT_GATE_R + 1.2`) when that is land, or at its middle when it
+  is not, on the ground there and facing on out — the lens is shifted with
+  it instead of swinging across the island. A flash and sparks at both ends,
+  `sfx('gate')`, and a line in the run's status: **THROUGH THE RIFT · n M**.
+  A `RIFT_GATE_COOLDOWN` (4 s) settles before the same body steps again.
+- **The storm closes a gate** over it: a gate outside the storm's ring, or
+  within `RIFT_GATE_STORM_PAD` (6 m) of its edge, is closed — its light
+  shrinks away, its twin then refuses the step, and standing at one says
+  **RIFT GATE CLOSED · THE STORM IS OVER IT**. The gate opens again only
+  if the storm's ring moves back over it (it does not), and the next match
+  lays fresh ones.
+- **On both maps** (`drawRiftGatesOnMap`) a gate is a cyan ring with a
+  diamond at its middle in the colour of the end it comes out of, faint once
+  the storm has closed it. On the full map only, a thin line joins the two
+  ends of a pair that are both open.
+
+## Elimination medals
+
+How you take an elimination earns a medal (`src/game/50-medals.js`), which
+rides the kill feed under the line it was taken for, in its own colour and
+heavier than a feed row, with `sfx('medal')` and its career count printed
+beside it (`profile.medals` keeps the count, saved to the profile):
+
+| medal | taken |
+|---|---|
+| **DOUBLE KILL** / **TRIPLE KILL** / **QUAD KILL** / **RAMPAGE** | 2 / 3 / 4 / 5+ eliminations in one breath (`MEDAL_WINDOW` 6 s) |
+| **HEADSHOT** | the last round went through the head |
+| **LONGSHOT** | the elimination was taken from `MEDAL_LONGSHOT` (85 m) or further |
+| **POINT BLANK** | a shotgun-family gun within `MEDAL_POINTBLANK` (8 m) |
+| **CLUTCH** | taken while at `MEDAL_CLUTCH_HP` (30) hit points or fewer |
+| **BOSS SLAYER** | a boss was put down |
+
+One elimination can earn more than one medal; the rows stagger onto the feed
+one after another. Only the player's eliminates are read, all in the same
+match, and a new match starts the breath count again.
+
 ## Multiplayer
 
 The window starts the game's own party relay — `server/party-server.js`, the same
@@ -613,6 +669,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/46-front-end.js` | the lobby's Fortnite card: the mode's two lines, its chip and the two buttons |
 | `src/game/47-caldera.js` | the live volcano: the eruption cycle, lava bombs and flows, the ash storm, the steam vents and the Emberwing |
 | `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: one continuous camera follow through six beats, soft light effects (the 420 m lift, the infinity portal, the fireball dive and its aim ring), the DOM type over them and the landing, all driven by `IR_CINE` |
+| `src/game/49-rift-gates.js` | the rift gates: three seeded pairs of gates on the caldera island, stepped through with E, closed by the storm, drawn on both maps |
+| `src/game/50-medals.js` | elimination medals: what a double, triple, quad, rampage, headshot, long shot, point blank, clutch or boss kill earns, riding the kill feed |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -738,12 +796,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.27.0` today) with
+publishes the release for the version in `package.json` (`v11.28.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.27.0 → 11.28.0): "version" in package.json,
+# bump the release by one (11.28.0 → 11.29.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -761,7 +819,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.27.0 && git push origin v11.27.0`), through `release.yml`. The version and
+v11.28.0 && git push origin v11.28.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

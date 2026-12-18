@@ -1779,6 +1779,10 @@ function playerDie(killer) {
 
 function killBot(b, killerName, weaponType) {
   if (!b.alive) return;
+  // the medal reads how the last round was taken: a headshot is one, and
+  // the flag does not outlast the elimination it was set for (50-medals.js)
+  const byHead = !!b.killedHead;
+  b.killedHead = false;
   // BOUNTY MARK: the marked bot pays out wherever it falls, then a new
   // bounty is marked while the event runs.
   if (anomaly.type === 'bounty' && b === bountyBot) {
@@ -1813,6 +1817,8 @@ function killBot(b, killerName, weaponType) {
   }
   if (killerName === 'You') {
     player.kills++;
+    // the medals of this elimination ride the kill feed under it
+    medalsKill(b, weaponType, byHead);
     hitmarker(true);
     // the winning kill goes straight to the victory screen: no elimination
     // card and no jackpot card coming up over the top of it

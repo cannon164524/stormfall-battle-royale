@@ -90,6 +90,9 @@ function resetStorm() {
   // the volcano resets with the storm: its own cycle waits for the first
   // circle to close (47-caldera.js)
   calderaReset();
+  // the rift gates close with the storm: they are laid again when the match
+  // starts (49-rift-gates.js)
+  riftGatesReset();
 }
 
 function nextStormPhase() {

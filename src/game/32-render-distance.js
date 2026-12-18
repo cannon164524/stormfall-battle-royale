@@ -291,6 +291,9 @@ function animate(now) {
   // the volcano: the eruption's cycle, its flows, bombs, ash, vents and the
   // Emberwing (47-caldera.js)
   updateCaldera(dt);
+  // the rift gates: their light, the storm that closes them, and the flashes
+  // a step leaves behind (49-rift-gates.js)
+  updateRiftGates(dt);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();

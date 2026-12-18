@@ -154,6 +154,42 @@ const caldera = {
   vis: null,            // the meshes, built the first time they are needed
 };
 
+/* ---- THE RIFT GATES ----
+   Three pairs of gates open on the caldera island at the start of every match:
+   step into one and you come out of its twin across the island. The pairs are
+   drawn from the match seed, so both screens of a party see the same gates in
+   the same places. A gate the storm has closed over does not open. The
+   constants and the match's own state live here; the rules are in
+   49-rift-gates.js. */
+const RIFT_GATE_PAIRS = 3;          // pairs of gates on the island
+const RIFT_GATE_R = 2.2;             // metres from its middle that step in
+const RIFT_GATE_COOLDOWN = 4.0;       // seconds before the same body steps again
+const RIFT_GATE_MIN_D = 90;          // a pair stands at least this far apart (m)
+const RIFT_GATE_RING_MIN = 70;       // ... and between these of the island's middle
+const RIFT_GATE_RING_MAX = 250;
+const RIFT_GATE_STORM_PAD = 6;       // metres inside the storm's ring it still opens
+const RIFT_GATE_BURST = 0.55;         // seconds a rift's flash takes to clear
+const riftGates = {
+  list: [],            // the gates: pair 0..n, x, z, y, yaw, open, twin, ...
+  bursts: [],          // the flashes a step leaves
+  rng: null,           // the match's own stream, so both screens agree
+};
+
+/* ---- ELIMINATION MEDALS ----
+   A medal is a mark for how an elimination was taken: a double, triple,
+   quad or rampage in one breath, a headshot, a long shot, a point blank, a
+   clutch at the edge of dying, or a boss put down. Each rides the kill feed
+   in its own colour with its own sound, and the career count is kept in
+   profile.medals. The table and the rules are in 50-medals.js. */
+const MEDAL_WINDOW = 6.0;             // seconds a run of eliminations counts as one breath
+const MEDAL_LONGSHOT = 85;            // metres a long shot has to be
+const MEDAL_POINTBLANK = 8;           // metres a point blank has to be within
+const MEDAL_CLUTCH_HP = 30;           // hit points a clutch is taken at or below
+const medals = {
+  times: [],            // when the player's recent eliminations were taken
+  lastTime: 0,
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

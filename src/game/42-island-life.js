@@ -472,6 +472,8 @@ function drawBigMap() {
   drawMapMarks(ctx, bmToXY, pxPerM, 1.6);
   // the steam vents on the ash flats and along the shore: the warm-up is the tell
   drawGeysersOnMap(ctx, bmToXY, pxPerM, 1.6);
+  // the rift gates and the way each one leads, on the full map only
+  drawRiftGatesOnMap(ctx, bmToXY, pxPerM, 1.6, 1);
 
   // the bus route while you are on it, and the towns it will pass
   if (bus && player.inBus) {
@@ -556,6 +558,8 @@ function setupIslandLife() {
   upgradeBenches.length = 0;
   supplyDrops.length = 0;
   planSupplyDrops();
+  // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
+  setupRiftGates();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
   setupTownGuards();
 }

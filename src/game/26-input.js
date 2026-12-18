@@ -81,6 +81,8 @@ function interact() {
   if (state.phase === 'staging' || player.inBus) return;
   if (player.driving) { exitVehicle(); return; }
   if (!player.alive || player.dropping || player.knocked) return;
+  // a rift gate the HUD has offered is the one E takes: step through to its twin
+  if (interactTarget && interactTarget.type === 'gate') { useRiftGate(interactTarget.obj); return; }
   // a knocked enemy: the finish option beats a chest or a van; reviving keeps running
   const downed = nearestKnockedEnemy(3.6);
   if (downed) { finishKnocked(downed); return; }

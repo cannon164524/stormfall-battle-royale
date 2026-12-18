@@ -501,7 +501,12 @@ function damageBot(b, amount, attackerName, head, point, attacker) {
     // goes down before the bus does
     if (state.phase === 'staging') b.hp = 1;
     else if (canKnockBot(b)) knockBot(b, attackerName || 'Storm');
-    else killBot(b, attackerName || 'Storm', killWeaponTypeFor(attackerName, attacker));
+    else {
+      // the last round is read for its medal before the body goes down: a
+      // round through the head is a headshot (50-medals.js)
+      b.killedHead = !!head;
+      killBot(b, attackerName || 'Storm', killWeaponTypeFor(attackerName, attacker));
+    }
   } else if (state.phase !== 'staging' && b.skill > 0.45 && !mod('nobuild') && Math.random() < 0.4) botBuild(b);
 }
 

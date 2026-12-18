@@ -772,12 +772,24 @@ function updateHUD() {
     interactTarget = { type: 'ride', obj: rideNear };
     promptText = '<b>E</b> RIDE ALONG · HANDS FREE';
   } else if (player.alive && !player.dropping && !player.knocked) {
+    // a rift gate takes you across the island: its ring is the door
+    const gateNear = (typeof nearestRiftGate === 'function') ? nearestRiftGate(player.pos, RIFT_GATE_R + 1.6) : null;
     // execute-or-revive: the knocked enemy closest to you, if any, offers a finish
     const downedEnemy = nearestKnockedEnemy(3.6);
     const relicSite = (player.relic && state.mode === 'relic') ? nearestExtractSite(player.pos, EXTRACT_RANGE) : null;
     const site = relicSite ? null : ((player.spriteId && !player.spriteExtracted) ? nearestExtractSite(player.pos, EXTRACT_RANGE) : null);
     const van = (relicSite || site) ? null : (mateNeedsReboot() ? nearestVan(player.pos, 3.6) : null);
-    if (downedEnemy) {
+    if (gateNear) {
+      if (gateNear.open && gateNear.twin && gateNear.twin.open) {
+        interactTarget = { type: 'gate', obj: gateNear };
+        const d = Math.round(Math.hypot(gateNear.x - gateNear.twin.x, gateNear.z - gateNear.twin.z));
+        promptText = '<b>E</b> STEP INTO THE RIFT · <b>' + d + '</b> M';
+      } else if (gateNear.open) {
+        promptText = 'THE RIFT\'S TWIN IS CLOSED · THE STORM IS OVER IT';
+      } else {
+        promptText = 'RIFT GATE CLOSED · THE STORM IS OVER IT';
+      }
+    } else if (downedEnemy) {
       interactTarget = { type: 'finish', obj: downedEnemy };
       promptText = '<b>E</b> FINISH ' + String(downedEnemy.name || '').toUpperCase() + ' · <span style="opacity:.7">DENY THE REVIVE</span>';
     } else if (relicSite) {
@@ -1126,6 +1138,8 @@ function drawMinimap() {
   drawMapMarks(ctx, w2m, MAP_SIZE / span, 1);
   // the steam vents on the ash flats and along the shore: the warm-up is the tell
   drawGeysersOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  // the rift gates: a ring and the diamond of the end it comes out of
+  drawRiftGatesOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
 
   // rift anomaly markers — what the active event has spawned
   if (anomaly.type === 'spritehunt' && anomaly.data) {

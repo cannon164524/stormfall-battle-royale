@@ -610,6 +610,18 @@ function playSound(kind, vol) {
       noiseLayer({ type: 'highpass', f1: 5200, f2: 2600, dur: 0.12, gain: 0.22, rev: 0.3 });
       thump({ f1: 520, f2: 260, dur: 0.16, gain: 0.12 });
       break;
+    /* the rift gates: a rising sweep that turns over as it goes through, and
+       the medal's own bright two-note chime */
+    case 'gate':
+      noiseLayer({ type: 'highpass', f1: 600, f2: 5200, q: 0.8, dur: 0.34, gain: 0.4, rev: 0.5, attack: 0.06 });
+      thump({ f1: 180, f2: 820, dur: 0.36, gain: 0.3, rev: 0.4 });
+      thump({ f1: 820, f2: 1640, dur: 0.22, gain: 0.16, at: 0.2, rev: 0.3 });
+      break;
+    case 'medal':
+      thump({ f1: 880, f2: 1320, dur: 0.2, gain: 0.2, rev: 0.4 });
+      thump({ f1: 1320, f2: 1760, dur: 0.3, gain: 0.16, at: 0.09, rev: 0.4 });
+      noiseLayer({ type: 'highpass', f1: 5200, dur: 0.1, gain: 0.08, at: 0.09 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':
