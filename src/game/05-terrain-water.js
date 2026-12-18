@@ -120,7 +120,7 @@ function buildTerrain(map) {
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   // the page build draws a lighter grid: a third less vertices in the one mesh
   // that is always on screen
-  const segs = SCHOOL_BUILD ? 96 : PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
+  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -202,7 +202,7 @@ function buildTerrain(map) {
       ? { color: 0x11606e }
       : { color: 0x11606e, transparent: true, opacity: 0.88 };
     waterMesh = new THREE.Mesh(
-      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, SCHOOL_BUILD ? 36 : PAGE_BUILD ? 48 : 96, 1),
+      new THREE.RingGeometry(82, WORLD_SIZE * 1.6, PAGE_BUILD ? 48 : 96, 1),
       new THREE.MeshLambertMaterial(waterOpts)
     );
     waterMesh.rotation.x = -Math.PI / 2;

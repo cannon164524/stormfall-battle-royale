@@ -1528,7 +1528,7 @@ function populateWorld() {
 
   // trees (kept out of buildings) — fewer on the page build: every tree is four
   // draw calls, and the forest is scenery rather than anything you can use
-  const treeTries = SCHOOL_BUILD ? 80 : PAGE_BUILD ? 110 : 200;
+  const treeTries = PAGE_BUILD ? 110 : 200;
   for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 255 * shrink;
@@ -1541,7 +1541,7 @@ function populateWorld() {
   }
 
   // rocks
-  const rockTries = SCHOOL_BUILD ? 30 : PAGE_BUILD ? 42 : 80;
+  const rockTries = PAGE_BUILD ? 42 : 80;
   for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
     const rad = Math.sqrt(rng()) * 265 * shrink;

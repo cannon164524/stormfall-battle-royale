@@ -1,0 +1,39 @@
+name: Take the play page back off
+
+# Undo of the published play page: the Pages site serves the main branch, so
+# the copy written there as play/index.html is removed from main. It runs once
+# and is deleted from the branch by hand; with no pages.yml left, nothing
+# writes the play page again.
+
+on:
+  push:
+    branches: [season-10c]
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Remove play/index.html from main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 --branch main \
+            "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" \
+            ../mainbranch
+          cd ../mainbranch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f play/index.html ]; then
+            git rm -q play/index.html
+            git commit -m "Take the play page back off"
+            git push origin main
+          else
+            echo "there is no play page on main"
+          fi

@@ -545,10 +545,7 @@ function accountSignOut() {
    only thing that sends a player back to the gate. */
 async function accountBoot() {
   const saved = accountSaved();
-  // the school frame cannot reach the account service: a fresh start there
-  // goes straight to offline play rather than to a sign-in card that could not
-  // sign anyone in
-  if (!saved) { if (!SCHOOL_BUILD) openAccountGate('in'); return; }
+  if (!saved) { openAccountGate('in'); return; }
   account.name = saved.name;
   account.uid = saved.uid || '';
   account.access = saved.access || '';
@@ -557,13 +554,6 @@ async function accountBoot() {
   // The tester account keeps its panel even while the account service is
   // unreachable: the panel is local and this device already holds its session.
   adminAccountGrant(saved.name);
-  if (SCHOOL_BUILD) {
-    // no account call is made from the school frame: the profile stays the one
-    // on this device, and nothing is pushed
-    account.signedIn = false;
-    accountStatus('OFFLINE · SIGN IN TO SYNC YOUR ITEMS');
-    return;
-  }
   try {
     await accountToken();
     if (!account.uid) {
