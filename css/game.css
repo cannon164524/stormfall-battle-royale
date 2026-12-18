@@ -17346,15 +17346,35 @@ body.perf #adminMid { animation: none; }
   animation: irFloatIn .8s cubic-bezier(.2, .9, .3, 1) both;
 }
 @keyframes irFloatIn { from { opacity: 0; transform: translate(-50%, -44%); } }
+/* The floating body: a head, a chest and two arms trailing away, drawn from
+   the body's own gradient and rim light — never one rounded block, which read
+   as a coffin. The parts are the pseudo-elements, so no extra markup is needed
+   and a second figure is a single element again. */
 #irCine .irFloatFig {
-  position: relative; width: min(20vmin, 150px); height: min(34vmin, 250px);
-  border-radius: 44% 44% 30% 30% / 30% 30% 8% 8%;
-  background: linear-gradient(165deg, #101538, #05060f 74%);
+  position: relative; width: min(24vmin, 180px); height: min(36vmin, 260px);
+  animation: irFloatBob 4.2s ease-in-out infinite;
+}
+/* the chest and shoulders: a tapered torso leaning back a little in zero-g */
+#irCine .irFloatFig::before {
+  content: ''; position: absolute; left: 50%; top: 26%; width: 62%; height: 56%;
+  transform: translateX(-50%);
+  border-radius: 46% 46% 30% 30% / 30% 30% 16% 16%;
+  background: linear-gradient(165deg, #12183e, #05060f 76%);
   box-shadow:
     inset 7px 0 20px -6px rgba(55, 246, 255, .95),
     inset -7px 0 20px -6px rgba(255, 47, 208, .95),
     0 26px 60px -20px rgba(47, 107, 255, .8);
-  animation: irFloatBob 4.2s ease-in-out infinite;
+}
+/* the head, sitting above the shoulders on a neck of light */
+#irCine .irFloatFig::after {
+  content: ''; position: absolute; left: 50%; top: 2%; width: 34%; height: 26%;
+  transform: translateX(-50%);
+  border-radius: 48% 48% 44% 44%;
+  background: linear-gradient(165deg, #141a44, #06070f 78%);
+  box-shadow:
+    inset 5px 0 14px -4px rgba(55, 246, 255, .95),
+    inset -5px 0 14px -4px rgba(255, 47, 208, .95),
+    0 0 24px rgba(164, 92, 255, .45);
 }
 #irCine .irFloatFig:nth-child(2) { animation-delay: -1.4s; transform: scale(.9); opacity: .92; }
 #irCine .irFloatFig:nth-child(3) { animation-delay: -2.6s; transform: scale(.82); opacity: .85; }
@@ -17366,17 +17386,16 @@ body.perf #adminMid { animation: none; }
   display: flex; align-items: flex-start; justify-content: space-between;
   padding: clamp(14px, 3vh, 30px) clamp(16px, 4vw, 46px);
 }
-/* the #1 banner is the middle of the top edge, and the level badge the right
-   corner: the left cell is an empty spacer of the same width, so the title
-   stays centred on the screen rather than on what is left of it */
-#irCine .irTopLeft {
-  flex: 0 0 auto; width: 0; display: flex; align-items: center; gap: 14px;
-  justify-content: center;
+/* The #1 banner is the middle of the top edge, with the level badge in the
+   right corner: .irTopMid is centred on the screen itself and .irBadgeTop is
+   pinned to the right, so the group's middle is the middle of the screen. */
+#irCine .irTopLeft { display: none; }#irCine .irTopMid {
+  position: absolute; left: 50%; top: clamp(14px, 3vh, 30px);
+  transform: translateX(-50%);
+  display: flex; align-items: center; justify-content: center;
+  gap: 14px;
 }
-#irCine .irTopMid {
-  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
-  gap: 14px; min-width: 0;
-}
+#irCine .irTop { pointer-events: none; }
 #irCine .irWinMark {
   display: flex; align-items: center; justify-content: center;
   width: 76px; height: 76px; border-radius: 50%;
@@ -17397,7 +17416,7 @@ body.perf #adminMid { animation: none; }
   font-weight: 900; letter-spacing: .02em; text-transform: uppercase; line-height: 1;
 }
 #irCine .irBadgeTop {
-  flex: 0 0 auto;
+  position: absolute; right: clamp(16px, 4vw, 46px); top: clamp(14px, 3vh, 30px);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-width: 84px; padding: 10px 16px 8px; border-radius: 18px;
   background: rgba(9, 12, 34, .62);
@@ -17669,6 +17688,9 @@ body.less-motion #irCine .irWarpLine { opacity: .5; }
   #irCine .irButtons button { padding: 12px 18px; }
 }
 @media (max-width: 560px) {
+  #irCine .irTopMid { gap: 8px; top: 12px; }
+  #irCine .irBadgeTop { min-width: 58px; padding: 7px 10px 6px; top: 12px; }
+  #irCine .irBadgeTop { font-size: 20px; }
   #irCine .irSlant { top: 7%; gap: 8px; }
   #irCine .irNumWrap { width: 72px; height: 72px; }
   #irCine .irNum { font-size: 40px; }
