@@ -48,6 +48,8 @@ function resetPlayerForMatch() {
   player.lock = { target: null, t: 0, ready: false };
   player.marked = false;
   player.noFallUntil = 0;
+  player.slowUntil = 0;
+  player.slowMul = 1;
   document.body.classList.remove('bossMarked');
   pixelScale = 1;
   qualityDrops = 0;
@@ -1278,8 +1280,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 16 };
-const VERSION_PREV = '11.15.0';
+const VERSION = { season: 11, release: 17 };
+const VERSION_PREV = '11.16.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

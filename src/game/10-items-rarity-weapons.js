@@ -1941,6 +1941,7 @@ function itemColor(item) {
   if (item.kind === 'relic') return '#ffe066';
   if (item.kind === 'rod') return '#9be84f';
   if (item.kind === 'vaultkey') return '#ffc844';
+  if (item.kind === 'ember') return '#ff7a2a';
   return '#c9c9c9';
 }
 function itemLabel(item) {
@@ -1958,6 +1959,7 @@ function itemLabel(item) {
   if (item.kind === 'relic') return 'The Relic';
   if (item.kind === 'rod') return 'Fishing Rod';
   if (item.kind === 'vaultkey') return item.name || 'Vault Key';
+  if (item.kind === 'ember') return 'Ember Ore';
   return 'Item';
 }
 function itemMeta(item) {
@@ -1972,6 +1974,7 @@ function itemMeta(item) {
   if (item.kind === 'relic') return 'BANK IT AT AN EXTRACTION SITE';
   if (item.kind === 'rod') return 'FISHING ROD · ' + (item.uses || 0) + ' CASTS';
   if (item.kind === 'vaultkey') return 'UNLOCKS ITS TOWN\'S VAULT';
+  if (item.kind === 'ember') return 'EMBER ORE · +' + (item.count || 30) + ' WOOD';
   return '';
 }
 function itemColorHex(item) {

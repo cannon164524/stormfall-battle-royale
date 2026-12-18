@@ -91,6 +91,69 @@ const invMatch = {
 /* Where a lobby CONTINUE RUN lands, held while the assets finish loading. */
 let pendingRunLanding = null;
 
+/* ---- THE CALDERA · the live volcano ----
+   After Fortnite: Infinite — the island's vent erupts on its own cycle once
+   the first storm phase has closed, spills lava down the cone's gullies,
+   carries an ash storm between eruptions, opens steam vents in the ash flats
+   and on the shore, and wakes the Emberwing over the summit. The constants
+   and the match's own state live here, beside the storm's, so the boot can
+   reset them before the last module has loaded; the rules are in
+   47-caldera.js. */
+const CALDERA_AFTER_PHASE = 1;     // the first storm phase has closed
+const CALDERA_GAP_MAX = 54;        // seconds to the next blast, at first
+const CALDERA_GAP_MIN = 24;        // ... and at the last phase
+const CALDERA_SURGE = 3.0;         // seconds the vent climbs before it throws
+const CALDERA_BLAST = 9.0;         // seconds the bombs are thrown
+const CALDERA_BOMB_MIN = 1.2;      // seconds between two bombs
+const CALDERA_BOMB_MAX = 2.1;
+const CALDERA_BOMB_FLIGHT = 1.2;   // seconds the ring marks the spot before it hits
+const CALDERA_BOMB_R = 7.5;        // fire radius of a bomb's burst
+const CALDERA_BOMB_DMG = 42;       // fire damage at its middle (falloff to the ring)
+const CALDERA_BURN_TIME = 5.0;     // seconds the burst's ground keeps burning
+const CALDERA_BURN_TICK = 7;        // damage a half second on burning ground
+const CALDERA_FLOW_SPEED = 10;     // m/s the lava crawls down a gully
+const CALDERA_FLOW_COOL = 26;      // seconds a flow runs before it crusts
+const CALDERA_FLOW_R = 3.4;         // half the width of a flow (m)
+const CALDERA_FLOW_TICK = 6;        // fire damage a half second in flowing lava
+const CALDERA_FLOW_SLOW = 0.55;     // wading through lava: this share of the speed
+const ASH_FRONT_TIME = 16;         // seconds the ash front sweeps the island
+const ASH_SIGHT = 40;               // metres you can see inside the ash
+const GEYSER_MIN = 11;              // seconds between blows of one vent
+const GEYSER_MAX = 19;
+const GEYSER_WARM = 1.25;           // seconds the vent glows before it blows
+const GEYSER_BLOW = 1.0;            // seconds the column stands
+const GEYSER_HEIGHT = 30;           // metres the column climbs
+const GEYSER_R = 2.8;                // metres from the vent that get thrown
+const GEYSER_LAUNCH = 23;           // m/s the steam throws you up at
+const WING_HP = 640;                // the Emberwing's health
+const WING_HIT_R = 2.8;             // how near a round has to pass to hit it
+const WING_RIM = 100;               // how near the summit its dives reach (m)
+const caldera = {
+  active: false,        // the cycle runs: the caldera island, first phase closed
+  era: 'idle',          // idle | gap | surge | blast
+  timer: 0,             // seconds to the next change of era
+  erups: 0,             // eruptions this match has had
+  rng: null,            // the match's own stream, so both screens agree
+  bombs: [],            // lava bombs in the air
+  burns: [],            // burning ground: the bombs' and the feathers'
+  flows: [],            // lava flows down the gullies, running or crusted
+  geysers: [],          // steam vents on the ash flats and along the shore
+  tick: 0,              // the half second clock of the lava's burn
+  clockTxt: '',         // what the HUD's eruption clock last said
+  ash: {
+    on: false, phase: 'idle',   // idle | delay | sweep | cover
+    t: 0, delay: 0, ang: 0, front: 0,
+    sunI: 0, hemiI: 0, sky: null, applied: false,
+  },
+  wing: {
+    alive: false, awake: false, hp: 0, maxHp: WING_HP,
+    x: 0, y: 88, z: 0, ang: 0, rad: 58,
+    dive: null, nextDive: 0, crash: null, seen: false,
+  },
+  seenWing: false,      // the Emberwing card has been shown once
+  vis: null,            // the meshes, built the first time they are needed
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

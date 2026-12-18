@@ -467,7 +467,11 @@ function drawBigMap() {
   }
 
   drawStormOnMap(ctx, bmToXY, pxPerM, 1.6);
+  // the ash storm's front sweeps under the marks
+  drawAshOnMap(ctx, bmToXY, pxPerM, 1.6);
   drawMapMarks(ctx, bmToXY, pxPerM, 1.6);
+  // the steam vents on the ash flats and along the shore: the warm-up is the tell
+  drawGeysersOnMap(ctx, bmToXY, pxPerM, 1.6);
 
   // the bus route while you are on it, and the towns it will pass
   if (bus && player.inBus) {
@@ -531,6 +535,8 @@ function drawBigMap() {
     const tx1 = clamp(cx1 + rr1 * 0.72, 26, W - 190);
     const ty1 = clamp(cy1 - rr1 * 0.72, 40, H - 30);
     drawStormCountOn(ctx, tx1, ty1, 1.6);
+    // the eruption's own clock under it: the same number the HUD shows
+    if (caldera.active) drawEruptCountOn(ctx, tx1, ty1 + 26, 1.6);
   }
   // and how many Infinites are left beside it, on the same map
   if (invMatch.active) drawInfiniteCountOn(ctx, 16, 22, 1.6);

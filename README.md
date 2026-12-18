@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.16.0. It used to be one `index.html` file with
+A third-person battle royale, v11.17.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.16.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.17.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.16.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.17.0.exe` — the portable one, no install, just play.
 
-The `11.16.0` is the version in `package.json`; every build names its exes,
+The `11.17.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.17.0`, not
+its lobby chip and in its What's New card. The next update is `11.18.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.16.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.17.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -418,6 +418,69 @@ after one second and its round steers; the Infinite Edge is a melee blade that
 gains 18% damage per elimination; shockwaves and the grappler carry their fall
 damage and impulses do not; and the med kit heals 60 over four seconds.
 
+## The caldera
+
+The live volcano is `src/game/47-caldera.js`; its constants and the match's
+own `caldera` state sit in `src/game/01-config.js`, beside the storm's, and
+`resetStorm()` clears them with the storm. It only ever runs on the caldera
+island (`mapTheme() !== 'og'`), only on the host's screen, and only once the
+first storm phase has closed (`storm.phase >= 1`, `storm.state !== 'done'`);
+one `mulberry32` stream from the match seed rolls the flows, the bombs and
+the vents, so a party's two screens throw the same ones.
+
+- **The eruption** (`CALDERA_GAP_MAX` 54 s → `CALDERA_GAP_MIN` 24 s as the
+  storm closes, `CALDERA_SURGE` 3 s, `CALDERA_BLAST` 9 s). The surge rumbles
+  the screen, plays `sfx('erupt')`, lights the vent's glow and lifts a column
+  of embers over the summit, and shows THE CALDERA ERUPTS. Bombs (`1.2`–`2.1`
+  s apart, some aimed at your feet) fly a 1.2 s arc from the crater with a
+  glowing ring on their landing spot, then burst: `CALDERA_BOMB_DMG` 42 fire
+  damage across the `CALDERA_BOMB_R` 7.5 m ring with a falloff, a shove at the
+  middle that lifts you off your feet, and `CALDERA_BURN_TIME` 5 s of burning
+  ground (`CALDERA_BURN_TICK` 7 a half second). `sfx('bomb')`, `sfx('throw')`.
+- **The lava flows** (`CALDERA_FLOW_SPEED` 10 m/s, `CALDERA_FLOW_COOL` 26 s).
+  Each eruption picks 3 to 5 of the cone's five basalt spines and a reach of
+  104–180 m; the flow meanders down the gully as a ribbon that follows the
+  terrain. It burns `CALDERA_FLOW_TICK` 6 a half second and slows you to
+  `CALDERA_FLOW_SLOW` 0.55 (`player.slowUntil`, read in `updatePlayer`) while
+  you wade in it on foot. When the head stops the flow cools over 26 s from
+  orange to dark basalt: walkable, buildable and different after every
+  eruption. The next eruption clears the last one's basalt.
+- **The ash storm** (`ASH_FRONT_TIME` 16 s, `ASH_SIGHT` 40 m). It starts a
+  few seconds after an eruption's last blast, and lifts the moment the next
+  eruption starts. A front sweeps across the island along the wind: inside it
+  fog near 1.2 / far 40, the fog colour, the sun (×0.35), the sky (×0.65
+  towards grey-orange) and far sound (`calderaSoundGain` in `sfxPanned` and
+  `sfxBodyfall`) all dim, and the maps (`drawAshOnMap`) shade the swept
+  ground behind a bright leading line. The card names the wind's way in the
+  compass's own eight points. `sfx('ashwind')`.
+- **The steam vents** (`GEYSER_MIN` 11 s – `GEYSER_MAX` 19 s apart,
+  `GEYSER_WARM` 1.25 s, `GEYSER_BLOW` 1 s, `GEYSER_HEIGHT` 30 m,
+  `GEYSER_R` 2.8 m, `GEYSER_LAUNCH` 23 m/s). Two open in the ash flats and
+  three on the shore above the tide, all drawn at match start from the seed.
+  A vent glows and puffs (`sfx('geyserWarm')`) before it blows: the column
+  climbs 30 m, `sfx('geyser')`, and standing on it throws you up with
+  `player.noFallUntil` 8 s (no fall damage); a bot over it goes up its own
+  arc (`calY`/`calVy`) and a grenade gets the same heave. The maps
+  (`drawGeysersOnMap`) mark every vent and its warm-up is the tell.
+- **The Emberwing** (`WING_HP` 640, `WING_HIT_R` 2.8 m, `WING_RIM` 100 m).
+  An eruption wakes it (the first one in a match announces THE EMBERWING
+  WAKES); it circles the summit at 58 m radius, ~86–89 m up, ignored by the
+  storm. It dives at whoever stands within 100 m of the summit, dropping up
+  to three burning feathers (a `tracerFX` streak, a 3.4 m fire patch for
+  6.5 s, 22 fire damage to anyone it lands on, `sfx('feather')`). It is in
+  `hitTest` as `kind: 'wing'` and `applyShotDamage` bills it; its own health
+  bar `#emberBar` shows while it is up. Shot down it falls into the caldera
+  and leaves a mythic weapon of its mode and three heaps of ember ore (a new
+  loot kind, `kind: 'ember'`, +30 wood when picked up).
+- **The clock.** `#eruptClock` sits inside `#stormInfo` under `#stormTime`
+  (the markup in `index.html`, the styles at the end of `css/game.css`): the
+  seconds to the next blast in the lava's orange, and a wave of flame while
+  the bombs are in the air. `drawEruptCountOn` prints the same number and
+  `FIRE FALL` on the minimap and the full map under the storm's count, so
+  the clock on the maps is the number the HUD shows. The Vent Medallion
+  ("the lava does not burn you") turns the flows', the bombs' and the
+  burning ground's fire damage off, and the shove stays.
+
 ## Multiplayer
 
 The window starts the game's own party relay — `server/party-server.js`, the same
@@ -581,12 +644,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.16.0` today) with
+publishes the release for the version in `package.json` (`v11.17.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.16.0 → 11.17.0): "version" in package.json,
+# bump the release by one (11.17.0 → 11.18.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -604,7 +667,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.16.0 && git push origin v11.16.0`), through `release.yml`. The version and
+v11.17.0 && git push origin v11.17.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

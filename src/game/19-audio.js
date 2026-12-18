@@ -367,7 +367,8 @@ function sfxPanned(kind, pos) {
   // A squad firing at once should not stack fifty voices on one frame.
   if (actx.currentTime - lastPanned < 0.045) return;
   lastPanned = actx.currentTime;
-  playSound(kind, 0.55 * (1 - d / 95));
+  // the ash storm muffles what is far (47-caldera.js)
+  playSound(kind, 0.55 * (1 - d / 95) * calderaSoundGain(pos));
 }
 
 /* A body falling is only heard where it fell: a boss dying on the far side of
@@ -379,7 +380,7 @@ function sfxBodyfall(pos) {
   if (d > 26) return;
   if (actx.currentTime - lastPanned < 0.045) return;
   lastPanned = actx.currentTime;
-  playSound('bodyfall', 0.5 * (1 - d / 26));
+  playSound('bodyfall', 0.5 * (1 - d / 26) * calderaSoundGain(pos));
 }
 
 const lastSoundAt = {};
@@ -574,6 +575,41 @@ function playSound(kind, vol) {
     case 'bpBuy': thump({ f1: 280, f2: 1120, dur: 0.9, gain: 0.26, rev: 0.5 }); noiseLayer({ type: 'highpass', f1: 3000, dur: 0.7, gain: 0.12, rev: 0.5 }); break;
     case 'unlock': thump({ f1: 520, f2: 524, dur: 0.4, gain: 0.16, rev: 0.5 }); thump({ f1: 780, f2: 786, dur: 0.5, gain: 0.14, rev: 0.5, at: 0.05 }); noiseLayer({ type: 'highpass', f1: 5000, dur: 0.45, gain: 0.1, rev: 0.5 }); break;
     case 'win': thump({ f1: 523, f2: 523, dur: 0.5, gain: 0.2, rev: 0.5 }); thump({ f1: 659, f2: 659, dur: 0.55, gain: 0.18, rev: 0.5, at: 0.06 }); thump({ f1: 784, f2: 784, dur: 0.7, gain: 0.2, rev: 0.5, at: 0.12 }); break;
+    /* the caldera's own sounds: the volcano waking, a lava bomb bursting,
+       the ash wind, a steam vent, and the Emberwing's roar and its feathers */
+    case 'erupt':
+      noiseLayer({ type: 'lowpass', f1: 420, f2: 70, dur: 2.4, gain: 0.6, rev: 0.5 });
+      thump({ f1: 70, f2: 28, dur: 2.2, gain: 0.5, rev: 0.4 });
+      thump({ f1: 120, f2: 52, dur: 1.1, gain: 0.24, at: 0.16 });
+      noiseLayer({ type: 'bandpass', f1: 1800, f2: 500, q: 0.7, dur: 1.6, gain: 0.22, at: 0.12 });
+      break;
+    case 'bomb':
+      noiseLayer({ type: 'lowpass', f1: 1400, f2: 180, dur: 0.5, gain: 0.62, rev: 0.4 });
+      thump({ f1: 180, f2: 40, dur: 0.55, gain: 0.5 });
+      noiseLayer({ type: 'highpass', f1: 4200, f2: 1500, dur: 0.22, gain: 0.26, at: 0.02 });
+      break;
+    case 'ashwind':
+      noiseLayer({ type: 'bandpass', f1: 520, f2: 260, q: 0.5, dur: 2.8, gain: 0.24, rev: 0.5, attack: 0.6 });
+      noiseLayer({ type: 'lowpass', f1: 320, f2: 180, dur: 3.2, gain: 0.18, attack: 0.8 });
+      break;
+    case 'geyserWarm':
+      noiseLayer({ type: 'highpass', f1: 3600, f2: 5200, dur: 0.5, gain: 0.1, rev: 0.3, attack: 0.2 });
+      thump({ f1: 220, f2: 300, dur: 0.5, gain: 0.08 });
+      break;
+    case 'geyser':
+      noiseLayer({ type: 'highpass', f1: 2400, f2: 5200, dur: 0.85, gain: 0.5, rev: 0.4, attack: 0.03 });
+      noiseLayer({ type: 'bandpass', f1: 1200, f2: 2800, q: 0.8, dur: 0.9, gain: 0.36 });
+      thump({ f1: 140, f2: 300, dur: 0.6, gain: 0.24 });
+      break;
+    case 'roar':
+      thump({ type: 'sawtooth', f1: 210, f2: 90, dur: 0.55, gain: 0.24, rev: 0.4 });
+      noiseLayer({ type: 'bandpass', f1: 900, f2: 420, q: 1.1, dur: 0.6, gain: 0.24, rev: 0.4 });
+      thump({ type: 'square', f1: 330, f2: 160, dur: 0.3, gain: 0.1, at: 0.06 });
+      break;
+    case 'feather':
+      noiseLayer({ type: 'highpass', f1: 5200, f2: 2600, dur: 0.12, gain: 0.22, rev: 0.3 });
+      thump({ f1: 520, f2: 260, dur: 0.16, gain: 0.12 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':

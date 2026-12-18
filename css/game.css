@@ -16603,6 +16603,110 @@ body.ui14 #playRowEl #playBtn:disabled {
 }
 
 /* ============================================================================
+   THE CALDERA — the eruption clock, and the Emberwing's own bar
+
+   #eruptClock sits under the storm's clock inside #stormInfo (the markup in
+   index.html, the rules in 47-caldera.js): the seconds to the next blast,
+   and a wave of flame while the bombs are in the air. #emberBar is the
+   Emberwing's boss health bar, only while it is awake. Both are flat and in
+   the lava's own orange, and both settle under the game's own switches.
+   ========================================================================== */
+#eruptClock {
+  margin-top: 5px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 154, 74, .34);
+  font-family: var(--fn-font, 'Barlow Condensed', Arial, sans-serif);
+  color: #ffb066;
+  line-height: 1;
+}
+#eruptClock.hide { display: none; }
+#eruptHead {
+  display: flex; align-items: baseline; justify-content: center; gap: 6px;
+}
+#eruptLabel {
+  font-family: var(--fn-font, 'Barlow Condensed', Arial, sans-serif);
+  font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: rgba(255, 190, 130, .88);
+}
+#eruptTime {
+  font-family: var(--fn-font, 'Barlow Condensed', Arial, sans-serif);
+  font-size: 16px; font-weight: 700; letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: #ffb066;
+}
+#eruptClock.surge #eruptTime { color: #ffd65a; }
+#eruptClock.blast #eruptHead { display: none; }
+#eruptWave {
+  display: none; align-items: flex-end; justify-content: center; gap: 3px;
+  height: 16px;
+}
+#eruptClock.blast #eruptWave { display: flex; }
+#eruptWave i {
+  display: block; width: 5px; height: 9px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, #ffe07a, #ff7a2a 55%, #d63a12);
+  transform-origin: 50% 100%;
+  animation: eruptFlame .5s ease-in-out infinite alternate;
+}
+#eruptWave i:nth-child(2) { animation-delay: .12s; }
+#eruptWave i:nth-child(3) { animation-delay: .24s; }
+#eruptWave i:nth-child(4) { animation-delay: .06s; }
+@keyframes eruptFlame {
+  0% { transform: scaleY(.55) translateY(1px); opacity: .7; }
+  100% { transform: scaleY(1.25) translateY(-2px); opacity: 1; }
+}
+
+/* the Emberwing's own bar: its name, and its health under it */
+#emberBar {
+  position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
+  width: clamp(240px, 32vw, 420px);
+  padding: 6px 10px 7px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, .46);
+  border: 1px solid rgba(255, 122, 60, .42);
+  z-index: 30; pointer-events: none;
+}
+#emberBar.hide { display: none; }
+#emberBar .ebTop {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin-bottom: 4px;
+}
+#emberBar .ebName {
+  font-family: var(--fn-display, 'Anton', Impact, sans-serif);
+  font-size: 14px; letter-spacing: .12em; color: #ffd6b0;
+  text-shadow: 0 0 12px rgba(255, 120, 50, .5);
+}
+#emberBar .ebTag {
+  font-family: var(--fn-font, 'Barlow Condensed', Arial, sans-serif);
+  font-size: 8.5px; font-weight: 700; letter-spacing: .18em;
+  color: rgba(255, 170, 120, .7);
+}
+#emberBar .ebBar {
+  height: 7px; border-radius: 2px; overflow: hidden;
+  background: rgba(40, 16, 10, .85);
+}
+#emberBar .ebBar i {
+  display: block; height: 100%; width: 100%;
+  background: linear-gradient(90deg, #ffd65a, #ff7a2a 55%, #c8301a);
+  transition: width .18s linear;
+}
+
+/* the game's own switches settle the two: the flames stop, the bar stays */
+body.perf #eruptWave i,
+body.less-motion #eruptWave i { animation: none !important; }
+body.perf #emberBar .ebBar i,
+body.less-motion #emberBar .ebBar i { transition: none !important; }
+
+@media (max-width: 1000px), (max-height: 620px) {
+  #emberBar { top: 96px; width: clamp(200px, 44vw, 340px); padding: 5px 8px 6px; }
+  #emberBar .ebName { font-size: 12px; }
+  #emberBar .ebTag { font-size: 7.5px; }
+  #eruptTime { font-size: 14px; }
+  #eruptLabel { font-size: 7.5px; }
+}
+
+
+/* ============================================================================
    THE RUN AT THE END OF A MATCH — the Infinite Run's own card
 
    Over the death card, the victory card and the ascent (z 295, above the

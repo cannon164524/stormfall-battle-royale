@@ -94,6 +94,15 @@ function hitTest(o, d, maxDist, shooter, shooterTeam) {
     }
   }
 
+  // the Emberwing: a body in the air over the summit, only there when awake
+  if (caldera.wing.alive && caldera.wing.awake) {
+    const wg = caldera.wing;
+    const tw = raySphere(o, d, wg.x, wg.y, wg.z, WING_HIT_R);
+    if (tw >= 0 && tw < best.dist) {
+      best.dist = tw; best.kind = 'wing'; best.bot = null; best.head = false; best.col = null;
+    }
+  }
+
   best.point = o.clone().addScaledVector(d, best.dist);
   return best;
 }
@@ -157,6 +166,8 @@ function applyShotDamage(hit, baseDmg, hsMult, shooterName, dist, falloff) {
     impactFX(hit.point);
   } else if (hit.kind === 'vehicle') {
     damageVehicle(hit.vehicle, dmg * (hit.head ? hsMult : 1), shooterName, hit.point);
+  } else if (hit.kind === 'wing') {
+    damageEmberwing(dmg);
   }
 }
 

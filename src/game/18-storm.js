@@ -87,6 +87,9 @@ function resetStorm() {
   storm.active = false;
   if (storm.visual) storm.visual.visible = false;
   if (storm.ring) storm.ring.visible = false;
+  // the volcano resets with the storm: its own cycle waits for the first
+  // circle to close (47-caldera.js)
+  calderaReset();
 }
 
 function nextStormPhase() {

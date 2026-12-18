@@ -393,6 +393,8 @@ function updatePlayer(dt) {
   // in water you swim: slow, low, and no sprint
   player.swimming = player.pos.y < waterSurfaceAt(player.pos.x, player.pos.z) + 0.15 && waterDepthAt(player.pos.x, player.pos.z) > 1.15;
   if (player.swimming) speed = 5.2 * (hasSet('tide') ? 1.3 : 1);
+  // wading through a lava flow: the crust holds your legs (47-caldera.js)
+  if (state.time < (player.slowUntil || 0)) speed *= player.slowMul || 1;
 
   const moving = (mx !== 0 || mz !== 0);
   const accel = player.onGround ? (moving ? 22 : 17) : 6.5;

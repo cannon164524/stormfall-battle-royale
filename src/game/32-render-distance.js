@@ -288,6 +288,9 @@ function animate(now) {
   updateVehicles(dt);
   updateIslandLife(dt);
   updateLava(dt);
+  // the volcano: the eruption's cycle, its flows, bombs, ash, vents and the
+  // Emberwing (47-caldera.js)
+  updateCaldera(dt);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();

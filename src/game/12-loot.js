@@ -123,6 +123,17 @@ function buildLootModel(item) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
     tooth.position.set(0.56, -0.1, 0);
     g.add(tooth);
+  } else if (item.kind === 'ember') {
+    // a heap of ember ore: dark rocks with a glowing seam in them
+    for (let i = 0; i < 3; i++) {
+      const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2 - i * 0.025, 0), mat(0x2e2622, true));
+      rock.position.set((i - 1) * 0.19, 0.07 + i * 0.08, (i % 2) * 0.1 - 0.05);
+      rock.rotation.set(i * 0.4, i * 0.7, 0);
+      g.add(rock);
+    }
+    const seam = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff7a2a }));
+    seam.position.set(0, 0.24, 0);
+    g.add(seam);
   } else {
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.24, 0.3), mat(0x4a5568, true));
     g.add(box);
@@ -607,6 +618,17 @@ function pickupLoot(l) {
     if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
     sfx('unlock');
     toast('BOON · ' + BOONS[l.item.type].name.toUpperCase(), 'sub');
+    return;
+  }
+  if (l.item.kind === 'ember') {
+    // a heap of ember ore goes into your build stock: the mountain's own
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    const add = l.item.count || 30;
+    player.wood = Math.min(999, player.wood + add);
+    sfx('pickup');
+    toast('EMBER ORE · +' + add + ' WOOD', 'sub');
+    refreshHotbar();
     return;
   }
   if (l.item.kind === 'attach') {

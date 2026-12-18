@@ -1095,9 +1095,13 @@ function drawMinimap() {
   // the storm, the same drawing the full map uses: the hurt circle, the arc of
   // the close filling in, the next circle faintly and the drift of its eye
   drawStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  // the ash storm's front, sweeping across the island under the marks
+  drawAshOnMap(ctx, w2m, MAP_SIZE / span, 1);
   if (storm.active) drawStormCountOn(ctx, 7, 13, 1);
+  // the eruption's own clock under the storm's, the number the HUD shows
+  if (caldera.active) drawEruptCountOn(ctx, 7, 24, 1);
   // the invasion's own count, under the storm's: how many Infinites are left
-  if (invMatch.active) drawInfiniteCountOn(ctx, 7, 28, 1);
+  if (invMatch.active) drawInfiniteCountOn(ctx, 7, 36, 1);
 
   // ---- town names, printed across the map in big type. Drawn after the storm
   // shade so they stay white against the purple.
@@ -1120,6 +1124,8 @@ function drawMinimap() {
 
   // crates, vaults, the landing spot and pings
   drawMapMarks(ctx, w2m, MAP_SIZE / span, 1);
+  // the steam vents on the ash flats and along the shore: the warm-up is the tell
+  drawGeysersOnMap(ctx, w2m, MAP_SIZE / span, 1);
 
   // rift anomaly markers — what the active event has spawned
   if (anomaly.type === 'spritehunt' && anomaly.data) {
