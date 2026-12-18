@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#06070a">
-<title>Stormfall — Battle Royale 11.19.0</title>
+<title>Stormfall — Battle Royale 11.20.0</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%230b1214'/%3E%3Cpath%20d='M8%208h16'%20stroke='%233fe0c5'%20stroke-width='2'/%3E%3Cpath%20d='M40%206%2016%2036h13l-5%2022%2024-32H34z'%20fill='%23c2ff3d'/%3E%3C/svg%3E">
 <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%230b1214'/%3E%3Cpath%20d='M8%208h16'%20stroke='%233fe0c5'%20stroke-width='2'/%3E%3Cpath%20d='M40%206%2016%2036h13l-5%2022%2024-32H34z'%20fill='%23c2ff3d'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20fill='%230b1214'/%3E%3Cpath%20d='M8%208h16'%20stroke='%233fe0c5'%20stroke-width='2'/%3E%3Cpath%20d='M40%206%2016%2036h13l-5%2022%2024-32H34z'%20fill='%23c2ff3d'/%3E%3C/svg%3E">
@@ -18596,14 +18596,14 @@ body.perf #adminMid { animation: none; }
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.19.0</b>
+        <b id="wnVersion">v11.20.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.18.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.19.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE SCHOOL FRAME DRAWS LIGHTER</b> — the page now knows when it is running inside Codecademy's preview and switches itself to a school profile: a 0.62× render target (down to 0.45× when a frame runs long), a 72 m draw distance, fewer trees, rocks and tracers, a smaller terrain grid, bots thinking four at a time, the HUD repainting eight times a second and the minimap twice. No blocked request waits in the background either: the shared weapon table, the message of the day and the sign-in card are all skipped there.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SCHOOL FRAME DRAWS LIGHTER</b> — the page now knows when it is running inside Codecademy's preview (the frame's own address, the page that refers it, or the frame it sits in names codecademy.com) and switches itself to a school profile: a 0.62× render target (down to 0.45× when a frame runs long), a 72 m draw distance, fewer trees, rocks and tracers, a smaller terrain grid, bots thinking four at a time, the HUD repainting eight times a second and the minimap twice. No blocked request waits in the background either: the shared weapon table, the message of the day and the sign-in card are all skipped there.</div></li>
       <li><span class="wnTag">02</span><div><b>TRY THE SAME PROFILE ANYWHERE</b> — add <b>?school</b> to the page's address (the play link or the one-file page) and it takes the same school profile outside Codecademy, so it can be tried on a laptop at home before a lesson.</div></li>
       <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the game's own web address (cannon164524.github.io/stormfall-battle-royale/play/), the caldera's eruption cycle with lava bombs, lava flows, the ash storm, steam vents, the Emberwing and the eruption clock.</div></li>
     </ul>
@@ -72831,14 +72831,26 @@ const COARSE = window.matchMedia('(pointer: coarse)').matches;
    this reaches the Windows build, which keeps its own numbers. */
 const PAGE_BUILD = true;
 /* THE SCHOOL LAPTOP: the page pasted into Codecademy's editor runs inside a
-   small preview frame on codecademy.com, where the school's filter lets little
-   else through and the frame is slow. The frame's host name says so, and
-   `?school` says so anywhere (for trying it on a laptop at home); there the
-   island is drawn at 0.62x with a 72 m draw distance, the fewest props, the
-   slowest HUD and bots thinking four at a time, so the game still reads as the
-   game inside the frame. It only ever applies to a page build, never the exe. */
-const SCHOOL_BUILD = PAGE_BUILD && (/(^|\.)codecademy\.com$/i.test(location.hostname || '') ||
-  /[?&]school\b/.test(location.search || ''));
+   small preview frame under codecademy.com, where the school's filter lets
+   little else through and the frame is slow. The frame says so: its own host
+   name, the page that refers it, or the frame it sits in (Chrome lists its
+   ancestors). `?school` says so anywhere (for trying it on a laptop at home).
+   There the island is drawn at 0.62x with a 72 m draw distance, the fewest
+   props, the slowest HUD and bots thinking four at a time, so the game still
+   reads as the game inside the frame. It only ever applies to a page build,
+   never the exe. */
+function schoolFrame() {
+  try {
+    if (/(^|\.)codecademy\.com$/i.test(location.hostname || '')) return true;
+    if (/codecademy\.com/i.test(document.referrer || '')) return true;
+    const anc = location.ancestorOrigins;
+    if (anc && anc.length) {
+      for (let i = 0; i < anc.length; i++) if (/codecademy\.com/i.test(anc[i])) return true;
+    }
+  } catch (e) { /* ignore */ }
+  return false;
+}
+const SCHOOL_BUILD = PAGE_BUILD && (schoolFrame() || /[?&]school\b/.test(location.search || ''));
 /* The page starts near its real resolution and the adaptive ladder below only
    trims it a little (0.8 down to 0.62): the rest of the page's speed comes from
    the lighter scene it draws (fewer props, an opaque sea, fewer terrain
@@ -90404,8 +90416,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 19 };
-const VERSION_PREV = '11.18.0';
+const VERSION = { season: 11, release: 20 };
+const VERSION_PREV = '11.19.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
