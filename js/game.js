@@ -18622,8 +18622,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 29 };
-const VERSION_PREV = '11.28.0';
+const VERSION = { season: 11, release: 30 };
+const VERSION_PREV = '11.29.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -30914,11 +30914,12 @@ const IR_CINE = {
      is always what the lens looks at (look is the point on the body it
      aims at), so the player is in the frame at every beat; only the shot
      itself is eased, at camSmooth, so changing shot is a move and never a
-     cut. */
+     cut. The climb is filmed by an operator behind and low the whole way
+     up, and the plunge by one above, left trailing behind the fall. */
   fov: 64,
   camBanner: { back: 6.4, up: 1.9, look: 1.35 },
-  camLiftNear: { back: 5.2, up: 1.2, look: 1.0 },     // close behind, as it lifts off
-  camLiftFar: { back: 11.6, up: -4.4, look: 1.0 },    // further back and below, up in space
+  camLiftNear: { back: 6.0, up: -1.5, look: 1.6 },     // low behind: the operator behind it as it lifts off
+  camLiftFar: { back: 12.4, up: -5.2, look: 2.2 },     // further behind and below, still looking up in space
   camResults: { back: 9.6, up: -1.8, look: 0.9 },     // the slow float over the results
   camPortal: { back: 13.2, up: 0.8, look: 1.1 },      // the portal opens ahead of the body
   camDive: { back: 4.6, up: 10.5, look: 0.6 },         // above and behind, looking down at the island
@@ -30926,6 +30927,7 @@ const IR_CINE = {
   fovLift: 66,
   fovResults: 62,
   fovDive: 80,
+  diveLag: 9,            // metres the lens is left behind above at the end of the fall
   camSmooth: 3.0,       // how fast the lens eases to its shot, per second
   swayYaw: 0.2,         // radians the lens sways beside the body on the results
   swayRate: 0.42,       // radians a second the sway turns
@@ -31655,7 +31657,8 @@ function irBuildBanner(g) {
 
 /* 2 · LIFT ----------------------------------------------------------------
    The climb, in one move: the body leaves the island on a column of light
-   and rises to the edge of space while the lens climbs up after it. */
+   and rises to the edge of space while the lens climbs up after it from
+   behind and low, like an operator behind it. */
 function irBuildLift(g) {
   const parts = { streaks: [], pulses: [], clouds: [], pillar: null, core: null };
   irCine.liftFrom = irCine.lift;
@@ -31809,9 +31812,11 @@ function irBuildPortal(g) {
    embers shed off it and a tail of light streaming up behind it. It falls
    from the top of the climb to the ring on the ground that the mouse slides
    across the island, and steers into it. The lens stays above and behind,
-   looking down at the island so the ring is in the frame from the start.
-   The rig is hidden for the fall and comes back on the landing. The camera
-   is put on its shot under the flash — the one cut the sequence has. */
+   looking down at the island so the ring is in the frame from the start, and
+   is left trailing above the fall as it speeds up — an operator's delay
+   above it. The rig is hidden for the fall and comes back on the landing.
+   The camera is put on its shot under the flash — the one cut the sequence
+   has. */
 function irBuildDive(g) {
   const parts = { streaks: [], pulses: [], ball: null, shells: [], swirl: [], embers: [], tail: [] };
   irCine.diveFromY = irBody.y;
@@ -32409,8 +32414,9 @@ function updateIRCine(dt) {
   } else if (st === 'lift') {
     /* THE CLIMB. The body leaves the island on a smoothstep, so it lifts off
        at a standstill rather than snapping upward, and the lens climbs after
-       it: close behind at first, then further back and below as the island
-       falls away — one follow the whole way up. */
+       it from behind and low — the operator's place under the body, looking
+       up at it — falling further back and below as the island drops away:
+       one follow the whole way up. */
     const k = clamp(t / (IR_CINE.lift * 0.94), 0, 1);
     const rise = irCine.still ? 1 : k * k * (3 - 2 * k);
     const y = irCine.liftFrom + (irCine.liftTo - irCine.liftFrom) * rise;
@@ -32506,8 +32512,9 @@ function updateIRCine(dt) {
     /* THE PLUNGE. The fireball falls to the ring, accelerating, and the ring
        is wherever the mouse has slid it: the fall heads for it from the
        start (ease-out) and lands dead on it. The lens stays above and behind,
-       looking down at the island so the ring is in the frame from the top.
-       The white of the portal clears off the lens first. */
+       looking down at the island so the ring is in the frame from the top, and
+       is left trailing above the fall as it speeds up — the operator's own
+       delay on the plunge. The white of the portal clears off the lens first. */
     const T = IR_CINE.dive;
     // the mouse slides the ring; on a touch screen the drag does
     if (typeof COARSE !== 'undefined' && COARSE) {
@@ -32575,7 +32582,9 @@ function updateIRCine(dt) {
     irPulsesFrame(P.pulses, t, 0.7 + rush * 0.5, -14, 30);
     const c = IR_CINE.camDive;
     irShot.back = lerp(c.back, c.back * 1.25, k);
-    irShot.up = lerp(c.up, c.up * 0.8, k);
+    // the lens is left behind above the fall: the faster the fireball
+    // falls, the further it trails above it, an operator's own delay
+    irShot.up = lerp(c.up, c.up + IR_CINE.diveLag, k * k);
     irShot.look = c.look;
     irCamFollow(irShot, lerp(IR_CINE.fovDive, 76, k), 0, irCine.still);
   } else if (st === 'impact') {
