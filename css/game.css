@@ -17221,29 +17221,40 @@ body.perf #adminMid { animation: none; }
   to { transform: rotate(320deg) scale(1.15); opacity: 0; }
 }
 /* the close-up: a head-and-shoulders silhouette leaning in, rimmed in cyan and
-   magenta so it reads as a body in the light rather than a shape */
+   magenta so it reads as a body in the light rather than a shape. Head, neck,
+   shoulders and chest are separate steps, so it reads as a person in
+   silhouette rather than a rounded block. */
 #irCine .irHero {
-  position: absolute; left: 50%; bottom: -8%; transform: translateX(-50%);
-  width: min(56vmin, 420px); height: 78vmin;
+  position: absolute; left: 50%; bottom: -6%; transform: translateX(-50%);
+  width: min(52vmin, 380px); height: 82vmin;
   animation: irHeroIn .7s cubic-bezier(.2, .9, .3, 1) backwards;
 }
 @keyframes irHeroIn { from { opacity: 0; transform: translate(-50%, 6%); } }
 #irCine .irHeroHead {
-  position: absolute; left: 50%; top: 0; width: 46%; height: 32%;
-  margin-left: -23%; border-radius: 46% 46% 42% 42%;
-  background: linear-gradient(160deg, #0b1030, #05060f 70%);
+  position: absolute; left: 50%; top: 2%; width: 27%; height: 25%;
+  margin-left: -13.5%;
+  border-radius: 50% 50% 46% 46% / 52% 52% 48% 48%;
+  background: linear-gradient(160deg, #0d1338, #05060f 72%);
   box-shadow:
-    inset 6px 0 16px -4px rgba(55, 246, 255, .85),
-    inset -6px 0 16px -4px rgba(255, 47, 208, .85),
-    0 0 40px rgba(47, 107, 255, .55);
+    inset 5px 0 14px -3px rgba(55, 246, 255, .95),
+    inset -5px 0 14px -3px rgba(255, 47, 208, .95),
+    0 0 34px rgba(47, 107, 255, .5);
+}
+/* the neck: a narrow column that ties the head into the shoulders */
+#irCine .irHeroNeck {
+  position: absolute; left: 50%; top: 24%; width: 12%; height: 10%;
+  margin-left: -6%;
+  background: linear-gradient(180deg, #0a0e2c, #06070f);
+  box-shadow: inset 3px 0 8px -2px rgba(55, 246, 255, .5);
 }
 #irCine .irHeroBody {
-  position: absolute; left: 4%; right: 4%; top: 27%; bottom: 0;
-  border-radius: 44% 44% 6% 6% / 26% 26% 0 0;
+  position: absolute; left: 3%; right: 3%; top: 32%; bottom: 0;
+  /* a chest that slopes off the shoulders instead of a capsule */
+  border-radius: 50% 50% 8% 8% / 20% 20% 0 0;
   background: linear-gradient(160deg, #0a0f2b, #04050d 72%);
   box-shadow:
-    inset 9px 0 22px -6px rgba(55, 246, 255, .8),
-    inset -9px 0 22px -6px rgba(255, 47, 208, .8),
+    inset 10px 0 24px -8px rgba(55, 246, 255, .85),
+    inset -10px 0 24px -8px rgba(255, 47, 208, .85),
     0 0 60px rgba(47, 107, 255, .4);
 }
 #irCine .irHeroGlow {
@@ -17360,9 +17371,9 @@ body.perf #adminMid { animation: none; }
 }
 /* the chest and shoulders: a tapered torso leaning back a little in zero-g */
 #irCine .irFloatFig::before {
-  content: ''; position: absolute; left: 50%; top: 26%; width: 62%; height: 56%;
+  content: ''; position: absolute; left: 50%; top: 34%; width: 58%; height: 58%;
   transform: translateX(-50%);
-  border-radius: 46% 46% 30% 30% / 30% 30% 16% 16%;
+  border-radius: 50% 50% 34% 34% / 26% 26% 20% 20%;
   background: linear-gradient(165deg, #12183e, #05060f 76%);
   box-shadow:
     inset 7px 0 20px -6px rgba(55, 246, 255, .95),
@@ -17371,13 +17382,13 @@ body.perf #adminMid { animation: none; }
 }
 /* the head, sitting above the shoulders on a neck of light */
 #irCine .irFloatFig::after {
-  content: ''; position: absolute; left: 50%; top: 2%; width: 34%; height: 26%;
+  content: ''; position: absolute; left: 50%; top: 4%; width: 26%; height: 24%;
   transform: translateX(-50%);
-  border-radius: 48% 48% 44% 44%;
+  border-radius: 50% 50% 46% 46% / 52% 52% 48% 48%;
   background: linear-gradient(165deg, #141a44, #06070f 78%);
   box-shadow:
-    inset 5px 0 14px -4px rgba(55, 246, 255, .95),
-    inset -5px 0 14px -4px rgba(255, 47, 208, .95),
+    inset 4px 0 12px -3px rgba(55, 246, 255, .95),
+    inset -4px 0 12px -3px rgba(255, 47, 208, .95),
     0 0 24px rgba(164, 92, 255, .45);
 }
 #irCine .irFloatFig:nth-child(2) { animation-delay: -1.4s; transform: scale(.9); opacity: .92; }
