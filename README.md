@@ -154,42 +154,46 @@ the same Reduce motion and Performance switches.
 ### The Infinite Royale transition
 
 A win on a Run plays the seven-beat sequence in
-`src/game/48-infinite-royale-transition.js` (markup `#irCine` in `index.html`,
-styles at the very end of `css/game.css`). A Run win skips the older
+`src/game/48-infinite-royale-transition.js`. A Run win skips the older
 `showInfiniteEnd` card and the ascent's run card entirely — the transition's own
-level badge is the counter, so only one number is ever on screen:
+level badge is the counter, so only one number is ever on screen.
 
-1. **banner** — `#1` slams down on its pulsing magenta ring while a metallic
-   `INFINITE ROYALE` plate slides in and the level badge rolls up (`0 → 1` on a
-   first win), `RUN CONTINUED!` under it. In the world: two magenta rings roll out
-   flat from the player, a pink point light burns the silhouette, and the storm's
-   dark swings to daylight. This beat plays over the island itself, not a backdrop.
-2. **beam** — climbing energy streaks, then the cut to the close-up in the blue
-   tunnel with plasma ribbons behind the body.
-3. **launch** — the pillar up through the clouds, bending into the comet across
-   the nebula with layered speed lines.
-4. **results** — the warp stream: `#1` top centre, level badge top right, the
-   run's line bottom left, the squad above `CONTINUE RUN` (neon yellow) and
-   `PAUSE RUN`. In a party the note reads both sides' ready state.
-5. **portal** — the comet drives into the infinity symbol unfolding out of a
-   star; a white-cyan shockwave ends in a full-screen white.
-6. **dive** — the white clears into the plunge with the `∞ INFINITE SHOWDOWN`
-   badge over it.
-7. **impact** — the landing burst (shards, smoke, ground flash) while
-   `startInfiniteRunMatch()` lands the body in the next match; `LEVEL n` →
-   `NEW LOOT!` → the `∞` badge pop over the live HUD and clear into play.
+**All of it is 3D.** Every visual is a mesh in the match's own scene, filmed by
+a scripted camera that cuts between seven shots: the banner, the plate, the
+level badge, the ground wave, the lift streaks, the tunnel, the plasma ribbons,
+the pillar, the comet, the warp stream, the floating bodies, the infinity
+portal, the dive rings and the landing burst. Every word is drawn into a canvas
+texture and hung on that geometry. The only DOM is the two buttons of the
+results screen (they have to be clickable) and their one line of status — no
+part of the sequence is a CSS illustration.
 
-Everything tunable is `IR_CINE` at the top of that file: the branding strings,
-the five palette colours, each beat's length in seconds, the badge roll, the
-ground wave's size and life, the pink tint and the daylight levels, and the
-counts of streaks, ribbons, speed lines, warp lines and shards. The palette and
-dissolve reach the stylesheet as custom properties (`--ir-cyan`, `--ir-mag`, …)
-set from that table, so a colour changes in one place. Reduce motion and
-Performance mode settle every animation to its finished state (`.still`), and
-the body is held still by `irHoldsBody()` until the impact beat, the same way
-the ascent held it. A friend's screen keeps its card through the host's `start`
-message and lands on the `runjoin` point with `irLandNow()`, so both screens
-land together without starting the match twice.
+1. **banner** — a magenta wave rolls out flat from the body under the player's
+   real rig while the `#1` and the metallic `INFINITE ROYALE` plate slam in and
+   the level badge rolls up (`0 → 1` on a first win); a pink point light burns
+   the silhouette and the storm's dark swings over to daylight.
+2. **beam** — a cut to the close-up inside a blue light tunnel, lift streaks
+   climbing past the lens and plasma ribbons turning behind the body.
+3. **launch** — a pillar of light up through cloud masses and a starfield, the
+   lens tipping over to follow a comet across it.
+4. **results** — the warp stream with the winner floating in it (and the mate
+   when the playlist has one): `#1`, the level badge and `INFINITE LEVEL` hung
+   in the shot, the run's line and `CONTINUE RUN` / `PAUSE RUN` below. In a
+   party the line reads both sides' ready state.
+5. **portal** — a lemniscate swept into a tube unfolds out of a star, the comet
+   is driven into it, and a plane pinned to the lens whites the screen out.
+6. **dive** — rings rush up past the lens with the `∞ INFINITE SHOWDOWN` badge.
+7. **impact** — the body lands in shards, smoke and a shockwave while
+   `startInfiniteRunMatch()` hands over to the next match; `LEVEL n` →
+   `NEW LOOT!` → the `∞` badge pop over the live HUD, then a pink-and-cyan rift
+   aurora on the horizon as the overlay clears.
+
+Everything tunable is `IR_CINE` at the top of that file: the branding, the five
+scene colours, each beat's length, the counts of every field of geometry, and
+the lens (where each shot stands, in metres, and its field of view). Reduce
+motion and Performance mode settle each beat to its finished state. The body is
+held by `irHoldsBody()` until the impact. A friend's screen keeps its card
+through the host's `start` message and lands on the `runjoin` point with
+`irLandNow()`, so both screens land together without starting the match twice.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
@@ -560,7 +564,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/45-infinite-announcer.js` | the Infinite announcer: the spoken and captioned lines |
 | `src/game/46-front-end.js` | the lobby's Fortnite card: the mode's two lines, its chip and the two buttons |
 | `src/game/47-caldera.js` | the live volcano: the eruption cycle, lava bombs and flows, the ash storm, the steam vents and the Emberwing |
-| `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: seven beats, the results, the portal and the landing, all driven by `IR_CINE` |
+| `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: seven 3D beats, a scripted camera, the results and the landing, all driven by `IR_CINE` |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |

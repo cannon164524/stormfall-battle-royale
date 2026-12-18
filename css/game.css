@@ -17053,6 +17053,37 @@ body.perf #adminMid { animation: none; }
 #irCine[data-stage="dive"] .irDive,
 #irCine[data-stage="impact"] .irImpact { display: block; }
 
+/* The cinematic is a real Three.js scene (src/game/49-infinite-royale-3d.js).
+   The DOM carries only the HUD. All CSS illustrations are off, not replaced by
+   different illustrations. */
+#irCine .irBg,
+#irCine .irTunnel,
+#irCine .irRibbons,
+#irCine .irStreaks,
+#irCine .irHero,
+#irCine .irStars,
+#irCine .irClouds,
+#irCine .irPillar,
+#irCine .irComet,
+#irCine .irSpeedLines,
+#irCine .irWarp,
+#irCine .irFloat,
+#irCine .irPortalWrap,
+#irCine .irDrive,
+#irCine .irDiveRings,
+#irCine .irDiveTrail,
+#irCine .irGround,
+#irCine .irBurst,
+#irCine .irSmoke { display: none !important; }
+#irCine { background: transparent !important; }
+#irCine .irBanner,
+#irCine .irBeam,
+#irCine .irLaunch,
+#irCine .irResults,
+#irCine .irPortal,
+#irCine .irDive,
+#irCine .irImpact { background: transparent !important; }
+
 /* ---------- 1 · THE BANNER ----------
    The slanted band across the top: the #1 on its pulsing ring, the metallic
    plate, and the level badge with RUN CONTINUED! under it. It slams in from
@@ -17732,38 +17763,51 @@ body.less-motion #irCine .irWarpLine {
   opacity: .5 !important;
 }
 
-@media (max-width: 900px) {
-  #irCine .irTop { padding: 12px 14px; }
-  #irCine .irWinMark { width: 58px; height: 58px; font-size: 30px; }
-  #irCine .irKicker { font-size: 9.5px; letter-spacing: .18em; }
-  #irCine .irTopMid { gap: 10px; }
-  #irCine .irSlant { gap: 10px; }
-  #irCine .irNumWrap { width: 92px; height: 92px; }
-  #irCine .irNum { font-size: 52px; }
-  #irCine .irPlate { padding: 12px 28px 12px 22px; }
-  #irCine .irBadge { width: 70px; height: 70px; }
-  #irCine .irBadgeNum { font-size: 30px; }
-  #irCine .irBadgeCap { font-size: 10px; letter-spacing: .16em; }
-  #irCine .irNote { max-width: 62vw; font-size: 10px; }
-  #irCine .irButtons { flex-direction: column; align-items: stretch; }
-  #irCine .irButtons button { padding: 12px 18px; }
+/* ---------- the results' controls ----------
+   The only DOM the transition has: the two pills and the run's status line.
+   Everything else on screen is 3D, so nothing here may sit over the middle of
+   the frame or draw a picture. */
+#irCine .irButtons {
+  position: absolute; right: clamp(16px, 4vw, 46px); bottom: clamp(16px, 3.4vh, 34px);
+  left: auto; top: auto;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  pointer-events: auto;
 }
-@media (max-width: 560px) {
-  #irCine .irTopMid { gap: 8px; top: 12px; }
-  #irCine .irBadgeTop { min-width: 58px; padding: 7px 10px 6px; top: 12px; }
-  #irCine .irBadgeTop { font-size: 20px; }
-  #irCine .irSlant { top: 7%; gap: 8px; }
-  #irCine .irNumWrap { width: 72px; height: 72px; }
-  #irCine .irNum { font-size: 40px; }
-  #irCine .irPlate { padding: 9px 18px 9px 16px; }
-  #irCine .irPlateTxt { font-size: 17px; }
-  #irCine .irBadge { width: 56px; height: 56px; }
-  #irCine .irBadgeNum { font-size: 24px; }
-  /* the caption stays — it is half the beat's message — but shrinks to fit
-     under the badge without running off the band */
-  #irCine .irBadgeCap { font-size: 8.5px; letter-spacing: .1em; top: 100%; }
-  #irCine .irNote { display: none; }
-  #irCine .irSquad { bottom: calc(clamp(16px, 3.4vh, 34px) + 108px); }
-  #irCine .irPortrait { width: 34px; height: 34px; font-size: 15px; }
+#irCine .irButtons.hide { display: none; }
+#irCine .irPad { display: flex; gap: 10px; }
+#irCine .irNote {
+  position: static; left: auto; bottom: auto;
+  max-width: min(52vw, 520px); padding: 10px 14px;
+  border-radius: 12px; border-left: 3px solid var(--ir-cyan);
+  background: rgba(6, 8, 22, .66);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  font-family: var(--ir-font); font-size: 10.5px; font-weight: 700;
+  letter-spacing: .1em; line-height: 1.5; text-transform: uppercase;
+  color: rgba(255, 255, 255, .86); text-align: right;
+}
+#irCine .irNote:empty { display: none; }
+#irCine .irButtons button {
+  font-family: var(--ir-font); font-size: 12.5px; font-weight: 800;
+  letter-spacing: .14em; text-transform: uppercase;
+  padding: 14px 24px; border-radius: 999px; border: 0; cursor: pointer;
+  transition: transform .12s ease, filter .12s ease;
+}
+#irCine .irButtons button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+#irCine #irContinue {
+  background: var(--fn-yellow, #f8fd25); color: #0a0f16;
+  box-shadow: 0 10px 30px -10px rgba(248, 253, 37, .8);
+}
+#irCine #irContinue:disabled { opacity: .45; cursor: default; box-shadow: none; }
+#irCine #irPause {
+  background: rgba(255, 255, 255, .14); color: #fff;
+  border: 1px solid rgba(255, 255, 255, .34);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+
+@media (max-width: 900px) {
+  #irCine .irButtons { left: 16px; right: 16px; align-items: stretch; }
+  #irCine .irNote { max-width: none; text-align: left; }
+  #irCine .irPad { flex-direction: column; }
+  #irCine .irButtons button { padding: 12px 18px; }
 }
 

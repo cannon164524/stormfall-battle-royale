@@ -107,6 +107,9 @@ function updateSpectateCam(dt, m) {
 
 function updateCamera(dt) {
   if (spaceWorld.active) { updateSpaceCamera(dt); return; }
+  // the Infinite Royale transition films its own shots (48-…): the match's
+  // shoulder rig stands down for the beats rather than fighting the cut
+  if (typeof irHoldsBody === 'function' && irHoldsBody()) return;
   fpSyncViewClass(firstPersonActive());
   if (state.killCam) {
     // the death card gets its beat first, then the lens lets go of whoever got

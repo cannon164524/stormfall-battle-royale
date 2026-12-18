@@ -1185,117 +1185,24 @@
 <!-- ============================== THE INFINITE ROYALE TRANSITION ==============================
      The victory sequence over a Run win: banner → beam → launch → warp
      results → portal → dive → impact, then straight into the next match.
-     Its palette and every word are set from IR_CINE in
-     src/game/48-infinite-royale-transition.js, so the markup carries the
-     finished copy and the script only keeps it in step. The stage is read
-     from data-stage; a block that is not its stage is display:none. -->
-<div id="irCine" class="hide" data-stage="idle" aria-live="polite">
-  <div class="irBg"></div>
 
-  <!-- 1 · the banner: the #1, the plate, the level badge, RUN CONTINUED! -->
-  <div class="irStage irBanner">
-    <div class="irRays"></div>
-    <div class="irWave"></div>
-    <div class="irSlant">
-      <div class="irNumWrap">
-        <div class="irNumRing"></div>
-        <div class="irNum" id="irPlace">#1</div>
-      </div>
-      <div class="irPlate"><div class="irPlateTxt" id="irTitle">INFINITE ROYALE</div></div>
-      <div class="irBadge">
-        <svg class="irBadgeRing" viewBox="0 0 96 96" aria-hidden="true">
-          <circle class="track" cx="48" cy="48" r="42"></circle>
-          <circle class="fill" cx="48" cy="48" r="42"></circle>
-        </svg>
-        <span class="irBadgeNum" id="irBadgeNum">0</span>
-        <span class="irBadgeCap" id="irBadgeCap">RUN CONTINUED!</span>
-      </div>
-    </div>
-  </div>
+     ALL of it is 3D. The banner, the plate, the level badge, the ground wave,
+     the streaks, the tunnel, the ribbons, the pillar, the comet, the warp
+     stream, the floating bodies, the infinity portal, the dive rings and the
+     landing burst are meshes in the scene, filmed by a scripted camera, and
+     every word is a canvas texture on that geometry
+     (src/game/48-infinite-royale-transition.js).
 
-  <!-- 2 · the beam: the lift, the tunnel, the close-up -->
-  <div class="irStage irBeam">
-    <div class="irTunnel"></div>
-    <div class="irRibbons" id="irRibbons"></div>
-    <div class="irStreaks" id="irStreaks"></div>
-    <div class="irHero">
-      <div class="irHeroGlow"></div>
-      <div class="irHeroHead"></div>
-      <div class="irHeroNeck"></div>
-      <div class="irHeroBody"></div>
-    </div>
-  </div>
-
-  <!-- 3 · the launch: the pillar, the clouds, the comet -->
-  <div class="irStage irLaunch">
-    <div class="irStars"></div>
-    <div class="irClouds"></div>
-    <div class="irPillar"></div>
-    <div class="irComet"></div>
-    <div class="irSpeedLines" id="irSpeedLines"></div>
-  </div>
-
-  <!-- 4 · the warp results -->
-  <div class="irStage irResults">
-    <div class="irWarp" id="irWarpLines"></div>
-    <div class="irFloat" id="irFloat"></div>
-    <div class="irTop">
-      <div class="irTopMid">
-        <div class="irWinMark" id="irWin">#1</div>
-        <div class="irTopText">
-          <div class="irKicker" id="irKicker">INFINITE ROYALE</div>
-          <div class="irTopTitle" id="irTitle2">INFINITE ROYALE</div>
-        </div>
-      </div>
-      <div class="irBadgeTop"><span id="irBadgeTop">1</span><small>INFINITE LEVEL</small></div>
-    </div>
+     What is here is only what has to be clickable: the two buttons of the
+     results screen, and the one line of run status beside them. Nothing here
+     draws a picture. -->
+<div id="irCine" class="hide" aria-live="polite">
+  <div class="irButtons hide">
     <div class="irNote" id="irNote"></div>
-    <div class="irDock">
-      <div class="irSquad" id="irSquad"></div>
-      <div class="irButtons">
-        <button id="irContinue" type="button">CONTINUE RUN</button>
-        <button id="irPause" type="button">PAUSE RUN</button>
-      </div>
+    <div class="irPad">
+      <button id="irContinue" type="button">CONTINUE RUN</button>
+      <button id="irPause" type="button">PAUSE RUN</button>
     </div>
-  </div>
-
-  <!-- 5 · the portal -->
-  <div class="irStage irPortal">
-    <div class="irPortalWrap">
-      <div class="irInfinity">
-        <svg viewBox="0 0 300 200" aria-hidden="true">
-          <defs>
-            <linearGradient id="irInfGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#37f6ff"></stop>
-              <stop offset=".5" stop-color="#2f6bff"></stop>
-              <stop offset="1" stop-color="#ff2fd0"></stop>
-            </linearGradient>
-          </defs>
-          <path class="loop" d="M150 100 C150 46 96 24 66 46 C34 70 34 130 66 154 C96 176 150 154 150 100 C150 46 204 24 234 46 C266 70 266 130 234 154 C204 176 150 154 150 100 Z"></path>
-          <path class="core" d="M150 100 C150 46 96 24 66 46 C34 70 34 130 66 154 C96 176 150 154 150 100 C150 46 204 24 234 46 C266 70 266 130 234 154 C204 176 150 154 150 100 Z"></path>
-        </svg>
-      </div>
-      <div class="irPortalCore"></div>
-    </div>
-    <div class="irDrive"></div>
-    <div class="irWhiteout"></div>
-  </div>
-
-  <!-- 6 · the dive -->
-  <div class="irStage irDive">
-    <div class="irDiveRings"></div>
-    <div class="irDiveTrail"></div>
-    <div class="irDiveMark">
-      <div class="irDiveInf">∞</div>
-      <div class="irDiveCap" id="irModeTitle">INFINITE SHOWDOWN</div>
-    </div>
-  </div>
-
-  <!-- 7 · the impact -->
-  <div class="irStage irImpact">
-    <div class="irSmoke"></div>
-    <div class="irBurst" id="irBurst"></div>
-    <div class="irGround"></div>
   </div>
 </div>
 
@@ -1535,16 +1442,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.22.0</b>
+        <b id="wnVersion">v11.23.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.21.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.22.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE INFINITE ROYALE TRANSITION</b> — a Run win no longer ends on a card: it plays a seven-beat cut. The #1 slams down on its pulsing ring with a magenta ground wave before a metallic INFINITE ROYALE plate, the level badge rolls up and RUN CONTINUED! lands under it — the storm's dark swinging over to daylight while your silhouette burns pink. Then the lift, the close-up in the blue tunnel with plasma ribbons, the pillar through the clouds and the comet across the nebula.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE RESULTS, IN THE WARP</b> — you float in a diagonal warp stream under the #1, with the level badge top right, the run's line bottom left, your squad above two pills: CONTINUE RUN, and PAUSE RUN to park the Run and go back to the lobby. On CONTINUE the comet is driven into an infinity portal that unfolds out of a star, the screen goes white, and the plunge lands you in the next match.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE LANDING HANDS BACK TO PLAY</b> — the white clears into the new island already running: the body slams down in magenta shards and smoke, the camera snaps to third person behind it, and LEVEL n → NEW LOOT! → the infinity badge pop over the HUD and clear into unbroken play. Every word, colour and beat length is one table (IR_CINE), and Reduce motion settles the whole sequence.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE TRANSITION IS FULLY 3D</b> — every visual in the Infinite Royale sequence is now real geometry in the match's own world, filmed by a scripted camera that cuts between seven shots: the #1 and its metallic plate, the magenta wave rolling out from your feet, the tunnel with streaks climbing past the lens and plasma ribbons turning behind you, the pillar through the clouds, the comet across the stars, the warp stream, the infinity portal, and the plunge back to the island. Every word is a canvas texture on that geometry. Nothing in the sequence is a CSS illustration any more.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE BODY IS YOURS</b> — the close-up, the lift and the warp use your own rig: your outfit, and the gun the win was earned with. A pink point light burns your silhouette on the banner while the storm's dark swings over to daylight, so the moment you win is the brightest frame of the match.</div></li>
+      <li><span class="wnTag">03</span><div><b>ONLY THE BUTTONS REMAIN</b> — CONTINUE RUN and PAUSE RUN are still buttons, because they have to be clicked; everything around them is the 3D shot. On CONTINUE the screen goes white into the dive, the body slams down in shards and smoke, and LEVEL n → NEW LOOT! → the infinity badge pop over the live HUD as a pink-and-cyan aurora opens on the horizon.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
