@@ -8833,6 +8833,14 @@ function spinRpm(w, spin) {
 function spinIsLaser(w, spin) {
   return !!w.spin && (spin || 0) >= (w.spinLaser || 3);
 }
+/* How the spin comes down: it holds for SPIN_COOL_HOLD seconds after the last
+   round — long enough to stop and fire again without losing it — and then
+   falls off in a beat, so a beam let go of is a plain minigun again about two
+   and a half seconds later. */
+const SPIN_COOL_HOLD = 2.2;
+function spinCool(spin, dt) {
+  return Math.max(0, (spin || 0) - dt * (0.9 + (spin || 0) * 3.4));
+}
 
 function playerFire() {
   if (player.driving && !player.rider) return;   // both hands on the wheel: a passenger keeps theirs
@@ -9089,8 +9097,8 @@ function playerFire() {
    second, so a fast frame and a slow one pay the same, and the spin keeps
    climbing behind it: the readout goes on up and the beam burns harder. */
 function laserBeam(it, w) {
-  const dt = Math.max(0.001, Math.min(0.1,
-    state.time - (it.laserAt == null ? state.time - 0.016 : it.laserAt)));
+  const since = it.laserAt == null ? 0.016 : state.time - it.laserAt;
+  const dt = Math.max(0.001, Math.min(0.05, since > 0.25 ? 0.016 : since));
   it.laserAt = state.time;
   player.nextFire = state.time;
   player.lastShotAt = state.time;
@@ -14728,10 +14736,15 @@ function updatePlayer(dt) {
     } else {
       player.overheated = false;
     }
-    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > 0.7) {
-      // the spin comes down faster the higher it climbed: a laser that was
-      // let go of falls back to a gun in a second or two, not a minute
-      heldIt.spin = Math.max(0, (heldIt.spin || 0) - dt * (0.9 + (heldIt.spin || 0) * 0.6));
+    if (heldW && heldW.spin && state.time - (player.lastShotAt || -99) > SPIN_COOL_HOLD) {
+      // the spin holds for a couple of seconds, then comes down: a laser that
+      // was let go of is a gun again about two and a half seconds later
+      heldIt.spin = spinCool(heldIt.spin || 0, dt);
+      if (heldIt.spin <= 0) {
+        heldIt.spin = 0;
+        heldIt.laserAt = null;
+        heldIt.laserHumAt = null;
+      }
     }
   } else {
     player.heat = itemHeat(heldIt);
@@ -18336,8 +18349,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 15 };
-const VERSION_PREV = '11.14.0';
+const VERSION = { season: 11, release: 16 };
+const VERSION_PREV = '11.15.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
