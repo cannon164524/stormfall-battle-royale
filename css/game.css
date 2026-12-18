@@ -17366,7 +17366,17 @@ body.perf #adminMid { animation: none; }
   display: flex; align-items: flex-start; justify-content: space-between;
   padding: clamp(14px, 3vh, 30px) clamp(16px, 4vw, 46px);
 }
-#irCine .irTopLeft { display: flex; align-items: center; gap: 14px; }
+/* the #1 banner is the middle of the top edge, and the level badge the right
+   corner: the left cell is an empty spacer of the same width, so the title
+   stays centred on the screen rather than on what is left of it */
+#irCine .irTopLeft {
+  flex: 0 0 auto; width: 0; display: flex; align-items: center; gap: 14px;
+  justify-content: center;
+}
+#irCine .irTopMid {
+  flex: 1 1 auto; display: flex; align-items: center; justify-content: center;
+  gap: 14px; min-width: 0;
+}
 #irCine .irWinMark {
   display: flex; align-items: center; justify-content: center;
   width: 76px; height: 76px; border-radius: 50%;
@@ -17387,6 +17397,7 @@ body.perf #adminMid { animation: none; }
   font-weight: 900; letter-spacing: .02em; text-transform: uppercase; line-height: 1;
 }
 #irCine .irBadgeTop {
+  flex: 0 0 auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   min-width: 84px; padding: 10px 16px 8px; border-radius: 18px;
   background: rgba(9, 12, 34, .62);
@@ -17642,6 +17653,10 @@ body.less-motion #irCine .irSpeedLine,
 body.less-motion #irCine .irWarpLine { opacity: .5; }
 
 @media (max-width: 900px) {
+  #irCine .irTop { padding: 12px 14px; }
+  #irCine .irWinMark { width: 58px; height: 58px; font-size: 30px; }
+  #irCine .irKicker { font-size: 9.5px; letter-spacing: .18em; }
+  #irCine .irTopMid { gap: 10px; }
   #irCine .irSlant { gap: 10px; }
   #irCine .irNumWrap { width: 92px; height: 92px; }
   #irCine .irNum { font-size: 52px; }
@@ -17652,7 +17667,6 @@ body.less-motion #irCine .irWarpLine { opacity: .5; }
   #irCine .irNote { max-width: 62vw; font-size: 10px; }
   #irCine .irButtons { flex-direction: column; align-items: stretch; }
   #irCine .irButtons button { padding: 12px 18px; }
-  #irCine .irWinMark { width: 58px; height: 58px; font-size: 30px; }
 }
 @media (max-width: 560px) {
   #irCine .irSlant { top: 7%; gap: 8px; }
