@@ -30739,6 +30739,17 @@ const IR_CINE = {
   camPortal: { back: 34, up: 6, look: 0 },
   fov: 62,
 
+  /* ---- the climb: how far the body actually rises ---------------------
+     The beam lifts the player off the island and into the sky, and the
+     camera goes up after them; the launch carries the same climb on into
+     space. These are metres, and they are the only thing that moves the
+     body — everything else is geometry placed around it. */
+  climbBeam: 150,      // metres the body rises through the beam beat
+  climbLaunch: 260,    // ... and on through the launch
+  climbSky: [0x04060f, 0x0a1730, 0x02030a],   // the sky up there: top, horizon, low
+  climbFogNear: 260,   // the air thins as the body leaves the island
+  climbFogFar: 2400,
+
   /* ---- the three pops over the live match ---------------------------- */
   popLevel: 'LEVEL',
   popLoot: 'NEW LOOT!',
@@ -30757,6 +30768,8 @@ const irCine = {
   stage: 'idle',
   t: 0,                // the whole sequence's clock
   stageT: 0,           // the current beat's clock
+  lift: 0,             // metres the body has risen off the island
+  liftFrom: 0, liftTo: 0,
   from: 0, to: 1, level: 1, best: false,
   still: false,
   landX: 0, landZ: 0,
@@ -30960,16 +30973,20 @@ function irClearGroup() {
 /* ---------------- the lens ---------------- */
 /* The scripted camera: each beat names where the shot stands, relative to the
    body, and the lens eases there. `snap` cuts instead of easing — the cut
-   between two beats is a cut, not a swoop. */
+   between two beats is a cut, not a swoop.
+
+   The shot is measured from the body's *lifted* height, not the ground it won
+   on: that is what makes the beam read as a climb, because the lens rises with
+   the player instead of watching them shrink. */
 function irCamTo(back, up, lookUp, fov, snap) {
   const yaw = player.yaw;
-  const bob = player.pos;
+  const baseY = player.pos.y + irCine.lift;
   const want = new THREE.Vector3(
-    bob.x - Math.sin(yaw) * back,
-    bob.y + up,
-    bob.z - Math.cos(yaw) * back
+    player.pos.x - Math.sin(yaw) * back,
+    baseY + up,
+    player.pos.z - Math.cos(yaw) * back
   );
-  const look = new THREE.Vector3(bob.x, bob.y + lookUp, bob.z);
+  const look = new THREE.Vector3(player.pos.x, baseY + lookUp, player.pos.z);
   if (snap) {
     irWorld.camPos.copy(want);
     irWorld.camLook.copy(look);
@@ -31042,6 +31059,39 @@ function irShowRig(visible) {
   if (!visible) return;
   player.rig.group.position.copy(player.pos);
   player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
+}
+
+/* Put the body where the beat has lifted it to. `y` is metres above the spot it
+   won on, and the rig is the match's own — so the shadow, the pose and the gun
+   all come with it. Called every frame while the climb is running. */
+function irLiftRig(y) {
+  if (!player.rig) return;
+  irCine.lift = y;
+  player.rig.group.position.set(player.pos.x, player.pos.y + y, player.pos.z);
+  player.rig.group.visible = true;
+}
+
+/* The sky as the body leaves the island: the blue goes to space, and the fog
+   stretches so the island is still a shape far below rather than a wall. */
+function irClimbAir(k) {
+  const want = IR_CINE.climbSky;
+  const cur = skyMat ? [
+    skyMat.uniforms.uTop.value.getHex(),
+    skyMat.uniforms.uHor.value.getHex(),
+    skyMat.uniforms.uLow.value.getHex(),
+  ] : null;
+  if (!irCine.airFrom && cur) irCine.airFrom = cur;
+  if (cur && irCine.airFrom) {
+    for (let i = 0; i < 3; i++) {
+      const a = new THREE.Color(irCine.airFrom[i]);
+      const b = new THREE.Color(want[i]);
+      a.lerp(b, clamp(k, 0, 1));
+      const key = ['uTop', 'uHor', 'uLow'][i];
+      skyMat.uniforms[key].value.copy(a);
+    }
+  }
+  scene.fog.near = lerp(120, IR_CINE.climbFogNear, clamp(k, 0, 1));
+  scene.fog.far = lerp(900, IR_CINE.climbFogFar, clamp(k, 0, 1));
 }
 
 function irPoseRig(kind, t) {
@@ -31120,8 +31170,10 @@ function irBuildBanner(g) {
 function irBuildBeam(g) {
   const p = player.pos;
   const parts = { streaks: [], rings: [], ribbons: [] };
+  irCine.liftFrom = 0;
+  irCine.liftTo = IR_CINE.climbBeam;
 
-  // the tunnel: a tall open cylinder of blue light around the body
+  // the tunnel: a tall open cylinder of blue light the body climbs through
   const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.4, 90, 28, 1, true), irAddMat(IR_CINE.blue, 0.16));
   tunnel.position.set(p.x, p.y + 44, p.z);
   g.add(tunnel);
@@ -31142,7 +31194,7 @@ function irBuildBeam(g) {
     parts.streaks.push(m);
   }
 
-  // the rings climbing the beam
+  // the rings climbing the beam, all the way up the column the body rises through
   for (let i = 0; i < IR_CINE.rings; i++) {
     const m = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.05, 6, 30), irAddMat([IR_CINE.cyan, IR_CINE.violet, IR_CINE.magenta, 0xffe066][i % 4], 0.55));
     m.rotation.x = Math.PI / 2;
@@ -31166,10 +31218,11 @@ function irBuildBeam(g) {
 
   irShowRig(true);
   irPoseRig('float', 0);
+  irLiftRig(0);
   irCine.parts = parts;
-  irWorld.camPos.set(p.x - Math.sin(player.yaw) * IR_CINE.camBeam.back, p.y + IR_CINE.camBeam.up, p.z - Math.cos(player.yaw) * IR_CINE.camBeam.back);
-  irWorld.camLook.set(p.x, p.y + IR_CINE.camBeam.look, p.z);
   irWorld.fov = 58;
+  // the lens starts where the banner left it and rises after the body
+  irCamTo(IR_CINE.camBeam.back, IR_CINE.camBeam.up, IR_CINE.camBeam.look, 58, true);
 }
 
 /* 3 · LAUNCH ------------------------------------------------------------ */
@@ -31177,7 +31230,10 @@ function irBuildLaunch(g) {
   const p = player.pos;
   const baseY = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
   const parts = { speed: [], clouds: [], stars: null };
-  irShowRig(false);
+  // the climb carries on from where the beam left the body
+  irCine.liftFrom = irCine.lift || IR_CINE.climbBeam;
+  irCine.liftTo = irCine.liftFrom + IR_CINE.climbLaunch;
+  irShowRig(true);
 
   // the pillar: a bright core inside a softer column, straight up through the sky
   const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.4, 320, 24, 1, true), irAddMat(IR_CINE.cyan, 0.42));
@@ -31247,15 +31303,20 @@ function irBuildLaunch(g) {
   }
 
   irCine.parts = parts;
-  irWorld.camPos.set(p.x - Math.sin(player.yaw) * IR_CINE.camLaunch.back, baseY + IR_CINE.camLaunch.up, p.z - Math.cos(player.yaw) * IR_CINE.camLaunch.back);
-  irWorld.camLook.set(p.x, baseY + IR_CINE.camLaunch.look, p.z);
+  irLiftRig(irCine.liftFrom);
   irWorld.fov = 78;
+  // the shot starts low under the pillar; the frame carries it up after the body
+  irCamTo(IR_CINE.camLaunch.back, IR_CINE.camLaunch.up, IR_CINE.camLaunch.look, 78, true);
 }
 
 /* 4 · RESULTS ----------------------------------------------------------- */
 function irBuildResults(g) {
   const p = player.pos;
   const parts = { warp: [], figs: [] };
+  /* The warp is its own place, so the climb ends here: the body comes back down
+     to its own height for the results shot rather than floating where the launch
+     left it, and the geometry is built around it. */
+  irCine.lift = 0;
 
   // the warp stream: long streaks diving past the lens on a diagonal
   for (let i = 0; i < IR_CINE.warpLines; i++) {
@@ -31271,7 +31332,7 @@ function irBuildResults(g) {
   // the winner floating in it, and the mate when the playlist has one
   irShowRig(true);
   irPoseRig('float', 0);
-  player.rig.group.position.set(p.x, p.y + 1.4, p.z);
+  irLiftRig(1.4);
   player.rig.group.rotation.set(-0.12, player.yaw + Math.PI, 0.06);
   parts.figs.push(player.rig.group);
 
@@ -31297,10 +31358,8 @@ function irBuildResults(g) {
   g.add(badgeCap);
 
   irCine.parts = parts;
-  const c = IR_CINE.camResults;
-  irWorld.camPos.set(p.x - Math.sin(player.yaw) * c.back, p.y + c.up, p.z - Math.cos(player.yaw) * c.back);
-  irWorld.camLook.set(p.x, p.y + c.look, p.z);
   irWorld.fov = IR_CINE.fov;
+  irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, true);
 }
 
 /* 5 · PORTAL ------------------------------------------------------------ */
@@ -31355,10 +31414,12 @@ function irBuildPortal(g) {
   irWorld.whiteout = white;
 
   irShowRig(false);
+  irCine.lift = 0;
   irCine.parts = parts;
+  irWorld.fov = 74;
+  // the portal is its own shot: the lens stands off the body's own height
   irWorld.camPos.set(p.x, p.y + IR_CINE.camPortal.up, p.z + 12);
   irWorld.camLook.set(cx, cy, cz);
-  irWorld.fov = 74;
 }
 
 /* 6 · DIVE -------------------------------------------------------------- */
@@ -31395,9 +31456,11 @@ function irBuildDive(g) {
   g.add(cap);
 
   irCine.parts = parts;
+  irCine.lift = 0;
+  irWorld.fov = 82;
+  // the dive looks straight down at the island from 44 m up
   irWorld.camPos.set(p.x, baseY + 44, p.z + 2);
   irWorld.camLook.set(p.x, baseY, p.z);
-  irWorld.fov = 82;
 }
 
 /* 7 · IMPACT ------------------------------------------------------------ */
@@ -31443,10 +31506,10 @@ function irBuildImpact(g) {
   }
 
   irCine.parts = parts;
-  const c = IR_CINE.camResults;
-  irWorld.camPos.set(p.x - Math.sin(player.yaw) * c.back, p.y + c.up, p.z - Math.cos(player.yaw) * c.back);
-  irWorld.camLook.set(p.x, p.y + c.look, p.z);
+  irCine.lift = 0;
   irWorld.fov = IR_CINE.fov;
+  // the landing is a hard cut to the third-person shot behind the body
+  irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, true);
 }
 
 /* ---------------- the run of the beats ---------------- */
@@ -31472,6 +31535,11 @@ function irStart(opts) {
   irCine.level = irCine.to;
   irCine.still = !(typeof UX_MOTION === 'function' && UX_MOTION());
   irCine.t = 0;
+  // every sequence starts from the ground: the climb is built beat by beat
+  irCine.lift = 0;
+  irCine.liftFrom = 0;
+  irCine.liftTo = 0;
+  irCine.airFrom = null;
 
   el.classList.remove('hide', 'clear');
   document.body.classList.add('ir-cine');
@@ -31655,7 +31723,8 @@ function irCleanup() {
   irCine.roll = 0;
   irRestoreLight();
   irClearGroup();
-  // the body goes back to the match's own hands
+  // the body goes back to the match's own hands, on the ground it won on
+  irCine.lift = 0;
   if (player.rig) {
     player.rig.group.rotation.set(0, player.yaw, 0);
     player.rig.group.position.copy(player.pos);
@@ -31743,27 +31812,54 @@ function updateIRCine(dt) {
     irPoseRig('float', t);
     irCamTo(IR_CINE.camBanner.back, IR_CINE.camBanner.up, IR_CINE.camBanner.look, IR_CINE.fov, false);
   } else if (irCine.stage === 'beam') {
+    /* THE CLIMB. The body leaves the island here: it rises on a smoothstep, so
+       it lifts off at a standstill rather than snapping upward, and it is still
+       moving as the beat ends — the launch takes the same climb on into space.
+       The streak field rises with it, so the slips past the lens read as speed
+       rather than as decoration drifting past a stationary body. */
+    const k = clamp(t / (IR_CINE.beam * 0.92), 0, 1);
+    const rise = irCine.still ? 1 : k * k * (3 - 2 * k);
+    const y = irCine.liftFrom + (irCine.liftTo - irCine.liftFrom) * rise;
+    irLiftRig(y);
+    irPoseRig('float', t);
+    irClimbAir(rise);
+
+    // the streaks keep climbing past the body wherever it is
     for (let i = 0; i < P.streaks.length; i++) {
       const m = P.streaks[i];
       m.position.y += m.userData.speed * dt;
-      if (m.position.y > p.y + 30) m.position.y = p.y - 3;
+      if (m.position.y > p.y + y + 24) m.position.y = p.y + y - 4;
     }
     for (let i = 0; i < P.ribbons.length; i++) P.ribbons[i].rotation.y += P.ribbons[i].userData.spin * dt;
+    // the rings climb with the body too, closing past it as it rises
     for (let i = 0; i < P.rings.length; i++) {
       const m = P.rings[i];
-      m.position.y += dt * 6;
-      if (m.position.y > p.y + 66) m.position.y = p.y + 1;
-      m.material.opacity = 0.55 * (1 - (m.position.y - p.y) / 66);
+      m.position.y += dt * 9;
+      if (m.position.y > p.y + y + 40) m.position.y = p.y + Math.max(0, y - 30);
+      m.material.opacity = 0.55 * clamp(1 - Math.abs(m.position.y - (p.y + y)) / 40, 0, 1);
     }
-    irPoseRig('float', t);
-    irCamTo(IR_CINE.camBeam.back, IR_CINE.camBeam.up, IR_CINE.camBeam.look, 58, t > 0.55);
+    // the lens goes up after the body: closer to it than the banner's shot, so
+    // the climb is felt rather than watched from a distance
+    const c = IR_CINE.camBeam;
+    irCamTo(c.back, c.up, c.look, 58, t < 0.08);
   } else if (irCine.stage === 'launch') {
+    /* The climb goes on: the body keeps rising out of the beam and on into the
+       sky, so there is no cut back to the ground between the beats — the same
+       lift carries through, and the pillar is built from where it started.
+       The lens tips over to watch the comet as the body clears the clouds. */
+    const k = clamp(t / (IR_CINE.launch * 0.92), 0, 1);
+    const rise = irCine.still ? 1 : k * k * (3 - 2 * k);
+    const y = irCine.liftFrom + (irCine.liftTo - irCine.liftFrom) * rise;
+    irLiftRig(y);
+    irPoseRig('float', t);
+    irClimbAir(0.55 + rise * 0.45);
+
     // the comet runs across the sky and the lens tips over to follow it
     if (P.comet) {
-      const k = clamp(t / (IR_CINE.launch * 0.9), 0, 1);
-      P.comet.position.x = p.x - 30 + k * 78;
-      P.comet.position.y = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR) + 62 + k * 26;
-      P.comet.position.z = p.z - 26 - k * 34;
+      const kc = clamp(t / (IR_CINE.launch * 0.9), 0, 1);
+      P.comet.position.x = p.x - 30 + kc * 78;
+      P.comet.position.y = p.y + y + 30 + kc * 26;
+      P.comet.position.z = p.z - 26 - kc * 34;
       P.comet.rotation.y = -0.5;
     }
     for (let i = 0; i < P.speed.length; i++) {
@@ -31775,9 +31871,10 @@ function updateIRCine(dt) {
       P.clouds[i].rotation.y += dt * 0.1;
       P.clouds[i].material.opacity = 0.16 + Math.sin(t * 1.4 + i) * 0.05;
     }
-    // the shot tips from the pillar up to the comet
+    // the shot starts low under the pillar and tips up after the body as it
+    // climbs — the low-angle sky shot, with the lens rising with the player
     const c = IR_CINE.camLaunch;
-    irCamTo(c.back, c.up, c.look + Math.sin(clamp(t / 3.4, 0, 1) * Math.PI) * 26, 78, t > 0.55);
+    irCamTo(c.back * (1 - rise * 0.35), c.up + rise * 26, c.look + rise * 30, 78, t < 0.06);
   } else if (irCine.stage === 'results') {
     // the warp stream dives past the lens, and the body floats in it
     for (let i = 0; i < P.warp.length; i++) {
@@ -31856,6 +31953,8 @@ function updateIRCine(dt) {
       m.material.opacity = 0.34 * (1 - k);
     }
     if (P.flash) P.flash.material.opacity = 0.95 * (1 - k);
+    // the landing: the body is on the ground, and the lens takes it from behind
+    irCine.lift = 0;
     irPoseRig('dive', t);
     irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, false);
   }
