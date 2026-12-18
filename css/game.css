@@ -16983,21 +16983,20 @@ body.perf #adminMid { animation: none; }
 /* ==========================================================================
    THE INFINITE ROYALE TRANSITION
    The victory sequence over a Run win (src/game/48-infinite-royale-transition.js).
-   Seven beats, one block each, shown by #irCine's data-stage: a block that is
-   not its stage is display:none, so entering a stage replays its animations.
+   One move, six beats, shown by #irCine's data-stage: a block that is not
+   its stage is display:none, so entering a stage replays its animations.
 
-   The palette and every word come from IR_CINE through custom properties, so
-   the numbers live in one place. Reduce motion and Performance mode settle the
+   The world is the 3D scene the beats draw (soft additive light, followed by
+   one continuous camera); what is here is the type over it. The palette and
+   every word come from IR_CINE through the block's custom properties, so the
+   numbers live in one place. Reduce motion and Performance mode settle the
    whole thing with .still: every entrance is cut to nothing and the finished
    state is what stands.
 
      banner   the #1 on its magenta ring, the plate, the badge, RUN CONTINUED!
-     beam     the lift streaks and the close-up in the blue tunnel
-     launch   the pillar through the clouds, then the comet across the nebula
-     results  the warp stream: #1, badge, note, squad, CONTINUE / PAUSE
-     portal   the comet into the infinity portal, ending in a white flash
-     dive     the plunge, the mode's infinity badge, the HUD coming back
-     impact   the landing burst and the three pops, clearing into play
+     results  #1 and the mode's name top centre, the level top right, the
+              squad in a party, CONTINUE RUN / PAUSE RUN with the note
+     dive     the plunge, the mode's ∞ badge, then the HUD coming back
    ========================================================================== */
 
 #irCine {
@@ -17008,7 +17007,11 @@ body.perf #adminMid { animation: none; }
   --ir-mag: #ff2fd0;
   --ir-violet: #a45cff;
   --ir-white: #ffffff;
-  --ir-dissolve: 1500ms;
+  --ir-dissolve: 1200ms;
+  /* when the banner's words and the dive's badge leave: JS sets both from
+     IR_CINE's own clock so the type and the beat go out together */
+  --ir-banner-exit: 1.36s;
+  --ir-dive-exit: 2.16s;
   --ir-font: var(--fn-font, 'Noto Sans', system-ui, sans-serif);
   --ir-display: var(--fn-display, 'Noto Sans', system-ui, sans-serif);
   color: #fff;
@@ -17024,17 +17027,11 @@ body.perf #adminMid { animation: none; }
     radial-gradient(120% 90% at 50% 110%, rgba(255, 47, 208, .28), transparent 60%),
     radial-gradient(90% 70% at 50% -10%, rgba(52, 120, 255, .34), transparent 62%),
     linear-gradient(180deg, #05010f 0%, #120631 46%, #2a0740 78%, #12041f 100%);
-  /* the first beat plays over the island itself — the ground wave, the pink
-     rim on the body and the daylight are all in the world, so the backdrop is
-     open until the beam takes over — then opaque, until the landing */
+  /* the world behind the type is the 3D scene itself: the backdrop stays
+     open at every beat, so the island, the climb, space and the landing are
+     what the words sit over */
   opacity: 0; transition: opacity .5s ease;
 }
-#irCine[data-stage="beam"] .irBg,
-#irCine[data-stage="launch"] .irBg,
-#irCine[data-stage="results"] .irBg,
-#irCine[data-stage="portal"] .irBg,
-#irCine[data-stage="dive"] .irBg { opacity: 1; }
-#irCine[data-stage="impact"] .irBg { opacity: 0; }
 
 #irCine .irStage { position: absolute; inset: 0; display: none; }
 /* the banner sits over the live island: a soft vignette under the type, and
@@ -17046,16 +17043,17 @@ body.perf #adminMid { animation: none; }
     linear-gradient(180deg, rgba(3, 2, 12, .5) 0%, transparent 34%, transparent 66%, rgba(3, 2, 12, .55) 100%);
 }
 #irCine[data-stage="banner"] .irBanner,
-#irCine[data-stage="beam"] .irBeam,
-#irCine[data-stage="launch"] .irLaunch,
 #irCine[data-stage="results"] .irResults,
-#irCine[data-stage="portal"] .irPortal,
-#irCine[data-stage="dive"] .irDive,
-#irCine[data-stage="impact"] .irImpact { display: block; }
+#irCine[data-stage="dive"] .irDive { display: block; }
+/* the banner's type and the dive's badge leave just before their beat does:
+   the exit's delay is IR_CINE's own clock, set on the block from JS */
+#irCine[data-stage="banner"] .irBanner { animation: irStageOut .34s ease var(--ir-banner-exit) forwards; }
+#irCine[data-stage="dive"] .irDive { animation: irStageOut .34s ease var(--ir-dive-exit) forwards; }
+@keyframes irStageOut { to { opacity: 0; } }
 
-/* The cinematic is a real Three.js scene (src/game/49-infinite-royale-3d.js).
-   The DOM carries only the HUD. All CSS illustrations are off, not replaced by
-   different illustrations. */
+/* The illustrations the earlier DOM version drew are off: the 3D scene
+   draws the wave, the streaks, the rings, the stars, the clouds, the portal,
+   the comet, the dive and the landing now. The type above stays. */
 #irCine .irBg,
 #irCine .irTunnel,
 #irCine .irRibbons,
@@ -17740,6 +17738,11 @@ body.perf #irCine * {
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
 }
+/* the stage's own exit is timed off the beat, not off the entrance: with
+   motion off the words simply stay until their beat ends */
+#irCine.still .irStage,
+body.less-motion #irCine .irStage,
+body.perf #irCine .irStage { animation: none !important; }
 #irCine.still .irStreak,
 #irCine.still .irRibbon,
 #irCine.still .irSpeedLine,
@@ -17764,9 +17767,9 @@ body.less-motion #irCine .irWarpLine {
 }
 
 /* ---------- the results' controls ----------
-   The only DOM the transition has: the two pills and the run's status line.
-   Everything else on screen is 3D, so nothing here may sit over the middle of
-   the frame or draw a picture. */
+   The two pills and the run's status line, at the foot of the results. They
+   are the only part of the overlay that takes the pointer, and they sit in
+   the corner so the floating winner and the warp stream stay visible. */
 #irCine .irButtons {
   position: absolute; right: clamp(16px, 4vw, 46px); bottom: clamp(16px, 3.4vh, 34px);
   left: auto; top: auto;

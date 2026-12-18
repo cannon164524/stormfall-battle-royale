@@ -782,8 +782,9 @@ function endMatch(win, killerName) {
         icon: CREST_CROWN, dur: 3200,
       });
     }
-    // A Run win plays the Infinite Royale transition — banner, beam, launch,
-    // warp results, then the portal back into the next match (48-…). The Run's
+    // A Run win plays the Infinite Royale transition — banner, lift, then the
+    // warp results, then the portal, the dive and the landing into the next
+    // match (48-…). The Run's
     // own card is not fired for it, and neither is the older 3D ascent: the
     // transition's badge is the counter and its overlay is the whole screen, so
     // the island underneath stays exactly where the win left it.
@@ -1289,8 +1290,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 24 };
-const VERSION_PREV = '11.23.0';
+const VERSION = { season: 11, release: 25 };
+const VERSION_PREV = '11.24.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

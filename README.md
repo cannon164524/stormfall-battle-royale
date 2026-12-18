@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.24.0. It used to be one `index.html` file with
+A third-person battle royale, v11.25.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.24.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.25.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.24.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.25.0.exe` — the portable one, no install, just play.
 
-The `11.24.0` is the version in `package.json`; every build names its exes,
+The `11.25.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.25.0`, not
+its lobby chip and in its What's New card. The next update is `11.26.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.24.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.25.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -153,61 +153,70 @@ the same Reduce motion and Performance switches.
 
 ### The Infinite Royale transition
 
-A win on a Run plays the seven-beat sequence in
+A win on a Run plays the six-beat sequence in
 `src/game/48-infinite-royale-transition.js`. A Run win skips the older
 `showInfiniteEnd` card and the ascent's run card entirely — the transition's own
 level badge is the counter, so only one number is ever on screen.
 
-**All of it is 3D.** Every visual is a mesh in the match's own scene, filmed by
-a scripted camera that cuts between seven shots: the banner, the plate, the
-level badge, the ground wave, the lift streaks, the tunnel, the plasma ribbons,
-the pillar, the comet, the warp stream, the floating bodies, the infinity
-portal, the dive rings and the landing burst. Every word is drawn into a canvas
-texture and hung on that geometry. The only DOM is the two buttons of the
-results screen (they have to be clickable) and their one line of status — no
-part of the sequence is a CSS illustration.
+**It is one move, not a set of shots.** The lens never cuts: it starts on the
+view the match left it at (the match's own camera position and direction) and
+follows the body the whole way — behind it and a little below it — easing
+between the beats' shots at `camSmooth` (3 per second), so a change of beat is
+a move rather than a jump. The only cut is hidden under the portal's white
+flash (`irCamFollow(..., snap)`), and Reduce motion snaps every beat to its
+resting state. `irHoldsBody()` keeps the match's own camera and player update
+off the body until the impact.
 
-1. **banner** — a magenta wave rolls out flat from the body under the player's
-   real rig while the `#1` and the metallic `INFINITE ROYALE` plate slam in and
-   the level badge rolls up (`0 → 1` on a first win); a pink point light burns
-   the silhouette and the storm's dark swings over to daylight.
-2. **beam** — a cut to the close-up inside a blue light tunnel, lift streaks
-   climbing past the lens and plasma ribbons turning behind the body. The body
-   leaves the island here and the lens goes up after it.
-3. **launch** — a pillar of light up through cloud masses and a starfield, the
-   lens tipping over to follow a comet across it.
-4. **results** — the warp stream with the winner floating in it (and the mate
-   when the playlist has one): `#1`, the level badge and `INFINITE LEVEL` hung
-   in the shot, the run's line and `CONTINUE RUN` / `PAUSE RUN` below. In a
-   party the line reads both sides' ready state.
-5. **portal** — a lemniscate swept into a tube unfolds out of a star, the comet
-   is driven into it, and a plane pinned to the lens whites the screen out.
-6. **dive** — rings rush up past the lens with the `∞ INFINITE SHOWDOWN` badge.
-7. **impact** — the body lands in shards, smoke and a shockwave while
-   `startInfiniteRunMatch()` hands over to the next match; `LEVEL n` →
-   `NEW LOOT!` → the `∞` badge pop over the live HUD, then a pink-and-cyan rift
-   aurora on the horizon as the overlay clears.
+**The world is soft light; the words are crisp DOM.** Every effect in the
+scene is an additive sprite on one of four blurred canvas textures
+(`irGlowTex`, `irStreakTex`, `irRingTex`, `irStarTex`) — a glow, a streak, a
+ring and a star — so nothing in the sequence is a box or a cylinder. The type
+is the DOM in `#irCine` (`index.html`, styled in `css/game.css`), shown by the
+overlay's `data-stage`: the banner (`#1`, the `INFINITE ROYALE` plate, the
+level badge counting up, `RUN CONTINUED!`), the results (`#1` and the mode's
+name top centre, the level badge top right, the squad in a party, and the two
+buttons with the run's line) and the dive's `∞` badge. Every colour it uses and
+every word it says is set from `IR_CINE` through the block's custom properties
+and its text nodes (`irBindDom`), and the cue for the type to leave is
+`IR_CINE`'s beat clock too (`--ir-banner-exit`, `--ir-dive-exit`).
 
-Everything tunable is `IR_CINE` at the top of that file: the branding, the five
-scene colours, each beat's length, the counts of every field of geometry, and
-the lens (where each shot stands, in metres, and its field of view). Reduce
-motion and Performance mode settle each beat to its finished state. The body is
-held by `irHoldsBody()` until the impact. A friend's screen keeps its card
-through the host's `start` message and lands on the `runjoin` point with
-`irLandNow()`, so both screens land together without starting the match twice.
+1. **banner** (1.7 s) — over the live island, under the player's real rig: a
+   magenta wave rolls out flat along the ground, embers lift off and burn
+   out, a pink point light burns the silhouette while the storm's dark swings
+   over to daylight, and the DOM banner slams in over it.
+2. **lift** (4.6 s) — the body leaves the island on a smoothstep and rises
+   `climb` (420 m) on a column of soft light that fades as the island drops
+   out of sight; streaks slip down past the lens, rings of light swell and
+   pass, the cloud deck falls away below, the starfield fades in, and the sky
+   goes to space (`climbSky`, `climbFogNear` / `climbFogFar`). The lens climbs
+   after the body, closer behind at first and then further back and below.
+3. **results** (waits) — up in space the winner floats in the warp stream
+   (and the mate beside them when the playlist has one) while the lens sways
+   slowly beside them; the results are the DOM screen and `CONTINUE RUN` /
+   `PAUSE RUN` do the same as before. In a party the line reads both sides'
+   ready state.
+4. **portal** (2.1 s) — a star opens into an infinity portal of soft lights
+   ahead of the body, a comet is driven into its middle, and the lens pushes
+   in as the whole frame goes white.
+5. **dive** (2.5 s) — the flash clears into the plunge: the body falls out of
+   space to the landing point, accelerating, the lens above and behind it,
+   the streaks rushing up, the sky and the clouds coming back as the ground
+   comes up.
+6. **impact** (1.7 s, then 1.2 s to clear) — the body lands in a soft burst of
+   light, sparks and smoke on the next match's own ground while
+   `startInfiniteRunMatch()` hands over to the next match and the lens settles
+   into its third-person shot; `LEVEL n` → `NEW LOOT!` → the `∞` badge pop over
+   the live HUD, then a pink-and-cyan rift aurora on the horizon as the
+   overlay clears.
 
-**The body climbs.** The beam lifts the player off the island: `irLiftRig`
-raises the match's own rig `climbBeam` (150 m) on a smoothstep, so it lifts off
-at a standstill rather than snapping up, and the launch carries the same climb
-on another `climbLaunch` (260 m) with no cut back to the ground between the
-beats. The sky goes over to space with it (`climbSky`, `climbFogNear` 260 m /
-`climbFogFar` 2400 m), the streak field, the beam rings and the comet all
-track the body's height, and the scripted lens is measured from the lifted
-height — so the shot rises with the player instead of watching them shrink.
-The warp, the portal, the dive and the landing each put the body back to its
-own height (a lift of 0), and `irCleanup` sets the rig back on the ground it
-won on.
-
+Everything tunable is `IR_CINE` at the top of that file: the branding, the
+five scene colours, each beat's length, the counts of every field of light,
+the climb, the air, and the lens (each shot's distance, height and field of
+view, how fast it eases and how it sways on the results). Reduce motion and
+Performance mode settle each beat to its finished state. A friend's screen
+keeps its card through the host's `start` message and lands on the `runjoin`
+point with `irLandNow()`, so both screens land together without starting the
+match twice.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
@@ -578,7 +587,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/45-infinite-announcer.js` | the Infinite announcer: the spoken and captioned lines |
 | `src/game/46-front-end.js` | the lobby's Fortnite card: the mode's two lines, its chip and the two buttons |
 | `src/game/47-caldera.js` | the live volcano: the eruption cycle, lava bombs and flows, the ash storm, the steam vents and the Emberwing |
-| `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: seven 3D beats, a scripted camera, the results and the landing, all driven by `IR_CINE` |
+| `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: one continuous camera follow through six beats, soft light effects, the DOM type over them and the landing, all driven by `IR_CINE` |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -704,12 +713,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.24.0` today) with
+publishes the release for the version in `package.json` (`v11.25.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.24.0 → 11.25.0): "version" in package.json,
+# bump the release by one (11.25.0 → 11.26.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -727,7 +736,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.24.0 && git push origin v11.24.0`), through `release.yml`. The version and
+v11.25.0 && git push origin v11.25.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

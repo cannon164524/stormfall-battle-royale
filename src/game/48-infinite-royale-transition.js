@@ -2,98 +2,120 @@
    THE INFINITE ROYALE TRANSITION
    The victory sequence, after Fortnite: Infinite's Infinite Royale cut.
 
-   It runs in the 3D world, the way the old ascent did: every piece of the
-   sequence — the banner, the plate, the level badge, the ground wave, the
-   lift streaks, the tunnel, the plasma ribbons, the pillar, the comet, the
-   warp stream, the floating bodies, the infinity portal, the dive rings and
-   the landing burst — is geometry in the scene, lit and moved by its own
-   beat, and the lens is scripted through seven shots. The only DOM is the
-   two buttons of the results screen (they have to be clickable) and their
-   one line of status; every other word is drawn into a canvas texture.
+   It is one move, not a set of shots. The lens never cuts: it starts on the
+   view the match left it at and follows the body the whole way — behind it
+   and a little below it — from the island it won on up to the edge of space,
+   around it while the results float there, and back down after the dive
+   until it settles into the next match's own third-person shot. The only
+   cut is hidden under the white flash of the portal.
 
-     1  BANNER    a magenta wave rolls out flat from the body, the #1 slams in
-                  on its ring beside the metallic plate, the level badge rolls
-                  up and the storm's dark swings over to daylight
-     2  BEAM      energy streaks climb past the lens, then a cut to the close-up
-                  inside the blue light tunnel with plasma ribbons turning behind
-     3  LAUNCH    a pillar of light blasts up through the clouds and the lens
-                  tips over to watch a comet cross the nebula
-     4  WARP      the results, floating in the warp stream between streak lights
-     5  PORTAL    on CONTINUE the comet is driven into an infinity portal that
-                  unfolds out of a star, ending in a white flash
-     6  DIVE      the flash clears into a plunge through rushing rings, the
-                  mode's infinity badge hanging over it
-     7  IMPACT    the body slams down in shards and smoke while the next match
-                  takes over underneath
+     banner    the win lands on the island: a magenta wave rolls out flat
+               over the ground, embers lift off the body, a pink rim light
+               burns the silhouette and the storm's dark swings over to
+               daylight — and the DOM banner slams in over it
+     lift      the body leaves the island and rides a column of light 420 m
+               up: soft streaks slip past the lens, rings of light pass it,
+               the cloud deck drops away below and the sky goes to space
+               while the lens climbs up after the body
+     results   the winner floats in the warp stream up in space: soft
+               streaks drift past, stars all around, the lens swaying slowly
+               beside them while the results wait for CONTINUE RUN / PAUSE
+     portal    a star opens into an infinity portal ahead of the body, a
+               comet is driven into its middle and the lens pushes in as it
+               all goes white — the one cut is under that flash
+     dive      the flash clears into the plunge: the body falls out of space
+               to the landing point, the lens above and behind it, the sky
+               coming back as the ground comes up
+     impact    the body lands on the next match's ground in a soft burst of
+               light and sparks, the lens settling into the match's shot;
+               LEVEL n, NEW LOOT! and the ∞ pop over the live HUD while a
+               pink-and-cyan aurora lights the horizon
 
-   Everything tunable is IR_CINE: the branding, the palette, each beat's
-   length, the counts of every field of geometry, and the camera's distances.
+   The words are DOM (index.html #irCine, css/game.css): crisp type, with
+   every colour and every word coming from IR_CINE through the overlay's
+   custom properties. Everything the world shows — the wave, the streaks,
+   the rings, the stars, the clouds, the portal, the comet, the sparks — is
+   soft light in the match's own scene: additive sprites on blurred
+   textures, never a hard-edged box. Everything tunable is IR_CINE.
    ========================================================================= */
 
 const IR_CINE = {
   /* ---- branding: everything the sequence says ------------------------ */
-  brand: 'INFINITE ROYALE',        // the plate on the banner
+  brand: 'INFINITE ROYALE',        // the metallic plate on the banner
   modeTitle: 'INFINITE SHOWDOWN',
   winMark: '#1',
   runContinued: 'RUN CONTINUED!',
+  levelCap: 'INFINITE LEVEL',
   continueLabel: 'CONTINUE RUN',
   pauseLabel: 'PAUSE RUN',
   resultKicker: 'INFINITE ROYALE',
 
-  /* ---- palette (hex numbers: these are scene colours) ---------------- */
+  /* ---- palette (hex numbers: scene colours; the DOM takes the same
+     numbers through the overlay's custom properties) -------------------- */
   cyan: 0x37f6ff,
   blue: 0x2f6bff,
   magenta: 0xff2fd0,
   violet: 0xa45cff,
   white: 0xffffff,
 
-  /* ---- the beat clock, in seconds ----------------------------------- */
-  banner: 4.0,
-  beam: 3.5,
-  launch: 3.4,
-  portal: 2.8,
-  dive: 4.0,
-  impact: 2.8,
+  /* ---- the clock, in seconds -----------------------------------------
+     One climb and one fall: banner → lift → results (waits) → portal →
+     dive → impact. Every shot eases into the next; nothing is cut. */
+  banner: 1.7,
+  lift: 4.6,
+  portal: 2.1,
+  dive: 2.5,
+  impact: 1.7,
 
-  /* ---- beat 1: the banner -------------------------------------------- */
-  badgeRoll: 1.15,     // seconds the level badge counts up
-  shockScale: 38,      // metres the ground wave spreads
-  shockLife: 1.5,      // seconds it takes to fade
-  tintTime: 1.3,       // seconds the silhouette burns hot pink
-  rimPower: 34,        // the pink light's brightest intensity
-  daySun: 2.45,        // sun intensity at full daylight
+  /* ---- the banner ---------------------------------------------------- */
+  badgeRoll: 1.05,      // seconds the level badge counts up
+  shockScale: 36,       // metres the ground wave spreads
+  shockLife: 1.4,       // seconds it takes to fade
+  embers: 16,           // embers lifting out of the win
+  tintTime: 1.2,        // seconds the silhouette burns hot pink
+  rimPower: 30,         // the pink light's brightest intensity
+  daySun: 2.45,         // sun intensity at full daylight
   dayHemi: 1.5,
   daySky: [0x1b6fd0, 0x8fe0ff, 0x4aa7d8],   // top, horizon, low
 
-  /* ---- counts of every field of geometry ----------------------------- */
-  streaks: 26,         // vertical light streaks lifting the body
-  ribbons: 5,          // plasma ribbons in the tunnel
-  rings: 40,           // rings climbing the beam
-  stars: 380,          // the starfield the launch climbs into
-  clouds: 9,           // cloud masses the pillar breaks through
-  speedLines: 30,      // lines streaking past the comet
-  warpLines: 44,       // lines in the warp stream
-  shards: 26,          // magenta shards thrown by the landing
-
-  /* ---- the lens: where each shot stands ---------------------------------
-     All distances are metres, all heights are metres above the body. */
-  camBanner: { back: 9.5, up: 2.6, look: 1.4 },
-  camBeam: { back: 3.1, up: 1.75, look: 1.55 },     // the close-up
-  camLaunch: { back: 26, up: -6, look: 46 },        // low angle, looking up
-  camResults: { back: 8.4, up: 1.1, look: 1.5 },
-  camPortal: { back: 34, up: 6, look: 0 },
-  fov: 62,
-
-  /* ---- the climb: how far the body actually rises ---------------------
-     The beam lifts the player off the island and into the sky, and the
-     camera goes up after them; the launch carries the same climb on into
-     space. These are metres, and they are the only thing that moves the
-     body — everything else is geometry placed around it. */
-  climbBeam: 150,      // metres the body rises through the beam beat
-  climbLaunch: 260,    // ... and on through the launch
+  /* ---- the climb: how far the body actually rises -------------------- */
+  climb: 420,           // metres the body rises through the lift
   climbSky: [0x04060f, 0x0a1730, 0x02030a],   // the sky up there: top, horizon, low
-  climbFogNear: 260,   // the air thins as the body leaves the island
-  climbFogFar: 2400,
+  climbFogNear: 300,    // the air thins as the body leaves the island
+  climbFogFar: 2600,
+  spaceSun: 0.55,       // the sun is a long way off up here
+  spaceHemi: 0.85,
+
+  /* ---- counts of every field of light -------------------------------- */
+  stars: 420,           // the starfield the climb rises into
+  streaks: 30,          // soft streaks slipping past the lens
+  pulses: 8,            // rings of light passing the body
+  clouds: 9,            // the cloud deck it leaves behind
+  warp: 36,             // streaks drifting past the results
+  portalLights: 44,     // lights along the infinity portal
+  cometTrail: 4,        // lights trailing the comet
+  sparks: 26,           // sparks thrown by the landing
+  smoke: 6,             // soft puffs lifting off the landing
+
+  /* ---- the lens: one follow, behind and below the body ---------------
+     Distances are metres and heights are metres above the body; the
+     lens eases between them at camSmooth, so a change of shot is a move
+     rather than a cut. */
+  fov: 64,
+  camBanner: { back: 6.4, up: 1.9, look: 1.35 },
+  camLiftNear: { back: 5.2, up: 1.2, look: 1.0 },     // close behind, as it lifts off
+  camLiftFar: { back: 11.6, up: -4.4, look: 0.2 },    // further back and below, up in space
+  camResults: { back: 9.6, up: -1.8, look: 0.5 },     // the slow float over the results
+  camPortal: { back: 13.2, up: 0.8, look: 1.1 },      // the portal opens ahead of the body
+  camDive: { back: 6.6, up: 5.4, look: 0.3 },         // above and behind the plunge
+  camImpact: { back: 4.9, up: 2.05, look: 1.4 },      // the match's own third-person shot
+  fovLift: 66,
+  fovResults: 62,
+  fovDive: 80,
+  camSmooth: 3.0,       // how fast the lens eases to its shot, per second
+  swayYaw: 0.2,         // radians the lens sways beside the body on the results
+  swayRate: 0.42,       // radians a second the sway turns
+  swayUp: 0.2,          // metres the lens floats up and down on the results
 
   /* ---- the three pops over the live match ---------------------------- */
   popLevel: 'LEVEL',
@@ -103,36 +125,43 @@ const IR_CINE = {
   popHold: 700,
 
   /* ---- the landing --------------------------------------------------- */
-  popStart: 800,       // ms into the impact that the first pop lands
-  dissolve: 1500,      // ms the burst takes to clear off the new match
+  popStart: 800,        // ms into the impact that the first pop lands
+  dissolve: 1200,       // ms the burst takes to clear off the new match
 };
 
-/* ---- the DOM show: the buttons, the status line, and the timers ---- */
+/* ---- the run of the sequence ---- */
 const irCine = {
   active: false,
   stage: 'idle',
-  t: 0,                // the whole sequence's clock
-  stageT: 0,           // the current beat's clock
-  lift: 0,             // metres the body has risen off the island
+  t: 0,                  // the whole sequence's clock
+  stageT: 0,             // the current beat's clock
+  lift: 0,               // metres the body has risen off the island
   liftFrom: 0, liftTo: 0,
   from: 0, to: 1, level: 1, best: false,
   still: false,
-  landX: 0, landZ: 0,
-  timers: [], popTimers: [], roll: 0,
-  parts: null,
+  winX: 0, winZ: 0, bodyY0: 0, groundY: 0,
+  landX: 0, landZ: 0, landGround: 0, landY: 0, diveFromY: 0,
+  airFrom: null, sun0: undefined, hemi0: undefined,
+  timers: [], popTimers: [],
+  parts: null, badgeEl: null, rollShown: -1, rollDone: false,
 };
 
-/* ---- the 3D show: one group in the scene, a scripted lens ---- */
+/* the body's world position: the beats move it, the lens follows it */
+const irBody = { x: 0, y: 0, z: 0 };
+const irShot = { back: 6, up: 1.5, look: 1.2 };
+const irV1 = new THREE.Vector3();
+const irV2 = new THREE.Vector3();
+
+/* ---- the 3D show: the light fields and the lens ---- */
 const irWorld = {
-  group: null,
+  group: null,          // the current beat's light
+  space: null,          // the starfield, which outlasts the beats
+  stars: null,
   camPos: new THREE.Vector3(),
   camLook: new THREE.Vector3(),
   fov: IR_CINE.fov,
-  saved: null,         // the sun, the hemisphere and the sky, to put back
-  target: null,
-  light: null,         // the pink rim on the body
-  whiteout: null,      // the flash plane, in front of the lens
-  homes: [],           // what the sequence moves, and where they were
+  light: null,          // the one light on the body
+  whiteout: null,       // the flash, pinned to the lens
 };
 
 function irEl(id) { return document.getElementById(id); }
@@ -146,141 +175,32 @@ function irPopTimersClear() {
   irCine.popTimers = [];
 }
 
-/* ---------------- textures drawn in a canvas ----------------
-   Every word on screen is drawn into a canvas and hung on geometry, so the
-   sequence needs no DOM to show a plate, a numeral or a badge. */
-const irTexCache = Object.create(null);
-
-function irTex(key, w, h, draw) {
-  if (irTexCache[key]) return irTexCache[key];
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const g = cv.getContext('2d');
-  g.clearRect(0, 0, w, h);
-  draw(g, w, h);
-  const t = new THREE.CanvasTexture(cv);
-  t.anisotropy = 4;
-  t.minFilter = THREE.LinearFilter;
-  irTexCache[key] = t;
-  return t;
+function irHex(n) { return '#' + ('000000' + (n & 0xffffff).toString(16)).slice(-6); }
+function irRgb(col, a) {
+  const c = new THREE.Color(col);
+  return 'rgba(' + Math.round(c.r * 255) + ',' + Math.round(c.g * 255) + ',' + Math.round(c.b * 255) + ',' + a + ')';
 }
 
-function irFont(px, weight) {
-  return (weight || 900) + ' ' + px + 'px "Noto Sans", "Helvetica Neue", Arial, sans-serif';
-}
-
-/* The metallic plate: the slanted blue band with the title cut into it. */
-function irPlateTex(text) {
-  return irTex('plate:' + text, 1024, 256, (g, w, h) => {
-    g.save();
-    g.translate(w / 2, h / 2);
-    g.transform(1, 0, -0.13, 1, 0, 0);          // the slant
-    const bw = w * 0.92, bh = h * 0.62;
-    const grad = g.createLinearGradient(-bw / 2, 0, bw / 2, 0);
-    grad.addColorStop(0.00, '#061a56');
-    grad.addColorStop(0.16, '#1b49c8');
-    grad.addColorStop(0.36, '#4f8bff');
-    grad.addColorStop(0.50, '#cfe4ff');
-    grad.addColorStop(0.64, '#4f8bff');
-    grad.addColorStop(0.84, '#1b49c8');
-    grad.addColorStop(1.00, '#061a56');
-    g.fillStyle = grad;
-    g.beginPath();
-    g.moveTo(-bw / 2 + 46, -bh / 2);
-    g.lineTo(bw / 2, -bh / 2);
-    g.lineTo(bw / 2 - 46, bh / 2);
-    g.lineTo(-bw / 2, bh / 2);
-    g.closePath();
-    g.fill();
-    // the bevel
-    g.strokeStyle = 'rgba(255,255,255,.75)';
-    g.lineWidth = 3;
-    g.stroke();
-    g.fillStyle = '#ffffff';
-    g.font = irFont(84);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.shadowColor = 'rgba(6,26,86,.9)';
-    g.shadowBlur = 0;
-    g.shadowOffsetY = 4;
-    g.fillText(text, 12, 6);
-    g.shadowColor = 'rgba(207,228,255,.9)';
-    g.shadowBlur = 26;
-    g.shadowOffsetY = 0;
-    g.fillText(text, 12, 6);
-    g.restore();
-  });
-}
-
-/* The pulsing ring with a numeral in it: the #1, and the level badge. */
-function irRingTex(key, text, ring, fill) {
-  return irTex(key, 512, 512, (g, w, h) => {
-    const cx = w / 2, cy = h / 2, r = w * 0.44;
-    if (fill) {
-      const rg = g.createRadialGradient(cx, cy * 0.86, 8, cx, cy, r);
-      rg.addColorStop(0, fill[0]);
-      rg.addColorStop(1, fill[1]);
-      g.fillStyle = rg;
-      g.beginPath();
-      g.arc(cx, cy, r, 0, Math.PI * 2);
-      g.fill();
-    }
-    g.strokeStyle = ring;
-    g.lineWidth = 16;
-    g.shadowColor = ring;
-    g.shadowBlur = 40;
-    g.beginPath();
-    g.arc(cx, cy, r - 10, 0, Math.PI * 2);
-    g.stroke();
-    g.shadowBlur = 0;
-    g.fillStyle = '#ffffff';
-    g.font = irFont(text.length > 2 ? 190 : 230);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.shadowColor = 'rgba(255,47,208,.95)';
-    g.shadowBlur = 46;
-    g.fillText(text, cx, cy + 8);
-    g.shadowBlur = 0;
-    g.fillText(text, cx, cy + 8);
-  });
-}
-
-/* A line of small capitals: the badge's caption, the mode's title. */
-function irLineTex(key, text, colour, px) {
-  return irTex(key, 1024, 256, (g, w, h) => {
-    g.font = irFont(px || 74, 800);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.letterSpacing = '10px';
-    g.shadowColor = colour;
-    g.shadowBlur = 34;
-    g.fillStyle = colour;
-    g.fillText(text, w / 2, h / 2);
-    g.shadowBlur = 0;
-    g.fillStyle = '#ffffff';
-    g.fillText(text, w / 2, h / 2);
-  });
-}
-
-/* ---------------- the geometry helpers ---------------- */
-const IR_ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false };
-function irAddMat(col, op) { return new THREE.MeshBasicMaterial(Object.assign({ color: col, opacity: op }, IR_ADD)); }
-function irGlowMat(col, op) { return new THREE.SpriteMaterial({ map: irGlowTex(col), color: 0xffffff, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); }
-
+/* ---------------- the light, drawn into a canvas ----------------
+   Every effect in the sequence is one of four blurred textures. They are
+   additive and they face the lens, so nothing in the world has a hard edge
+   to read as a box. */
 const irGlowT = Object.create(null);
+const irStreakT = Object.create(null);
+const irRingT = Object.create(null);
+let irStarT = null;
+
+/* A soft round glow: the light a point of colour throws. */
 function irGlowTex(col) {
   const k = String(col);
   if (irGlowT[k]) return irGlowT[k];
   const cv = document.createElement('canvas');
   cv.width = cv.height = 128;
   const g = cv.getContext('2d');
-  const c = new THREE.Color(col);
-  const css = 'rgba(' + Math.round(c.r * 255) + ',' + Math.round(c.g * 255) + ',' + Math.round(c.b * 255);
   const rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  rg.addColorStop(0, css + ',1)');
-  rg.addColorStop(0.35, css + ',0.55)');
-  rg.addColorStop(1, css + ',0)');
+  rg.addColorStop(0, irRgb(col, 1));
+  rg.addColorStop(0.35, irRgb(col, 0.55));
+  rg.addColorStop(1, irRgb(col, 0));
   g.fillStyle = rg;
   g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(cv);
@@ -288,63 +208,337 @@ function irGlowTex(col) {
   return t;
 }
 
-/* A billboard that keeps a fixed place in the shot: it is a real object in the
-   world, hung in front of the lens, so it has depth, glow and parallax like
-   everything else — it simply stays where the camera can read it. */
-function irBillboard(tex, w, h, dist, offX, offY, opacity) {
+/* A soft streak: hot down the middle, gone at both ends and at both sides.
+   One sprite of this is the light that slips past the lens — and the
+   column the body rides on. */
+function irStreakTex(col) {
+  const k = String(col);
+  if (irStreakT[k]) return irStreakT[k];
+  const cv = document.createElement('canvas');
+  cv.width = 32; cv.height = 256;
+  const g = cv.getContext('2d');
+  const vg = g.createLinearGradient(0, 0, 0, 256);
+  vg.addColorStop(0.00, irRgb(col, 0));
+  vg.addColorStop(0.34, irRgb(col, 0.5));
+  vg.addColorStop(0.50, 'rgba(255,255,255,0.95)');
+  vg.addColorStop(0.66, irRgb(col, 0.5));
+  vg.addColorStop(1.00, irRgb(col, 0));
+  g.fillStyle = vg;
+  g.fillRect(0, 0, 32, 256);
+  // cut the sides away with a soft horizontal gradient, leaving a streak
+  g.globalCompositeOperation = 'destination-in';
+  const hg = g.createLinearGradient(0, 0, 32, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,0)');
+  hg.addColorStop(0.5, 'rgba(0,0,0,1)');
+  hg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = hg;
+  g.fillRect(0, 0, 32, 256);
+  const t = new THREE.CanvasTexture(cv);
+  t.minFilter = THREE.LinearFilter;
+  irStreakT[k] = t;
+  return t;
+}
+
+/* A soft ring: a band of light with nothing in the middle. It is the
+   shockwave on the ground and the rings the body rises through. */
+function irRingTex(col) {
+  const k = String(col);
+  if (irRingT[k]) return irRingT[k];
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  rg.addColorStop(0.00, irRgb(col, 0));
+  rg.addColorStop(0.54, irRgb(col, 0));
+  rg.addColorStop(0.72, irRgb(col, 0.95));
+  rg.addColorStop(0.82, irRgb(col, 0.32));
+  rg.addColorStop(1.00, irRgb(col, 0));
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(cv);
+  t.minFilter = THREE.LinearFilter;
+  irRingT[k] = t;
+  return t;
+}
+
+/* A star: a hot centre, a soft halo and a faint cross of light. */
+function irStarTex() {
+  if (irStarT) return irStarT;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  rg.addColorStop(0, 'rgba(255,255,255,1)');
+  rg.addColorStop(0.22, 'rgba(214,236,255,0.8)');
+  rg.addColorStop(0.55, 'rgba(150,200,255,0.22)');
+  rg.addColorStop(1, 'rgba(120,170,255,0)');
+  g.fillStyle = rg;
+  g.fillRect(0, 0, 64, 64);
+  g.globalCompositeOperation = 'lighter';
+  const lg = g.createLinearGradient(0, 32, 64, 32);
+  lg.addColorStop(0, 'rgba(255,255,255,0)');
+  lg.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  lg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lg;
+  g.fillRect(0, 0, 64, 64);
+  const lg2 = g.createLinearGradient(32, 0, 32, 64);
+  lg2.addColorStop(0, 'rgba(255,255,255,0)');
+  lg2.addColorStop(0.5, 'rgba(255,255,255,0.55)');
+  lg2.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lg2;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(cv);
+  irStarT = t;
+  return t;
+}
+
+/* ---------------- the materials and the makers ---------------- */
+function irGlowMat(col, op) {
+  return new THREE.SpriteMaterial({
+    map: irGlowTex(col), color: 0xffffff, transparent: true, opacity: op,
+    depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+}
+function irSoftMat(map, op) {
+  return new THREE.SpriteMaterial({
+    map: map, color: 0xffffff, transparent: true, opacity: op,
+    depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+}
+function irSprite(mat) {
+  const s = new THREE.Sprite(mat);
+  s.frustumCulled = false;
+  return s;
+}
+/* A ring of light lying flat on the ground. */
+function irGroundRing(col, op) {
   const m = new THREE.Mesh(
-    new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: opacity === undefined ? 1 : opacity, depthWrite: false, fog: false, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({
+      map: irRingTex(col), transparent: true, opacity: op, depthWrite: false,
+      blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    })
   );
-  m.userData.billboard = { dist: dist || 12, offX: offX || 0, offY: offY || 0 };
+  m.rotation.x = -Math.PI / 2;
   return m;
 }
 
-function irClearGroup() {
-  if (!irWorld.group) return;
-  if (irWorld.group.parent) irWorld.group.parent.remove(irWorld.group);
-  irWorld.group.traverse((o) => {
-    if (o.geometry) o.geometry.dispose();
-    if (o.material) {
-      if (o.material.map && o.material.map.isCanvasTexture && !o.material.map.__cached) o.material.map.dispose();
-      o.material.dispose();
+/* A field of soft streaks that slip past the lens. `dir` is −1 where the
+   body is rising (the streaks fall past it) and +1 where it is falling. */
+function irStreakField(g, list, count, rMin, rMax, hMin, hMax, speed, dir) {
+  for (let i = 0; i < count; i++) {
+    const col = [IR_CINE.cyan, IR_CINE.white, IR_CINE.violet, IR_CINE.magenta][i % 4];
+    const base = 0.5 + Math.random() * 0.35;
+    const s = irSprite(irSoftMat(irStreakTex(col), base));
+    const a = Math.random() * TAU;
+    const r = rMin + Math.random() * (rMax - rMin);
+    s.position.set(Math.cos(a) * r, Math.random() * 52 - 26, Math.sin(a) * r);
+    s.scale.set(0.2 + Math.random() * 0.32, hMin + Math.random() * (hMax - hMin), 1);
+    s.userData.speed = speed * (0.7 + Math.random() * 0.8);
+    s.userData.dir = dir;
+    s.userData.base = base;
+    g.add(s);
+    list.push(s);
+  }
+}
+function irStreaksFrame(list, dt, k) {
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    m.position.y += m.userData.dir * m.userData.speed * k * dt;
+    if (m.userData.dir < 0) {
+      if (m.position.y < -28) m.position.y += 56;
+    } else if (m.position.y > 28) {
+      m.position.y -= 56;
     }
+  }
+}
+
+/* Rings of light that swell and fade as they pass the body. */
+function irPulseField(g, list, count) {
+  for (let i = 0; i < count; i++) {
+    const col = [IR_CINE.cyan, IR_CINE.violet, IR_CINE.magenta, 0xffe066][i % 4];
+    const s = irSprite(irSoftMat(irRingTex(col), 0));
+    s.userData.phase = i / count;
+    s.userData.rate = 0.6 + (i % 3) * 0.18;
+    g.add(s);
+    list.push(s);
+  }
+}
+function irPulsesFrame(list, t, k, y0, span) {
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    const ph = ((t * m.userData.rate * k) + m.userData.phase) % 1;
+    m.position.y = y0 + ph * span;
+    const sc = 1.1 + ph * 8;
+    m.scale.set(sc, sc, 1);
+    m.material.opacity = 0.4 * Math.sin(Math.PI * ph);
+    m.visible = m.material.opacity > 0.01;
+  }
+}
+
+/* The cloud deck, fixed in the world: the sprites are placed in the
+   group's own frame, which is the body's frame, so they stay where they
+   are as the body climbs away from them — and come back up past it on the
+   way down. */
+function irCloudField(g, list) {
+  for (let i = 0; i < list.length; i++) {
+    const col = [IR_CINE.violet, IR_CINE.blue, IR_CINE.magenta][i % 3];
+    const s = irSprite(irGlowMat(col, 0));
+    const a = (i / IR_CINE.clouds) * TAU + Math.random() * 0.7;
+    const d = 22 + Math.random() * 46;
+    s.userData.wx = irCine.winX + Math.cos(a) * d;
+    s.userData.wy = irCine.groundY + 46 + i * 18 + Math.random() * 10;
+    s.userData.wz = irCine.winZ + Math.sin(a) * d;
+    s.scale.set(26 + Math.random() * 26, 8 + Math.random() * 7, 1);
+    g.add(s);
+    list.push(s);
+  }
+}
+function irCloudsFrame(list) {
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    m.position.set(
+      m.userData.wx - irBody.x,
+      m.userData.wy - irBody.y,
+      m.userData.wz - irBody.z
+    );
+    const dy = Math.abs(m.userData.wy - irBody.y);
+    const k = clamp(1 - dy / 220, 0, 1);
+    m.material.opacity = 0.22 * k * k;
+    m.visible = m.material.opacity > 0.01;
+  }
+}
+
+/* ---------------- everything down ---------------- */
+function irClearGroup() {
+  const g = irWorld.group;
+  if (!g) return;
+  if (g.parent) g.parent.remove(g);
+  g.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
   });
   irWorld.group = null;
   irCine.parts = null;
+}
+
+function irEnsureWhiteout() {
+  if (irWorld.whiteout) return irWorld.whiteout;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false })
+  );
+  m.renderOrder = 999;
+  m.frustumCulled = false;
+  m.visible = false;
+  scene.add(m);
+  irWorld.whiteout = m;
+  return m;
+}
+function irWhiteout(op) {
+  const m = irEnsureWhiteout();
+  m.material.opacity = clamp(op, 0, 1);
+  m.visible = m.material.opacity > 0.002;
+}
+function irPlaceWhiteout() {
+  const m = irWorld.whiteout;
+  if (!m) return;
+  if (m.material.opacity <= 0.002) { m.visible = false; return; }
+  m.visible = true;
+  m.position.copy(camera.position);
+  m.quaternion.copy(camera.quaternion);
+  m.translateZ(-1.2);
+  const half = 1.2 * Math.tan((camera.fov * 0.5) * Math.PI / 180) * 1.35;
+  m.scale.set(half * (camera.aspect || 1.7), half, 1);
+}
+function irDropWhiteout() {
+  const m = irWorld.whiteout;
+  if (!m) return;
+  if (m.parent) m.parent.remove(m);
+  if (m.geometry) m.geometry.dispose();
+  if (m.material) m.material.dispose();
   irWorld.whiteout = null;
 }
 
-/* ---------------- the lens ---------------- */
-/* The scripted camera: each beat names where the shot stands, relative to the
-   body, and the lens eases there. `snap` cuts instead of easing — the cut
-   between two beats is a cut, not a swoop.
+/* The stars: one field around the body that lasts from the lift until the
+   landing, fading in as the sky goes to space and out as the ground comes
+   back up. They sit on the body so they read as being at infinity. */
+function irSpaceEnsure() {
+  if (irWorld.space) return irWorld.space;
+  const g = new THREE.Group();
+  const n = IR_CINE.stars;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * TAU;
+    const u = Math.random() * 2 - 1;
+    const r = 420 + Math.random() * 620;
+    const s = Math.sqrt(Math.max(0, 1 - u * u));
+    pos[i * 3] = Math.cos(a) * s * r;
+    pos[i * 3 + 1] = u * r;
+    pos[i * 3 + 2] = Math.sin(a) * s * r;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    map: irStarTex(), color: 0xeaf4ff, size: 2.6, sizeAttenuation: true,
+    transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+  });
+  const stars = new THREE.Points(geo, mat);
+  stars.frustumCulled = false;
+  stars.visible = false;
+  g.add(stars);
+  scene.add(g);
+  g.position.set(irBody.x, irBody.y, irBody.z);
+  irWorld.space = g;
+  irWorld.stars = stars;
+  return g;
+}
+function irSpaceClear() {
+  const g = irWorld.space;
+  if (!g) return;
+  if (g.parent) g.parent.remove(g);
+  g.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+  irWorld.space = null;
+  irWorld.stars = null;
+}
+function irStarsSet(k) {
+  const s = irWorld.stars;
+  if (!s) return;
+  const e = clamp(k, 0, 1);
+  const op = 0.9 * e * e;
+  s.material.opacity = op;
+  s.visible = op > 0.01;
+}
 
-   The shot is measured from the body's *lifted* height, not the ground it won
-   on: that is what makes the beam read as a climb, because the lens rises with
-   the player instead of watching them shrink. */
-function irCamTo(back, up, lookUp, fov, snap) {
-  const yaw = player.yaw;
-  const baseY = player.pos.y + irCine.lift;
-  const want = new THREE.Vector3(
-    player.pos.x - Math.sin(yaw) * back,
-    baseY + up,
-    player.pos.z - Math.cos(yaw) * back
+/* ---------------- the lens ----------------
+   One follow. The shot is always measured from the body — behind it, and
+   above or below it — and the lens eases toward it, so moving from one
+   beat's shot to the next is a move and never a cut. `snap` is only used
+   under the white flash and by Reduce motion. */
+function irCamFollow(shot, fov, yawOff, snap) {
+  const yaw = player.yaw + (yawOff || 0);
+  const want = irV1.set(
+    irBody.x - Math.sin(yaw) * shot.back,
+    irBody.y + shot.up,
+    irBody.z - Math.cos(yaw) * shot.back
   );
-  const look = new THREE.Vector3(player.pos.x, baseY + lookUp, player.pos.z);
+  const look = irV2.set(irBody.x, irBody.y + shot.look, irBody.z);
   if (snap) {
     irWorld.camPos.copy(want);
     irWorld.camLook.copy(look);
     irWorld.fov = fov;
     return;
   }
-  const k = 1 - Math.exp(-4.5 * Math.max(0.0001, irFrameDt));
+  const k = 1 - Math.exp(-IR_CINE.camSmooth * Math.max(0.0001, irFrameDt));
   irWorld.camPos.lerp(want, k);
   irWorld.camLook.lerp(look, k);
   irWorld.fov += (fov - irWorld.fov) * k;
 }
 
-/* Put the lens exactly where the shot wants it and look through it. */
+/* Put the lens exactly where the follow has eased it and look through it. */
 function irApplyCamera() {
   camera.position.copy(irWorld.camPos);
   camera.lookAt(irWorld.camLook.x, irWorld.camLook.y, irWorld.camLook.z);
@@ -356,87 +550,31 @@ function irApplyCamera() {
   }
 }
 
-/* Keep every billboard hung in front of the lens, so the words always read. */
-function irPlaceBillboards() {
-  if (!irWorld.group) return;
-  const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  const right = new THREE.Vector3().crossVectors(dir, camera.up).normalize();
-  const up = new THREE.Vector3().crossVectors(right, dir).normalize();
-  irWorld.group.children.forEach((o) => {
-    const b = o.userData && o.userData.billboard;
-    if (!b) return;
-    o.position.copy(camera.position)
-      .addScaledVector(dir, b.dist)
-      .addScaledVector(right, b.offX)
-      .addScaledVector(up, b.offY);
-    o.quaternion.copy(camera.quaternion);
-  });
-}
-
-/* ---------------- the beats ---------------- */
-/* Every beat tears down the last one's geometry and builds its own, so the
-   counts in IR_CINE are the whole of what is on screen. */
-function irBeginStage(stage) {
-  irClearGroup();
-  irCine.stage = stage;
-  irCine.stageT = 0;
-  const g = new THREE.Group();
-  scene.add(g);
-  irWorld.group = g;
-  irWorld.whiteout = null;
-  irCine.parts = {};
-  if (stage === 'banner') irBuildBanner(g);
-  else if (stage === 'beam') irBuildBeam(g);
-  else if (stage === 'launch') irBuildLaunch(g);
-  else if (stage === 'results') irBuildResults(g);
-  else if (stage === 'portal') irBuildPortal(g);
-  else if (stage === 'dive') irBuildDive(g);
-  else if (stage === 'impact') irBuildImpact(g);
-  irPaintDom();
-}
-
-/* The body's own stand-in, held in a pose for the shot: the real rig, so the
-   player's skin and the gun they won with are in every frame. */
+/* ---------------- the body ----------------
+   The rig the match is holding: the player's own skin and the gun they
+   won with. Every beat moves it through irBodyAt, so the body, the light
+   fields and the lens always agree on where it is. */
 function irShowRig(visible) {
   if (!player.rig) return;
   player.rig.group.visible = !!visible;
   if (!visible) return;
-  player.rig.group.position.copy(player.pos);
+  player.rig.group.position.set(irBody.x, irBody.y, irBody.z);
   player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
 }
 
-/* Put the body where the beat has lifted it to. `y` is metres above the spot it
-   won on, and the rig is the match's own — so the shadow, the pose and the gun
-   all come with it. Called every frame while the climb is running. */
-function irLiftRig(y) {
-  if (!player.rig) return;
-  irCine.lift = y;
-  player.rig.group.position.set(player.pos.x, player.pos.y + y, player.pos.z);
-  player.rig.group.visible = true;
-}
-
-/* The sky as the body leaves the island: the blue goes to space, and the fog
-   stretches so the island is still a shape far below rather than a wall. */
-function irClimbAir(k) {
-  const want = IR_CINE.climbSky;
-  const cur = skyMat ? [
-    skyMat.uniforms.uTop.value.getHex(),
-    skyMat.uniforms.uHor.value.getHex(),
-    skyMat.uniforms.uLow.value.getHex(),
-  ] : null;
-  if (!irCine.airFrom && cur) irCine.airFrom = cur;
-  if (cur && irCine.airFrom) {
-    for (let i = 0; i < 3; i++) {
-      const a = new THREE.Color(irCine.airFrom[i]);
-      const b = new THREE.Color(want[i]);
-      a.lerp(b, clamp(k, 0, 1));
-      const key = ['uTop', 'uHor', 'uLow'][i];
-      skyMat.uniforms[key].value.copy(a);
-    }
+function irBodyAt(x, y, z) {
+  irBody.x = x;
+  irBody.y = y;
+  irBody.z = z;
+  irCine.lift = Math.max(0, y - irCine.bodyY0);
+  if (player.rig) {
+    player.rig.group.position.set(x, y, z);
+    player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
+    player.rig.group.visible = true;
   }
-  scene.fog.near = lerp(120, IR_CINE.climbFogNear, clamp(k, 0, 1));
-  scene.fog.far = lerp(900, IR_CINE.climbFogFar, clamp(k, 0, 1));
+  if (irWorld.group) irWorld.group.position.set(x, y, z);
+  if (irWorld.space) irWorld.space.position.set(x, y, z);
+  if (irWorld.light) irWorld.light.position.set(x, y + 1.5, z);
 }
 
 function irPoseRig(kind, t) {
@@ -462,460 +600,429 @@ function irPoseRig(kind, t) {
   }
 }
 
-/* 1 · BANNER ------------------------------------------------------------ */
+/* ---------------- the air ----------------
+   The sky, the sun, the fog and the stars, by how high the body is: the
+   storm's own dark at the win, over to daylight for the banner, on into
+   space through the climb, and back again on the way down. */
+function irSkyMix(a, b, k) {
+  if (!skyMat) return;
+  const keys = ['uTop', 'uHor', 'uLow'];
+  const e = clamp(k, 0, 1);
+  for (let i = 0; i < 3; i++) {
+    const ca = new THREE.Color(a[i]);
+    ca.lerp(new THREE.Color(b[i]), e);
+    skyMat.uniforms[keys[i]].value.copy(ca);
+  }
+}
+function irAirDay(k) {
+  const e = clamp(k, 0, 1);
+  irSkyMix(irCine.airFrom || IR_CINE.daySky, IR_CINE.daySky, e);
+  sun.intensity = lerp(irCine.sun0 === undefined ? IR_CINE.daySun : irCine.sun0, IR_CINE.daySun, e);
+  hemi.intensity = lerp(irCine.hemi0 === undefined ? IR_CINE.dayHemi : irCine.hemi0, IR_CINE.dayHemi, e);
+  scene.fog.near = 120;
+  scene.fog.far = 900;
+  irStarsSet(0);
+}
+function irAirClimb(k) {
+  const e = clamp(k, 0, 1);
+  irSkyMix(IR_CINE.daySky, IR_CINE.climbSky, e);
+  sun.intensity = lerp(IR_CINE.daySun, IR_CINE.spaceSun, e);
+  hemi.intensity = lerp(IR_CINE.dayHemi, IR_CINE.spaceHemi, e);
+  scene.fog.near = lerp(120, IR_CINE.climbFogNear, e);
+  scene.fog.far = lerp(900, IR_CINE.climbFogFar, e);
+  irStarsSet(e);
+}
+function irAirLand(k) {
+  const e = clamp(k, 0, 1);
+  irSkyMix(IR_CINE.climbSky, irCine.airFrom || IR_CINE.daySky, e);
+  sun.intensity = lerp(IR_CINE.spaceSun, irCine.sun0 === undefined ? IR_CINE.daySun : irCine.sun0, e);
+  hemi.intensity = lerp(IR_CINE.spaceHemi, irCine.hemi0 === undefined ? IR_CINE.dayHemi : irCine.hemi0, e);
+  scene.fog.near = lerp(IR_CINE.climbFogNear, 260, e);
+  scene.fog.far = lerp(IR_CINE.climbFogFar, 800, e);
+  irStarsSet(1 - e);
+}
+
+/* The mate, in a team playlist: floating up beside the winner for the
+   results, and back on their own feet the moment the way down starts. */
+function irMate() {
+  if (typeof isDuos !== 'function' || !isDuos()) return null;
+  if (typeof isRumble === 'function' && isRumble()) return null;
+  return typeof mateOf === 'function' ? mateOf() : null;
+}
+function irMateRelease() {
+  const rig = irWorld.mateRig;
+  if (!rig) return;
+  const mate = irMate();
+  if (mate && mate.pos) {
+    rig.position.copy(mate.pos);
+    rig.rotation.set(0, (mate.yaw || 0) + Math.PI, 0);
+  }
+  irWorld.mateRig = null;
+}
+
+/* =========================================================================
+   THE BEATS
+   ========================================================================= */
+
+/* 1 · BANNER --------------------------------------------------------------
+   The win lands on the island: the wave rolls out along the ground, embers
+   lift off the body and the storm opens up to daylight. The #1, the plate
+   and the badge are the DOM banner over it. */
 function irBuildBanner(g) {
-  const p = player.pos;
-  const ground = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
+  const parts = { waves: [], embers: [] };
 
-  // the wave: two magenta rings flat on the ground, rolling out from the body
-  const waves = [];
+  // the wave: two soft magenta rings rolling out flat from under the body
+  const gy = irCine.groundY - irBody.y + 0.05;
   for (let i = 0; i < 2; i++) {
-    const m = new THREE.Mesh(new THREE.RingGeometry(1.0 + i * 0.5, 1.9 + i * 0.7, 72), irAddMat(IR_CINE.magenta, 0.85 - i * 0.3));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set(p.x, ground + 0.08 + i * 0.03, p.z);
+    const m = irGroundRing(IR_CINE.magenta, 0.9 - i * 0.35);
+    m.position.set(0, gy + i * 0.04, 0);
     g.add(m);
-    waves.push(m);
+    parts.waves.push(m);
   }
 
-  // the #1, the plate and the badge, hung in the shot
-  const num = irBillboard(irRingTex('irnum', IR_CINE.winMark, '#ff2fd0', ['rgba(255,47,208,.55)', 'rgba(20,6,40,.9)']), 2.4, 2.4, 9.5, -3.5, 2.35);
-  num.userData.anim = 'slam';
-  g.add(num);
-  const plate = irBillboard(irPlateTex(IR_CINE.brand), 7.4, 1.85, 9.6, 1.15, 2.5);
-  plate.userData.anim = 'slamIn';
-  g.add(plate);
-  const badge = irBillboard(irRingTex('irbadge', String(irCine.to), '#37f6ff', null), 1.7, 1.7, 9.0, 5.6, 2.2);
-  badge.userData.anim = 'pop';
-  g.add(badge);
-  const cap = irBillboard(irLineTex('ircap', IR_CINE.runContinued, '#37f6ff', 62), 3.6, 0.9, 9.0, 5.6, 1.2);
-  g.add(cap);
-
-  // the body, on its own ground, burnt pink by the rim light
-  irShowRig(true);
-  irPoseRig('float', 0);
-  if (irWorld.light && irWorld.light.parent) irWorld.light.parent.remove(irWorld.light);
-  const light = new THREE.PointLight(IR_CINE.magenta, 0, 40);
-  light.position.set(p.x, p.y + 1.6, p.z);
-  scene.add(light);
-  irWorld.light = light;
-
-  irWorld.saved = {
-    sun: sun.intensity, hemi: hemi.intensity,
-    sky: skyMat ? [skyMat.uniforms.uTop.value.getHex(), skyMat.uniforms.uHor.value.getHex(), skyMat.uniforms.uLow.value.getHex()] : null,
-  };
-  irWorld.target = { sun: Math.max(IR_CINE.daySun, sun.intensity), hemi: Math.max(IR_CINE.dayHemi, hemi.intensity) };
-
-  irCine.parts = { waves: waves, num: num, plate: plate, badge: badge, cap: cap };
-  irWorld.camPos.set(p.x - Math.sin(player.yaw) * IR_CINE.camBanner.back, p.y + IR_CINE.camBanner.up, p.z - Math.cos(player.yaw) * IR_CINE.camBanner.back);
-  irWorld.camLook.set(p.x, p.y + IR_CINE.camBanner.look, p.z);
-  irWorld.fov = IR_CINE.fov;
-}
-
-/* 2 · BEAM -------------------------------------------------------------- */
-function irBuildBeam(g) {
-  const p = player.pos;
-  const parts = { streaks: [], rings: [], ribbons: [] };
-  irCine.liftFrom = 0;
-  irCine.liftTo = IR_CINE.climbBeam;
-
-  // the tunnel: a tall open cylinder of blue light the body climbs through
-  const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.4, 90, 28, 1, true), irAddMat(IR_CINE.blue, 0.16));
-  tunnel.position.set(p.x, p.y + 44, p.z);
-  g.add(tunnel);
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 90, 22, 1, true), irAddMat(IR_CINE.cyan, 0.12));
-  core.position.set(p.x, p.y + 44, p.z);
-  g.add(core);
-
-  // the lift streaks, climbing past the lens
-  for (let i = 0; i < IR_CINE.streaks; i++) {
-    const col = [IR_CINE.cyan, IR_CINE.magenta, IR_CINE.violet][i % 3];
-    const h = 3 + Math.random() * 9;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, h, 0.06), irAddMat(col, 0.9));
+  // the embers: soft lights lifting out of the win
+  for (let i = 0; i < IR_CINE.embers; i++) {
+    const col = [IR_CINE.magenta, IR_CINE.violet, IR_CINE.cyan][i % 3];
+    const s = irSprite(irGlowMat(col, 0.8));
     const a = Math.random() * TAU;
-    const r = 1.6 + Math.random() * 5.4;
-    m.position.set(p.x + Math.cos(a) * r, p.y - 2 + Math.random() * 26, p.z + Math.sin(a) * r);
-    m.userData.speed = 10 + Math.random() * 16;
-    g.add(m);
-    parts.streaks.push(m);
-  }
-
-  // the rings climbing the beam, all the way up the column the body rises through
-  for (let i = 0; i < IR_CINE.rings; i++) {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.05, 6, 30), irAddMat([IR_CINE.cyan, IR_CINE.violet, IR_CINE.magenta, 0xffe066][i % 4], 0.55));
-    m.rotation.x = Math.PI / 2;
-    m.position.set(p.x, p.y + 1 + i * 1.6, p.z);
-    g.add(m);
-    parts.rings.push(m);
-  }
-
-  // the plasma ribbons, turning behind the body
-  for (let i = 0; i < IR_CINE.ribbons; i++) {
-    const m = new THREE.Mesh(
-      new THREE.TorusGeometry(3.2 + i * 0.5, 0.09, 8, 48, Math.PI * 1.35),
-      irAddMat(i % 2 ? IR_CINE.cyan : IR_CINE.magenta, 0.6)
-    );
-    m.position.set(p.x, p.y + 1.5, p.z);
-    m.rotation.set(Math.random() * 0.6 - 0.3, Math.random() * TAU, Math.random() * 0.8 - 0.4);
-    m.userData.spin = (0.6 + Math.random() * 0.8) * (i % 2 ? 1 : -1);
-    g.add(m);
-    parts.ribbons.push(m);
+    const r = 0.6 + Math.random() * 2.4;
+    s.position.set(Math.cos(a) * r, 0.2 + Math.random() * 1.5, Math.sin(a) * r);
+    s.scale.setScalar(0.25 + Math.random() * 0.45);
+    s.userData.v = 1.0 + Math.random() * 2.2;
+    s.userData.base = 0.8;
+    g.add(s);
+    parts.embers.push(s);
   }
 
   irShowRig(true);
   irPoseRig('float', 0);
-  irLiftRig(0);
+  if (irWorld.light) {
+    irWorld.light.color.setHex(IR_CINE.magenta);
+    irWorld.light.intensity = 0;
+    irWorld.light.position.set(irBody.x, irBody.y + 1.5, irBody.z);
+  }
   irCine.parts = parts;
-  irWorld.fov = 58;
-  // the lens starts where the banner left it and rises after the body
-  irCamTo(IR_CINE.camBeam.back, IR_CINE.camBeam.up, IR_CINE.camBeam.look, 58, true);
+  irAirDay(0);
+  irCamFollow(IR_CINE.camBanner, IR_CINE.fov, 0, irCine.still);
 }
 
-/* 3 · LAUNCH ------------------------------------------------------------ */
-function irBuildLaunch(g) {
-  const p = player.pos;
-  const baseY = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
-  const parts = { speed: [], clouds: [], stars: null };
-  // the climb carries on from where the beam left the body
-  irCine.liftFrom = irCine.lift || IR_CINE.climbBeam;
-  irCine.liftTo = irCine.liftFrom + IR_CINE.climbLaunch;
+/* 2 · LIFT ----------------------------------------------------------------
+   The climb, in one move: the body leaves the island on a column of light
+   and rises to the edge of space while the lens climbs up after it. */
+function irBuildLift(g) {
+  const parts = { streaks: [], pulses: [], clouds: [], pillar: null, core: null };
+  irCine.liftFrom = irCine.lift;
+  irCine.liftTo = IR_CINE.climb;
+
+  // the column of light the body rides, left behind it from the ground up
+  parts.pillar = irSprite(irSoftMat(irStreakTex(IR_CINE.cyan), 0.45));
+  parts.pillar.scale.set(9, 60, 1);
+  g.add(parts.pillar);
+  parts.core = irSprite(irSoftMat(irStreakTex(IR_CINE.white), 0.7));
+  parts.core.scale.set(2.4, 60, 1);
+  g.add(parts.core);
+
+  irStreakField(g, parts.streaks, IR_CINE.streaks, 1.8, 8.5, 6, 20, 26, -1);
+  irPulseField(g, parts.pulses, IR_CINE.pulses);
+  irCloudField(g, parts.clouds);
+  irSpaceEnsure();
+
   irShowRig(true);
-
-  // the pillar: a bright core inside a softer column, straight up through the sky
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 1.4, 320, 24, 1, true), irAddMat(IR_CINE.cyan, 0.42));
-  pillar.position.set(p.x, baseY + 160, p.z);
-  g.add(pillar);
-  const hot = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.5, 320, 18, 1, true), irAddMat(IR_CINE.white, 0.85));
-  hot.position.set(p.x, baseY + 160, p.z);
-  g.add(hot);
-  const wash = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 3.4, 320, 20, 1, true), irAddMat(IR_CINE.magenta, 0.16));
-  wash.position.set(p.x, baseY + 160, p.z);
-  g.add(wash);
-
-  // the cloud masses the pillar breaks through
-  for (let i = 0; i < IR_CINE.clouds; i++) {
-    const r = 7 + Math.random() * 12;
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({
-      color: [IR_CINE.violet, IR_CINE.blue, IR_CINE.magenta][i % 3],
-      transparent: true, opacity: 0.16, depthWrite: false, fog: false,
-    }));
-    const a = Math.random() * TAU;
-    const d = 26 + Math.random() * 46;
-    m.position.set(p.x + Math.cos(a) * d, baseY + 26 + i * 7 + Math.random() * 14, p.z + Math.sin(a) * d);
-    m.scale.y = 0.42;
-    g.add(m);
-    parts.clouds.push(m);
+  irPoseRig('float', 0);
+  if (irWorld.light) {
+    irWorld.light.color.setHex(0xbfe6ff);
+    irWorld.light.intensity = 1.3;
   }
-
-  // the stars it climbs into
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(IR_CINE.stars * 3);
-  for (let i = 0; i < IR_CINE.stars; i++) {
-    const a = Math.random() * TAU;
-    const r = 90 + Math.random() * 420;
-    pos[i * 3] = p.x + Math.cos(a) * r;
-    pos[i * 3 + 1] = baseY + 90 + Math.random() * 520;
-    pos[i * 3 + 2] = p.z + Math.sin(a) * r;
-  }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const stars = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xeaf6ff, size: 2.4, sizeAttenuation: true, transparent: true, opacity: 0.92, depthWrite: false, fog: false }));
-  g.add(stars);
-  parts.stars = stars;
-
-  // the comet: a hot head with a long tail, crossing behind the pillar
-  const comet = new THREE.Group();
-  const head = new THREE.Mesh(new THREE.SphereGeometry(1.5, 14, 12), irAddMat(IR_CINE.white, 0.95));
-  comet.add(head);
-  const halo = new THREE.Sprite(irGlowMat(IR_CINE.cyan, 0.85));
-  halo.scale.setScalar(11);
-  comet.add(halo);
-  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 1.6, 26, 12, 1, true), irAddMat(IR_CINE.cyan, 0.55));
-  tail.rotation.z = Math.PI / 2;
-  tail.position.x = -13;
-  comet.add(tail);
-  comet.position.set(p.x - 30, baseY + 62, p.z - 26);
-  g.add(comet);
-  parts.comet = comet;
-
-  // speed lines past the lens
-  for (let i = 0; i < IR_CINE.speedLines; i++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 14 + Math.random() * 22), irAddMat([IR_CINE.white, IR_CINE.cyan, IR_CINE.magenta][i % 3], 0.7));
-    const a = Math.random() * TAU;
-    const d = 9 + Math.random() * 26;
-    m.position.set(p.x + Math.cos(a) * d, baseY + 10 + Math.random() * 60, p.z + Math.sin(a) * d);
-    m.rotation.y = a;
-    g.add(m);
-    parts.speed.push(m);
-  }
-
   irCine.parts = parts;
-  irLiftRig(irCine.liftFrom);
-  irWorld.fov = 78;
-  // the shot starts low under the pillar; the frame carries it up after the body
-  irCamTo(IR_CINE.camLaunch.back, IR_CINE.camLaunch.up, IR_CINE.camLaunch.look, 78, true);
+  irCamFollow(IR_CINE.camLiftNear, IR_CINE.fov, 0, irCine.still);
 }
 
-/* 4 · RESULTS ----------------------------------------------------------- */
+/* 3 · RESULTS ------------------------------------------------------------
+   Up in space, the winner floats in the warp stream while the lens sways
+   slowly beside them. The results themselves are the DOM results screen. */
 function irBuildResults(g) {
-  const p = player.pos;
-  const parts = { warp: [], figs: [] };
-  /* The warp is its own place, so the climb ends here: the body comes back down
-     to its own height for the results shot rather than floating where the launch
-     left it, and the geometry is built around it. */
-  irCine.lift = 0;
+  const parts = { warp: [] };
 
-  // the warp stream: long streaks diving past the lens on a diagonal
-  for (let i = 0; i < IR_CINE.warpLines; i++) {
+  // the warp stream: soft streaks drifting past the body
+  for (let i = 0; i < IR_CINE.warp; i++) {
     const col = [IR_CINE.white, IR_CINE.magenta, IR_CINE.blue, IR_CINE.cyan][i % 4];
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 12 + Math.random() * 26), irAddMat(col, 0.85));
-    m.position.set(p.x + (Math.random() - 0.5) * 70, p.y + (Math.random() - 0.5) * 46, p.z - 20 - Math.random() * 70);
-    m.rotation.set(0, 0.5 + Math.random() * 0.5, 0);
-    m.userData.v = 26 + Math.random() * 34;
-    g.add(m);
-    parts.warp.push(m);
+    const base = 0.4 + Math.random() * 0.3;
+    const s = irSprite(irSoftMat(irStreakTex(col), base));
+    const a = Math.random() * TAU;
+    const r = 3 + Math.random() * 22;
+    s.position.set(Math.cos(a) * r, Math.random() * 30 - 15, Math.sin(a) * r);
+    s.scale.set(0.22 + Math.random() * 0.3, 5 + Math.random() * 12, 1);
+    s.userData.speed = 2.5 + Math.random() * 5;
+    s.userData.base = base;
+    g.add(s);
+    parts.warp.push(s);
   }
 
-  // the winner floating in it, and the mate when the playlist has one
+  irSpaceEnsure();
+  irBodyAt(irCine.winX, irCine.bodyY0 + IR_CINE.climb, irCine.winZ);
   irShowRig(true);
   irPoseRig('float', 0);
-  irLiftRig(1.4);
-  player.rig.group.rotation.set(-0.12, player.yaw + Math.PI, 0.06);
-  parts.figs.push(player.rig.group);
 
-  const mate = (typeof isDuos === 'function' && isDuos() && !isRumble()) ? (typeof mateOf === 'function' ? mateOf() : null) : null;
-  if (mate && mate.rig) {
+  // the mate floats up beside the winner in a team playlist
+  const mate = irMate();
+  if (mate && mate.rig && mate.rig.group) {
     mate.rig.group.visible = true;
-    mate.rig.group.position.set(p.x - 1.55, p.y + 0.7, p.z - 0.5);
-    mate.rig.group.rotation.set(-0.1, player.yaw + Math.PI - 0.25, -0.05);
-    parts.figs.push(mate.rig.group);
-    parts.mate = mate.rig.group;
+    mate.rig.group.position.set(irBody.x - 1.7, irBody.y - 0.3, irBody.z - 0.6);
+    mate.rig.group.rotation.set(0, player.yaw + Math.PI - 0.2, 0.05);
+    irWorld.mateRig = mate.rig.group;
   }
 
-  // the furniture, in the shot
-  const win = irBillboard(irRingTex('irwin', IR_CINE.winMark, '#ff2fd0', ['rgba(255,47,208,.5)', 'rgba(20,6,40,.9)']), 1.5, 1.5, 9.2, -6.6, 2.5);
-  win.userData.anim = 'pop';
-  g.add(win);
-  const kicker = irBillboard(irLineTex('irkick', IR_CINE.resultKicker, '#37f6ff', 56), 4.4, 1.1, 9.2, -3.0, 2.6);
-  g.add(kicker);
-  const badge = irBillboard(irRingTex('irbtop', String(irCine.level), '#37f6ff', null), 1.35, 1.35, 9.0, 6.4, 2.35);
-  badge.userData.anim = 'pop';
-  g.add(badge);
-  const badgeCap = irBillboard(irLineTex('irbcap', 'INFINITE LEVEL', '#8fe0ff', 40), 2.6, 0.65, 9.0, 6.4, 1.55);
-  g.add(badgeCap);
-
+  if (irWorld.light) {
+    irWorld.light.color.setHex(0xbfe6ff);
+    irWorld.light.intensity = 1.2;
+  }
+  irAirClimb(1);
   irCine.parts = parts;
-  irWorld.fov = IR_CINE.fov;
-  irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, true);
+  irCamFollow(IR_CINE.camResults, IR_CINE.fovResults, 0, false);
 }
 
-/* 5 · PORTAL ------------------------------------------------------------ */
+/* 4 · PORTAL -------------------------------------------------------------
+   A star opens into an infinity portal ahead of the body, a comet is driven
+   into its middle, and the lens pushes in as it all goes white. */
 function irBuildPortal(g) {
-  const p = player.pos;
-  const parts = {};
-  const cx = p.x, cy = p.y + 3, cz = p.z - 26;
+  const parts = { portal: null, star: null, comet: null, trail: [] };
+  irMateRelease();
 
-  // the star it unfolds out of
-  const star = new THREE.Sprite(irGlowMat(IR_CINE.cyan, 0.9));
-  star.scale.setScalar(2.2);
+  const yaw = player.yaw;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const dist = 30;
+  const cx = fx * dist, cy = 1.1, cz = fz * dist;
+
+  // the star the portal unfolds out of
+  const star = irSprite(irGlowMat(IR_CINE.cyan, 0.9));
   star.position.set(cx, cy, cz);
+  star.scale.setScalar(3);
   g.add(star);
   parts.star = star;
 
-  // the infinity: a lemniscate swept into a tube, drawn out of the star
-  const pts = [];
-  for (let i = 0; i <= 96; i++) {
-    const t = (i / 96) * TAU;
-    const s = 1 + Math.sin(t) * Math.sin(t);
-    pts.push(new THREE.Vector3(14 * Math.cos(t) / s, 8.4 * Math.sin(t) * Math.cos(t) / s, 0));
-  }
-  const curve = new THREE.CatmullRomCurve3(pts, true);
-  const portal = new THREE.Mesh(new THREE.TubeGeometry(curve, 190, 0.95, 10, true), irAddMat(IR_CINE.blue, 0.9));
+  // the infinity: a lemniscate of soft lights, drawn out of the star
+  const portal = new THREE.Group();
   portal.position.set(cx, cy, cz);
+  portal.rotation.y = yaw + Math.PI;      // its face looks back at the body
+  const n = IR_CINE.portalLights;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU;
+    const s = 1 + Math.sin(a) * Math.sin(a);
+    const x = 11 * Math.cos(a) / s;
+    const y = 6.6 * Math.sin(a) * Math.cos(a) / s;
+    const col = [IR_CINE.blue, IR_CINE.cyan, IR_CINE.magenta, IR_CINE.violet][i % 4];
+    const glow = irSprite(irGlowMat(col, 0.85));
+    glow.position.set(x, y, 0);
+    glow.scale.setScalar(3.4);
+    portal.add(glow);
+  }
   g.add(portal);
   parts.portal = portal;
-  const inner = new THREE.Mesh(new THREE.TubeGeometry(curve, 190, 0.34, 8, true), irAddMat(IR_CINE.white, 0.85));
-  inner.position.copy(portal.position);
-  g.add(inner);
-  parts.inner = inner;
-  const halo = new THREE.Sprite(irGlowMat(IR_CINE.magenta, 0.6));
-  halo.scale.setScalar(44);
-  halo.position.copy(portal.position);
-  g.add(halo);
 
-  // the drive: a streak thrown at the portal's middle
-  const drive = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 1.5, 26, 10, 1, true), irAddMat(IR_CINE.cyan, 0.85));
-  drive.rotation.x = Math.PI / 2;
-  drive.position.set(cx, cy, cz + 30);
-  g.add(drive);
-  parts.drive = drive;
+  // the comet: a hot head that starts beside the body and is driven in
+  const comet = new THREE.Group();
+  const head = irSprite(irGlowMat(IR_CINE.white, 1));
+  head.scale.setScalar(3.2);
+  comet.add(head);
+  const halo = irSprite(irGlowMat(IR_CINE.cyan, 0.7));
+  halo.scale.setScalar(8.5);
+  comet.add(halo);
+  const fromX = rx * 8 + fx * 2, fromY = 0.6, fromZ = rz * 8 + fz * 2;
+  comet.position.set(fromX, fromY, fromZ);
+  comet.userData.from = { x: fromX, y: fromY, z: fromZ };
+  comet.userData.to = { x: cx, y: cy, z: cz };
+  g.add(comet);
+  parts.comet = comet;
 
-  // the whiteout: a plane that fills the lens when the comet goes in
-  const white = new THREE.Mesh(
-    new THREE.PlaneGeometry(2, 2),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false })
-  );
-  white.renderOrder = 999;
-  white.userData.screen = true;
-  g.add(white);
-  irWorld.whiteout = white;
-
-  irShowRig(false);
-  irCine.lift = 0;
-  irCine.parts = parts;
-  irWorld.fov = 74;
-  // the portal is its own shot: the lens stands off the body's own height
-  irWorld.camPos.set(p.x, p.y + IR_CINE.camPortal.up, p.z + 12);
-  irWorld.camLook.set(cx, cy, cz);
-}
-
-/* 6 · DIVE -------------------------------------------------------------- */
-function irBuildDive(g) {
-  const p = player.pos;
-  const baseY = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
-  const parts = { rings: [] };
-  irShowRig(false);
-
-  // rings rushing up past the lens: the plunge has motion in the world
-  for (let i = 0; i < 14; i++) {
-    const m = new THREE.Mesh(new THREE.TorusGeometry(9 + i * 2.4, 0.09, 6, 40), irAddMat(i % 2 ? IR_CINE.violet : IR_CINE.blue, 0.5));
-    m.rotation.x = Math.PI / 2;
-    m.position.set(p.x, baseY + 4 + i * 7, p.z);
-    m.userData.y0 = m.position.y;
-    m.userData.speed = 16 + i * 1.6;
-    g.add(m);
-    parts.rings.push(m);
+  // its tail: lights trailing back along the way it came
+  for (let i = 0; i < IR_CINE.cometTrail; i++) {
+    const t = irSprite(irGlowMat(i === 0 ? IR_CINE.white : IR_CINE.cyan, 0.55 - i * 0.11));
+    t.scale.setScalar(Math.max(0.6, 2.4 - i * 0.45));
+    t.position.set(fromX, fromY, fromZ);
+    g.add(t);
+    parts.trail.push(t);
   }
 
-  // the comet trail climbing out of the bottom of the frame
-  const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 5.5, 90, 16, 1, true), irAddMat(IR_CINE.violet, 0.4));
-  trail.position.set(p.x, baseY - 26, p.z);
-  g.add(trail);
-  parts.trail = trail;
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 1.4, 90, 12, 1, true), irAddMat(0x7b8cff, 0.75));
-  core.position.set(p.x, baseY - 26, p.z);
-  g.add(core);
-
-  // the mode's infinity badge, hung in the shot
-  const inf = irBillboard(irLineTex('irinf', IR_CINE.popMark, '#8fe0ff', 190), 2.6, 0.9, 9.0, 0, 3.1);
-  g.add(inf);
-  const cap = irBillboard(irLineTex('irmode', IR_CINE.modeTitle, '#c9b6ff', 46), 5.2, 0.62, 9.0, 0, 2.5);
-  g.add(cap);
-
-  irCine.parts = parts;
-  irCine.lift = 0;
-  irWorld.fov = 82;
-  // the dive looks straight down at the island from 44 m up
-  irWorld.camPos.set(p.x, baseY + 44, p.z + 2);
-  irWorld.camLook.set(p.x, baseY, p.z);
-}
-
-/* 7 · IMPACT ------------------------------------------------------------ */
-function irBuildImpact(g) {
-  const p = player.pos;
-  const baseY = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
-  const parts = { shards: [], smoke: [] };
   irShowRig(true);
   irPoseRig('float', 0);
+  if (irWorld.light) {
+    irWorld.light.color.setHex(0xbfe6ff);
+    irWorld.light.intensity = 1.2;
+  }
+  irAirClimb(1);
+  irCine.parts = parts;
+  irWhiteout(0);
+  irCamFollow(IR_CINE.camPortal, 66, 0, false);
+}
+
+/* 5 · DIVE ---------------------------------------------------------------
+   The flash clears into the plunge: the body falls out of space toward the
+   landing point, the lens above and behind it, the sky coming back as the
+   ground comes up. The camera is put on its shot under the flash — the one
+   cut the sequence has. */
+function irBuildDive(g) {
+  const parts = { streaks: [], pulses: [], tail: null, core: null };
+  irCine.diveFromY = irBody.y;
+  irCine.landGround = Math.max(terrainHeight(irCine.landX, irCine.landZ), TERRAIN_FLOOR);
+  irCine.landY = irCine.landGround + 0.12;
+
+  // the tail of light left above the plunging body
+  parts.tail = irSprite(irSoftMat(irStreakTex(IR_CINE.cyan), 0.55));
+  parts.tail.position.set(0, 17, 0);
+  parts.tail.scale.set(3.4, 36, 1);
+  g.add(parts.tail);
+  parts.core = irSprite(irSoftMat(irStreakTex(IR_CINE.white), 0.75));
+  parts.core.position.set(0, 17, 0);
+  parts.core.scale.set(1.1, 36, 1);
+  g.add(parts.core);
+
+  irStreakField(g, parts.streaks, IR_CINE.streaks, 2.0, 9.0, 8, 22, 34, 1);
+  irPulseField(g, parts.pulses, IR_CINE.pulses);
+
+  irShowRig(true);
+  irPoseRig('dive', 0);
+  if (irWorld.light) {
+    irWorld.light.color.setHex(0xbfe6ff);
+    irWorld.light.intensity = 1.1;
+  }
+  irCine.parts = parts;
+  irAirLand(0);
+  irCamFollow(IR_CINE.camDive, IR_CINE.fovDive, 0, true);
+}
+
+/* 6 · IMPACT -------------------------------------------------------------
+   The body lands on the next match's ground in a soft burst, while the lens
+   settles into that match's own third-person shot. */
+function irBuildImpact(g) {
+  const parts = { sparks: [], smoke: [], ring: null, flash: null };
+
+  // the landing: the new match has put the body on its own ground
+  irCine.landGround = Math.max(terrainHeight(irCine.landX, irCine.landZ), TERRAIN_FLOOR);
+  irCine.landY = irCine.landGround + 0.12;
+  irBodyAt(irCine.landX, irCine.landY, irCine.landZ);
+  irShowRig(true);
+  const gy = irCine.landGround - irBody.y + 0.05;
 
   // the flash of the landing
-  const flash = new THREE.Sprite(irGlowMat(IR_CINE.magenta, 0.95));
-  flash.scale.setScalar(34);
-  flash.position.set(p.x, baseY + 1.2, p.z);
+  const flash = irSprite(irGlowMat(IR_CINE.magenta, 0.95));
+  flash.position.set(0, 1.2, 0);
+  flash.scale.setScalar(12);
   g.add(flash);
   parts.flash = flash;
 
-  // the shards thrown out of the ground
-  for (let i = 0; i < IR_CINE.shards; i++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.34, 0.12), irAddMat(IR_CINE.magenta, 0.95));
-    const a = (i / IR_CINE.shards) * TAU + Math.random() * 0.4;
-    m.position.set(p.x, baseY + 0.6, p.z);
-    m.userData.v = new THREE.Vector3(Math.cos(a) * (7 + Math.random() * 11), 8 + Math.random() * 12, Math.sin(a) * (7 + Math.random() * 11));
-    m.userData.spin = new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8);
-    g.add(m);
-    parts.shards.push(m);
-  }
-
-  // the shockwave ring and the smoke
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 2.4, 64), irAddMat(IR_CINE.magenta, 0.85));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.set(p.x, baseY + 0.1, p.z);
+  // the shockwave rolling out along the ground
+  const ring = irGroundRing(IR_CINE.magenta, 0.85);
+  ring.position.set(0, gy, 0);
   g.add(ring);
   parts.ring = ring;
-  for (let i = 0; i < 5; i++) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1.6 + i * 0.7, 10, 8), new THREE.MeshBasicMaterial({
-      color: i % 2 ? IR_CINE.violet : 0xffffff, transparent: true, opacity: 0.34, depthWrite: false, fog: false,
-    }));
-    m.position.set(p.x + (Math.random() - 0.5) * 5, baseY + 0.7 + i * 0.3, p.z + (Math.random() - 0.5) * 5);
-    m.scale.y = 0.5;
-    g.add(m);
-    parts.smoke.push(m);
+
+  // the sparks thrown out of it: points of light, not boxes
+  for (let i = 0; i < IR_CINE.sparks; i++) {
+    const col = [IR_CINE.magenta, IR_CINE.cyan, IR_CINE.white, IR_CINE.violet][i % 4];
+    const s = irSprite(irGlowMat(col, 0.95));
+    const a = (i / IR_CINE.sparks) * TAU + Math.random() * 0.4;
+    s.position.set(Math.cos(a) * 0.6, 0.4, Math.sin(a) * 0.6);
+    s.scale.setScalar(0.3 + Math.random() * 0.5);
+    const sp = 8 + Math.random() * 12;
+    s.userData.v = new THREE.Vector3(Math.cos(a) * sp, 5 + Math.random() * 11, Math.sin(a) * sp);
+    g.add(s);
+    parts.sparks.push(s);
+  }
+
+  // the smoke lifting off the ground: wide soft puffs
+  for (let i = 0; i < IR_CINE.smoke; i++) {
+    const s = irSprite(irGlowMat(i % 2 ? IR_CINE.violet : 0xffffff, 0.3));
+    const a = Math.random() * TAU;
+    const d = 0.6 + Math.random() * 3.2;
+    s.position.set(Math.cos(a) * d, 0.4 + i * 0.25, Math.sin(a) * d);
+    s.scale.set(4 + i * 1.6, 2 + i * 0.6, 1);
+    s.userData.base = 0.28;
+    g.add(s);
+    parts.smoke.push(s);
   }
 
   irCine.parts = parts;
-  irCine.lift = 0;
-  irWorld.fov = IR_CINE.fov;
-  // the landing is a hard cut to the third-person shot behind the body
-  irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, true);
+  irAirLand(1);
+  irCamFollow(IR_CINE.camImpact, 76, 0, false);
 }
 
 /* ---------------- the run of the beats ---------------- */
 let irFrameDt = 0.016;
 
+function irBeginStage(stage) {
+  irClearGroup();
+  irCine.stage = stage;
+  irCine.stageT = 0;
+  if (stage !== 'dive' && stage !== 'impact') irWhiteout(0);
+  const g = new THREE.Group();
+  g.position.set(irBody.x, irBody.y, irBody.z);
+  scene.add(g);
+  irWorld.group = g;
+  irCine.parts = {};
+  if (stage === 'banner') irBuildBanner(g);
+  else if (stage === 'lift') irBuildLift(g);
+  else if (stage === 'results') irBuildResults(g);
+  else if (stage === 'portal') irBuildPortal(g);
+  else if (stage === 'dive') irBuildDive(g);
+  else if (stage === 'impact') irBuildImpact(g);
+  irPaintDom();
+}
+
 function irSetStage(stage) {
   irBeginStage(stage);
-  // the buttons only belong to the results
-  const box = document.querySelector('#irCine .irButtons');
-  if (box) box.classList.toggle('hide', stage !== 'results');
   if (stage === 'results') irRefreshResults();
 }
 
-function irStart(opts) {
+/* ---------------- the DOM: the words, the colours, the buttons ----------------
+   The overlay draws nothing itself but type: every colour it uses and every
+   word it says is set here from IR_CINE, through its custom properties and
+   its text nodes. */
+function irBindDom() {
   const el = irEl('irCine');
-  if (!el) return false;
-  const o = opts || {};
-  irCleanup();
-  irCine.active = true;
-  irCine.from = Math.max(0, Math.floor(o.from || 0));
-  irCine.to = Math.max(0, Math.floor(o.to === undefined ? profile.infiniteLevel : o.to));
-  irCine.best = !!o.best;
-  irCine.level = irCine.to;
-  irCine.still = !(typeof UX_MOTION === 'function' && UX_MOTION());
-  irCine.t = 0;
-  // every sequence starts from the ground: the climb is built beat by beat
-  irCine.lift = 0;
-  irCine.liftFrom = 0;
-  irCine.liftTo = 0;
-  irCine.airFrom = null;
+  if (!el) return;
+  el.style.setProperty('--ir-cyan', irHex(IR_CINE.cyan));
+  el.style.setProperty('--ir-blue', irHex(IR_CINE.blue));
+  el.style.setProperty('--ir-mag', irHex(IR_CINE.magenta));
+  el.style.setProperty('--ir-violet', irHex(IR_CINE.violet));
+  el.style.setProperty('--ir-white', irHex(IR_CINE.white));
+  // when the words leave is the beats' own clock, not a number in the CSS
+  el.style.setProperty('--ir-banner-exit', Math.max(0, IR_CINE.banner - 0.34).toFixed(2) + 's');
+  el.style.setProperty('--ir-dive-exit', Math.max(0, IR_CINE.dive - 0.34).toFixed(2) + 's');
 
-  el.classList.remove('hide', 'clear');
-  document.body.classList.add('ir-cine');
+  const txt = (id, s) => { const e = irEl(id); if (e) e.textContent = s; };
+  txt('irNum', IR_CINE.winMark);
+  txt('irBrand', IR_CINE.brand);
+  txt('irBadgeCap', IR_CINE.runContinued);
+  txt('irWinMark', IR_CINE.winMark);
+  txt('irKicker', IR_CINE.resultKicker);
+  txt('irTopTitle', IR_CINE.modeTitle);
+  txt('irBadgeTopNum', String(irCine.level));
+  txt('irBadgeTopCap', IR_CINE.levelCap);
+  txt('irDiveInf', IR_CINE.popMark);
+  txt('irDiveCap', IR_CINE.modeTitle);
 
-  // the beats play in their own air: a short fog, so the island behind the
-  // banner reads as a place and the warp reads as depth. irCleanup puts the
-  // match's own numbers back.
-  scene.fog.near = 120;
-  scene.fog.far = 900;
-  irSetStage('banner');
-  sfx('infarrive');
-  if (typeof UX_MOTION === 'function' && UX_MOTION()) shake(0.5);
-
-  const b = IR_CINE.banner * 1000;
-  const be = IR_CINE.beam * 1000;
-  const la = IR_CINE.launch * 1000;
-  irCine.timers.push(setTimeout(() => { if (irCine.active) { irSetStage('beam'); sfx('unlock'); } }, b));
-  irCine.timers.push(setTimeout(() => { if (irCine.active) { irSetStage('launch'); sfx('dash'); } }, b + be));
-  irCine.timers.push(setTimeout(irShowResults, b + be + la));
-  return true;
+  const b = irEl('irBadgeNum');
+  irCine.badgeEl = b;
+  irCine.rollShown = -1;
+  irCine.rollDone = false;
+  if (b) {
+    b.classList.remove('pop');
+    b.textContent = String(irCine.from);
+  }
+  const pause = irEl('irPause');
+  if (pause) pause.textContent = IR_CINE.pauseLabel;
+  irPaintDom();
 }
 
-function irShowResults() {
-  if (!irCine.active) return;
-  // the daylight the banner brought is not the warp's: put the storm's own back
-  irRestoreLight();
-  irSetStage('results');
-  sfx('inflevel');
+function irPaintDom() {
+  const el = irEl('irCine');
+  if (!el) return;
+  if (irCine.stage && irCine.stage !== 'idle') el.dataset.stage = irCine.stage;
+  else delete el.dataset.stage;
+  const box = el.querySelector('.irButtons');
+  if (box) box.classList.toggle('hide', irCine.stage !== 'results');
 }
-
-function irOnResults() { return irCine.active && irCine.stage === 'results'; }
 
 /* ---------------- the results' own lines and buttons ---------------- */
 function irRefreshResults() {
@@ -936,15 +1043,99 @@ function irRefreshResults() {
     cont.disabled = !(typeof canContinueRun === 'function' && canContinueRun());
     cont.textContent = inParty && mine ? 'READY · WAIT' : IR_CINE.continueLabel;
   }
+  // the squad: only in a party, where there is a friend to wait for
+  const squad = irEl('irSquad');
+  if (squad) {
+    squad.innerHTML = '';
+    if (inParty) {
+      const myName = (typeof account !== 'undefined' && account && account.name) ? String(account.name) : '';
+      const mateName = (typeof net !== 'undefined' && net && net.friendName) ? String(net.friendName) : '';
+      const mineP = document.createElement('div');
+      mineP.className = 'irPortrait';
+      mineP.textContent = (myName.trim().charAt(0) || 'P').toUpperCase();
+      squad.appendChild(mineP);
+      const mateP = document.createElement('div');
+      mateP.className = 'irPortrait mate';
+      mateP.textContent = (mateName.trim().charAt(0) || 'F').toUpperCase();
+      squad.appendChild(mateP);
+    }
+  }
   irPaintDom();
 }
 
-function irPaintDom() {
-  const box = document.querySelector('#irCine .irButtons');
-  if (box) box.classList.toggle('hide', irCine.stage !== 'results');
+/* ---------------- 1 → 6: the way in ---------------- */
+function irStart(opts) {
+  const el = irEl('irCine');
+  if (!el) return false;
+  const o = opts || {};
+  irCleanup();
+  irCine.active = true;
+  irCine.from = Math.max(0, Math.floor(o.from || 0));
+  irCine.to = Math.max(0, Math.floor(o.to === undefined ? profile.infiniteLevel : o.to));
+  irCine.best = !!o.best;
+  irCine.level = irCine.to;
+  irCine.still = !(typeof UX_MOTION === 'function' && UX_MOTION());
+  irCine.t = 0;
+  irCine.lift = 0;
+  irCine.liftFrom = 0;
+  irCine.liftTo = 0;
+
+  // where the win left the body, and the sky and light the match had
+  const p = player.pos;
+  irCine.winX = p.x;
+  irCine.winZ = p.z;
+  irCine.bodyY0 = p.y;
+  irCine.groundY = Math.max(terrainHeight(p.x, p.z), TERRAIN_FLOOR);
+  irCine.airFrom = skyMat
+    ? [skyMat.uniforms.uTop.value.getHex(), skyMat.uniforms.uHor.value.getHex(), skyMat.uniforms.uLow.value.getHex()]
+    : IR_CINE.daySky.slice();
+  irCine.sun0 = sun.intensity;
+  irCine.hemi0 = hemi.intensity;
+  irCine.landX = 0;
+  irCine.landZ = 0;
+
+  // the lens starts where the match left it, so the first move is a glide
+  irWorld.camPos.copy(camera.position);
+  camera.getWorldDirection(irV2);
+  irWorld.camLook.copy(camera.position).addScaledVector(irV2, 14);
+  irWorld.fov = camera.fov;
+
+  if (!irWorld.light) {
+    const light = new THREE.PointLight(IR_CINE.magenta, 0, 34);
+    scene.add(light);
+    irWorld.light = light;
+  }
+  irWorld.light.intensity = 0;
+
+  el.classList.remove('hide', 'clear');
+  el.classList.toggle('still', irCine.still);
+  document.body.classList.add('ir-cine');
+  scene.fog.near = 120;
+  scene.fog.far = 900;
+  irBodyAt(irCine.winX, irCine.bodyY0, irCine.winZ);
+  irBindDom();
+  irSetStage('banner');
+  sfx('infarrive');
+  if (typeof UX_MOTION === 'function' && UX_MOTION()) shake(0.5);
+
+  const b = IR_CINE.banner * 1000;
+  const l = IR_CINE.lift * 1000;
+  irCine.timers.push(setTimeout(() => {
+    if (irCine.active) { irSetStage('lift'); sfx('unlock'); }
+  }, b));
+  irCine.timers.push(setTimeout(irShowResults, b + l));
+  return true;
 }
 
-/* ---------------- 5 → 7: the way back down ---------------- */
+function irShowResults() {
+  if (!irCine.active) return;
+  irSetStage('results');
+  sfx('inflevel');
+}
+
+function irOnResults() { return irCine.active && irCine.stage === 'results'; }
+
+/* ---------------- 4 → 6: the way back down ---------------- */
 function irContinue(landX, landZ) {
   if (!irCine.active) return false;
   if (irCine.stage === 'portal' || irCine.stage === 'dive' || irCine.stage === 'impact') return true;
@@ -959,7 +1150,9 @@ function irContinue(landX, landZ) {
   }
   irSetStage('portal');
   sfx('shock');
-  irCine.timers.push(setTimeout(() => { if (irCine.active) { irSetStage('dive'); sfx('dash'); } }, IR_CINE.portal * 1000));
+  irCine.timers.push(setTimeout(() => {
+    if (irCine.active) { irSetStage('dive'); sfx('dash'); }
+  }, IR_CINE.portal * 1000));
   irCine.timers.push(setTimeout(irImpact, (IR_CINE.portal + IR_CINE.dive) * 1000));
   return true;
 }
@@ -970,6 +1163,15 @@ function irImpact() {
   // the world changes under the burst: the island, its camera, the invasion
   // and the body are all replaced here
   startInfiniteRunMatch(irCine.landX, irCine.landZ);
+  // the new match has put the body on its own ground: sit the burst on it
+  if (irWorld.group && irCine.active && irCine.stage === 'impact') {
+    irBody.x = player.pos.x;
+    irBody.y = player.pos.y;
+    irBody.z = player.pos.z;
+    irCine.lift = 0;
+    irWorld.group.position.set(irBody.x, irBody.y, irBody.z);
+    if (irWorld.space) irWorld.space.position.set(irBody.x, irBody.y, irBody.z);
+  }
 }
 
 /* The landing's own show, without starting a match: the friend's screen has
@@ -980,9 +1182,9 @@ function irImpactVisual() {
   document.body.classList.remove('ir-cine');
   sfx('land');
   if (typeof UX_MOTION === 'function' && UX_MOTION()) shake(0.7);
-  // the aurora waits a beat: the next match is built in the same breath as this
-  // call, and clearWorld() empties the effects group
-  irCine.timers.push(setTimeout(() => { if (irCine.active) irAuroraStart(); }, 220));
+  // the aurora waits a beat: the next match is built in the same breath as
+  // this call, and clearWorld() empties the effects group
+  irCine.timers.push(setTimeout(() => { if (irCine.active) irAuroraStart(); }, 240));
   irCine.timers.push(setTimeout(() => {
     const el = irEl('irCine');
     if (el) el.classList.add('clear');
@@ -994,12 +1196,17 @@ function irImpactVisual() {
 
 function irLandNow(x, z) {
   if (!irCine.active) return false;
-  if (typeof x === 'number' && typeof z === 'number') { irCine.landX = x; irCine.landZ = z; }
+  if (typeof x === 'number' && typeof z === 'number') {
+    irCine.landX = x;
+    irCine.landZ = z;
+  }
   if (irCine.stage !== 'results') return false;
   irTimersClear();
   irSetStage('portal');
   sfx('shock');
-  irCine.timers.push(setTimeout(() => { if (irCine.active) { irSetStage('dive'); sfx('dash'); } }, IR_CINE.portal * 1000));
+  irCine.timers.push(setTimeout(() => {
+    if (irCine.active) { irSetStage('dive'); sfx('dash'); }
+  }, IR_CINE.portal * 1000));
   irCine.timers.push(setTimeout(irImpactVisual, (IR_CINE.portal + IR_CINE.dive) * 1000));
   return true;
 }
@@ -1042,34 +1249,35 @@ function irPause() {
 
 /* ---------------- the light the banner borrows ---------------- */
 function irRestoreLight() {
-  if (irWorld.light) {
-    if (irWorld.light.parent) irWorld.light.parent.remove(irWorld.light);
-    if (irWorld.light.dispose) irWorld.light.dispose();
-    irWorld.light = null;
-  }
-  if (!irWorld.saved) return;
-  sun.intensity = irWorld.saved.sun;
-  hemi.intensity = irWorld.saved.hemi;
-  const s = irWorld.saved.sky;
+  if (irCine.sun0 === undefined) return;
+  sun.intensity = irCine.sun0;
+  hemi.intensity = irCine.hemi0;
+  const s = irCine.airFrom;
   if (s && skyMat) {
     skyMat.uniforms.uTop.value.setHex(s[0]);
     skyMat.uniforms.uHor.value.setHex(s[1]);
     skyMat.uniforms.uLow.value.setHex(s[2]);
   }
-  irWorld.saved = null;
-  irWorld.target = null;
+  irCine.sun0 = undefined;
+  irCine.hemi0 = undefined;
 }
 
 /* ---------------- everything down ---------------- */
 function irCleanup() {
   irTimersClear();
   irPopTimersClear();
-  cancelAnimationFrame(irCine.roll);
-  irCine.roll = 0;
   irRestoreLight();
-  irClearGroup();
-  // the body goes back to the match's own hands, on the ground it won on
+  irMateRelease();
   irCine.lift = 0;
+  irDropWhiteout();
+  irSpaceClear();
+  irClearGroup();
+  if (irWorld.light) {
+    if (irWorld.light.parent) irWorld.light.parent.remove(irWorld.light);
+    if (irWorld.light.dispose) irWorld.light.dispose();
+    irWorld.light = null;
+  }
+  // the body goes back to the match's own hands, on the ground it won on
   if (player.rig) {
     player.rig.group.rotation.set(0, player.yaw, 0);
     player.rig.group.position.copy(player.pos);
@@ -1079,13 +1287,15 @@ function irCleanup() {
   const el = irEl('irCine');
   if (el) {
     el.classList.add('hide');
-    el.classList.remove('clear');
+    el.classList.remove('clear', 'still');
+    delete el.dataset.stage;
   }
   const pops = irEl('irPops');
   if (pops) pops.innerHTML = '';
   document.body.classList.remove('ir-cine');
   irCine.active = false;
   irCine.stage = 'idle';
+  irCine.parts = null;
 }
 
 function irCineClear() {
@@ -1098,241 +1308,225 @@ function irHoldsBody() {
   return irCine.active && irCine.stage !== 'impact';
 }
 
-/* ---------------- the frame ---------------- */
-/* Every frame the sequence has the screen: the beat's own animation, then the
-   lens, then the billboards hung off it. */
+/* ---------------- the frame ----------------
+   Every frame the sequence has the screen: the beat's own light, then the
+   lens, then the whiteout pinned to it. */
 function updateIRCine(dt) {
   irFrameDt = dt;
   if (!irCine.active) return;
   irCine.t += dt;
   irCine.stageT += dt;
+  const st = irCine.stage;
   const t = irCine.stageT;
   const P = irCine.parts || {};
-  const p = player.pos;
 
-  if (irCine.stage === 'banner') {
-    // the wave rolls out and fades
+  if (st === 'banner') {
+    // the wave rolls out flat and fades
     const k = clamp(t / IR_CINE.shockLife, 0, 1);
+    const e = k * k * (3 - 2 * k);
     for (let i = 0; i < P.waves.length; i++) {
-      const s = 1 + k * IR_CINE.shockScale * (1 + i * 0.4);
-      P.waves[i].scale.setScalar(s);
-      P.waves[i].material.opacity = (0.85 - i * 0.3) * (1 - k);
+      const m = P.waves[i];
+      const s = 1 + e * IR_CINE.shockScale * (1 + i * 0.55);
+      m.scale.set(s, s, 1);
+      m.material.opacity = (0.9 - i * 0.35) * (1 - k * k);
     }
-    // the #1 slams in from above the frame
-    const s = clamp(t / 0.62, 0, 1);
-    const e = irCine.still ? 1 : 1 - Math.pow(1 - s, 3);
-    P.num.userData.slide = (1 - e) * 7;
-    P.plate.userData.slide = (1 - e) * -9;
-    P.badge.userData.scale = irCine.still ? 1 : Math.min(1, s * 1.6);
-    // the badge counts up
-    const from = irCine.from, to = irCine.to;
-    if (to > from) {
-      const kk = irCine.still ? 1 : clamp(t / IR_CINE.badgeRoll, 0, 1);
-      const v = Math.round(from + (to - from) * (1 - Math.pow(1 - kk, 3)));
-      if (P.badge.userData.shown !== v) {
-        P.badge.userData.shown = v;
-        P.badge.material.map = irRingTex('irbadge' + v, String(v), '#37f6ff', null);
-        P.badge.material.needsUpdate = true;
-      }
+    // the embers lift off and burn out
+    for (let i = 0; i < P.embers.length; i++) {
+      const m = P.embers[i];
+      m.position.y += m.userData.v * dt;
+      m.material.opacity = m.userData.base * (1 - k) * (1 - k);
+      m.visible = m.material.opacity > 0.01;
     }
-    // the rim light swells and dies, and the storm opens up to daylight
+    // the pink rim light swells and dies
     if (irWorld.light) {
       const up = IR_CINE.tintTime * 0.35;
       const a = irCine.still ? 0 : clamp(t / up, 0, 1);
       const fall = clamp(1 - (t - up) / (IR_CINE.tintTime * 0.9), 0, 1);
       irWorld.light.intensity = IR_CINE.rimPower * a * fall;
     }
-    if (irWorld.target) {
-      const kk = clamp(t / 1.1, 0, 1);
-      const ee = kk * kk * (3 - 2 * kk);
-      sun.intensity = lerp(irWorld.saved.sun, irWorld.target.sun, ee);
-      hemi.intensity = lerp(irWorld.saved.hemi, irWorld.target.hemi, ee);
-      if (skyMat) {
-        const step = Math.min(0.1, dt * 3 * ee);
-        skyMat.uniforms.uTop.value.lerp(new THREE.Color(IR_CINE.daySky[0]), step);
-        skyMat.uniforms.uHor.value.lerp(new THREE.Color(IR_CINE.daySky[1]), step);
-        skyMat.uniforms.uLow.value.lerp(new THREE.Color(IR_CINE.daySky[2]), step);
+    // the storm's dark swings over to daylight
+    const kk = clamp(t / 0.95, 0, 1);
+    irAirDay(irCine.still ? 1 : kk * kk * (3 - 2 * kk));
+    // the badge counts up to the level the win reached
+    const from = irCine.from, to = irCine.to;
+    if (to > from && irCine.badgeEl) {
+      const kc = irCine.still ? 1 : clamp(t / IR_CINE.badgeRoll, 0, 1);
+      const v = Math.round(from + (to - from) * (1 - Math.pow(1 - kc, 3)));
+      if (irCine.rollShown !== v) {
+        irCine.rollShown = v;
+        irCine.badgeEl.textContent = String(v);
+      }
+      if (kc >= 1 && !irCine.rollDone) {
+        irCine.rollDone = true;
+        irCine.badgeEl.classList.add('pop');
       }
     }
     irPoseRig('float', t);
-    irCamTo(IR_CINE.camBanner.back, IR_CINE.camBanner.up, IR_CINE.camBanner.look, IR_CINE.fov, false);
-  } else if (irCine.stage === 'beam') {
-    /* THE CLIMB. The body leaves the island here: it rises on a smoothstep, so
-       it lifts off at a standstill rather than snapping upward, and it is still
-       moving as the beat ends — the launch takes the same climb on into space.
-       The streak field rises with it, so the slips past the lens read as speed
-       rather than as decoration drifting past a stationary body. */
-    const k = clamp(t / (IR_CINE.beam * 0.92), 0, 1);
+    irCamFollow(IR_CINE.camBanner, IR_CINE.fov, 0, irCine.still);
+  } else if (st === 'lift') {
+    /* THE CLIMB. The body leaves the island on a smoothstep, so it lifts off
+       at a standstill rather than snapping upward, and the lens climbs after
+       it: close behind at first, then further back and below as the island
+       falls away — one follow the whole way up. */
+    const k = clamp(t / (IR_CINE.lift * 0.94), 0, 1);
     const rise = irCine.still ? 1 : k * k * (3 - 2 * k);
     const y = irCine.liftFrom + (irCine.liftTo - irCine.liftFrom) * rise;
-    irLiftRig(y);
+    irBodyAt(irCine.winX, irCine.bodyY0 + y, irCine.winZ);
     irPoseRig('float', t);
-    irClimbAir(rise);
+    irAirClimb(rise);
 
-    // the streaks keep climbing past the body wherever it is
-    for (let i = 0; i < P.streaks.length; i++) {
-      const m = P.streaks[i];
-      m.position.y += m.userData.speed * dt;
-      if (m.position.y > p.y + y + 24) m.position.y = p.y + y - 4;
+    // the column of light, from the ground up past the body, fading as the
+    // island drops out of sight
+    const span = y + 46;
+    const cy = (46 - y) / 2;
+    const fade = clamp(1 - y / (IR_CINE.climb * 0.72), 0, 1);
+    if (P.pillar) {
+      P.pillar.position.set(0, cy, 0);
+      P.pillar.scale.set(8 + y * 0.02, span, 1);
+      P.pillar.material.opacity = 0.45 * fade;
+      P.pillar.visible = fade > 0.01;
     }
-    for (let i = 0; i < P.ribbons.length; i++) P.ribbons[i].rotation.y += P.ribbons[i].userData.spin * dt;
-    // the rings climb with the body too, closing past it as it rises
-    for (let i = 0; i < P.rings.length; i++) {
-      const m = P.rings[i];
-      m.position.y += dt * 9;
-      if (m.position.y > p.y + y + 40) m.position.y = p.y + Math.max(0, y - 30);
-      m.material.opacity = 0.55 * clamp(1 - Math.abs(m.position.y - (p.y + y)) / 40, 0, 1);
+    if (P.core) {
+      P.core.position.set(0, cy, 0);
+      P.core.scale.set(2.4, span, 1);
+      P.core.material.opacity = 0.7 * fade;
+      P.core.visible = fade > 0.01;
     }
-    // the lens goes up after the body: closer to it than the banner's shot, so
-    // the climb is felt rather than watched from a distance
-    const c = IR_CINE.camBeam;
-    irCamTo(c.back, c.up, c.look, 58, t < 0.08);
-  } else if (irCine.stage === 'launch') {
-    /* The climb goes on: the body keeps rising out of the beam and on into the
-       sky, so there is no cut back to the ground between the beats — the same
-       lift carries through, and the pillar is built from where it started.
-       The lens tips over to watch the comet as the body clears the clouds. */
-    const k = clamp(t / (IR_CINE.launch * 0.92), 0, 1);
-    const rise = irCine.still ? 1 : k * k * (3 - 2 * k);
-    const y = irCine.liftFrom + (irCine.liftTo - irCine.liftFrom) * rise;
-    irLiftRig(y);
-    irPoseRig('float', t);
-    irClimbAir(0.55 + rise * 0.45);
+    irStreaksFrame(P.streaks, dt, 1);
+    irPulsesFrame(P.pulses, t, 1, -10, 26);
+    irCloudsFrame(P.clouds);
 
-    // the comet runs across the sky and the lens tips over to follow it
-    if (P.comet) {
-      const kc = clamp(t / (IR_CINE.launch * 0.9), 0, 1);
-      P.comet.position.x = p.x - 30 + kc * 78;
-      P.comet.position.y = p.y + y + 30 + kc * 26;
-      P.comet.position.z = p.z - 26 - kc * 34;
-      P.comet.rotation.y = -0.5;
-    }
-    for (let i = 0; i < P.speed.length; i++) {
-      const m = P.speed[i];
-      m.position.y += 26 * dt;
-      if (m.position.y > p.y + 90) m.position.y = p.y + 8;
-    }
-    for (let i = 0; i < P.clouds.length; i++) {
-      P.clouds[i].rotation.y += dt * 0.1;
-      P.clouds[i].material.opacity = 0.16 + Math.sin(t * 1.4 + i) * 0.05;
-    }
-    // the shot starts low under the pillar and tips up after the body as it
-    // climbs — the low-angle sky shot, with the lens rising with the player
-    const c = IR_CINE.camLaunch;
-    irCamTo(c.back * (1 - rise * 0.35), c.up + rise * 26, c.look + rise * 30, 78, t < 0.06);
-  } else if (irCine.stage === 'results') {
-    // the warp stream dives past the lens, and the body floats in it
+    const a = IR_CINE.camLiftNear, b = IR_CINE.camLiftFar;
+    irShot.back = lerp(a.back, b.back, rise);
+    irShot.up = lerp(a.up, b.up, rise);
+    irShot.look = lerp(a.look, b.look, rise);
+    irCamFollow(irShot, lerp(IR_CINE.fov, IR_CINE.fovLift, rise), 0, irCine.still);
+  } else if (st === 'results') {
+    // the warp stream drifts past the body while it floats
     for (let i = 0; i < P.warp.length; i++) {
       const m = P.warp[i];
-      m.position.z += m.userData.v * dt;
-      if (m.position.z > p.z + 8) {
-        m.position.z = p.z - 80;
-        m.position.x = p.x + (Math.random() - 0.5) * 70;
-        m.position.y = p.y + (Math.random() - 0.5) * 46;
-      }
-    }
-    if (player.rig) {
-      player.rig.group.position.set(p.x, p.y + 1.4 + Math.sin(t * 1.1) * 0.09, p.z);
-      player.rig.group.rotation.z = 0.06 + Math.sin(t * 0.9) * 0.03;
+      m.position.y += m.userData.speed * dt;
+      if (m.position.y > 15) m.position.y -= 30;
     }
     irPoseRig('float', t);
-    irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, t > 0.3);
-  } else if (irCine.stage === 'portal') {
-    // the portal unfolds, the comet drives in, and the lens whites out
-    const k = clamp(t / 1.1, 0, 1);
-    const e = 1 - Math.pow(1 - k, 3);
-    if (P.portal) {
-      P.portal.scale.setScalar(irCine.still ? 1 : 0.05 + e * 0.95);
-      P.portal.rotation.z = (1 - e) * 1.2 + Math.sin(t * 0.8) * 0.05;
-      P.inner.scale.copy(P.portal.scale);
-      P.inner.rotation.copy(P.portal.rotation);
-    }
+    // the lens sways slowly beside the winner: a float, not a new shot
+    const c = IR_CINE.camResults;
+    irShot.back = c.back;
+    irShot.up = c.up + (irCine.still ? 0 : Math.sin(t * IR_CINE.swayRate * 0.8) * IR_CINE.swayUp);
+    irShot.look = c.look;
+    const sway = irCine.still ? 0 : Math.sin(t * IR_CINE.swayRate) * IR_CINE.swayYaw;
+    irCamFollow(irShot, IR_CINE.fovResults, sway, irCine.still);
+  } else if (st === 'portal') {
+    // the portal unfolds out of the star
+    const T = IR_CINE.portal;
+    const k = clamp(t / (T * 0.86), 0, 1);
+    const e = irCine.still ? 1 : 1 - Math.pow(1 - k, 3);
+    if (P.portal) P.portal.scale.setScalar(irCine.still ? 1 : 0.05 + e * 0.95);
     if (P.star) {
-      P.star.scale.setScalar(2.2 + e * 16);
-      P.star.material.opacity = 0.9 * (1 - e * 0.6);
+      P.star.scale.setScalar(3 + e * 22);
+      P.star.material.opacity = 0.9 * (1 - e * 0.75);
     }
-    if (P.drive) {
-      const d = clamp((t - 0.2) / 1.5, 0, 1);
-      P.drive.position.z -= d * 34 * dt * 3;
-      P.drive.material.opacity = 0.85;
+    // the comet is driven into the middle of it
+    if (P.comet) {
+      const kc = clamp(t / (T * 0.7), 0, 1);
+      const ec = irCine.still ? 1 : kc * kc * (3 - 2 * kc);
+      const f = P.comet.userData.from, to = P.comet.userData.to;
+      const x = lerp(f.x, to.x, ec);
+      const y = lerp(f.y, to.y, ec) + Math.sin(Math.PI * ec) * 2.5;
+      const z = lerp(f.z, to.z, ec);
+      P.comet.position.set(x, y, z);
+      P.comet.visible = ec < 0.999;
+      // its tail follows behind along the way it came
+      const dx = to.x - f.x, dy = to.y - f.y, dz = to.z - f.z;
+      const len = Math.max(0.001, Math.sqrt(dx * dx + dy * dy + dz * dz));
+      for (let i = 0; i < P.trail.length; i++) {
+        const d = 2.2 + i * 2.4;
+        P.trail[i].position.set(
+          x - (dx / len) * d,
+          Math.max(0.2, y - (dy / len) * d),
+          z - (dz / len) * d
+        );
+        P.trail[i].visible = ec < 0.999;
+      }
     }
-    if (irWorld.whiteout) {
-      const w = clamp((t - 1.9) / 0.8, 0, 1);
-      irWorld.whiteout.material.opacity = irCine.still ? 1 : w;
-      // the flash is a plane pinned to the lens
-      irWorld.whiteout.position.copy(camera.position);
-      irWorld.whiteout.quaternion.copy(camera.quaternion);
-      irWorld.whiteout.translateZ(-0.3);
-      irWorld.whiteout.scale.set(camera.aspect * 2, 2, 1);
-    }
-    irCamTo(IR_CINE.camPortal.back, IR_CINE.camPortal.up, IR_CINE.camPortal.up, 74, t > 0.2);
-  } else if (irCine.stage === 'dive') {
-    // the plunge: rings rush up past the lens
-    const baseY = P.rings.length ? P.rings[0].userData.y0 : p.y;
-    for (let i = 0; i < P.rings.length; i++) {
-      const m = P.rings[i];
-      m.position.y += m.userData.speed * dt;
-      if (m.position.y > baseY + 96) m.position.y = baseY + 2;
-      m.material.opacity = 0.5 * clamp(1 - (m.position.y - baseY) / 100, 0, 1);
-    }
-    if (P.trail) P.trail.rotation.y += dt * 0.6;
-    irCamTo(0.01, 44 - clamp(t / 4, 0, 1) * 30, 0, 82, t > 0.2);
-  } else if (irCine.stage === 'impact') {
-    // the shards fly, the smoke lifts, the ring rolls out, the flash burns off
+    // the lens pushes in as it all goes white
+    const w0 = T * 0.64, w1 = T * 0.94;
+    const w = irCine.still ? 1 : clamp((t - w0) / (w1 - w0), 0, 1);
+    irWhiteout(w * w);
+    const c = IR_CINE.camPortal;
+    irShot.back = lerp(c.back, c.back * 0.62, w);
+    irShot.up = lerp(c.up, c.up - 0.4, w);
+    irShot.look = c.look;
+    irCamFollow(irShot, lerp(66, 74, w), 0, irCine.still);
+    irPoseRig('float', t);
+  } else if (st === 'dive') {
+    /* THE PLUNGE. The body falls to the landing point, accelerating, while
+       the lens stays above and behind it and the ground comes up. The white
+       of the portal clears off the lens first. */
+    const T = IR_CINE.dive;
+    const k = clamp(t / (T * 0.9), 0, 1);
+    const e = irCine.still ? 1 : k * k;
+    const y = lerp(irCine.diveFromY, irCine.landY, e);
+    const lat = irCine.still ? 1 : k * k * k;
+    irBodyAt(lerp(irCine.winX, irCine.landX, lat), y, lerp(irCine.winZ, irCine.landZ, lat));
+    irPoseRig('dive', t);
+    // the sky and the light come back as the ground comes up
+    const high = clamp((y - irCine.landY) / 240, 0, 1);
+    irAirLand(1 - high);
+    irWhiteout(irCine.still ? 0 : 1 - clamp(t / 0.38, 0, 1));
+    // streaks rushing up past the lens, faster as the fall speeds up
+    irStreaksFrame(P.streaks, dt, 0.5 + e * 1.5);
+    irPulsesFrame(P.pulses, t, 0.8 + e * 0.8, -12, 28);
+    if (P.tail) P.tail.material.opacity = 0.55 * clamp(0.3 + e, 0, 1);
+    if (P.core) P.core.material.opacity = 0.75 * clamp(0.3 + e, 0, 1);
+    const c = IR_CINE.camDive;
+    irShot.back = lerp(c.back, c.back * 0.82, e);
+    irShot.up = lerp(c.up, c.up - 1.0, e);
+    irShot.look = c.look;
+    irCamFollow(irShot, lerp(IR_CINE.fovDive, 76, e), 0, irCine.still);
+  } else if (st === 'impact') {
+    // the match has the body again: the lens follows it from the landing on
+    irBody.x = player.pos.x;
+    irBody.y = player.pos.y;
+    irBody.z = player.pos.z;
+    irCine.lift = 0;
+    if (irWorld.space) irWorld.space.position.set(irBody.x, irBody.y, irBody.z);
+    // the sparks fly, the smoke lifts, the ring rolls out, the flash burns off
     const k = clamp(t / 0.95, 0, 1);
-    for (let i = 0; i < P.shards.length; i++) {
-      const m = P.shards[i];
+    const e = k * k * (3 - 2 * k);
+    for (let i = 0; i < P.sparks.length; i++) {
+      const m = P.sparks[i];
       m.userData.v.y -= 26 * dt;
       m.position.addScaledVector(m.userData.v, dt);
-      m.rotation.x += m.userData.spin.x * dt;
-      m.rotation.y += m.userData.spin.y * dt;
-      m.material.opacity = 1 - k;
+      m.material.opacity = 0.95 * (1 - k);
+      m.visible = k < 0.99;
     }
     if (P.ring) {
-      P.ring.scale.setScalar(1 + k * 22);
+      const s = 1 + e * 20;
+      P.ring.scale.set(s, s, 1);
       P.ring.material.opacity = 0.85 * (1 - k);
+      P.ring.visible = k < 0.99;
     }
     for (let i = 0; i < P.smoke.length; i++) {
       const m = P.smoke[i];
-      m.scale.setScalar(1 + k * 1.6);
-      m.material.opacity = 0.34 * (1 - k);
+      m.scale.set((4 + i * 1.6) * (1 + e * 0.9), (2 + i * 0.6) * (1 + e * 0.9), 1);
+      m.material.opacity = m.userData.base * (1 - k) * (1 - k);
+      m.visible = m.material.opacity > 0.01;
     }
-    if (P.flash) P.flash.material.opacity = 0.95 * (1 - k);
-    // the landing: the body is on the ground, and the lens takes it from behind
-    irCine.lift = 0;
-    irPoseRig('dive', t);
-    irCamTo(IR_CINE.camResults.back, IR_CINE.camResults.up, IR_CINE.camResults.look, IR_CINE.fov, false);
+    if (P.flash) {
+      P.flash.scale.setScalar(10 + e * 10);
+      P.flash.material.opacity = 0.95 * (1 - k) * (1 - k);
+      P.flash.visible = k < 0.99;
+    }
+    const c = IR_CINE.camImpact;
+    irShot.back = c.back;
+    irShot.up = c.up;
+    irShot.look = c.look;
+    irCamFollow(irShot, 76, 0, irCine.still);
   }
 
   irApplyCamera();
-  irSlideBillboards();
-  irPlaceBillboards();
-  if (irWorld.whiteout) {
-    irWorld.whiteout.position.copy(camera.position);
-    irWorld.whiteout.quaternion.copy(camera.quaternion);
-    irWorld.whiteout.translateZ(-0.4);
-    irWorld.whiteout.scale.set((camera.aspect || 1.7) * 2.2, 2.2, 1);
-  }
-}
-
-/* A billboard's entrance: the beat sets `userData.slide` (how far it is still
-   from its place, in screen units) and `userData.scale`, and this applies both
-   on top of the place the billboard holds in the shot. Zero is settled. */
-function irSlideBillboards() {
-  if (!irWorld.group) return;
-  irWorld.group.children.forEach((o) => {
-    const b = o.userData && o.userData.billboard;
-    if (!b) return;
-    if (o.userData.baseX === undefined) {
-      o.userData.baseX = b.offX;
-      o.userData.baseY = b.offY;
-    }
-    const slide = o.userData.slide || 0;
-    b.offX = o.userData.baseX + slide * 0.9;
-    b.offY = o.userData.baseY + Math.abs(slide) * 0.55;
-    const sc = o.userData.scale === undefined ? 1 : o.userData.scale;
-    o.scale.setScalar(sc);
-  });
+  irPlaceWhiteout();
 }
 
 /* ---------------- the rift aurora the landing leaves ----------------

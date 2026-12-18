@@ -1183,20 +1183,63 @@
 </div>
 
 <!-- ============================== THE INFINITE ROYALE TRANSITION ==============================
-     The victory sequence over a Run win: banner → beam → launch → warp
-     results → portal → dive → impact, then straight into the next match.
+     The victory sequence over a Run win: banner → lift → warp results →
+     portal → dive → impact, then straight into the next match.
 
-     ALL of it is 3D. The banner, the plate, the level badge, the ground wave,
-     the streaks, the tunnel, the ribbons, the pillar, the comet, the warp
-     stream, the floating bodies, the infinity portal, the dive rings and the
-     landing burst are meshes in the scene, filmed by a scripted camera, and
-     every word is a canvas texture on that geometry
-     (src/game/48-infinite-royale-transition.js).
+     The WORLD is 3D (src/game/48-infinite-royale-transition.js): the ground
+     wave, the embers, the column of light, the streaks, the rings, the
+     stars, the cloud deck, the warp stream, the infinity portal, the comet,
+     the dive and the landing burst are all soft additive light in the
+     match's own scene, and the lens follows the body through every beat
+     without cutting.
 
-     What is here is only what has to be clickable: the two buttons of the
-     results screen, and the one line of run status beside them. Nothing here
-     draws a picture. -->
+     What is here is the TYPE: #1, the Infinite Royale plate, the level
+     badge, the results and the dive's ∞ badge — crisp text, whose colours
+     and words are set from IR_CINE — plus the two buttons of the results
+     screen and their one line of status. A stage block is shown by
+     #irCine's data-stage, so it plays its entrance as its beat starts. -->
 <div id="irCine" class="hide" aria-live="polite">
+  <!-- 1 · the banner: the #1 on its ring, the metallic plate, the badge -->
+  <div class="irStage irBanner">
+    <div class="irWave"></div>
+    <div class="irRays"></div>
+    <div class="irSlant">
+      <div class="irNumWrap">
+        <div class="irNumRing"></div>
+        <div class="irNum" id="irNum">#1</div>
+      </div>
+      <div class="irPlate"><div class="irPlateTxt" id="irBrand">INFINITE ROYALE</div></div>
+      <div class="irBadge">
+        <svg class="irBadgeRing" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="track" cx="50" cy="50" r="42"></circle>
+          <circle class="fill" cx="50" cy="50" r="42"></circle>
+        </svg>
+        <div class="irBadgeNum" id="irBadgeNum">1</div>
+        <div class="irBadgeCap" id="irBadgeCap">RUN CONTINUED!</div>
+      </div>
+    </div>
+  </div>
+  <!-- 3 · the results: #1 top centre, the level top right, the squad in a party -->
+  <div class="irStage irResults">
+    <div class="irTop">
+      <div class="irTopMid">
+        <div class="irWinMark" id="irWinMark">#1</div>
+        <div class="irTopText">
+          <div class="irKicker" id="irKicker">INFINITE ROYALE</div>
+          <div class="irTopTitle" id="irTopTitle">INFINITE SHOWDOWN</div>
+        </div>
+      </div>
+      <div class="irBadgeTop"><b id="irBadgeTopNum">1</b><small id="irBadgeTopCap">INFINITE LEVEL</small></div>
+    </div>
+    <div class="irDock"><div class="irSquad" id="irSquad"></div></div>
+  </div>
+  <!-- 5 · the dive: the mode's ∞ badge while the body plunges -->
+  <div class="irStage irDive">
+    <div class="irDiveMark">
+      <div class="irDiveInf" id="irDiveInf">∞</div>
+      <div class="irDiveCap" id="irDiveCap">INFINITE SHOWDOWN</div>
+    </div>
+  </div>
   <div class="irButtons hide">
     <div class="irNote" id="irNote"></div>
     <div class="irPad">
@@ -1442,16 +1485,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.24.0</b>
+        <b id="wnVersion">v11.25.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.23.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.24.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE ASCENT ACTUALLY CLIMBS</b> — the body leaves the island: the beam lifts your rig 150 m on a smoothstep, so it lifts off at a standstill rather than snapping up, and the launch carries the climb on another 260 m with no cut back to the ground between them. The sky darkens to space as you go, so you are up above the island instead of standing in a tunnel on the ground.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE CAMERA GOES UP WITH YOU</b> — the lens is measured from your lifted height, so it rises after you through the beam and the launch instead of watching from the ground; the streak field, the beam rings and the comet track you too, and the warp, the portal, the dive and the landing put the body back at its own height.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the whole Infinite Royale transition in 3D: seven shots in the match's own scene, your own rig and gun in every frame, the infinity portal, the dive and the landing.</div></li>
+      <li><span class="wnTag">01</span><div><b>ONE MOVE, NO CUTS</b> — the Infinite Royale transition no longer cuts between shots: the camera starts on the view your win left it at and follows your body the whole way, behind it and a little below it, up through the climb, around the results and back down after the dive — the one cut is hidden under the portal's white flash.</div></li>
+      <li><span class="wnTag">02</span><div><b>SOFT LIGHT INSTEAD OF BOXES</b> — the wave, the streaks, the rings, the stars, the clouds, the portal and the sparks are all soft additive light now: the infinity portal is a string of lights, the comet is a glow with a tail, and the tunnel close-up and the frozen rig shot are gone. The whole sequence is shorter too: about 13 seconds from the win to the next match.</div></li>
+      <li><span class="wnTag">03</span><div><b>CRISP TYPE BACK</b> — the #1, the Infinite Royale plate, the level badge, the results and the dive's ∞ badge are real text again (styled DOM), with every colour and word still coming from IR_CINE; the floating winner and the landing burst stay 3D, and the landing now sits on the next island's own ground.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
