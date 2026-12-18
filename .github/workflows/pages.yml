@@ -1,0 +1,65 @@
+name: Pages play page
+
+# Puts the current game on GitHub Pages as one page, so it has a plain web
+# address: https://cannon164524.github.io/stormfall-battle-royale/play/
+#
+# The Pages site serves the main branch (it already did, for the old one-file
+# game), so the built single file is written into main as play/index.html —
+# beside the old build, never over it. The page is the single-file HTML (the
+# page build): one file, every style, font, three.js, the watchdog and the
+# whole module inlined, so it needs nothing else beside it, fetches nothing,
+# and runs from any https link.
+#
+# Every push to the season branch rebuilds it, so the address is always the
+# newest version. Nothing has to be copied onto a school laptop.
+
+on:
+  push:
+    branches: [season-10c]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages-play
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: Pages play page
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # The single-file build inlines js/game.js, and js/game.js is the join of
+      # src/game: join it here first, so the page is this push's game.
+      - name: Build the single-file game
+        shell: bash
+        run: |
+          node tools/build-game.mjs
+          node tools/build-single-file.mjs
+
+      - name: Write it into main as play/index.html
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git worktree add ../pages-main origin/main
+          mkdir -p ../pages-main/play
+          cp dist/stormfall.html ../pages-main/play/index.html
+          cd ../pages-main
+          git add play/index.html
+          if git diff --cached --quiet; then
+            echo "the play page is already the newest build"
+          else
+            git commit -m "Publish the playable page"
+            git push origin HEAD:main
+          fi

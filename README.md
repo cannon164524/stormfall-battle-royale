@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.17.0. It used to be one `index.html` file with
+A third-person battle royale, v11.18.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.17.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.18.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.17.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.18.0.exe` — the portable one, no install, just play.
 
-The `11.17.0` is the version in `package.json`; every build names its exes,
+The `11.18.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.18.0`, not
+its lobby chip and in its What's New card. The next update is `11.19.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.17.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.18.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -40,6 +40,15 @@ from a `file://` path with the network off. The fonts are written in the same
 way — every `url('../fonts/…')` in the stylesheets is replaced by the file as a
 base64 data URI by `tools/build-single-file.mjs` — so the one page wears its
 own type with nothing beside it.
+**The page has a web address too** — it is published by
+`.github/workflows/pages.yml` to GitHub Pages as
+`https://cannon164524.github.io/stormfall-battle-royale/play/` (written into
+the `main` branch as `play/index.html`, beside the old one-file build the
+Pages site already served). The workflow builds the single file on every push
+to `season-10c` and commits it, so the address is always the newest build and
+nothing has to be copied onto a school laptop — and a page served over https
+runs its script where a local file's JavaScript can be blocked. (No download,
+no paste, no Codecademy.) The old build stays at the root of the Pages site.
 **The page wears no texture at all.** It is one file with no `assets/` beside
 it, so nothing it could fetch is there and nothing is drawn in the page either:
 the island, the sea, the props and the guns are flat colour, which is what the
@@ -644,12 +653,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.17.0` today) with
+publishes the release for the version in `package.json` (`v11.18.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.17.0 → 11.18.0): "version" in package.json,
+# bump the release by one (11.18.0 → 11.19.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -667,7 +676,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.17.0 && git push origin v11.17.0`), through `release.yml`. The version and
+v11.18.0 && git push origin v11.18.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
