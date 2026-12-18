@@ -17061,12 +17061,13 @@ body.perf #adminMid { animation: none; }
   position: absolute; left: 50%; top: 100%; width: 60vmax; height: 60vmax;
   margin: -30vmax 0 0 -30vmax; border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 47, 208, .55) 0%, rgba(255, 47, 208, .18) 42%, transparent 66%);
-  /* the wave has already rolled out and faded: its resting state is gone */
+/* the wave has already rolled out and faded: its resting state is gone */
   opacity: 0;
-  animation: irWaveOut 1.9s cubic-bezier(.16, .8, .3, 1) backwards;
+  animation: irWaveOut 1.9s cubic-bezier(.16, .8, .3, 1) forwards;
 }
 @keyframes irWaveOut {
   from { transform: scale(.05); opacity: .95; }
+  to { transform: scale(1.5); opacity: 0; }
 }
 #irCine .irRays {
   position: absolute; left: 50%; top: 26%; width: 140vmax; height: 140vmax;
@@ -17562,10 +17563,14 @@ body.perf #adminMid { animation: none; }
   to { transform: translate(52vw, 0) scaleX(1.1); opacity: 1; }
 }
 #irCine .irWhiteout {
-  position: absolute; inset: 0; background: #fff; opacity: 1;
-  animation: irWhiteout .8s ease 1.9s backwards;
+  position: absolute; inset: 0; background: #fff;
+  /* the whiteout lives only inside its own flash: its resting state is
+     invisible, or the portal would be a permanent white screen the moment an
+     animation was off — it is a flash, not the beat's background */
+  opacity: 0;
+  animation: irWhiteout .8s ease 1.9s forwards;
 }
-@keyframes irWhiteout { from { opacity: 0; } }
+@keyframes irWhiteout { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- 6 · THE DIVE ----------
    The white of the portal clears into a plunge: rings rushing outward from the
@@ -17617,9 +17622,9 @@ body.perf #adminMid { animation: none; }
   background: radial-gradient(70% 50% at 50% 74%, rgba(255, 47, 208, .75), rgba(255, 47, 208, .12) 46%, transparent 70%);
   /* the flash has burned out by the time anything settles */
   opacity: 0;
-  animation: irGroundFlash .9s ease backwards;
+  animation: irGroundFlash .9s ease forwards;
 }
-@keyframes irGroundFlash { from { opacity: 1; } }
+@keyframes irGroundFlash { from { opacity: 1; } to { opacity: 0; } }
 #irCine .irBurst { position: absolute; inset: 0; overflow: hidden; }
 #irCine .irShard {
   position: absolute; left: 50%; top: 74%; border-radius: 2px;
@@ -17627,10 +17632,11 @@ body.perf #adminMid { animation: none; }
   box-shadow: 0 0 14px rgba(255, 47, 208, .9);
   /* a shard has flown out of frame by the time anything settles */
   opacity: 0;
-  animation: irShardFly .95s cubic-bezier(.15, .7, .3, 1) backwards;
+  animation: irShardFly .95s cubic-bezier(.15, .7, .3, 1) forwards;
 }
 @keyframes irShardFly {
   from { transform: translate(-50%, -50%) scale(.4) rotate(0deg); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))) scale(1) rotate(var(--rot, 0deg)); opacity: 0; }
 }
 #irCine .irSmoke {
   position: absolute; left: 50%; bottom: 8%; width: 90vmin; height: 34vmin;
@@ -17639,9 +17645,9 @@ body.perf #adminMid { animation: none; }
   filter: blur(16px);
   /* the smoke has drifted away by the time anything settles */
   opacity: 0;
-  animation: irSmokeOut 1.4s ease backwards;
+  animation: irSmokeOut 1.4s ease forwards;
 }
-@keyframes irSmokeOut { from { opacity: .95; transform: scale(.5); } }
+@keyframes irSmokeOut { from { opacity: .95; transform: scale(.5); } to { opacity: 0; transform: scale(1.35); } }
 
 /* ---------- the pops over the live match ----------
    Outside #irCine so the overlay can dissolve off the new match and leave
