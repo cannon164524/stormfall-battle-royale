@@ -422,7 +422,7 @@ function processRevealQueue() {
     sp.style.animationDelay = (Math.random() * 0.15).toFixed(2) + 's';
     el.appendChild(sp);
   }
-  sfx('unlock');
+  sfx(entry.sfx || 'unlock');
   clearTimeout(revealTimer);
   revealTimer = setTimeout(closeReveal, 4200);
 }

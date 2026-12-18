@@ -622,6 +622,13 @@ function playSound(kind, vol) {
       thump({ f1: 1320, f2: 1760, dur: 0.3, gain: 0.16, at: 0.09, rev: 0.4 });
       noiseLayer({ type: 'highpass', f1: 5200, dur: 0.1, gain: 0.08, at: 0.09 });
       break;
+    /* the daily crate's own chime: three bright bell notes, climbing round */
+    case 'crate':
+      thump({ f1: 784, f2: 784, dur: 0.5, gain: 0.16, rev: 0.5 });
+      thump({ f1: 1046.5, f2: 1046.5, dur: 0.55, gain: 0.14, rev: 0.5, at: 0.11 });
+      thump({ f1: 1568, f2: 1568, dur: 0.7, gain: 0.12, rev: 0.5, at: 0.22 });
+      noiseLayer({ type: 'highpass', f1: 6200, dur: 0.5, gain: 0.07, rev: 0.4, at: 0.22 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':

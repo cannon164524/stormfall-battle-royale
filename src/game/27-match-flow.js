@@ -61,7 +61,11 @@ function resetPlayerForMatch() {
   player.ammo = ammoKit(sw);
   player.ammo[WEAPONS[sw].ammo] = isGunGame() ? 240 : 90;
   player.wood = isSandbox() ? 9999 : 400;
-  player.gold = 0;
+  // the gold a daily crate paid is the purse this match is played with: the
+  // bank on the profile is emptied into the body's hands here
+  // (51-daily-crate.js)
+  player.gold = Math.max(0, Math.floor(profile.gold || 0));
+  if (player.gold > 0) { profile.gold = 0; saveProfile(); }
   player.kills = 0;
   player.damage = 0;
   player.nextFire = 0;
@@ -163,14 +167,20 @@ function startingRarity(type) {
 }
 
 function makeStartingInventory() {
+  let inv;
   // The Edge event overrides even OG's day-one sidearm: the one gun everybody
   // spawns with is the Edge, until the clock runs out.
-  if (edgeEventOn()) return [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
+  if (edgeEventOn()) inv = [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
   // OG drops you in with the original day-one sidearm.
-  if (isOG()) return [makeWeapon('pistol', 0), null, null, null, null];
-  const load = startingLoadout();
-  const inv = [null, null, null, null, null];
-  for (let i = 0; i < load.length && i < inv.length; i++) inv[i] = makeWeapon(load[i], startingRarity(load[i]));
+  else if (isOG()) inv = [makeWeapon('pistol', 0), null, null, null, null];
+  else {
+    const load = startingLoadout();
+    inv = [null, null, null, null, null];
+    for (let i = 0; i < load.length && i < inv.length; i++) inv[i] = makeWeapon(load[i], startingRarity(load[i]));
+  }
+  // the gun a daily crate opened rides in the kit, in the last free slot
+  // (51-daily-crate.js)
+  dailyCrateGunInto(inv);
   return inv;
 }
 
@@ -1290,8 +1300,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 28 };
-const VERSION_PREV = '11.27.0';
+const VERSION = { season: 11, release: 29 };
+const VERSION_PREV = '11.28.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

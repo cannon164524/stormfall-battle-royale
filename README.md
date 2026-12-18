@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.28.0. It used to be one `index.html` file with
+A third-person battle royale, v11.29.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.28.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.29.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.28.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.29.0.exe` — the portable one, no install, just play.
 
-The `11.28.0` is the version in `package.json`; every build names its exes,
+The `11.29.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.29.0`, not
+its lobby chip and in its What's New card. The next update is `11.30.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.28.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.29.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -629,6 +629,39 @@ One elimination can earn more than one medal; the rows stagger onto the feed
 one after another. Only the player's eliminates are read, all in the same
 match, and a new match starts the breath count again.
 
+## The daily crate
+
+A crate lands on the lobby once a local calendar day
+(`src/game/51-daily-crate.js`): the card sits bottom right (`#dailyCrate`, or
+under the Infinite Level block on a narrow page), and the day the crate was
+last claimed and the streak of days in a row live on the profile
+(`profile.dailyCrate`). It turns over at the device's own midnight — the same
+stable local day the item shop line counts its days with (`shopDayIndex`) —
+never UTC and never a fixed hour.
+
+- **The reward** is one of four, weighted (`DAILY_CRATE_WEIGHTS`): V-Bucks
+  (`DAILY_CRATE_VB` 150, straight to the wallet under the 3000 cap), gold
+  (`DAILY_CRATE_GOLD` 300, into a bank on the profile), a battle pass tier
+  (the XP of the next tier, or the next two on the bonus), or a random rare
+  gun out of the mode's own loot pool (`DAILY_CRATE_RARE`).
+- **The streak** climbs the payout: `DAILY_CRATE_BONUS` (3) days in a row adds
+  the bonus — the V-Bucks and the gold double (`DAILY_CRATE_BONUS_MULT`), the
+  pass takes two tiers and the gun rolls Epic (`DAILY_CRATE_EPIC`); seven days
+  in a row (`DAILY_CRATE_MYTHIC`) gives a mythic roll — a random mythic weapon
+  out of `mythicPoolForMode()` (and the bonus crate in a mode with no
+  mythics). A missed day starts the streak again at one.
+- **Gold and the gun are carried**: the gold sits in `profile.gold` and rings
+  the body's purse when the next match starts (the bank is emptied into
+  `player.gold`); the gun sits in `profile.crateGun` and takes the last free
+  slot of the starting kit on the next drop, once.
+- **The card**: while the crate waits it is the crate — the kicker says a
+  bonus or a mythic roll is active, `OPEN THE CRATE` and the day of the
+  streak with how many more for the bonus; once opened it says `NEXT CRATE IN
+  8H 12M 34S` and the streak. The seven pips under it light with the streak —
+  the third a bonus, the seventh a mythic. Opening plays the unlock card with
+  the crate's own chime (`sfx('crate')`), and the card is put away while the
+  match brief or the mode shelf is up.
+
 ## Multiplayer
 
 The window starts the game's own party relay — `server/party-server.js`, the same
@@ -671,6 +704,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: one continuous camera follow through six beats, soft light effects (the 420 m lift, the infinity portal, the fireball dive and its aim ring), the DOM type over them and the landing, all driven by `IR_CINE` |
 | `src/game/49-rift-gates.js` | the rift gates: three seeded pairs of gates on the caldera island, stepped through with E, closed by the storm, drawn on both maps |
 | `src/game/50-medals.js` | elimination medals: what a double, triple, quad, rampage, headshot, long shot, point blank, clutch or boss kill earns, riding the kill feed |
+| `src/game/51-daily-crate.js` | the daily crate: one a local calendar day for V-Bucks, gold, a pass tier or a gun, with a streak bonus and a mythic roll |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -796,12 +830,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.28.0` today) with
+publishes the release for the version in `package.json` (`v11.29.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.28.0 → 11.29.0): "version" in package.json,
+# bump the release by one (11.29.0 → 11.30.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -819,7 +853,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.28.0 && git push origin v11.28.0`), through `release.yml`. The version and
+v11.29.0 && git push origin v11.29.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

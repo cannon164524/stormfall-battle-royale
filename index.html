@@ -391,6 +391,32 @@
       <div class="fnBest"><span>PERSONAL BEST</span><b id="fnBestLvl">0</b></div>
     </div>
 
+    <!-- THE DAILY CRATE: one a local calendar day. The card is the crate while
+         it waits and the time to the next one once it is opened; the seven pips
+         are the streak, the third a bonus and the seventh a mythic roll. The
+         art is the wrapped box itself (51-daily-crate.js). -->
+    <div id="dailyCrate" class="dailyCrate">
+      <button id="dailyCrateBtn" type="button" aria-label="Open the daily crate">
+        <span class="crateArt" id="dailyCrateArt">
+          <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="10" y="27" width="44" height="27" rx="3"/>
+            <rect x="7.4" y="19" width="49.2" height="9" rx="2.6"/>
+            <path d="M32 19v35"/>
+            <path d="M32 19c-3.2-8-15-10-15-3.2 0 5 7.6 3.2 15 3.2z"/>
+            <path d="M32 19c3.2-8 15-10 15-3.2 0 5-7.6 3.2-15 3.2z"/>
+          </svg>
+        </span>
+        <span class="crateText">
+          <span class="crateKicker" id="dailyCrateKicker">DAILY CRATE</span>
+          <span class="crateTitle" id="dailyCrateTitle">OPEN THE CRATE</span>
+          <span class="crateSub" id="dailyCrateSub">DAY 1 · A REWARD INSIDE</span>
+        </span>
+      </button>
+      <div class="cratePips" id="dailyCratePips" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+
     <div id="motd" class="hide" role="status" aria-live="polite">
       <div class="motdTop">
         <span class="motdTag" id="motdTag">MESSAGE OF THE DAY</span>
@@ -1486,16 +1512,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.28.0</b>
+        <b id="wnVersion">v11.29.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.27.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.28.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>RIFT GATES</b> — three pairs of gates open on the caldera island at the start of every match, drawn from the match seed so a party's two screens see the same ones in the same places. Step into one (E) and you come out of the back of its twin across the island, with a flash, a rush and a 4-second cooldown. Both maps draw them, the full map shows the way each one leads, and a gate the storm has closed over does not open — nor does its twin take you while it is shut.</div></li>
-      <li><span class="wnTag">02</span><div><b>ELIMINATION MEDALS</b> — how you take an elimination now earns a medal: DOUBLE, TRIPLE, QUAD and RAMPAGE for a run in one breath, HEADSHOT, LONGSHOT, POINT BLANK, CLUTCH at the edge of dying, and BOSS SLAYER. Each rides the kill feed under the elimination in its own colour with its own chime, and your career medal counts are kept on your profile (the count is printed beside the medal).</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the fall as a fireball with the landing ring you aim (11.27), the Infinite Royale transition as one continuous move, and the caldera, its flows, ash, geysers and the Emberwing.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE DAILY CRATE</b> — a crate lands on the lobby once a local calendar day, bottom right (under the Infinite Level block on a narrow page). Open it for V-Bucks, gold, a battle pass tier or a random rare gun. Days in a row climb the payout: three days doubles the V-Bucks and gold, takes two pass tiers and rolls the gun Epic; seven days rolls a mythic weapon out of your mode's pool. The gold and the gun drop with you in your next match, the card says the time to the next one, and the seven pips under it are the streak.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the rift gates across the caldera island and the elimination medals (11.28), the fall as a fireball with the landing ring you aim (11.27), and the Infinite Royale transition as one continuous move.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

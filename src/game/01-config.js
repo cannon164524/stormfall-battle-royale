@@ -190,6 +190,21 @@ const medals = {
   lastTime: 0,
 };
 
+/* ---- THE DAILY CRATE ----
+   A crate lands on the lobby once a local calendar day and opens for V-Bucks,
+   gold, a battle pass tier or a random rare gun. A streak of consecutive days
+   climbs the payout: three days in a row adds the bonus, seven in a row gives a
+   mythic roll. The day it was claimed and the streak live on the profile; the
+   card and the rules are in 51-daily-crate.js. */
+const DAILY_CRATE_VB = 150;              // V-Bucks in a plain crate
+const DAILY_CRATE_GOLD = 300;             // ... and the gold in it
+const DAILY_CRATE_BONUS = 3;              // days in a row that pay the bonus
+const DAILY_CRATE_MYTHIC = 7;              // days in a row that roll a mythic
+const DAILY_CRATE_BONUS_MULT = 2;           // the bonus multiplies the plain crate
+const DAILY_CRATE_WEIGHTS = { vb: 30, gold: 30, bp: 20, gun: 20 };   // the roll
+const DAILY_CRATE_RARE = 2;               // RARITY[2] is Rare, the crate's gun
+const DAILY_CRATE_EPIC = 3;               // ... and RARITY[3] is the bonus gun
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

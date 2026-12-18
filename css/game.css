@@ -17841,4 +17841,140 @@ body.less-motion #irCine .irWarpLine {
   #feed .feedRow.medal.big { font-size: 12.5px; }
 }
 
+/* =========================================================================
+   THE DAILY CRATE
+   One crate lands on the lobby a local calendar day: bottom right on a
+   computer, under the Infinite Level block on a narrow page. The card is the
+   crate while it waits and the time to the next one once it is opened; the
+   seven pips are the streak, the third a bonus and the seventh a mythic.
+   The layers before UI 14 get a plain card to stand on. 51-daily-crate.js.
+   ========================================================================= */
+#dailyCrate {
+  position: absolute; right: 20px; bottom: 20px; z-index: 4;
+  width: 264px; padding: 14px;
+  border-radius: 14px; background: rgba(20, 8, 30, .92);
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .9);
+}
+#dailyCrate #dailyCrateBtn {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+#dailyCrate #dailyCrateBtn:disabled { cursor: default; opacity: .86; }
+#dailyCrate .crateArt {
+  flex: 0 0 46px; width: 46px; height: 46px;
+  display: grid; place-items: center; color: #ffc844;
+}
+#dailyCrate .crateArt svg { width: 100%; height: 100%; }
+#dailyCrate .crateText { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#dailyCrate .crateKicker {
+  font-family: var(--display, 'Noto Sans', system-ui, sans-serif);
+  font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase;
+  color: #ffc844;
+}
+#dailyCrate .crateTitle {
+  font-family: var(--display, 'Noto Sans', system-ui, sans-serif);
+  font-size: 19px; font-weight: 800; line-height: 1.05; text-transform: uppercase;
+  color: #fff;
+}
+#dailyCrate .crateSub {
+  font-size: 11px; font-weight: 700; letter-spacing: .06em; line-height: 1.3;
+  text-transform: uppercase; color: rgba(255, 255, 255, .62);
+}
+#dailyCrate .cratePips { display: flex; gap: 4px; margin-top: 9px; }
+#dailyCrate .cratePips i {
+  flex: 1 1 0; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16);
+}
+#dailyCrate .cratePips i.on { background: #ffc844; }
+/* the unlock card's own art box, for the crate's wrapped box and a gun */
+.revArt .crateRevealArt {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  color: #ffc844;
+}
+.revArt .crateRevealArt svg { width: 88px; height: 88px; display: block; }
+
+body.ui14 #lobbyEl #dailyCrate {
+  right: 34px !important; bottom: 34px !important;
+  z-index: 4 !important;
+  display: flex !important; flex-direction: column !important; gap: 10px !important;
+  width: 296px !important; margin: 0 !important;
+  padding: 16px 16px 14px !important;
+  border: 0 !important; border-radius: 20px !important;
+  background: linear-gradient(168deg, rgba(70, 11, 75, .95), rgba(87, 19, 72, .93)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 26px 60px -26px rgba(0, 0, 0, .95) !important;
+}
+body.ui14 #lobbyEl #dailyCrate #dailyCrateBtn {
+  display: flex !important; align-items: center !important; gap: 14px !important;
+  width: 100% !important; padding: 0 !important;
+  border: 0 !important; background: none !important;
+  color: inherit !important; text-align: left !important; cursor: pointer !important;
+}
+body.ui14 #lobbyEl #dailyCrate #dailyCrateBtn:disabled { cursor: default !important; }
+body.ui14 #lobbyEl #dailyCrate .crateArt {
+  flex: 0 0 62px !important; width: 62px !important; height: 62px !important;
+  display: grid !important; place-items: center !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(248, 253, 37, .3), rgba(248, 253, 37, .06) 62%, transparent 74%),
+    rgba(0, 0, 0, .22) !important;
+  color: var(--fn-yellow) !important;
+}
+body.ui14 #lobbyEl #dailyCrate .crateArt svg { width: 40px !important; height: 40px !important; }
+body.ui14 #lobbyEl #dailyCrate .crateText {
+  display: flex !important; flex-direction: column !important; gap: 3px !important; min-width: 0 !important;
+}
+body.ui14 #lobbyEl #dailyCrate .crateKicker {
+  font-family: var(--fn-font) !important; font-size: 11px !important; font-weight: 700 !important;
+  letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--fn-yellow) !important;
+}
+body.ui14 #lobbyEl #dailyCrate .crateTitle {
+  font-family: var(--fn-display) !important; font-size: 24px !important; font-weight: 400 !important;
+  letter-spacing: .01em !important; line-height: 1 !important; text-transform: uppercase !important; color: #fff !important;
+}
+body.ui14 #lobbyEl #dailyCrate .crateSub {
+  font-family: var(--fn-font) !important; font-size: 12px !important; font-weight: 600 !important;
+  letter-spacing: .06em !important; line-height: 1.25 !important; text-transform: uppercase !important;
+  color: rgba(255, 255, 255, .62) !important;
+}
+body.ui14 #lobbyEl #dailyCrate .cratePips { display: flex !important; gap: 5px !important; }
+body.ui14 #lobbyEl #dailyCrate .cratePips i {
+  flex: 1 1 0 !important; height: 5px !important; border-radius: 3px !important;
+  background: rgba(255, 255, 255, .16) !important;
+}
+body.ui14 #lobbyEl #dailyCrate .cratePips i:nth-child(3),
+body.ui14 #lobbyEl #dailyCrate .cratePips i:nth-child(7) { background: rgba(248, 253, 37, .3) !important; }
+body.ui14 #lobbyEl #dailyCrate .cratePips i.on { background: var(--fn-yellow) !important; }
+body.ui14 #lobbyEl #dailyCrate.ready .crateTitle { color: var(--fn-yellow) !important; }
+body.ui14 #lobbyEl #dailyCrate.ready .crateArt svg { animation: crateBob 2.8s ease-in-out infinite; }
+@keyframes crateBob { 50% { transform: translateY(-3px) rotate(-3deg); } }
+/* the brief's sheet covers the right column, the mode shelf the whole room */
+body.ui14 #menu.settingsOpen #lobbyEl #dailyCrate,
+body.ui14 #menu.modesOpen #lobbyEl #dailyCrate { display: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  body.ui14 #lobbyEl #dailyCrate.ready .crateArt svg { animation: none !important; }
+}
+body.perf #lobbyEl #dailyCrate.ready .crateArt svg { animation: none !important; }
+@media (max-height: 620px) and (min-width: 901px) {
+  body.ui14 #lobbyEl #dailyCrate { bottom: 18px !important; padding: 12px 14px !important; gap: 8px !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateArt { flex: 0 0 48px !important; width: 48px !important; height: 48px !important; border-radius: 12px !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateArt svg { width: 32px !important; height: 32px !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateTitle { font-size: 20px !important; }
+}
+@media (max-width: 900px) {
+  body.ui14 #lobbyEl #dailyCrate {
+    right: 12px !important; bottom: auto !important; top: 76px !important;
+    width: auto !important; max-width: 186px !important;
+    padding: 10px 12px !important; gap: 6px !important; border-radius: 14px !important;
+  }
+  body.ui14 #lobbyEl #dailyCrate .crateArt {
+    flex: 0 0 40px !important; width: 40px !important; height: 40px !important; border-radius: 10px !important;
+  }
+  body.ui14 #lobbyEl #dailyCrate .crateArt svg { width: 27px !important; height: 27px !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateKicker { font-size: 9.5px !important; letter-spacing: .12em !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateTitle { font-size: 16px !important; }
+  body.ui14 #lobbyEl #dailyCrate .crateSub { display: none !important; }
+  body.ui14 #lobbyEl #dailyCrate .cratePips { display: none !important; }
+}
+
+
 

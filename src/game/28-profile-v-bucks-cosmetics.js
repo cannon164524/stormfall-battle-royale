@@ -319,6 +319,12 @@ function defaultProfile() {
     rankRp: 0,
     reloadRp: 0,
     cash: 0,
+    // the daily crate: the gold it paid out that rides into the next match,
+    // the day it was last claimed and the streak of days in a row, and the gun
+    // it opened for (51-daily-crate.js)
+    gold: 0,
+    dailyCrate: null,
+    crateGun: null,
     tourney: null,
     tourneyModes: {},
     mods: {},
@@ -359,6 +365,11 @@ function loadProfileFrom(p) {
         base.rankRp = Math.max(0, Math.floor(p.rankRp || 0));
         base.reloadRp = Math.max(0, Math.floor(p.reloadRp || 0));
         base.cash = Math.max(0, Math.floor(p.cash || 0));
+        // the daily crate: the gold bank, the day it was last claimed and the
+        // streak of days in a row, and the gun it opened for (51-daily-crate.js)
+        base.gold = Math.max(0, Math.floor(p.gold || 0));
+        base.dailyCrate = typeof normalizeDailyCrate === 'function' ? normalizeDailyCrate(p.dailyCrate) : null;
+        base.crateGun = typeof normalizeCrateGun === 'function' ? normalizeCrateGun(p.crateGun) : null;
         base.tourney = normalizeTourney(p.tourney);
         base.tourneyModes = (p.tourneyModes && typeof p.tourneyModes === 'object') ? p.tourneyModes : {};
         base.mods = (p.mods && typeof p.mods === 'object') ? p.mods : {};
