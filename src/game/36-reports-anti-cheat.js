@@ -648,6 +648,10 @@ function hideSpaceCine() {
   const cleared = document.getElementById('scCleared');
   if (cleared) cleared.classList.remove('out');
   endSpaceWorld();
+  // the Infinite Royale transition rides on the same exit: every way out of
+  // the match that took the ascent down takes the transition down too, except
+  // the impact stage, which is dissolving itself over the next match (48-…)
+  if (typeof irCineClear === 'function') irCineClear();
 }
 
 /* Strip every 3D piece the ascent added and put the sky back. */
@@ -879,6 +883,9 @@ function startSpaceCine(level) {
   if (stars) stars.innerHTML = '';
   if (warp) warp.innerHTML = '';
 
+  /* This card is the ascent's own. A Run win never reaches startSpaceCine(): the
+     Infinite Royale transition draws the same CONTINUE / PAUSE on its own
+     results screen (48-…), so the two can never stand on the screen at once. */
   spaceTimers.push(setTimeout(() => {
     const menu = document.getElementById('runMenu');
     if (!menu) return;
@@ -922,6 +929,14 @@ function startNextRun() {
   // the word effect has had its moment: it fades out as the slam starts
   const cleared = document.getElementById('scCleared');
   if (cleared) cleared.classList.add('out');
+  // The Infinite Royale transition owns the way down while it is on screen:
+  // it runs the portal, the dive and the landing itself, and calls
+  // startInfiniteRunMatch() from its impact beat (48-…). Nothing else may
+  // start the next match under it.
+  if (typeof irOnResults === 'function' && irOnResults()) {
+    irContinue();
+    return;
+  }
   // the way down runs in the world: the body falls out of space into the island
   // and the match takes over exactly where it lands, with no cut in between
   const a = Math.random() * TAU;
@@ -950,6 +965,12 @@ function runReadyBoth() {
 
 function renderRunMenu() {
   const menu = document.getElementById('runMenu');
+  // the Infinite Royale transition draws the same two switches on its own
+  // results screen (48-…): it is told before the older card is touched, so a
+  // picture that is on screen never goes stale behind a hidden card
+  if (typeof irRefreshResults === 'function' && typeof irOnResults === 'function' && irOnResults()) {
+    irRefreshResults();
+  }
   if (!menu) return;
   const cont = document.getElementById('runContinue');
   const note = document.getElementById('runNote');

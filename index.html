@@ -1182,6 +1182,126 @@
   </div>
 </div>
 
+<!-- ============================== THE INFINITE ROYALE TRANSITION ==============================
+     The victory sequence over a Run win: banner → beam → launch → warp
+     results → portal → dive → impact, then straight into the next match.
+     Its palette and every word are set from IR_CINE in
+     src/game/48-infinite-royale-transition.js, so the markup carries the
+     finished copy and the script only keeps it in step. The stage is read
+     from data-stage; a block that is not its stage is display:none. -->
+<div id="irCine" class="hide" data-stage="idle" aria-live="polite">
+  <div class="irBg"></div>
+
+  <!-- 1 · the banner: the #1, the plate, the level badge, RUN CONTINUED! -->
+  <div class="irStage irBanner">
+    <div class="irRays"></div>
+    <div class="irWave"></div>
+    <div class="irSlant">
+      <div class="irNumWrap">
+        <div class="irNumRing"></div>
+        <div class="irNum" id="irPlace">#1</div>
+      </div>
+      <div class="irPlate"><div class="irPlateTxt" id="irTitle">INFINITE ROYALE</div></div>
+      <div class="irBadge">
+        <svg class="irBadgeRing" viewBox="0 0 96 96" aria-hidden="true">
+          <circle class="track" cx="48" cy="48" r="42"></circle>
+          <circle class="fill" cx="48" cy="48" r="42"></circle>
+        </svg>
+        <span class="irBadgeNum" id="irBadgeNum">0</span>
+        <span class="irBadgeCap" id="irBadgeCap">RUN CONTINUED!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 · the beam: the lift, the tunnel, the close-up -->
+  <div class="irStage irBeam">
+    <div class="irTunnel"></div>
+    <div class="irRibbons" id="irRibbons"></div>
+    <div class="irStreaks" id="irStreaks"></div>
+    <div class="irHero">
+      <div class="irHeroGlow"></div>
+      <div class="irHeroHead"></div>
+      <div class="irHeroBody"></div>
+    </div>
+  </div>
+
+  <!-- 3 · the launch: the pillar, the clouds, the comet -->
+  <div class="irStage irLaunch">
+    <div class="irStars"></div>
+    <div class="irClouds"></div>
+    <div class="irPillar"></div>
+    <div class="irComet"></div>
+    <div class="irSpeedLines" id="irSpeedLines"></div>
+  </div>
+
+  <!-- 4 · the warp results -->
+  <div class="irStage irResults">
+    <div class="irWarp" id="irWarpLines"></div>
+    <div class="irFloat" id="irFloat"></div>
+    <div class="irTop">
+      <div class="irTopLeft">
+        <div class="irWinMark" id="irWin">#1</div>
+        <div class="irTopText">
+          <div class="irKicker" id="irKicker">INFINITE ROYALE</div>
+          <div class="irTopTitle" id="irTitle2">INFINITE ROYALE</div>
+        </div>
+      </div>
+      <div class="irBadgeTop"><span id="irBadgeTop">1</span><small>INFINITE LEVEL</small></div>
+    </div>
+    <div class="irNote" id="irNote"></div>
+    <div class="irDock">
+      <div class="irSquad" id="irSquad"></div>
+      <div class="irButtons">
+        <button id="irContinue" type="button">CONTINUE RUN</button>
+        <button id="irPause" type="button">PAUSE RUN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 · the portal -->
+  <div class="irStage irPortal">
+    <div class="irPortalWrap">
+      <div class="irInfinity">
+        <svg viewBox="0 0 300 200" aria-hidden="true">
+          <defs>
+            <linearGradient id="irInfGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#37f6ff"></stop>
+              <stop offset=".5" stop-color="#2f6bff"></stop>
+              <stop offset="1" stop-color="#ff2fd0"></stop>
+            </linearGradient>
+          </defs>
+          <path class="loop" d="M150 100 C150 46 96 24 66 46 C34 70 34 130 66 154 C96 176 150 154 150 100 C150 46 204 24 234 46 C266 70 266 130 234 154 C204 176 150 154 150 100 Z"></path>
+          <path class="core" d="M150 100 C150 46 96 24 66 46 C34 70 34 130 66 154 C96 176 150 154 150 100 C150 46 204 24 234 46 C266 70 266 130 234 154 C204 176 150 154 150 100 Z"></path>
+        </svg>
+      </div>
+      <div class="irPortalCore"></div>
+    </div>
+    <div class="irDrive"></div>
+    <div class="irWhiteout"></div>
+  </div>
+
+  <!-- 6 · the dive -->
+  <div class="irStage irDive">
+    <div class="irDiveRings"></div>
+    <div class="irDiveTrail"></div>
+    <div class="irDiveMark">
+      <div class="irDiveInf">∞</div>
+      <div class="irDiveCap" id="irModeTitle">INFINITE SHOWDOWN</div>
+    </div>
+  </div>
+
+  <!-- 7 · the impact -->
+  <div class="irStage irImpact">
+    <div class="irSmoke"></div>
+    <div class="irBurst" id="irBurst"></div>
+    <div class="irGround"></div>
+  </div>
+</div>
+
+<!-- the pops that clear into gameplay: outside #irCine, so the overlay can
+     dissolve off the new match without taking them with it -->
+<div id="irPops"></div>
+
 <!-- ============================== TOUCH ============================== -->
 <div id="touch" class="hide">
   <div id="stick"><div id="stickKnob"></div></div>
@@ -1414,16 +1534,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.21.0</b>
+        <b id="wnVersion">v11.22.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.20.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.21.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE SCHOOL FRAME IS OUT</b> — the lighter Codecademy profile is undone: the page is drawn in Codecademy exactly as it always was (0.8× render target, 105 m draw distance, the same props, HUD and bots). Nothing is skipped any more either — the shared weapon table, the message of the day, sign-in and multiplayer all run as they did.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE PLAY ADDRESS IS OUT TOO</b> — the page published to GitHub Pages (…/stormfall-battle-royale/play/) is taken back off, with the workflow that wrote it; the release's one-file page and Codecademy are the page again.</div></li>
-      <li><span class="wnTag">03</span><div><b>THE CALDERA, AS IT WAS</b> — the eruption cycle with lava bombs, lava flows that crust into basalt, the ash storm, the steam vents, the Emberwing and its boss bar, and the eruption clock on the storm panel and both maps — unchanged from the last build.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE INFINITE ROYALE TRANSITION</b> — a Run win no longer ends on a card: it plays a seven-beat cut. The #1 slams down on its pulsing ring with a magenta ground wave before a metallic INFINITE ROYALE plate, the level badge rolls up and RUN CONTINUED! lands under it — the storm's dark swinging over to daylight while your silhouette burns pink. Then the lift, the close-up in the blue tunnel with plasma ribbons, the pillar through the clouds and the comet across the nebula.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE RESULTS, IN THE WARP</b> — you float in a diagonal warp stream under the #1, with the level badge top right, the run's line bottom left, your squad above two pills: CONTINUE RUN, and PAUSE RUN to park the Run and go back to the lobby. On CONTINUE the comet is driven into an infinity portal that unfolds out of a star, the screen goes white, and the plunge lands you in the next match.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE LANDING HANDS BACK TO PLAY</b> — the white clears into the new island already running: the body slams down in magenta shards and smoke, the camera snaps to third person behind it, and LEVEL n → NEW LOOT! → the infinity badge pop over the HUD and clear into unbroken play. Every word, colour and beat length is one table (IR_CINE), and Reduce motion settles the whole sequence.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

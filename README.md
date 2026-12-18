@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.21.0. It used to be one `index.html` file with
+A third-person battle royale, v11.22.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.21.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.22.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.21.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.22.0.exe` — the portable one, no install, just play.
 
-The `11.21.0` is the version in `package.json`; every build names its exes,
+The `11.22.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.22.0`, not
+its lobby chip and in its What's New card. The next update is `11.23.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.21.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.22.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -150,6 +150,46 @@ blur on the lobby card, no gradients on the buttons, no drop shadows on panels.
 Every selector is scoped under `body.ui14` and written at the end of the
 sheet, so it outranks UI 9 through 13 without a fight. The layer settles under
 the same Reduce motion and Performance switches.
+
+### The Infinite Royale transition
+
+A win on a Run plays the seven-beat sequence in
+`src/game/48-infinite-royale-transition.js` (markup `#irCine` in `index.html`,
+styles at the very end of `css/game.css`). A Run win skips the older
+`showInfiniteEnd` card and the ascent's run card entirely — the transition's own
+level badge is the counter, so only one number is ever on screen:
+
+1. **banner** — `#1` slams down on its pulsing magenta ring while a metallic
+   `INFINITE ROYALE` plate slides in and the level badge rolls up (`0 → 1` on a
+   first win), `RUN CONTINUED!` under it. In the world: two magenta rings roll out
+   flat from the player, a pink point light burns the silhouette, and the storm's
+   dark swings to daylight. This beat plays over the island itself, not a backdrop.
+2. **beam** — climbing energy streaks, then the cut to the close-up in the blue
+   tunnel with plasma ribbons behind the body.
+3. **launch** — the pillar up through the clouds, bending into the comet across
+   the nebula with layered speed lines.
+4. **results** — the warp stream: `#1` top centre, level badge top right, the
+   run's line bottom left, the squad above `CONTINUE RUN` (neon yellow) and
+   `PAUSE RUN`. In a party the note reads both sides' ready state.
+5. **portal** — the comet drives into the infinity symbol unfolding out of a
+   star; a white-cyan shockwave ends in a full-screen white.
+6. **dive** — the white clears into the plunge with the `∞ INFINITE SHOWDOWN`
+   badge over it.
+7. **impact** — the landing burst (shards, smoke, ground flash) while
+   `startInfiniteRunMatch()` lands the body in the next match; `LEVEL n` →
+   `NEW LOOT!` → the `∞` badge pop over the live HUD and clear into play.
+
+Everything tunable is `IR_CINE` at the top of that file: the branding strings,
+the five palette colours, each beat's length in seconds, the badge roll, the
+ground wave's size and life, the pink tint and the daylight levels, and the
+counts of streaks, ribbons, speed lines, warp lines and shards. The palette and
+dissolve reach the stylesheet as custom properties (`--ir-cyan`, `--ir-mag`, …)
+set from that table, so a colour changes in one place. Reduce motion and
+Performance mode settle every animation to its finished state (`.still`), and
+the body is held still by `irHoldsBody()` until the impact beat, the same way
+the ascent held it. A friend's screen keeps its card through the host's `start`
+message and lands on the `runjoin` point with `irLandNow()`, so both screens
+land together without starting the match twice.
 
 The game's sound is synthesised, the texture pack is real files and the page
 build draws none of them, so a Chromebook has nothing to fetch.
@@ -519,6 +559,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/44-infinite-showdown-invasion.js` | the Run, the Infinite Invasion (mid-match too), the Showdown, the track and the gold arrival effect |
 | `src/game/45-infinite-announcer.js` | the Infinite announcer: the spoken and captioned lines |
 | `src/game/46-front-end.js` | the lobby's Fortnite card: the mode's two lines, its chip and the two buttons |
+| `src/game/47-caldera.js` | the live volcano: the eruption cycle, lava bombs and flows, the ash storm, the steam vents and the Emberwing |
+| `src/game/48-infinite-royale-transition.js` | the Infinite Royale victory transition: seven beats, the results, the portal and the landing, all driven by `IR_CINE` |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -644,12 +686,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.21.0` today) with
+publishes the release for the version in `package.json` (`v11.22.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.21.0 → 11.22.0): "version" in package.json,
+# bump the release by one (11.22.0 → 11.23.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -667,7 +709,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.21.0 && git push origin v11.21.0`), through `release.yml`. The version and
+v11.22.0 && git push origin v11.22.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

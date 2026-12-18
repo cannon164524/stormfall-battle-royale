@@ -263,6 +263,8 @@ function tryMantle() {
 
 function updatePlayer(dt) {
   if (spaceWorld.active) return;
+  // the Infinite Royale transition holds the body while its beats have it (48-…)
+  if (typeof irHoldsBody === 'function' && irHoldsBody()) return;
   if (!player.alive) return;
 
   /* The head turns even when the body will not. Coming round in the GULAG you

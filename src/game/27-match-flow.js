@@ -772,18 +772,24 @@ function endMatch(win, killerName) {
     const bestBefore = infiniteBest();
     if (runWin) infiniteWinRun(); else saveProfile();
     state.timeScale = 0.35;
-    announce({
-      kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
-      sub: runWin ? 'INFINITE LEVEL ' + profile.infiniteLevel : 'THE STORM HAS PASSED',
-      icon: CREST_CROWN, dur: 3200,
-    });
-    // The victory card is replaced by the Run's own card — the Infinite Level
-    // rolls up one — and then by the ascent: ten seconds into space, where
-    // the Infinite Royale card asks: continue the Run, or take a break.
+    // A Run win's announcement is the transition's own banner (48-…): firing
+    // the VICTORY card here would put a second banner up for the same win, and
+    // the HUD it lives in is already on its way off the screen.
+    if (!runWin) {
+      announce({
+        kind: 'good', kicker: 'VICTORY', title: 'STORM CLEARED',
+        sub: 'THE STORM HAS PASSED',
+        icon: CREST_CROWN, dur: 3200,
+      });
+    }
+    // A Run win plays the Infinite Royale transition — banner, beam, launch,
+    // warp results, then the portal back into the next match (48-…). The Run's
+    // own card is not fired for it, and neither is the older 3D ascent: the
+    // transition's badge is the counter and its overlay is the whole screen, so
+    // the island underneath stays exactly where the win left it.
     if (runWin) {
       const runTo = Math.floor(profile.infiniteLevel || 0);
-      setTimeout(() => showInfiniteEnd('win', runFrom, runTo, { best: runTo > bestBefore }), 700);
-      setTimeout(() => startSpaceCine(profile.infiniteLevel), 3700);
+      setTimeout(() => irStart({ from: runFrom, to: runTo, best: runTo > bestBefore }), 700);
     } else {
       setTimeout(() => startSpaceCine(0), 900);
     }
@@ -981,6 +987,9 @@ function backToMenu() {
   bigMapReset();
   resetDeathCine();
   hideSpaceCine();
+  // leaving for the lobby takes the Infinite Royale transition with it, hand-off
+  // stages and all: this is the one exit that may not be interrupted (48-…)
+  if (typeof irCleanup === 'function') { irCleanup(); irAuroraClear(); }
   // the lobby has its own camera, so the view model goes away with the match:
   // the match's camera is the only thing that ever put it away before
   fpSyncViewClass(false);
@@ -1280,8 +1289,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 21 };
-const VERSION_PREV = '11.20.0';
+const VERSION = { season: 11, release: 22 };
+const VERSION_PREV = '11.21.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

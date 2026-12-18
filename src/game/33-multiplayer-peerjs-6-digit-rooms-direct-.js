@@ -223,6 +223,9 @@ function netOnData(raw) {
       if (!net.isHost) {
         const menu = document.getElementById('runMenu');
         if (menu) menu.classList.add('hide');
+        // the friend is still on the Infinite Royale transition's results: the
+        // overlay clears itself onto the match this message already started
+        if (typeof irLandNow === 'function') irLandNow(Number(msg.x) || 0, Number(msg.z) || 0);
         runDropJoin(Number(msg.x) || 0, Number(msg.z) || 0);
       }
       break;
@@ -1423,7 +1426,10 @@ function startGuestMatch(msg) {
   // The ascent is over before the new island is built: its lens holds the body
   // up in space, and a friend who started this match from the run card —
   // or from the lobby after winning the last one — never came back down.
-  hideSpaceCine();
+  // A friend who is on the Infinite Royale transition's results keeps it: the
+  // runjoin that follows lands it with its own burst (48-…).
+  if (typeof irOnResults === 'function' && irOnResults()) endSpaceWorld();
+  else hideSpaceCine();
   startMatch();
   state.remoteJoin = false;
   state.netSetup = null;

@@ -341,6 +341,14 @@ function animate(now) {
   }
 
   updateNetLink();
+  /* The Infinite Royale transition's own beat (48-…): the pink rim light of the
+     banner and the daylight it swings the storm over to, then the landing's
+     aurora. Both read the real frame time, not the win's slow-motion clock, or
+     the beats would take three times the lengths IR_CINE gives them — and both
+     come after every other light in the frame, so the ash storm's dimming
+     cannot overwrite the daylight on the way out. */
+  updateIRCine(dtBase);
+  updateIRAurora(dtBase);
   renderView();
 }
 
