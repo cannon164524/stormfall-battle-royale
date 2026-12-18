@@ -1194,9 +1194,9 @@
      without cutting.
 
      What is here is the TYPE: #1, the Infinite Royale plate, the level
-     badge, the results and the dive's ∞ badge — crisp text, whose colours
-     and words are set from IR_CINE — plus the two buttons of the results
-     screen and their one line of status. A stage block is shown by
+     badge, the results and the dive's ∞ badge and aim line — crisp text, whose
+     colours and words are set from IR_CINE — plus the two buttons of the
+     results screen and their one line of status. A stage block is shown by
      #irCine's data-stage, so it plays its entrance as its beat starts. -->
 <div id="irCine" class="hide" aria-live="polite">
   <!-- 1 · the banner: the #1 on its ring, the metallic plate, the badge -->
@@ -1233,11 +1233,12 @@
     </div>
     <div class="irDock"><div class="irSquad" id="irSquad"></div></div>
   </div>
-  <!-- 5 · the dive: the mode's ∞ badge while the body plunges -->
+  <!-- 5 · the dive: the mode's ∞ badge and the way to aim the slam while the body plunges as a fireball -->
   <div class="irStage irDive">
     <div class="irDiveMark">
       <div class="irDiveInf" id="irDiveInf">∞</div>
       <div class="irDiveCap" id="irDiveCap">INFINITE SHOWDOWN</div>
+      <div class="irDiveAim" id="irDiveAim">MOVE THE MOUSE TO AIM THE SLAM</div>
     </div>
   </div>
   <div class="irButtons hide">
@@ -1485,16 +1486,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.26.0</b>
+        <b id="wnVersion">v11.27.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.25.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.26.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>YOU STAY IN THE SHOT</b> — the Infinite Royale camera now rides the body instead of chasing where it was: it is placed from you every frame and always looks at you, so the lens can sit behind or below you (the climb, the portal, the dive) and you are still in the frame. Before, it lagged behind a fast climb and could leave you off the top of the screen.</div></li>
-      <li><span class="wnTag">02</span><div><b>SMOOTH SHOTS, NO JUMPS</b> — what eases between beats is the shot itself: how far behind, how high, where on the body it aims, its yaw and its field of view. The hand-off into and out of the results, the portal and the dive are the same continuous move.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the whole transition as one move: soft light effects, the crisp banner and results type, the 420 m lift, the infinity portal and the landing on the next island's own ground.</div></li>
+      <li><span class="wnTag">01</span><div><b>YOU FALL AS A FIREBALL</b> — when the portal's flash clears, the plunge is a fireball now: a white-hot core inside a shell of cyan, blue, magenta and violet, ribbons of colour turning round it, embers shed off it and a tail streaming up behind you. Your character is hidden inside it and comes back on the landing; the fall itself is a full five seconds, from the top of the climb.</div></li>
+      <li><span class="wnTag">02</span><div><b>AIM WHERE YOU SLAM</b> — a ring of light on the ground is yours to slide with the mouse while you fall: the fireball steers into it, and where the ring is, that is where you hit. It stays inside reach of where you won, on the island and on land, and its column of light carries the mark up into the sky so you can see it from the top. In a party the host's ring is the one both screens land on.</div></li>
+      <li><span class="wnTag">03</span><div><b>THE CAMERA LOOKS DOWN AT THE ISLAND</b> — during the fall the lens sits above and behind you looking down, so the ring and the island the whole way are in the frame. The mouse no longer nudges your view as you land, and the fireball's own light lights the ground as it comes down.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

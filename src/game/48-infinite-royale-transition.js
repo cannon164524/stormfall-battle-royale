@@ -23,9 +23,11 @@
      portal    a star opens into an infinity portal ahead of the body, a
                comet is driven into its middle and the lens pushes in as it
                all goes white — the one cut is under that flash
-     dive      the flash clears into the plunge: the body falls out of space
-               to the landing point, the lens above and behind it, the sky
-               coming back as the ground comes up
+     dive      the flash clears into the plunge: the body has turned into a
+               fireball of every colour, falling out of space to a ring of
+               light on the ground that the mouse slides across the island —
+               wherever the ring is, that is where the fireball steers in and
+               slams; the sky comes back as the ground comes up
      impact    the body lands on the next match's ground in a soft burst of
                light and sparks, the lens settling into the match's shot;
                LEVEL n, NEW LOOT! and the ∞ pop over the live HUD while a
@@ -34,9 +36,10 @@
    The words are DOM (index.html #irCine, css/game.css): crisp type, with
    every colour and every word coming from IR_CINE through the overlay's
    custom properties. Everything the world shows — the wave, the streaks,
-   the rings, the stars, the clouds, the portal, the comet, the sparks — is
-   soft light in the match's own scene: additive sprites on blurred
-   textures, never a hard-edged box. Everything tunable is IR_CINE.
+   the rings, the stars, the clouds, the portal, the comet, the fireball,
+   the landing ring, the sparks — is soft light in the match's own scene:
+   additive sprites on blurred textures, never a hard-edged box. Everything
+   tunable is IR_CINE.
    ========================================================================= */
 
 const IR_CINE = {
@@ -60,11 +63,12 @@ const IR_CINE = {
 
   /* ---- the clock, in seconds -----------------------------------------
      One climb and one fall: banner → lift → results (waits) → portal →
-     dive → impact. Every shot eases into the next; nothing is cut. */
+     dive → impact. Every shot eases into the next; nothing is cut. The
+     fall is long on purpose: it is the time you have to aim the slam. */
   banner: 1.7,
   lift: 4.6,
   portal: 2.1,
-  dive: 2.5,
+  dive: 5.0,
   impact: 1.7,
 
   /* ---- the banner ---------------------------------------------------- */
@@ -97,6 +101,30 @@ const IR_CINE = {
   sparks: 26,           // sparks thrown by the landing
   smoke: 6,             // soft puffs lifting off the landing
 
+  /* ---- the fireball you fall as --------------------------------------
+     The body becomes a fireball of every colour for the plunge: a hot
+     core inside a shell of each colour, ribbons of colour turning round
+     it, embers shed off it and a tail of light streaming up behind it. */
+  fireSize: 2.0,        // metres across the white core
+  fireSwirl: 5,         // ribbons of colour turning round it
+  fireEmbers: 26,       // embers shed off it
+  fireTail: 9,          // lights in the tail behind it
+  fireSpin: 2.2,        // radians a second it tumbles
+  fireLight: 5,         // the light the fireball throws on the ground
+
+  /* ---- aiming the slam ------------------------------------------------
+     The ring is slid over the ground with the mouse while you fall, and
+     the fireball steers into it: within aimRange of the spot the win was
+     taken on, inside the island and on land only. */
+  aimRange: 120,        // metres from the win spot that the ring can reach
+  aimTurn: 0.5,         // metres the ring slides per pixel of the mouse
+  aimEase: 9,           // how fast the ring follows the mouse, per second
+  aimRing: 18,          // metres, the radius of the landing ring
+  aimBeacon: 140,       // metres tall the mark's column of light stands
+  aimSpin: 0.8,         // radians a second its two rings turn against each other
+  aimHint: 'MOVE THE MOUSE TO AIM THE SLAM',
+  aimHintTouch: 'DRAG TO AIM THE SLAM',
+
   /* ---- the lens: one follow, behind and below the body ---------------
      Distances are metres and heights are metres above the body. The body
      is always what the lens looks at (look is the point on the body it
@@ -109,7 +137,7 @@ const IR_CINE = {
   camLiftFar: { back: 11.6, up: -4.4, look: 1.0 },    // further back and below, up in space
   camResults: { back: 9.6, up: -1.8, look: 0.9 },     // the slow float over the results
   camPortal: { back: 13.2, up: 0.8, look: 1.1 },      // the portal opens ahead of the body
-  camDive: { back: 6.6, up: 5.4, look: 0.6 },         // above and behind the plunge
+  camDive: { back: 4.6, up: 10.5, look: 0.6 },         // above and behind, looking down at the island
   camImpact: { back: 4.9, up: 2.05, look: 1.4 },      // the match's own third-person shot
   fovLift: 66,
   fovResults: 62,
@@ -141,6 +169,7 @@ const irCine = {
   liftFrom: 0, liftTo: 0,
   from: 0, to: 1, level: 1, best: false,
   still: false,
+  aimable: true,          // whether the mouse slides the landing ring: the host's aim is the one that lands
   winX: 0, winZ: 0, bodyY0: 0, groundY: 0,
   landX: 0, landZ: 0, landGround: 0, landY: 0, diveFromY: 0,
   airFrom: null, sun0: undefined, hemi0: undefined,
@@ -409,6 +438,137 @@ function irCloudsFrame(list) {
     const k = clamp(1 - dy / 220, 0, 1);
     m.material.opacity = 0.22 * k * k;
     m.visible = m.material.opacity > 0.01;
+  }
+}
+
+/* ---------------- the landing ring ----------------
+   The mark on the ground that the mouse slides across the island while you
+   fall, and that the fireball steers into. It is fixed in the world (not
+   in the body's group, which falls), drawn over the terrain and through
+   the air so it reads from the top of the fall: two rings turning against
+   each other, a hot centre, and a tall column of light that carries the
+   mark up into the sky. */
+const irAim = {
+  x: 0, z: 0,            // where the ring stands
+  tx: 0, tz: 0,          // where the mouse has put it
+  dx: 0, dy: 0,          // mouse movement taken since the last frame
+  g: null, rings: [], dot: null, beam: null,
+  spin: 0, prevY: 0,
+};
+
+/* A spot the ring may stand on: inside the island and on land, never in the
+   sea. */
+function irAimOn(x, z) {
+  if (Math.sqrt(x * x + z * z) > ISLAND_R - 90) return false;
+  return terrainHeight(x, z) > waterSurfaceAt(x, z) + 0.6;
+}
+
+/* Hold the ring within reach of the win spot and on land: a step that would
+   take it off the island or into the sea keeps the last good spot. */
+function irAimClamp(x, z, fromX, fromZ) {
+  const dx = x - irCine.winX, dz = z - irCine.winZ;
+  const d = Math.sqrt(dx * dx + dz * dz);
+  const r = IR_CINE.aimRange;
+  if (d > r) { x = irCine.winX + (dx / d) * r; z = irCine.winZ + (dz / d) * r; }
+  if (irAimOn(x, z)) return { x: x, z: z };
+  if (irAimOn(x, fromZ)) return { x: x, z: fromZ };
+  if (irAimOn(fromX, z)) return { x: fromX, z: z };
+  return { x: fromX, z: fromZ };
+}
+
+/* Whether the mouse steers this screen's ring: in a party the host's aim is
+   the one that lands, and the friend's dive only starts from the host's
+   runjoin, which already carries the point. */
+function irCanAim() {
+  const party = typeof partyInParty === 'function' && partyInParty();
+  if (!party) return true;
+  return !(typeof net !== 'undefined' && net && !net.isHost);
+}
+
+function irAimBuild() {
+  irAimClear();
+  const g = new THREE.Group();
+  const cols = [IR_CINE.cyan, IR_CINE.magenta];
+  for (let i = 0; i < 2; i++) {
+    const r = IR_CINE.aimRing * (i === 0 ? 1 : 0.58);
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({
+        map: irRingTex(cols[i]), transparent: true, opacity: 0.95 - i * 0.2,
+        depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 6;
+    m.scale.set(r, r, 1);
+    g.add(m);
+    irAim.rings.push(m);
+  }
+  // the hot centre and the column of light that carries the mark skyward
+  const dot = irSprite(irGlowMat(IR_CINE.white, 0.95));
+  dot.scale.setScalar(IR_CINE.aimRing * 0.5);
+  dot.position.y = 1.2;
+  g.add(dot);
+  irAim.dot = dot;
+  const beam = irSprite(irSoftMat(irStreakTex(IR_CINE.cyan), 0.5));
+  beam.scale.set(IR_CINE.aimRing * 0.5, IR_CINE.aimBeacon, 1);
+  beam.position.y = IR_CINE.aimBeacon * 0.5;
+  g.add(beam);
+  irAim.beam = beam;
+  scene.add(g);
+  irAim.g = g;
+}
+
+function irAimClear() {
+  const g = irAim.g;
+  irAim.rings = [];
+  irAim.dot = null;
+  irAim.beam = null;
+  if (!g) return;
+  if (g.parent) g.parent.remove(g);
+  g.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) o.material.dispose();
+  });
+  irAim.g = null;
+}
+
+/* The mouse slides the ring: right/left across the view, and away from or
+   toward the lens, so the ring goes where the mouse points on the ground. */
+function irAimNudge(dx, dy) {
+  if (!irCine.active || irCine.stage !== 'dive') return;
+  if (!irCine.aimable) return;
+  if (!dx && !dy) return;
+  const yaw = player.yaw + irLens.yaw;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const k = IR_CINE.aimTurn;
+  const nx = irAim.tx + (rx * dx - fx * dy) * k;
+  const nz = irAim.tz + (rz * dx - fz * dy) * k;
+  const c = irAimClamp(nx, nz, irAim.tx, irAim.tz);
+  irAim.tx = c.x;
+  irAim.tz = c.z;
+}
+
+/* Every frame of the fall: the ring eases to where the mouse has put it, is
+   set on the ground under it, and is what the fall, the burst and the next
+   match all use. */
+function irAimFrame(dt) {
+  if (!irAim.g) return;
+  const k = irCine.still ? 1 : 1 - Math.exp(-IR_CINE.aimEase * Math.max(0.0001, irFrameDt));
+  irAim.x += (irAim.tx - irAim.x) * k;
+  irAim.z += (irAim.tz - irAim.z) * k;
+  const ground = Math.max(terrainHeight(irAim.x, irAim.z), TERRAIN_FLOOR);
+  irAim.g.position.set(irAim.x, ground + 0.25, irAim.z);
+  irCine.landX = irAim.x;
+  irCine.landZ = irAim.z;
+  irCine.landGround = ground;
+  irCine.landY = ground + 0.12;
+  if (!irCine.still) {
+    irAim.spin += dt * IR_CINE.aimSpin;
+    irAim.rings[0].rotation.z = irAim.spin;
+    irAim.rings[1].rotation.z = -irAim.spin * 1.6;
+    irAim.dot.scale.setScalar(IR_CINE.aimRing * 0.5 * (0.86 + Math.sin(irAim.spin * 2.2) * 0.14));
   }
 }
 
@@ -860,34 +1020,104 @@ function irBuildPortal(g) {
 }
 
 /* 5 · DIVE ---------------------------------------------------------------
-   The flash clears into the plunge: the body falls out of space toward the
-   landing point, the lens above and behind it, the sky coming back as the
-   ground comes up. The camera is put on its shot under the flash — the one
-   cut the sequence has. */
+   The flash clears into the plunge, and the body is a fireball now: a hot
+   core inside a shell of every colour, ribbons of colour turning round it,
+   embers shed off it and a tail of light streaming up behind it. It falls
+   from the top of the climb to the ring on the ground that the mouse slides
+   across the island, and steers into it. The lens stays above and behind,
+   looking down at the island so the ring is in the frame from the start.
+   The rig is hidden for the fall and comes back on the landing. The camera
+   is put on its shot under the flash — the one cut the sequence has. */
 function irBuildDive(g) {
-  const parts = { streaks: [], pulses: [], tail: null, core: null };
+  const parts = { streaks: [], pulses: [], ball: null, shells: [], swirl: [], embers: [], tail: [] };
   irCine.diveFromY = irBody.y;
-  irCine.landGround = Math.max(terrainHeight(irCine.landX, irCine.landZ), TERRAIN_FLOOR);
-  irCine.landY = irCine.landGround + 0.12;
+  irCine.aimable = irCanAim();
 
-  // the tail of light left above the plunging body
-  parts.tail = irSprite(irSoftMat(irStreakTex(IR_CINE.cyan), 0.55));
-  parts.tail.position.set(0, 17, 0);
-  parts.tail.scale.set(3.4, 36, 1);
-  g.add(parts.tail);
-  parts.core = irSprite(irSoftMat(irStreakTex(IR_CINE.white), 0.75));
-  parts.core.position.set(0, 17, 0);
-  parts.core.scale.set(1.1, 36, 1);
-  g.add(parts.core);
+  // the landing is the ring: within reach of the win spot and on land
+  const c = irAimClamp(irCine.landX, irCine.landZ, irCine.winX, irCine.winZ);
+  irCine.landX = c.x;
+  irCine.landZ = c.z;
+  irCine.landGround = Math.max(terrainHeight(c.x, c.z), TERRAIN_FLOOR);
+  irCine.landY = irCine.landGround + 0.12;
+  irAim.x = c.x;
+  irAim.z = c.z;
+  irAim.tx = c.x;
+  irAim.tz = c.z;
+  irAim.dx = 0;
+  irAim.dy = 0;
+  irAim.spin = 0;
+  irAim.prevY = irCine.diveFromY;
+  irAimBuild();
+
+  // the body is the fireball now: the rig goes with the flash
+  irShowRig(false);
+
+  const s = IR_CINE.fireSize;
+  // the fireball: a hot core inside a shell of every colour
+  const ball = new THREE.Group();
+  g.add(ball);
+  parts.ball = ball;
+  const shells = [
+    [IR_CINE.violet, 4.6, 0.34],
+    [IR_CINE.magenta, 3.2, 0.55],
+    [IR_CINE.blue, 2.2, 0.62],
+    [IR_CINE.cyan, 1.5, 0.8],
+    [IR_CINE.white, 0.85, 1],
+  ];
+  for (let i = 0; i < shells.length; i++) {
+    const sp = irSprite(irGlowMat(shells[i][0], shells[i][2]));
+    sp.scale.setScalar(s * shells[i][1]);
+    sp.userData.k = shells[i][1];
+    ball.add(sp);
+    parts.shells.push(sp);
+  }
+  // ribbons of colour turning round it
+  for (let i = 0; i < IR_CINE.fireSwirl; i++) {
+    const col = [IR_CINE.cyan, IR_CINE.magenta, IR_CINE.violet, IR_CINE.white, IR_CINE.blue][i % 5];
+    const m = irSprite(irSoftMat(irRingTex(col), 0.8));
+    m.scale.setScalar(s * (1.1 + (i % 3) * 0.4));
+    m.userData.a = (i / IR_CINE.fireSwirl) * TAU;
+    m.userData.tilt = ((i % 3) - 1) * 0.5;
+    m.userData.r = s * (2.1 + (i % 2) * 0.7);
+    m.userData.rate = (1.6 + (i % 3) * 0.7) * (i % 2 ? -1 : 1);
+    // its resting place round the ball, so Reduce motion still shows it
+    const a0 = m.userData.a;
+    m.position.set(
+      Math.cos(a0) * m.userData.r,
+      Math.sin(a0 * 1.3 + m.userData.tilt) * m.userData.r * 0.55,
+      Math.sin(a0) * m.userData.r
+    );
+    ball.add(m);
+    parts.swirl.push(m);
+  }
+  // the embers it sheds, streaming up past it as it falls
+  for (let i = 0; i < IR_CINE.fireEmbers; i++) {
+    const col = [IR_CINE.magenta, IR_CINE.cyan, IR_CINE.violet, IR_CINE.white, IR_CINE.blue][i % 5];
+    const e = irSprite(irGlowMat(col, 0.9));
+    const a = Math.random() * TAU;
+    const r = s * (0.5 + Math.random() * 0.9);
+    e.position.set(Math.cos(a) * r, Math.random() * 22, Math.sin(a) * r);
+    e.scale.setScalar(s * (0.22 + Math.random() * 0.3));
+    e.userData.v = 12 + Math.random() * 22;
+    g.add(e);
+    parts.embers.push(e);
+  }
+  // the tail of light streaming up behind it
+  for (let i = 0; i < IR_CINE.fireTail; i++) {
+    const col = [IR_CINE.magenta, IR_CINE.violet, IR_CINE.blue, IR_CINE.cyan, IR_CINE.white][i % 5];
+    const t = irSprite(irGlowMat(col, 0.7 - i * 0.05));
+    t.scale.setScalar(s * (1.2 - i * 0.08));
+    t.position.y = s * 0.8 + i * s * 0.9;
+    g.add(t);
+    parts.tail.push(t);
+  }
 
   irStreakField(g, parts.streaks, IR_CINE.streaks, 2.0, 9.0, 8, 22, 34, 1);
   irPulseField(g, parts.pulses, IR_CINE.pulses);
 
-  irShowRig(true);
-  irPoseRig('dive', 0);
   if (irWorld.light) {
-    irWorld.light.color.setHex(0xbfe6ff);
-    irWorld.light.intensity = 1.1;
+    irWorld.light.color.setHex(0xcfeaff);
+    irWorld.light.intensity = IR_CINE.fireLight;
   }
   irCine.parts = parts;
   irAirLand(0);
@@ -899,6 +1129,11 @@ function irBuildDive(g) {
    settles into that match's own third-person shot. */
 function irBuildImpact(g) {
   const parts = { sparks: [], smoke: [], ring: null, flash: null };
+
+  // mouse movement gathered while the transition held the body is spent, so
+  // the view does not jump on the first frame of control
+  input.lookDX = 0;
+  input.lookDY = 0;
 
   // the landing: the new match has put the body on its own ground
   irCine.landGround = Math.max(terrainHeight(irCine.landX, irCine.landZ), TERRAIN_FLOOR);
@@ -955,6 +1190,7 @@ let irFrameDt = 0.016;
 
 function irBeginStage(stage) {
   irClearGroup();
+  irAimClear();
   irCine.stage = stage;
   irCine.stageT = 0;
   if (stage !== 'dive' && stage !== 'impact') irWhiteout(0);
@@ -1004,6 +1240,8 @@ function irBindDom() {
   txt('irBadgeTopCap', IR_CINE.levelCap);
   txt('irDiveInf', IR_CINE.popMark);
   txt('irDiveCap', IR_CINE.modeTitle);
+  const coarse = (typeof COARSE !== 'undefined' && COARSE);
+  txt('irDiveAim', coarse ? IR_CINE.aimHintTouch : IR_CINE.aimHint);
 
   const b = irEl('irBadgeNum');
   irCine.badgeEl = b;
@@ -1158,9 +1396,13 @@ function irContinue(landX, landZ) {
     irCine.landX = landX;
     irCine.landZ = landZ;
   } else {
+    // where the ring starts: near the win, on land, and the mouse slides it
+    // from there
     const a = Math.random() * TAU;
-    irCine.landX = Math.cos(a) * 52;
-    irCine.landZ = Math.sin(a) * 52;
+    const r = 20 + Math.random() * Math.min(60, IR_CINE.aimRange * 0.5);
+    const c = irAimClamp(irCine.winX + Math.cos(a) * r, irCine.winZ + Math.sin(a) * r, irCine.winX, irCine.winZ);
+    irCine.landX = c.x;
+    irCine.landZ = c.z;
   }
   irSetStage('portal');
   sfx('shock');
@@ -1285,7 +1527,10 @@ function irCleanup() {
   irCine.lift = 0;
   irDropWhiteout();
   irSpaceClear();
+  irAimClear();
   irClearGroup();
+  input.lookDX = 0;
+  input.lookDY = 0;
   if (irWorld.light) {
     if (irWorld.light.parent) irWorld.light.parent.remove(irWorld.light);
     if (irWorld.light.dispose) irWorld.light.dispose();
@@ -1474,30 +1719,81 @@ function updateIRCine(dt) {
     irCamFollow(irShot, lerp(66, 74, w), 0, irCine.still);
     irPoseRig('float', t);
   } else if (st === 'dive') {
-    /* THE PLUNGE. The body falls to the landing point, accelerating, while
-       the lens stays above and behind it and the ground comes up. The white
-       of the portal clears off the lens first. */
+    /* THE PLUNGE. The fireball falls to the ring, accelerating, and the ring
+       is wherever the mouse has slid it: the fall heads for it from the
+       start (ease-out) and lands dead on it. The lens stays above and behind,
+       looking down at the island so the ring is in the frame from the top.
+       The white of the portal clears off the lens first. */
     const T = IR_CINE.dive;
-    const k = clamp(t / (T * 0.9), 0, 1);
-    const e = irCine.still ? 1 : k * k;
-    const y = lerp(irCine.diveFromY, irCine.landY, e);
-    const lat = irCine.still ? 1 : k * k * k;
+    // the mouse slides the ring; on a touch screen the drag does
+    if (typeof COARSE !== 'undefined' && COARSE) {
+      irAim.dx += input.lookDX || 0;
+      irAim.dy += input.lookDY || 0;
+    }
+    irAimNudge(irAim.dx, irAim.dy);
+    irAim.dx = 0;
+    irAim.dy = 0;
+    irAimFrame(dt);
+
+    const k = clamp(t / (T * 0.94), 0, 1);
+    const down = k * k;
+    const lat = 1 - (1 - k) * (1 - k);
+    const y = lerp(irCine.diveFromY, irCine.landY, down);
     irBodyAt(lerp(irCine.winX, irCine.landX, lat), y, lerp(irCine.winZ, irCine.landZ, lat));
-    irPoseRig('dive', t);
+    // the body is the fireball for the whole fall: the rig stays hidden
+    if (player.rig) player.rig.group.visible = false;
+
+    // the fall's own speed: the streaks and the pulse rings go with it
+    const speed = dt > 0.0001 ? (irAim.prevY - y) / dt : 0;
+    irAim.prevY = y;
+    const rush = clamp(speed / 30, 0.35, 6);
+
+    // the fireball forms out of the flash, then tumbles and breathes
+    if (P.ball) {
+      const form = irCine.still ? 1 : clamp(t / 0.34, 0, 1);
+      const grow = 0.2 + (1 - Math.pow(1 - form, 3)) * 0.8;
+      P.ball.scale.setScalar(grow * (1 + k * 0.12));
+      if (!irCine.still) {
+        P.ball.rotation.y += dt * IR_CINE.fireSpin;
+        for (let i = 0; i < P.shells.length; i++) {
+          const sh = P.shells[i];
+          sh.scale.setScalar(IR_CINE.fireSize * sh.userData.k * (1 + Math.sin(t * (5 + i) + i) * 0.06));
+        }
+        for (let i = 0; i < P.swirl.length; i++) {
+          const m = P.swirl[i];
+          const a = m.userData.a + t * m.userData.rate;
+          const r = m.userData.r;
+          m.position.set(Math.cos(a) * r, Math.sin(a * 1.3 + m.userData.tilt) * r * 0.55, Math.sin(a) * r);
+          m.material.opacity = 0.55 + Math.sin(a * 2 + i) * 0.3;
+        }
+      }
+    }
+    // embers stream up past it and burn out; the tail stretches with the fall
+    for (let i = 0; i < P.embers.length; i++) {
+      const e = P.embers[i];
+      if (!irCine.still) {
+        e.position.y += e.userData.v * (0.4 + rush * 0.4) * dt;
+        if (e.position.y > 22) e.position.y -= 22;
+      }
+      e.material.opacity = 0.9 * clamp(e.position.y / 3, 0, 1) * clamp(1 - e.position.y / 22, 0, 1);
+    }
+    for (let i = 0; i < P.tail.length; i++) {
+      P.tail[i].position.y = IR_CINE.fireSize * 0.8 + i * IR_CINE.fireSize * 0.9 * (0.6 + down * 0.9);
+    }
+
     // the sky and the light come back as the ground comes up
     const high = clamp((y - irCine.landY) / 240, 0, 1);
     irAirLand(1 - high);
     irWhiteout(irCine.still ? 0 : 1 - clamp(t / 0.38, 0, 1));
+    if (irWorld.light) irWorld.light.intensity = IR_CINE.fireLight * (0.6 + high * 0.4);
     // streaks rushing up past the lens, faster as the fall speeds up
-    irStreaksFrame(P.streaks, dt, 0.5 + e * 1.5);
-    irPulsesFrame(P.pulses, t, 0.8 + e * 0.8, -12, 28);
-    if (P.tail) P.tail.material.opacity = 0.55 * clamp(0.3 + e, 0, 1);
-    if (P.core) P.core.material.opacity = 0.75 * clamp(0.3 + e, 0, 1);
+    irStreaksFrame(P.streaks, dt, 0.35 + rush);
+    irPulsesFrame(P.pulses, t, 0.7 + rush * 0.5, -14, 30);
     const c = IR_CINE.camDive;
-    irShot.back = lerp(c.back, c.back * 0.82, e);
-    irShot.up = lerp(c.up, c.up - 1.0, e);
+    irShot.back = lerp(c.back, c.back * 1.25, k);
+    irShot.up = lerp(c.up, c.up * 0.8, k);
     irShot.look = c.look;
-    irCamFollow(irShot, lerp(IR_CINE.fovDive, 76, e), 0, irCine.still);
+    irCamFollow(irShot, lerp(IR_CINE.fovDive, 76, k), 0, irCine.still);
   } else if (st === 'impact') {
     // the match has the body again: the lens follows it from the landing on
     irBody.x = player.pos.x;
@@ -1532,12 +1828,19 @@ function updateIRCine(dt) {
       P.flash.material.opacity = 0.95 * (1 - k) * (1 - k);
       P.flash.visible = k < 0.99;
     }
+    if (irWorld.light) irWorld.light.intensity = IR_CINE.fireLight * (1 - k);
     const c = IR_CINE.camImpact;
     irShot.back = c.back;
     irShot.up = c.up;
     irShot.look = c.look;
     irCamFollow(irShot, 76, 0, irCine.still);
   }
+
+  /* The match's aim is held while the transition has the screen: whatever
+     the mouse did is spent here (the dive has already used its own), so the
+     view does not snap when the body is handed back. */
+  input.lookDX = 0;
+  input.lookDY = 0;
 
   irApplyCamera();
   irPlaceWhiteout();
@@ -1606,3 +1909,11 @@ const irContinueBtn = irEl('irContinue');
 if (irContinueBtn) irContinueBtn.addEventListener('click', () => { audioInit(); continueInfiniteRun(); });
 const irPauseBtn = irEl('irPause');
 if (irPauseBtn) irPauseBtn.addEventListener('click', () => { audioInit(); irPause(); });
+/* The mouse slides the landing ring while the fireball falls: it is read
+   here, whether the pointer is locked or not, and spent on the dive's own
+   frame (see updateIRCine). */
+window.addEventListener('mousemove', (e) => {
+  if (!irCine.active || irCine.stage !== 'dive' || !irCine.aimable) return;
+  irAim.dx += e.movementX || 0;
+  irAim.dy += e.movementY || 0;
+});
