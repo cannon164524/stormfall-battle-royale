@@ -17283,10 +17283,14 @@ body.perf #adminMid { animation: none; }
    The pillar blasting up through the clouds, then the comet crossing the
    nebula with layered speed lines. */
 #irCine .irPillar {
-  position: absolute; left: 50%; bottom: -6%; width: 16vmin; height: 108%;
-  margin-left: -8vmin;
-  background: linear-gradient(180deg, transparent 0%, rgba(55, 246, 255, .5) 12%, rgba(255, 255, 255, .95) 42%, rgba(255, 47, 208, .85) 74%, transparent 96%);
-  filter: blur(6px);
+  position: absolute; left: 50%; bottom: -6%; width: 22vmin; height: 108%;
+  margin-left: -11vmin;
+  /* a column of light, not a bar: the glow dies away across its width as well
+     as up its height, with a hot core down the middle */
+  background:
+    radial-gradient(50% 62% at 50% 46%, rgba(255, 255, 255, .95), rgba(55, 246, 255, .7) 24%, transparent 72%),
+    linear-gradient(180deg, transparent 0%, rgba(55, 246, 255, .4) 14%, rgba(255, 255, 255, .8) 42%, rgba(255, 47, 208, .7) 76%, transparent 96%);
+  filter: blur(12px);
   transform: scaleY(1) translateY(0);
   animation: irPillarUp 1.5s cubic-bezier(.2, .8, .3, 1) backwards;
 }
