@@ -18512,8 +18512,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 25 };
-const VERSION_PREV = '11.24.0';
+const VERSION = { season: 11, release: 26 };
+const VERSION_PREV = '11.25.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;
@@ -30754,16 +30754,18 @@ const IR_CINE = {
   smoke: 6,             // soft puffs lifting off the landing
 
   /* ---- the lens: one follow, behind and below the body ---------------
-     Distances are metres and heights are metres above the body; the
-     lens eases between them at camSmooth, so a change of shot is a move
-     rather than a cut. */
+     Distances are metres and heights are metres above the body. The body
+     is always what the lens looks at (look is the point on the body it
+     aims at), so the player is in the frame at every beat; only the shot
+     itself is eased, at camSmooth, so changing shot is a move and never a
+     cut. */
   fov: 64,
   camBanner: { back: 6.4, up: 1.9, look: 1.35 },
   camLiftNear: { back: 5.2, up: 1.2, look: 1.0 },     // close behind, as it lifts off
-  camLiftFar: { back: 11.6, up: -4.4, look: 0.2 },    // further back and below, up in space
-  camResults: { back: 9.6, up: -1.8, look: 0.5 },     // the slow float over the results
+  camLiftFar: { back: 11.6, up: -4.4, look: 1.0 },    // further back and below, up in space
+  camResults: { back: 9.6, up: -1.8, look: 0.9 },     // the slow float over the results
   camPortal: { back: 13.2, up: 0.8, look: 1.1 },      // the portal opens ahead of the body
-  camDive: { back: 6.6, up: 5.4, look: 0.3 },         // above and behind the plunge
+  camDive: { back: 6.6, up: 5.4, look: 0.6 },         // above and behind the plunge
   camImpact: { back: 4.9, up: 2.05, look: 1.4 },      // the match's own third-person shot
   fovLift: 66,
   fovResults: 62,
@@ -30805,7 +30807,11 @@ const irCine = {
 /* the body's world position: the beats move it, the lens follows it */
 const irBody = { x: 0, y: 0, z: 0 };
 const irShot = { back: 6, up: 1.5, look: 1.2 };
-const irV1 = new THREE.Vector3();
+/* The lens's own state: the shot it is at right now. Only these offsets
+   are eased — the camera itself is then placed from the body every frame,
+   so the body is always exactly where the shot says it is and can never
+   fall out of the frame while the body is moving fast. */
+const irLens = { back: 4.3, up: 1.6, look: 1.45, yaw: 0, fov: 76 };
 const irV2 = new THREE.Vector3();
 
 /* ---- the 3D show: the light fields and the lens ---- */
@@ -30813,9 +30819,6 @@ const irWorld = {
   group: null,          // the current beat's light
   space: null,          // the starfield, which outlasts the beats
   stars: null,
-  camPos: new THREE.Vector3(),
-  camLook: new THREE.Vector3(),
-  fov: IR_CINE.fov,
   light: null,          // the one light on the body
   whiteout: null,       // the flash, pinned to the lens
 };
@@ -31171,37 +31174,37 @@ function irStarsSet(k) {
 
 /* ---------------- the lens ----------------
    One follow. The shot is always measured from the body — behind it, and
-   above or below it — and the lens eases toward it, so moving from one
-   beat's shot to the next is a move and never a cut. `snap` is only used
-   under the white flash and by Reduce motion. */
+   above or below it — and the body is always what the lens looks at, so the
+   player is in the frame at every beat, even while the body is rising 150 m
+   a second or plunging faster than that. What is eased is the shot itself
+   (how far behind, how high, where it looks on the body, its yaw and its
+   field of view), at camSmooth, so moving from one beat's shot to the next
+   is a move and never a cut. `snap` is only used under the white flash and
+   by Reduce motion. */
 function irCamFollow(shot, fov, yawOff, snap) {
-  const yaw = player.yaw + (yawOff || 0);
-  const want = irV1.set(
-    irBody.x - Math.sin(yaw) * shot.back,
-    irBody.y + shot.up,
-    irBody.z - Math.cos(yaw) * shot.back
-  );
-  const look = irV2.set(irBody.x, irBody.y + shot.look, irBody.z);
-  if (snap) {
-    irWorld.camPos.copy(want);
-    irWorld.camLook.copy(look);
-    irWorld.fov = fov;
-    return;
-  }
-  const k = 1 - Math.exp(-IR_CINE.camSmooth * Math.max(0.0001, irFrameDt));
-  irWorld.camPos.lerp(want, k);
-  irWorld.camLook.lerp(look, k);
-  irWorld.fov += (fov - irWorld.fov) * k;
+  const k = snap ? 1 : 1 - Math.exp(-IR_CINE.camSmooth * Math.max(0.0001, irFrameDt));
+  irLens.back += (shot.back - irLens.back) * k;
+  irLens.up += (shot.up - irLens.up) * k;
+  irLens.look += (shot.look - irLens.look) * k;
+  irLens.yaw += ((yawOff || 0) - irLens.yaw) * k;
+  irLens.fov += (fov - irLens.fov) * k;
 }
 
-/* Put the lens exactly where the follow has eased it and look through it. */
+/* Put the lens where the eased shot stands, from the body, and look at the
+   body through it. This runs every frame, so the follow has no lag at all
+   on the body — only on the shot around it. */
 function irApplyCamera() {
-  camera.position.copy(irWorld.camPos);
-  camera.lookAt(irWorld.camLook.x, irWorld.camLook.y, irWorld.camLook.z);
+  const yaw = player.yaw + irLens.yaw;
+  camera.position.set(
+    irBody.x - Math.sin(yaw) * irLens.back,
+    irBody.y + irLens.up,
+    irBody.z - Math.cos(yaw) * irLens.back
+  );
+  camera.lookAt(irBody.x, irBody.y + irLens.look, irBody.z);
   camRig.pos.copy(camera.position);
   camRig.ready = true;
-  if (Math.abs(camera.fov - irWorld.fov) > 0.05) {
-    camera.fov = irWorld.fov;
+  if (Math.abs(camera.fov - irLens.fov) > 0.05) {
+    camera.fov = irLens.fov;
     camera.updateProjectionMatrix();
   }
 }
@@ -31750,11 +31753,22 @@ function irStart(opts) {
   irCine.landX = 0;
   irCine.landZ = 0;
 
-  // the lens starts where the match left it, so the first move is a glide
-  irWorld.camPos.copy(camera.position);
+  /* The lens starts on the shot the match left it in — the same distance
+     behind the body, the same height over it, the same aim — so the first
+     move is a glide and not a cut. The aim is taken as the point on the
+     camera's own line ahead, clamped to the body, so the player stays in
+     the frame from the very first frame. */
+  const dx = camera.position.x - p.x;
+  const dy = camera.position.y - p.y;
+  const dz = camera.position.z - p.z;
+  irLens.back = clamp(-(dx * Math.sin(player.yaw) + dz * Math.cos(player.yaw)), 2.0, 14);
+  irLens.up = clamp(dy, -6, 8);
+  let off = 0;
+  if (Math.sqrt(dx * dx + dz * dz) > 0.2) off = Math.atan2(-dx, -dz) - player.yaw;
+  irLens.yaw = Math.atan2(Math.sin(off), Math.cos(off));
   camera.getWorldDirection(irV2);
-  irWorld.camLook.copy(camera.position).addScaledVector(irV2, 14);
-  irWorld.fov = camera.fov;
+  irLens.look = clamp(camera.position.y + irV2.y * Math.max(4, irLens.back) - p.y, 0.3, 2.4);
+  irLens.fov = camera.fov;
 
   if (!irWorld.light) {
     const light = new THREE.PointLight(IR_CINE.magenta, 0, 34);
