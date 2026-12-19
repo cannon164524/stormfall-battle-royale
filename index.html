@@ -89,6 +89,7 @@
 
   <div id="killFlash"></div>
 
+
   <div id="lagBadge"><span class="lagIcon"><b></b><b></b><b></b></span><span id="lagText">LINK LAG</span></div>
 
   <div id="resultCard" class="hide">
@@ -1519,15 +1520,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.32.0</b>
+        <b id="wnVersion">v11.33.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.31.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.32.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>WILDLIFE ON THE ASH FLATS</b> — cinder crabs and ash hens now forage the ash flats, the shore and the towns: they scuttle, peck and run from whoever walks at them, and scatter when the mountain erupts or a fight opens beside them. Shoot one down for a Roasted Catch (25 health) or an Ash Feather (20 shield). Seeded from the match, so both screens of a party see the same animals.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the kill leader's crown and its bounty (11.31), the operator's camera in the Infinite Royale transition (11.30), the daily crate on the lobby (11.29), and the rift gates across the caldera island (11.28).</div></li>
+      <li><span class="wnTag">01</span><div><b>PHOTO MODE</b> — press P in a match and the world holds still: the HUD goes away and a free camera orbits your body, the mouse turning it and the wheel pushing in and out. Enter (or SNAP) saves the whole frame to your device as a PNG, HUD and all left out. P or Esc puts you back exactly where the match stopped. Not offered in a party match.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the ash flats' wildlife, cinder crabs and ash hens (11.32), the kill leader's crown and its bounty (11.31), the operator's camera in the Infinite Royale transition (11.30), and the daily crate on the lobby (11.29).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1553,6 +1554,22 @@
   <canvas id="bigMapCv"></canvas>
   <div class="bmHead"><b>THE ISLAND</b><span>M OR ESC TO CLOSE · SCROLL OR PINCH TO ZOOM · DRAG TO PAN · CLICK TO MARK</span></div>
 </div>
+
+<!-- ============================== PHOTO MODE ==============================
+     P holds the match still, puts the HUD away and hands a free camera round
+     your body: the mouse turns it, the wheel pushes in and out, and Enter (or
+     SNAP) saves the frame to the device as a PNG. (54-photo-mode.js) -->
+<div id="photoCard" class="hide">
+  <div class="phTop">
+    <span class="phKicker">PHOTO MODE</span>
+    <span class="phHint" id="photoHint">MOUSE TURNS · WHEEL ZOOMS · ENTER SNAPS · P OR ESC TO RESUME</span>
+  </div>
+  <div class="phBtns">
+    <button id="photoSnap" type="button">SNAP · PNG</button>
+    <button id="photoExit" type="button">RESUME</button>
+  </div>
+</div>
+<div id="photoFlash"></div>
 
 <!-- ============================== INVENTORY ============================== -->
 <div id="inv" class="hide">

@@ -107,6 +107,8 @@ function updateSpectateCam(dt, m) {
 
 function updateCamera(dt) {
   if (spaceWorld.active) { updateSpaceCamera(dt); return; }
+  // photo mode composes its own free camera (54-photo-mode.js)
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
   // the Infinite Royale transition films its own shots (48-…): the match's
   // shoulder rig stands down for the beats rather than fighting the cut
   if (typeof irHoldsBody === 'function' && irHoldsBody()) return;

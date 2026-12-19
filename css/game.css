@@ -17842,6 +17842,77 @@ body.less-motion #irCine .irWarpLine {
 }
 
 /* =========================================================================
+   PHOTO MODE
+   The match holds still, the HUD goes away and a free camera composes the
+   frame. The card is the snap and the way out; the flash is the shutter.
+   54-photo-mode.js.
+   ========================================================================= */
+body.photo-mode #hud,
+body.photo-mode #feed,
+body.photo-mode #toasts,
+body.photo-mode #eventBanner,
+body.photo-mode #nameplates,
+body.photo-mode #lastFoe,
+body.photo-mode #resultCard,
+body.photo-mode #crosshair,
+body.photo-mode #scope,
+body.photo-mode #hitmarker,
+body.photo-mode #dmgLayer,
+body.photo-mode #dmgDirs,
+body.photo-mode #hurtVig,
+body.photo-mode #lagBadge,
+body.photo-mode #ptsFeed,
+body.photo-mode #killLead,
+body.photo-mode #blitzWheel,
+body.photo-mode #teamScore,
+body.photo-mode #tourneyHud { display: none !important; }
+
+#photoCard {
+  position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 12px 18px 14px;
+  border-radius: 14px;
+  background: linear-gradient(170deg, rgba(12,16,24,.9), rgba(6,9,14,.94));
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 18px 48px rgba(0,0,0,.55);
+  z-index: 40;
+  transition: opacity .18s ease;
+}
+#photoCard.hide { display: none; }
+#photoCard .phTop { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+#photoCard .phKicker {
+  font: 800 11px/1 Archivo, Inter, system-ui, sans-serif;
+  letter-spacing: .3em; color: #fff;
+}
+#photoCard .phHint {
+  font: 700 9.5px/1.4 Inter, system-ui, sans-serif;
+  letter-spacing: .09em; color: rgba(210,222,236,.62);
+  text-align: center; max-width: 420px;
+}
+#photoCard .phBtns { display: flex; gap: 8px; }
+#photoCard .phBtns button {
+  font: 800 11px/1 Archivo, Inter, system-ui, sans-serif;
+  letter-spacing: .12em; color: #fff; cursor: pointer;
+  padding: 9px 18px; border-radius: 9px;
+  border: 1px solid rgba(255,255,255,.24);
+  background: rgba(255,255,255,.08);
+  transition: background .15s ease, border-color .15s ease;
+}
+#photoCard .phBtns button:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.4); }
+#photoCard #photoSnap { background: rgba(255,210,63,.18); border-color: rgba(255,210,63,.55); }
+#photoCard #photoSnap:hover { background: rgba(255,210,63,.3); }
+
+#photoFlash {
+  position: absolute; inset: 0; pointer-events: none; z-index: 41;
+  background: #fff; opacity: 0;
+}
+#photoFlash.go { animation: photoFlashOut 320ms ease-out forwards; }
+@keyframes photoFlashOut {
+  0% { opacity: .82; }
+  100% { opacity: 0; }
+}
+
+/* =========================================================================
    THE KILL LEADER'S CROWN
    A small card under the map's count: the crown, who wears it and how many
    eliminations that is (52-kill-leader.js). It sits with the HUD's other

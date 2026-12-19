@@ -997,6 +997,9 @@ function backToMenu() {
   emoteReset();
   bigMapReset();
   resetDeathCine();
+  // leaving the match takes photo mode with it: the free camera is the match's
+  // (54-photo-mode.js)
+  if (typeof photoExit === 'function') photoExit();
   // the crown goes with the match it was won in (52-kill-leader.js)
   if (typeof killLeaderReset === 'function') {
     killLeaderReset();
@@ -1306,8 +1309,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 32 };
-const VERSION_PREV = '11.31.0';
+const VERSION = { season: 11, release: 33 };
+const VERSION_PREV = '11.32.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

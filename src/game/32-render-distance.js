@@ -239,6 +239,17 @@ function animate(now) {
   if (bus) updateBus(dt);
   if (state.phase === 'drop' && !player.dropping) state.phase = 'play';
 
+  /* PHOTO MODE holds the whole match: nothing steps while the frame is being
+     composed, so a frozen eruption or a body in the air is still there when the
+     card comes down. Only the free camera moves (54-photo-mode.js). */
+  if (photoModeOn()) {
+    updatePhotoMode(dtBase);
+    // the nameplates and the world's own distance pass do not run, so what the
+    // lens sees is what the frame gets
+    renderView();
+    return;
+  }
+
   // the emote wheel and the body's emote: before the body moves, so a key held
   // down this frame takes the pose off before the legs answer it
   updateEmote(dt);

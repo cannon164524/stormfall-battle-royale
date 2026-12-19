@@ -204,6 +204,12 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (keyCapture) return;
+  // PHOTO MODE holds the match: the free camera owns the keys and the pointer,
+  // and the body takes no command until the frame is closed (54-photo-mode.js)
+  if (typeof photoModeOn === 'function' && photoModeOn()) {
+    keys[e.code] = false;
+    return;
+  }
   const act = actionForCode(e.code);
   if (e.repeat) {
     if (act === 'jump') e.preventDefault();
@@ -291,6 +297,7 @@ function lockPointer() {
 
 canvas.addEventListener('click', () => {
   if (invOpen) return;
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
   if (state.phase !== 'menu' && state.phase !== 'over') {
     if (!document.pointerLockElement) lockPointer();
   }
@@ -299,6 +306,7 @@ canvas.addEventListener('click', () => {
 document.addEventListener('mousemove', (e) => {
   // the emote wheel reads the pointer as a direction: the camera stands still
   // while it is open, so pushing toward an emote does not spin the view
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
   if (emoteWheelOpen()) return;
   if (document.pointerLockElement === canvas) {
     input.lookDX += e.movementX || 0;
@@ -313,6 +321,7 @@ document.addEventListener('mousemove', (e) => {
 
 document.addEventListener('mousedown', (e) => {
   if (keyCapture) return;
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
   if (bigMap.open) return;   // the map is taking the click: no shot is fired at it
   if (state.phase === 'menu' || state.phase === 'over') return;
   if (invOpen) return;
