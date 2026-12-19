@@ -310,6 +310,9 @@ function animate(now) {
   // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
   // (53-wildlife.js)
   updateWildlife(dt);
+  // the town squares' launch pads: a body on foot over one is thrown
+  // (55-launch-pads.js)
+  updateLaunchPads(dt);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();

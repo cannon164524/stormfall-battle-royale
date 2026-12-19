@@ -637,6 +637,13 @@ function playSound(kind, vol) {
       thump({ f1: 1318.5, f2: 1318.5, dur: 0.5, gain: 0.12, rev: 0.5, at: 0.2 });
       noiseLayer({ type: 'highpass', f1: 5400, f2: 8200, dur: 0.32, gain: 0.09, rev: 0.4, at: 0.1 });
       break;
+    /* a launch pad letting go: a low coil twang, then the airy whoosh of the
+       throw (55-launch-pads.js) */
+    case 'bounce':
+      thump({ type: 'triangle', f1: 320, f2: 96, dur: 0.2, gain: 0.3, rev: 0.3 });
+      thump({ f1: 150, f2: 62, dur: 0.26, gain: 0.22, at: 0.02 });
+      noiseLayer({ type: 'bandpass', f1: 900, f2: 3200, q: 0.7, dur: 0.42, gain: 0.24, rev: 0.4, attack: 0.05 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':

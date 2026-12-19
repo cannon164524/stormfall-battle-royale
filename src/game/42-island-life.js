@@ -476,6 +476,8 @@ function drawBigMap() {
   drawRiftGatesOnMap(ctx, bmToXY, pxPerM, 1.6, 1);
   // the kill leader's crown, at the full map's own scale
   drawKillLeaderOnMap(ctx, bmToXY, pxPerM, 1.6);
+  // the town squares' launch pads
+  drawLaunchPadsOnMap(ctx, bmToXY, pxPerM, 1.6);
 
   // the bus route while you are on it, and the towns it will pass
   if (bus && player.inBus) {
@@ -567,6 +569,8 @@ function setupIslandLife() {
   killLeaderReset();
   // the ash flats' animals, seeded from the match seed (53-wildlife.js)
   wildlifeReset();
+  // a spring pad in every town square, aimed at the next town (55-launch-pads.js)
+  setupLaunchPads();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
   setupTownGuards();
 }

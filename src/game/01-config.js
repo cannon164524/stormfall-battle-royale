@@ -241,6 +241,22 @@ const wildlife = {
   rng: null,            // the match's own stream, so both screens agree
 };
 
+/* ---- LAUNCH PADS ----
+   Every town square gets a spring pad: step on it on foot and it throws you up
+   and out over the roofs toward the next town, with a bounce, a spray of sparks
+   and no fall damage. A pad winds itself again after a beat, throws a bot the
+   same way, and is drawn on both maps. The rules are in 55-launch-pads.js. */
+const LAUNCH_PAD_R = 1.9;                // metres from its middle that trip it
+const LAUNCH_PAD_UP = 23;                // m/s straight up
+const LAUNCH_PAD_OUT = 19;               // m/s along the ground toward the next town
+const LAUNCH_PAD_CD = 1.2;               // seconds before the same spring fires again
+const LAUNCH_PAD_NOFALL = 3.4;           // seconds the throw earns without fall damage
+const launchPads = {
+  list: [],             // the pads: where each stands and the way it throws
+  sparks: [],           // the sprays a pad leaves as it fires
+  glowTex: null,        // the soft blob the glow and the sparks are drawn with
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

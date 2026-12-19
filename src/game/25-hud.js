@@ -1144,6 +1144,8 @@ function drawMinimap() {
   drawRiftGatesOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
   // the kill leader's crown, wherever they are (52-kill-leader.js)
   drawKillLeaderOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  // the town squares' launch pads (55-launch-pads.js)
+  drawLaunchPadsOnMap(ctx, w2m, MAP_SIZE / span, 1);
 
   // rift anomaly markers — what the active event has spawned
   if (anomaly.type === 'spritehunt' && anomaly.data) {
