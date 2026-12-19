@@ -18098,5 +18098,69 @@ body.perf #lobbyEl #dailyCrate.ready .crateArt svg { animation: none !important;
   body.ui14 #lobbyEl #dailyCrate .cratePips { display: none !important; }
 }
 
+/* =========================================================================
+   SANDBOX DIRECTOR + PERFORMANCE READOUT
+   The playtest panel, opened with F8 over a match, and the readout the
+   performance switch shows. 58-sandbox-director.js.
+   ========================================================================= */
+#director {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(3,5,9,.5); z-index: 60;
+}
+#director.hide { display: none; }
+#director .dirCard {
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto;
+  padding: 18px 20px 16px; border-radius: 16px;
+  background: linear-gradient(170deg, rgba(13,18,28,.96), rgba(7,10,16,.98));
+  border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
+}
+#director .dirHead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#director .dirKicker { font: 800 10px/1 Archivo, Inter, sans-serif; letter-spacing: .26em; color: rgba(178,200,224,.6); }
+#director .dirTitle { font: 900 20px/1.1 Archivo, Inter, sans-serif; letter-spacing: .02em; color: #fff; }
+#director .dirClose {
+  font: 800 11px/1 Archivo, sans-serif; letter-spacing: .1em; color: #fff;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.24);
+  background: rgba(255,255,255,.08); cursor: pointer;
+}
+#director .dirLabel {
+  margin: 14px 0 7px; font: 800 9.5px/1 Inter, sans-serif;
+  letter-spacing: .2em; color: rgba(255,210,63,.9);
+}
+#director .dirGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 7px; }
+#director .dirBtn {
+  font: 800 10px/1.25 Inter, sans-serif; letter-spacing: .05em; color: #eaf2fc;
+  padding: 9px 10px; border-radius: 9px; text-align: left; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06);
+  transition: background .14s ease, border-color .14s ease;
+}
+#director .dirBtn:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.34); }
+#director .dirBtn.wide { grid-column: 1 / -1; }
+#director .dirBtn.on { background: rgba(255,210,63,.18); border-color: rgba(255,210,63,.6); }
+#director .dirSeed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#director .dirSeedNow { font: 900 15px/1 monospace; letter-spacing: .04em; color: #ffd23f; }
+#director .dirSeedNext { font: 700 9px/1.3 Inter, sans-serif; letter-spacing: .14em; color: rgba(210,222,236,.62); }
+#director .dirInput {
+  flex: 1; min-width: 90px; font: 800 12px/1 monospace; color: #fff;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.06);
+}
+#director .dirNone { font: 700 9px/1.4 Inter, sans-serif; letter-spacing: .08em; color: rgba(210,222,236,.5); }
+#director .dirNote {
+  margin-top: 14px; font: 700 8.5px/1.4 Inter, sans-serif; letter-spacing: .1em;
+  color: rgba(210,222,236,.45); text-align: center;
+}
+
+#perfHud {
+  position: absolute; right: 14px; top: 90px; z-index: 8;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 12px; border-radius: 11px;
+  background: rgba(8,12,18,.82); border: 1px solid rgba(255,255,255,.16);
+  font: 700 10px/1.5 Inter, monospace; pointer-events: none;
+}
+#perfHud.hide { display: none; }
+#perfHud .pfRow { display: flex; justify-content: space-between; gap: 20px; color: rgba(224,236,248,.8); }
+#perfHud .pfRow span { letter-spacing: .12em; color: rgba(178,200,224,.58); font-size: 8.5px; }
+#perfHud .pfRow b { color: #ffd23f; font-weight: 800; }
+
 
 

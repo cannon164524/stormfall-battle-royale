@@ -332,7 +332,7 @@ function defaultProfile() {
     rankSeason: RANK_SEASON,
     banUntil: 0,
     keys: {},
-    settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false, motion: false },
+    settings: { sens: 1, fps: false, dmg: true, autoSprint: false, perf: false, motion: false, perfHud: false },
     // first person is chosen on DEPLOY (or in the lobby's Settings): Battle
     // Royale and Duos only, and it is remembered
     firstPerson: false,
@@ -375,7 +375,7 @@ function loadProfileFrom(p) {
         base.mods = (p.mods && typeof p.mods === 'object') ? p.mods : {};
         base.banUntil = Math.max(0, Math.floor(p.banUntil || 0));
         base.vbReset = p.vbReset || '';
-        base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false, motion: false }, p.settings || {});
+        base.settings = Object.assign({ sens: 1, fps: false, dmg: true, autoSprint: false, motion: false, perfHud: false }, p.settings || {});
         // first person is a remembered choice, not a reset one: the DEPLOY
         // card and the lobby's switch write the same field
         base.firstPerson = !!p.firstPerson;
@@ -580,6 +580,8 @@ function lookScale() {
 function applyOpts() {
   document.body.classList.toggle('perf', settingOn('perf'));
   document.body.classList.toggle('less-motion', settingOn('motion'));
+  // the performance readout rides with the other switches (58-sandbox-director)
+  if (typeof directorSyncPerfHud === 'function') directorSyncPerfHud();
   applyGraphics();
 }
 

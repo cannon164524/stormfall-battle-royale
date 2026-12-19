@@ -318,6 +318,8 @@ function animate(now) {
   // the town squares' launch pads: a body on foot over one is thrown
   // (55-launch-pads.js)
   updateLaunchPads(dt);
+  // the Sandbox Director's own frame: its performance readout (58-…)
+  updateDirector(dtBase);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();

@@ -1125,9 +1125,82 @@
       <button class="mpAction" id="adminMidRefill">REFILL HEALTH + AMMO</button>
       <button class="mpAction" id="adminMidKill">ELIMINATE ALL BOTS</button>
     </div>
+    <div class="seatLabel">DIRECTOR</div>
+    <div class="adminActions">
+      <button class="mpAction" id="adminMidDirector">SANDBOX DIRECTOR · F8</button>
+    </div>
     <div class="amNote">F9 OR ESC CLOSES · THE SESSION ONLY</div>
   </div>
 </div>
+
+<!-- ============================== SANDBOX DIRECTOR ==============================
+     The playtest tools, in a match: fire any of the island's own events by
+     hand, replay an island from its seed, jump to a place, hand yourself a gun
+     and watch the frame. F8 opens it for a tester account or in Sandbox
+     (58-sandbox-director.js). -->
+<div id="director" class="hide" role="dialog" aria-modal="false" aria-labelledby="dirTitle">
+  <div class="dirCard">
+    <div class="dirHead">
+      <div>
+        <div class="dirKicker">PLAYTEST</div>
+        <div class="dirTitle" id="dirTitle">SANDBOX DIRECTOR</div>
+      </div>
+      <button class="dirClose" id="directorClose" type="button">ESC</button>
+    </div>
+
+    <div class="dirLabel">THE ISLAND</div>
+    <div class="dirGrid">
+      <button class="dirBtn" data-ev="erupt">ERUPT NOW</button>
+      <button class="dirBtn" data-ev="ash">ASH STORM NOW</button>
+      <button class="dirBtn" data-ev="ashend">END THE ASH</button>
+      <button class="dirBtn" data-ev="wing">WAKE THE EMBERWING</button>
+      <button class="dirBtn" data-ev="boss">SPAWN A BOSS</button>
+      <button class="dirBtn" data-ev="phase">NEXT STORM PHASE</button>
+      <button class="dirBtn" data-ev="tidehi">TIDE HIGH</button>
+      <button class="dirBtn" data-ev="tidelo">TIDE LOW</button>
+    </div>
+
+    <div class="dirLabel">THE RIFT AGE</div>
+    <div class="dirGrid">
+      <button class="dirBtn" data-ev="rift">RIFT STORM NOW</button>
+      <button class="dirBtn" data-ev="riftend">CLOSE THE RIFT STORM</button>
+    </div>
+
+    <div class="dirLabel">MATCH SEED</div>
+    <div class="dirSeed">
+      <span class="dirSeedNow" id="directorSeedNow">—</span>
+      <span class="dirSeedNext" id="directorSeedNext">NEXT: RANDOM</span>
+      <input id="directorSeedInput" class="dirInput" type="text" placeholder="SEED" autocomplete="off" spellcheck="false">
+      <button class="dirBtn sm" id="directorSeedSet" type="button">SET NEXT</button>
+      <button class="dirBtn sm" id="directorSeedClear" type="button">CLEAR</button>
+    </div>
+
+    <div class="dirLabel">TELEPORT</div>
+    <div class="dirGrid" id="directorTowns"></div>
+    <div class="dirGrid" id="directorPortals"></div>
+    <div class="dirGrid">
+      <button class="dirBtn" data-tp="summit">THE SUMMIT</button>
+      <button class="dirBtn" data-tp="shore">THE SHORE</button>
+    </div>
+
+    <div class="dirLabel">GIVE A GUN</div>
+    <div class="dirGrid">
+      <button class="dirBtn" data-give="emberburst" data-rarity="4">LEGENDARY AR</button>
+      <button class="dirBtn" data-give="warden_mythic" data-rarity="6">WARDEN MYTHIC</button>
+      <button class="dirBtn" data-give="sniper" data-rarity="4">LEGENDARY SNIPER</button>
+      <button class="dirBtn" data-give="vulcanminigun" data-rarity="7">EXOTIC MINIGUN</button>
+    </div>
+
+    <div class="dirLabel">PERFORMANCE</div>
+    <div class="dirGrid">
+      <button class="dirBtn wide" id="directorPerfSw" type="button">PERFORMANCE READOUT</button>
+    </div>
+    <div class="dirNote">EVERY BUTTON FIRES THE ENGINE'S OWN ENTRY · F8 OR ESC CLOSES</div>
+  </div>
+</div>
+
+<!-- the performance readout, over the match's own HUD -->
+<div id="perfHud" class="hide"></div>
 
 <div id="adminGate" class="hide">
   <div class="gateBox">
@@ -1526,17 +1599,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.0.0</b>
+        <b id="wnVersion">v12.1.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.34.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.0.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>CHAPTER 2 · SEASON 2 · THE RIFT AGE</b> — the season opens at 12.0.0. The rift gates tore wider: three named portal places (THE RIFTMOUTH, GLASSEYE, SPLITRIM), each with a rift zone whose loot rolls twice and a portal chest that pays an extra gun.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE RIFT STORM</b> — once the first storm ring closes, the sky tears open on its own clock. Six tears inside the safe ring, each spilling a rare gun or a boon; step into one and it throws you out of another, and everything lying inside the ring rolls twice while it lasts. The card, the violet sky and both maps all announce it.</div></li>
-      <li><span class="wnTag">03</span><div><b>NEW MODE · RIFT RUSH</b> — no storm, no bus: a route of six gates from the shore to the summit. Each one throws you on up the mountain with no fall damage; take all six and stand in the summit beacon for two seconds to bank the match. Bots race it too.</div></li>
-      <li><span class="wnTag">04</span><div><b>THE OPENING FOUR</b> — the kill leader's crown (11.31), the ash flats' wildlife (11.32), photo mode on P (11.33) and the towns' launch pads (11.34), all in this build.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE SANDBOX DIRECTOR</b> — F8 in a match (or DIRECTOR on the F9 panel) opens the playtest tools: fire the eruption, an ash storm or the Emberwing by hand, spawn a boss, skip to the next storm phase, take the tide up or down, open or close the Rift Storm. Teleport to any town, portal, the summit or the shore, hand yourself any gun at any rarity, and replay an island from its seed.</div></li>
+      <li><span class="wnTag">02</span><div><b>PERFORMANCE READOUT</b> — a switch in the Director and in Settings: frame time, FPS, draw calls, triangles, live bots, loot, wildlife and open rifts, over the match's own HUD.</div></li>
+      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE SEASON LAUNCH</b> — the Rift Age (12.0): the named portal places and their double-loot zones, the Rift Storm, and RIFT RUSH.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

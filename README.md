@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.0.0. It used to be one `index.html` file with
+A third-person battle royale, v12.1.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -21,11 +21,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.0.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.1.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.0.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.1.0.exe` — the portable one, no install, just play.
 
-The `12.0.0` is the version in `package.json`; every build names its exes,
+The `12.1.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -35,7 +35,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.0.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.1.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -789,6 +789,36 @@ other town.
 - **On the maps**: an amber disc with a coil through it on the minimap and the
   full map (`drawLaunchPadsOnMap`). The OG island and the labs have none.
 
+## The Sandbox Director
+
+The playtest tools (`src/game/58-sandbox-director.js`). **F8** in a match opens
+the panel — or the `SANDBOX DIRECTOR` button on the F9 admin panel — for a
+tester account (`admin.unlocked`) or in Sandbox, where trying things is the
+point. Every button calls the engine's own entry, so what it fires is exactly
+what the island would have done on its own.
+
+- **The island**: `ERUPT NOW` (`calderaBeginCycle` then a forced surge),
+  `ASH STORM NOW` (`calderaBeginAsh`), `END THE ASH` (`calderaLiftAsh`),
+  `WAKE THE EMBERWING` (`calderaWakeWing`), `SPAWN A BOSS` (`spawnBosses` on a
+  seeded stream), `NEXT STORM PHASE` (drops the phase timer to a tenth of a
+  second), and `TIDE HIGH` / `TIDE LOW`.
+- **The Rift Age**: `RIFT STORM NOW` (`riftStormOpen`) and
+  `CLOSE THE RIFT STORM` (`riftStormClose`).
+- **The seed box** prints the match's own seed in base 36 and takes another for
+  the next match. It rides in `profile.sandboxSeed`, and `startMatch` reads it
+  through `directorTakeSeed()` before it rolls its own — so a reported island is
+  played again exactly. A plain number is taken as decimal, anything else as
+  base 36.
+- **Teleport** puts the body on any town, any portal pair's middle, the summit
+  or the shore, above the ground with no fall damage.
+- **Give a gun** hands an id and a rarity into the first free slot through
+  `giveItem`, so a vaulted or exotic gun can be fired in a match it never rolls
+  into.
+- **The performance readout** (`perfHud`, switched on from the Director or from
+  Settings) shows FPS, frame time in milliseconds, draw calls, triangles, live
+  bots, loot, wildlife and open rifts, sampled twice a second from
+  `renderer.info`.
+
 ## The daily crate
 
 A crate lands on the lobby once a local calendar day
@@ -871,6 +901,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/55-launch-pads.js` | the town squares' launch pads: one per town, throwing a body on foot over the roofs toward the next town |
 | `src/game/56-rift-age.js` | The Rift Age: the named portal POIs and their double-loot rift zones, and the Rift Storm that tears the sky open over the safe ring |
 | `src/game/57-rift-rush.js` | Rift Rush: the season's mode — six gates from the shore to the summit and a beacon that banks the win |
+| `src/game/58-sandbox-director.js` | the Sandbox Director: F8 playtest panel, match seed box, POI teleport, give-gun and the performance readout |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -996,12 +1027,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.0.0` today) with
+publishes the release for the version in `package.json` (`v12.1.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.0.0 → 12.1.0): "version" in package.json,
+# bump the release by one (12.1.0 → 12.2.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1019,7 +1050,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.0.0 && git push origin v12.0.0`), through `release.yml`. The version and
+v12.1.0 && git push origin v12.1.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

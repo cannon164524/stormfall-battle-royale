@@ -347,7 +347,10 @@ function startMatch() {
   // same lobby size, so both screens build the same loot, hulls, bosses and
   // currents instead of two versions of the same island.
   const setup = state.netSetup;
-  state.matchSeed = setup && setup.seed ? (setup.seed >>> 0) : ((Math.random() * 0x7fffffff) | 0);
+  // a seed the Sandbox Director set is the one this match builds on, exactly
+  // (58-sandbox-director.js); otherwise the host's, otherwise a fresh one
+  const dirSeed = (typeof directorTakeSeed === 'function') ? directorTakeSeed() : 0;
+  state.matchSeed = dirSeed || (setup && setup.seed ? (setup.seed >>> 0) : ((Math.random() * 0x7fffffff) | 0));
   state.mods = setup && setup.mods ? Object.assign({}, setup.mods) : Object.assign({}, profile.mods || {});
   // a duel is one opponent, so the floor is one body: a floor of ten turned
   // every duel the host started into a lobby on the friend's screen
@@ -1313,8 +1316,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 0 };
-const VERSION_PREV = '11.34.0';
+const VERSION = { season: 12, release: 1 };
+const VERSION_PREV = '12.0.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
