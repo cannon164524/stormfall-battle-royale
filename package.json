@@ -1,7 +1,7 @@
 {
   "name": "stormfall",
-  "version": "11.34.0",
-  "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2: the sea drained.",
+  "version": "12.0.0",
+  "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2, Season 2: The Rift Age.",
   "main": "electron/main.cjs",
   "private": true,
   "author": "cannon164524",

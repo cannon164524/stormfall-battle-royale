@@ -644,6 +644,19 @@ function playSound(kind, vol) {
       thump({ f1: 150, f2: 62, dur: 0.26, gain: 0.22, at: 0.02 });
       noiseLayer({ type: 'bandpass', f1: 900, f2: 3200, q: 0.7, dur: 0.42, gain: 0.24, rev: 0.4, attack: 0.05 });
       break;
+    /* the Rift Storm: the sky tearing — a long upward sweep under a rumble of
+       low air — and, when it passes, the same sweep in reverse (56-rift-age.js) */
+    case 'riftstorm':
+      noiseLayer({ type: 'bandpass', f1: 220, f2: 6200, q: 0.6, dur: 1.9, gain: 0.4, rev: 0.6, attack: 0.5 });
+      thump({ f1: 60, f2: 190, dur: 1.7, gain: 0.3, rev: 0.5 });
+      thump({ f1: 190, f2: 760, dur: 1.2, gain: 0.2, at: 0.45, rev: 0.5 });
+      noiseLayer({ type: 'highpass', f1: 4200, f2: 8800, dur: 1.1, gain: 0.14, at: 0.7, rev: 0.5 });
+      break;
+    case 'riftend':
+      noiseLayer({ type: 'bandpass', f1: 6200, f2: 240, q: 0.6, dur: 1.5, gain: 0.32, rev: 0.6 });
+      thump({ f1: 240, f2: 58, dur: 1.3, gain: 0.24, rev: 0.5 });
+      thump({ f1: 980, f2: 320, dur: 0.7, gain: 0.14, rev: 0.4, at: 0.1 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':

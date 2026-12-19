@@ -474,6 +474,11 @@ function drawBigMap() {
   drawGeysersOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the rift gates and the way each one leads, on the full map only
   drawRiftGatesOnMap(ctx, bmToXY, pxPerM, 1.6, 1);
+  // the Rift Age's portal names and, while it runs, the tears
+  drawRiftPortalsOnMap(ctx, bmToXY, pxPerM, 1.6, bigMap.zoom);
+  drawRiftStormOnMap(ctx, bmToXY, pxPerM, 1.6);
+  // Rift Rush's route and its beacon
+  drawRiftRushOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the kill leader's crown, at the full map's own scale
   drawKillLeaderOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the town squares' launch pads
@@ -564,6 +569,9 @@ function setupIslandLife() {
   planSupplyDrops();
   // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
   setupRiftGates();
+  // ... and the Rift Age rises on them: named portals, zones and the storm
+  // (56-rift-age.js)
+  riftAgeSetup();
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();

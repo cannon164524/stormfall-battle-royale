@@ -1142,6 +1142,11 @@ function drawMinimap() {
   drawGeysersOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the rift gates: a ring and the diamond of the end it comes out of
   drawRiftGatesOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
+  // the Rift Age's portal names and, while it runs, the tears
+  drawRiftPortalsOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
+  drawRiftStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  // Rift Rush's own route, the next gate in gold (57-rift-rush.js)
+  drawRiftRushOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the kill leader's crown, wherever they are (52-kill-leader.js)
   drawKillLeaderOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the town squares' launch pads (55-launch-pads.js)

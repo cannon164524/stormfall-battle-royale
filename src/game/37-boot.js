@@ -125,10 +125,10 @@ function boot() {
    Schema: { id, tag, title, body, link, linkText, minVersion, maxVersion }. */
 const MOTD_URL = 'https://gist.githubusercontent.com/cannon164524/53e30ebd0b724394a72dd6729b454936/raw/announcement.json';
 const MOTD_DEFAULT = {
-  id: 's11-the-caldera',
+  id: 's12-the-rift-age',
   tag: 'MESSAGE OF THE DAY',
-  title: 'SEASON 11 · THE CALDERA',
-  body: 'The sea drained and the coast is a live volcano now: black sand, basalt spines and a lava floor that burns. Three bosses hold their own mythics, twelve fittings bolt onto any gun that takes them, and the Warden medallion makes you the boss. First person is in Battle Royale and Duos.',
+  title: 'SEASON 12 · THE RIFT AGE',
+  body: 'The rift gates tore wider. Three of them are named portal places now — THE RIFTMOUTH, GLASSEYE and SPLITRIM — each with a rift zone that rolls its loot twice and a portal chest. Once the first storm ring closes, the sky tears open on its own clock: six tears inside the safe ring, each spilling a rare gun, and everything inside the ring rolled twice while it lasts. A new mode, RIFT RUSH, races the gates from the shore to the summit.',
   link: ''
 };
 const MOTD_CACHE_KEY = 'stormfall.motd.last';

@@ -95,6 +95,11 @@ function resetStorm() {
   riftGatesReset();
   // ... and the wildlife goes with the world it was standing in (53-wildlife.js)
   if (typeof wildlifeClear === 'function') wildlifeClear();
+  // the Rift Age's own storm and tears go with the sky they tore
+  // (56-rift-age.js)
+  if (typeof riftStormReset === 'function') riftStormReset();
+  // ... and Rift Rush's route goes with the island it climbed (57-rift-rush.js)
+  if (typeof riftRushClear === 'function') riftRushClear();
 }
 
 function nextStormPhase() {

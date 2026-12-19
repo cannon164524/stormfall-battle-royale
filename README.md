@@ -1,6 +1,6 @@
-# Stormfall — Chapter 2
+# Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v11.34.0. It used to be one `index.html` file with
+A third-person battle royale, v12.0.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -9,7 +9,10 @@ build also emits the whole game as one HTML page, beside the exes.
 
 Chapter 2 is **The Sea Drained**: the Drowned Coast became a live caldera, the
 Reload modes went back to the day-one island, and the drowned arsenal was
-vaulted for a new set.
+vaulted for a new set. Its second season, **The Rift Age**, tears the island
+open: the rift gates become named portal places with rift zones of their own, a
+Rift Storm opens on the sky above the safe ring, and Rift Rush races the gates
+from the shore to the summit.
 
 ## The exe
 
@@ -18,19 +21,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.34.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.0.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.34.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.0.0.exe` — the portable one, no install, just play.
 
-The `11.34.0` is the version in `package.json`; every build names its exes,
+The `12.0.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `12.0.0`, the
-season launch: Chapter 2's second season opens at 12.0.0 and its first number
-is the season from there on. The exe is still named `Stormfall`,
+its lobby chip and in its What's New card. The first number is the season: it
+bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
+`11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
+every change and runs past nine inside one season (`12.10.0` follows `12.9.0`);
+the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.34.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.0.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -613,6 +618,65 @@ least `RIFT_GATE_MIN_D` (90 m) apart. On the day-one island there are none.
   the storm has closed it. On the full map only, a thin line joins the two
   ends of a pair that are both open.
 
+## The Rift Age
+
+Chapter 2 Season 2 (`src/game/56-rift-age.js`) builds on the rift gates.
+
+### The portal POIs and their zones
+
+The three gate pairs become three named places — **THE RIFTMOUTH**,
+**GLASSEYE** and **SPLITRIM** (`RIFT_PORTAL_NAMES`) — printed on the minimap
+and the full map at the middle of each pair (`riftPortalCentre`,
+`drawRiftPortalsOnMap`). Every gate of a pair carries a **rift zone**
+(`RIFT_ZONE_R`, 26 m) of its own, the ground the tear has bled into:
+
+- **Loot inside a zone rolls twice and keeps the better.** `scatterLoot` sends
+  a weapon found in a zone through `riftBetterRoll`, which rolls the same gun
+  again and keeps the rarer of the two; `riftZonesSetup` does the same to
+  anything already lying there, puts `RIFT_ZONE_DROPS` (4) fresh items on the
+  zone's ground, and marks one chest in each zone as a **portal chest** —
+  `openChest` sees `c.portal` and rolls its gun twice for the same reason, and
+  the find card says **PORTAL CHEST**.
+
+### The Rift Storm
+
+Once the first storm ring has closed, the sky tears open on its own cycle
+(`riftStormOpen` / `updateRiftAge`): the gap runs `RIFT_STORM_GAP_MAX` (70 s)
+down to `RIFT_STORM_GAP_MIN` (40 s) as the storm closes, and the storm itself
+lasts `RIFT_STORM_TIME` (20 s).
+
+- **Six tears** (`RIFT_TEAR_COUNT`) open at seeded spots inside the safe ring,
+  at least `RIFT_TEAR_GAP` (45 m) apart, drawn as a violet ring of light with a
+  turning veil. Each spills one thing: a gun at Rare or better (`riftRollRarity`)
+  a little over half the time, a boon otherwise.
+- **A step** into a tear throws you out of another one with a burst at both
+  ends, `sfx('gate')` and a `RIFT_TEAR_CD` (2 s) settle; a bot that reaches one
+  goes through the same way.
+- **Double loot while it runs**: everything already lying inside the safe ring
+  is put through `riftBetterRoll` as the storm opens, so a fight taken inside
+  the ring while the sky is torn is fought with better guns.
+- **The sky**: `riftSkyTint` holds the island's own sky colours aside and turns
+  the dome and the fog violet for the duration, then puts them back. A card and
+  `sfx('riftstorm')` open it, a card and `sfx('riftend')` close it, and both
+  maps draw the open tears (`drawRiftStormOnMap`).
+
+### Rift Rush
+
+**RIFT RUSH** (`src/game/57-rift-rush.js`, mode key `riftrush`) is the
+season's mode: no storm, no bus, and a ground start at the foot of a route of
+`RIFT_RUSH_GATES` (6) gates that climb the mountain, seeded from the match.
+
+- **A gate throws you on**: stepping into your own gate throws you
+  `RIFT_RUSH_THROW` (26 m/s) along the route with `RIFT_RUSH_LIFT` (13 m/s) of
+  arc, no fall damage, and `RIFT_RUSH_SHIELD` (15) shield for the trouble.
+- **The beacon**: after the sixth gate a gold beacon opens on the summit above
+  the vent; standing inside `RIFT_RUSH_BEACON_R` (5.5 m) for
+  `RIFT_RUSH_BANK_TIME` (2 s) banks the win (`endMatch(true, 'Rift Rush')`).
+- **Bots race it too**, each on its own next gate, thrown exactly as you are.
+- **On both maps** (`drawRiftRushOnMap`) the route is a line of cyan rings with
+  your next gate in gold, taken ones faint, and the summit beacon ringed once
+  it is open. The HUD line names the mode and how many gates are left.
+
 ## Elimination medals
 
 How you take an elimination earns a medal (`src/game/50-medals.js`), which
@@ -805,6 +869,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/53-wildlife.js` | the ash flats' wildlife: cinder crabs and ash hens that forage, flee, scatter and drop a catch when shot |
 | `src/game/54-photo-mode.js` | photo mode: the match frozen, the HUD away and a free orbiting camera that saves a PNG of the frame |
 | `src/game/55-launch-pads.js` | the town squares' launch pads: one per town, throwing a body on foot over the roofs toward the next town |
+| `src/game/56-rift-age.js` | The Rift Age: the named portal POIs and their double-loot rift zones, and the Rift Storm that tears the sky open over the safe ring |
+| `src/game/57-rift-rush.js` | Rift Rush: the season's mode — six gates from the shore to the summit and a beacon that banks the win |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -930,12 +996,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.34.0` today) with
+publishes the release for the version in `package.json` (`v12.0.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.34.0 → 12.0.0): "version" in package.json,
+# bump the release by one (12.0.0 → 12.1.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -953,7 +1019,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.34.0 && git push origin v11.34.0`), through `release.yml`. The version and
+v12.0.0 && git push origin v12.0.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

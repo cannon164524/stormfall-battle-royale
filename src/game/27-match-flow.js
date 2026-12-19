@@ -252,6 +252,7 @@ function badgeText() {
   if (state.mode === 'tiderace') return 'TIDE RACE · <b>' + tide.offset.toFixed(1) + '</b> M';
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
+  if (riftrushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.hench && !b.out).length + 1) + '</b> ALIVE';
@@ -437,6 +438,9 @@ function startMatch() {
   spawnBosses(worldRng);
   // the island's own life: town henchmen and vaults, benches, supply crates
   setupIslandLife();
+  // Rift Rush lays its own route of gates up the mountain and puts you at its
+  // foot (57-rift-rush.js)
+  riftRushSetup();
   // Riptide puts the nearest hull under you: no bus, no drop
   if (state.mode === 'riptide') riptideStart();
   // A drop seeds its long gun when the player lands; a ground start seeds it here.
@@ -1105,7 +1109,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush'];
 
 const party = {
   hostReady: false,
@@ -1296,23 +1300,23 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE . PATCH — this is the shipping build, and 11.0.0 is the
-   season launch: the first release of Season 11, from a clean 0.
-   - season is the season number: everything Season 11 ships reads 11.x
-   - release moves on every change once the season is running, and the patch is
-     the launch's own 0
-   - release counts past a single digit: 11.10.0 follows 11.9.0, never 12.0.0;
-     the season only becomes 12 when Chapter 2 is finished and the next season
-     opens
+   SEASON . RELEASE . PATCH — the first number is the season, and it bumps by
+   one whenever a new season opens. Chapter 2 Season 1 was Season 11 (11.0.0
+   through 11.34.0); Chapter 2 Season 2 is Season 12 and opens at 12.0.0.
+   - the first number is the season: everything Season 12 ships reads 12.x
+   - the second moves on every change once the season is running, and the patch
+     is the launch's own 0
+   - the second counts past nine inside the same season: 12.10.0 follows 12.9.0,
+     and the first number only moves when the next season opens
    The build is never gated: seasonIsClosed() returns false for it, so the game
    is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 34 };
-const VERSION_PREV = '11.33.0';
+const VERSION = { season: 12, release: 0 };
+const VERSION_PREV = '11.34.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
-   version stays 11.x so a 10.x copy still sees an update it can take. */
+   version's first number is the season, not the chapter. */
 const CHAPTER = 2;
 
 function versionString() {

@@ -397,7 +397,13 @@ function scatterLoot(rng) {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
-    spawnLoot(x, y, z, rollLootItem(rng, 0));
+    let item = rollLootItem(rng, 0);
+    // a rift zone rolls its own ground twice and keeps the better gun
+    // (56-rift-age.js): the zones are laid after the gates, so this reads them
+    if (typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
+      item = riftBetterRoll(item);
+    }
+    spawnLoot(x, y, z, item);
   }
 }
 
@@ -684,7 +690,13 @@ function openChest(c, extra) {
 
   // The chest table, fixed: one weapon, then a heal 50% or a boon 50% (never
   // both), a grappler 25%, and fifty gold. Nothing else is dropped.
-  const gun = rollChestWeapon();
+  let gun = rollChestWeapon();
+  // a portal chest (56-rift-age.js) is inside a rift zone, where a gun rolls
+  // twice and keeps the better of the two
+  if (c.portal && typeof riftBetterRoll === 'function') {
+    const second = rollChestWeapon();
+    gun = second.rarity > gun.rarity ? second : gun;
+  }
   const drops = [gun];
   if (isOG()) {
     // Season 1 chests: a gun, a heal and plenty of ammo. No boons, grapplers,
@@ -748,8 +760,9 @@ function finishChestOpen(c, drops, gun) {
       showRareFind(gun, 'INFINITE CHEST', 'INFINITE RARITY · ONLY AN INVASION ROLLS IT');
       toast('INFINITE CHEST OPENED', 'sub');
     } else if (gun.rarity >= R_ASCENDANT) {
-      showRareFind(gun, 'RARE CHEST FIND', 'GRAB IT BEFORE IT VANISHES');
-      toast('CHEST OPENED', 'sub');
+      showRareFind(gun, c.portal ? 'PORTAL CHEST' : 'RARE CHEST FIND',
+        c.portal ? 'A GUN OUT OF THE RIFT · ROLLED TWICE' : 'GRAB IT BEFORE IT VANISHES');
+      toast(c.portal ? 'PORTAL CHEST OPENED' : 'CHEST OPENED', 'sub');
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {

@@ -257,6 +257,55 @@ const launchPads = {
   glowTex: null,        // the soft blob the glow and the sparks are drawn with
 };
 
+/* ---- THE RIFT AGE · CHAPTER 2 SEASON 2 ----
+   The season tears the island open: the rift-gate pairs become named portal POIs
+   with rift zones of their own, the loot on a zone's ground rolls twice, and a
+   Rift Storm opens on a cycle once the first ring closes — six tears inside the
+   safe ring, each spilling a rare gun or a boon, and everything lying inside the
+   ring rolled twice while it runs. The rules are in 56-rift-age.js. */
+const RIFT_ZONE_R = 26;                  // metres of ground a portal's rent covers
+const RIFT_ZONE_DROPS = 4;               // items the zone rolls for its own ground
+const RIFT_STORM_GAP_MAX = 70;           // seconds between storms, at the first ring
+const RIFT_STORM_GAP_MIN = 40;           // ... and at the last
+const RIFT_STORM_TIME = 20;              // seconds the sky stays torn
+const RIFT_TEAR_COUNT = 6;               // tears a storm opens
+const RIFT_TEAR_GAP = 45;                // metres between two tears
+const RIFT_TEAR_CD = 2.0;                // seconds before the same body goes through again
+const riftAge = {
+  active: false,         // the Rift Storm is tearing the sky open
+  timer: 0,              // seconds to the next change of state
+  started: 0,            // whether the gap's own clock has begun
+  rng: null,             // the match's own stream, so both screens agree
+  zones: [],             // the portal rift zones laid on the mountainside
+  stormTears: [],        // the tears a Rift Storm opens
+  skySaved: null,        // the island's own sky, held while the storm tints it
+  skyMix: 0,             // how far the violet has taken the sky
+};
+
+/* ---- RIFT RUSH ----
+   The season's own mode: no storm, a ground start and one route of six gates up
+   the mountain. Each gate throws you on along the route with no fall damage;
+   after the sixth, standing in the summit beacon for two seconds banks the win.
+   The rules are in 57-rift-rush.js. */
+const RIFT_RUSH_GATES = 6;               // gates on the route, shore to summit
+const RIFT_RUSH_START_BACK = 12;          // metres behind the first gate you start
+const RIFT_RUSH_THROW = 26;               // m/s a gate throws you on with
+const RIFT_RUSH_LIFT = 13;                // ... and the arc it gives you
+const RIFT_RUSH_SHIELD = 15;              // shield a gate pays as you take it
+const RIFT_RUSH_BEACON_R = 5.5;           // metres of the beacon's ring
+const RIFT_RUSH_BANK_TIME = 2.0;          // seconds standing in it banks the win
+const riftRush = {
+  list: [],             // the route's gates
+  rng: null,            // the match's own stream
+  step: 0,              // the player's next gate
+  bank: 0,              // seconds spent in the beacon
+  banked: false,        // the win has been taken
+  botStep: {},          // each bot's own next gate, by name
+  beacon: null,         // the summit beacon, opened by the sixth gate
+  beaconRing: null,
+  beaconBeam: null,
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge
@@ -388,6 +437,13 @@ const MODE_DEFS = {
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · BANK THE RELIC',
   },
+  riftrush: {
+    name: 'RIFT RUSH', short: 'RIFT RUSH', kicker: 'THE ROUTE UP',
+    desc: 'No storm, no bus: you start on the shore below a route of six gates. Step into yours and it throws you on up the mountain, with no fall damage. Take all six and stand in the beacon on the summit for two seconds to bank the match.',
+    rules: ['<b>6</b> GATES', 'NO STORM', 'BANK THE BEACON'],
+    adjustable: true,
+    queue: (n) => n + ' OPPONENTS · THE ROUTE UP',
+  },
 };
 const MODE_KEYS = Object.keys(MODE_DEFS);
 
@@ -409,11 +465,11 @@ function isAimTest() { return state.mode === 'aimtest'; }
 function respawnMode() { return state.mode === 'reload' || state.mode === 'rankedreload' || state.mode === 'reloadduos' || state.mode === 'rumble' || state.mode === 'gungame'; }
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
-function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel'; }
+function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic' || state.mode === 'riftrush'; }
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
-function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
+function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide' && state.mode !== 'riftrush'; }
 
 /* THE EDGE EVENT — every player who spawns is handed the Infinite Edge and
    nothing else, until Thursday at 2:35 pm. It is a clock and not a switch: the

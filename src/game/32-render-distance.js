@@ -305,6 +305,11 @@ function animate(now) {
   // the rift gates: their light, the storm that closes them, and the flashes
   // a step leaves behind (49-rift-gates.js)
   updateRiftGates(dt);
+  // the Rift Age: the portal zones and the Rift Storm that tears the sky open
+  // (56-rift-age.js)
+  updateRiftAge(dt);
+  // Rift Rush's own route, and the summit beacon (57-rift-rush.js)
+  updateRiftRush(dt);
   // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
   updateKillLeader(dt);
   // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
