@@ -123,6 +123,28 @@ function buildLootModel(item) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
     tooth.position.set(0.56, -0.1, 0);
     g.add(tooth);
+  } else if (item.kind === 'shard') {
+    // a rift shard: a sliver of standing light in a ring
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat(0xc06bff, true));
+    g.add(shard);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 18), mat(0xe8d4ff, true));
+    band.rotation.x = Math.PI / 2;
+    band.position.y = -0.12;
+    g.add(band);
+  } else if (item.kind === 'lantern') {
+    // the rift lantern: a lamp of violet glass with a tear standing in it
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.34), mat(0x3a2a4a, true));
+    g.add(body);
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.26, 0.24),
+      new THREE.MeshBasicMaterial({ color: 0xc06bff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    glass.position.y = 0.06;
+    g.add(glass);
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 6, 14), mat(0xc06bff, true));
+    hoop.position.y = 0.28;
+    hoop.rotation.y = Math.PI / 2;
+    g.add(hoop);
   } else if (item.kind === 'ember') {
     // a heap of ember ore: dark rocks with a glowing seam in them
     for (let i = 0; i < 3; i++) {
@@ -369,6 +391,13 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
   // a fishing rod now and then: the shore and the shallows pay out
   if (!isOG() && Math.random() < 0.07) return makeRod();
+  // The Rift Age's kit, seeded in the floor: the lantern and shards are the
+  // season's finds, the steam and the mine its grenades, the flask its heal.
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeLantern();
+  if (!isOG() && !isReload() && Math.random() < 0.09) return makeRiftShard(1);
+  if (!isOG() && !isReload() && Math.random() < 0.06) return makeGrenade('steam', 1);
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeGrenade('embermine', 1);
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeHeal('thermal', 1);
   // fittings are floor loot like anything else — and common, because they are
   // the chapter's whole build: about one drop in four
   if (!isOG() && Math.random() < 0.24) return makeAttachment(pickAttachment());
@@ -381,8 +410,8 @@ function rollLootItem(rng, bonus) {
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
   if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1);
-  if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag']), 1);
-  if (r < 0.84) return makeHeal(pick(['mini', 'shield']), 2);
+  if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag', 'steam', 'embermine']), 1);
+  if (r < 0.84) return makeHeal(pick(['mini', 'shield', 'thermal']), 2);
   if (r < 0.94) return makeHeal(pick(['slurp', 'chug']), 1);
   if (isOG()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));   // no gold in OG
   return makeGold(25);
@@ -637,11 +666,23 @@ function pickupLoot(l) {
     refreshHotbar();
     return;
   }
+  if (l.item.kind === 'shard') {
+    // the season's material: kept on the body and spent at a bench
+    // (60-rift-gear.js)
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    const add = l.item.amount || 1;
+    riftShardTake(add);
+    sfx('pickup');
+    return;
+  }
   if (l.item.kind === 'attach') {
     if (!collectAttachment(l.item)) return;   // pouch full or already carried
     l.dead = true;
     if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
     sfx('pickup');
+    // the fitting says what it is: the pouch is not the only place it shows
+    toast('FITTING · ' + itemLabel(l.item).toUpperCase(), 'sub');
     return;
   }
   l.dead = true;
@@ -650,6 +691,10 @@ function pickupLoot(l) {
   sfx('pickup');
   if (res !== -2 && l.item.kind === 'weapon') {
     toast(RARITY[l.item.rarity].name + ' ' + WEAPONS[l.item.type].name, 'sub');
+  } else if (l.item.kind !== 'ammo') {
+    // every pickup says its name, so what went into the bag is never a guess
+    const ct = l.item.count > 1 ? ' ×' + l.item.count : '';
+    toast((itemLabel(l.item) || 'ITEM').toUpperCase() + ct, 'sub');
   }
   refreshHotbar();
 }

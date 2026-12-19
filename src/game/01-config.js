@@ -282,6 +282,14 @@ const riftAge = {
   skyMix: 0,             // how far the violet has taken the sky
 };
 
+/* ---- THE RIFTKEEPER ----
+   The caldera's fourth boss holds THE RIFTMOUTH and carries the Riftkeeper's
+   Verdict. It is part of the boss table and the medallion table; the rules are
+   in 59-riftkeeper.js. */
+const riftkeeper = {
+  mark: null,            // the ring of standing tears around its ground
+};
+
 /* ---- RIFT RUSH ----
    The season's own mode: no storm, a ground start and one route of six gates up
    the mountain. Each gate throws you on along the route with no fall damage;
@@ -304,6 +312,33 @@ const riftRush = {
   beacon: null,         // the summit beacon, opened by the sixth gate
   beaconRing: null,
   beaconBeam: null,
+};
+
+/* ---- THE RIFT AGE GEAR ----
+   The season's own kit. The rules are in 60-rift-gear.js; the numbers live here
+   with the match's state, so the boot can reset them. */
+const RIFT_STEAM_R = 6;                  // metres of a steam cloud
+const RIFT_STEAM_TIME = 7;               // seconds a cloud hangs
+const RIFT_STEAM_SHOVE = 9;              // m/s the cloud throws those inside it
+const RIFT_MINE_R = 3.2;                 // metres from the mine that trip it
+const RIFT_MINE_BLAST = 7.5;             // the blast's radius, a lava bomb's own
+const RIFT_MINE_LIFE = 60;               // seconds a mine waits before it pops
+const RIFT_LANTERN_TIME = 8;             // seconds between plant and return
+const RIFT_LANTERN_USES = 3;             // plants the lantern holds before it is spent
+const RIFT_SHARD_REROLL = 5;             // shards a bench re-roll costs
+const MINECART_LOOP_R = 26;              // metres of the rail's loop
+const MINECART_SPEED = 0.9;              // radians a second around the loop
+const riftGear = {
+  steam: [],            // the steam clouds the grenade leaves
+  mines: [],            // the ember mines waiting in the ground
+};
+const minecart = {
+  ready: false,
+  cart: null,
+  rail: null,
+  centre: null,
+  t: 0,
+  aboard: false,
 };
 
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns

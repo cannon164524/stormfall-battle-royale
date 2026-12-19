@@ -196,6 +196,8 @@ function riftStormLive() {
 
 function riftStormReset() {
   riftStormClose(true);
+  player.riftSafeTear = null;
+  for (let i = 0; i < bots.length; i++) bots[i].riftSafeTear = null;
   riftAge.timer = 0;
   riftAge.active = false;
   riftAge.started = 0;
@@ -272,6 +274,9 @@ function riftStormOpen() {
   riftAge.started = state.time;
   riftAge.timer = RIFT_STORM_TIME;
   riftTearsClear();
+  // nobody is standing in a tear that has only just opened
+  player.riftSafeTear = null;
+  for (let i = 0; i < bots.length; i++) bots[i].riftSafeTear = null;
   for (let i = 0; i < RIFT_TEAR_COUNT; i++) {
     const spot = riftStormSpot();
     if (!spot) continue;
@@ -305,7 +310,7 @@ function riftStormClose(silent) {
     return;
   }
   riftAge.active = false;
-  riftAge.timer = 0;
+  riftAge.timer = riftStormGap();
   for (let i = 0; i < riftAge.stormTears.length; i++) {
     const t = riftAge.stormTears[i];
     if (typeof riftGateBurst === 'function') riftGateBurst(t.x, t.y + RIFT_GATE_R, t.z, 0xc06bff);
@@ -369,11 +374,23 @@ function useRiftTear(tear) {
   const ox = player.pos.x, oy = player.pos.y, oz = player.pos.z;
   const ny = Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12;
   player.pos.set(to.x, ny, to.z);
+  // the tear you come out of does not throw you straight back: it stays
+  // asleep until you have walked out of it (player.riftSafeTear)
+  player.riftSafeTear = to;
   player.vel.set(0, 0, 0);
   player.onGround = true;
   player.yaw = Math.atan2(to.x - tear.x, to.z - tear.z);
-  player.riftCdUntil = state.time + RIFT_TEAR_CD;
+  player.riftCdUntil = state.time + ((typeof hasBoon === 'function' && hasBoon('med_rift')) ? RIFT_TEAR_CD * 0.5 : RIFT_TEAR_CD);
   player.noFallUntil = Math.max(player.noFallUntil || 0, state.time + 2.2);
+  // the Rift Medallion and its set pay for the arrival, exactly as a gate does
+  if (typeof hasBoon === 'function' && hasBoon('med_rift')) {
+    player.shield = Math.min(player.maxShield, player.shield + 5);
+    player.riftShieldUntil = state.time + 3;
+  }
+  if (typeof hasSet === 'function' && hasSet('rift')) {
+    player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 30);
+    player.riftSetUntil = state.time + 4;
+  }
   if (player.rig) {
     player.rig.group.position.set(to.x, ny, to.z);
     player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
@@ -409,30 +426,51 @@ function updateRiftAge(dt) {
     if (riftAge.active) riftStormClose(true);
     return;
   }
+  // a gap that has never opened starts its own clock once the first ring closes
+  if (!riftAge.started) {
+    riftAge.started = 1;
+    riftAge.timer = riftStormGap();
+    return;
+  }
   if (riftAge.active) {
     riftAge.timer -= dt;
-    // the player standing in a tear goes through it
-    for (let i = 0; i < riftAge.stormTears.length; i++) {
-      const t = riftAge.stormTears[i];
-      if (Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < RIFT_GATE_R) {
-        useRiftTear(t);
-        break;
+    /* The player standing in a tear goes through it — but not the one they
+       came out of: a tear stays asleep for whoever just landed on it until
+       they have walked out of its ring, so arriving is never a loop. */
+    const pSafe = player.riftSafeTear;
+    if (pSafe && Math.hypot(player.pos.x - pSafe.x, player.pos.z - pSafe.z) > RIFT_GATE_R + 0.8) {
+      player.riftSafeTear = null;
+    }
+    if (player.alive && !player.dropping && !player.knocked && !player.driving && !player.inBus) {
+      for (let i = 0; i < riftAge.stormTears.length; i++) {
+        const t = riftAge.stormTears[i];
+        if (t === player.riftSafeTear) continue;
+        if (Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < RIFT_GATE_R * 0.72) {
+          useRiftTear(t);
+          break;
+        }
       }
     }
     // ... and so does a bot that reaches one
     for (let b = 0; b < bots.length; b++) {
       const bot = bots[b];
       if (!bot.alive || bot.out || bot.dropping || bot.boss || bot.hench) continue;
+      const bSafe = bot.riftSafeTear;
+      if (bSafe && Math.hypot(bot.pos.x - bSafe.x, bot.pos.z - bSafe.z) > RIFT_GATE_R + 0.8) {
+        bot.riftSafeTear = null;
+      }
       if (state.time < (bot.riftCdUntil || 0)) continue;
       for (let i = 0; i < riftAge.stormTears.length; i++) {
         const t = riftAge.stormTears[i];
-        if (Math.hypot(bot.pos.x - t.x, bot.pos.z - t.z) > RIFT_GATE_R) continue;
+        if (t === bot.riftSafeTear) continue;
+        if (Math.hypot(bot.pos.x - t.x, bot.pos.z - t.z) > RIFT_GATE_R * 0.72) continue;
         const others = riftAge.stormTears.filter((o) => o !== t && o.open);
         if (!others.length) break;
         const to = others[Math.floor(Math.random() * others.length)];
         bot.pos.set(to.x, Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12, to.z);
         bot.vel.set(0, 0, 0);
         bot.riftCdUntil = state.time + RIFT_TEAR_CD;
+        bot.riftSafeTear = to;
         bot.goal = null;
         if (bot.rig) bot.rig.group.position.copy(bot.pos);
         break;
@@ -443,15 +481,7 @@ function updateRiftAge(dt) {
   }
   // the gap: count down to the next tear
   riftAge.timer -= dt;
-  if (riftAge.timer <= 0) {
-    riftStormOpen();
-    riftAge.timer = RIFT_STORM_TIME;
-  }
-  // a gap that has never opened starts its own clock once the first ring closes
-  if (!riftAge.started) {
-    riftAge.started = 1;
-    riftAge.timer = riftStormGap();
-  }
+  if (riftAge.timer <= 0) riftStormOpen();
 }
 
 /* Laid once a match, after the gates: the zones, the names and the clock. */

@@ -272,6 +272,20 @@ function weaponSpecial(w, hit, dir, dmg) {
         tracerFX(hit.point, nearest.pos.clone().setY(nearest.pos.y + 1.2), 0x8ff6ff);
       }
     }
+  } else if (w.onHit === 'rift') {
+    // the Rift Age's own round: it pulls the body it lands on toward the
+    // shooter and marks them, so the follow-up finds them
+    if (hit.kind === 'bot' && hit.bot) {
+      const b = hit.bot;
+      const pull = w.riftPull || 1.5;
+      // toward the shooter: the round's own travel turned back on the body
+      const tx = player.pos.x - b.pos.x, tz = player.pos.z - b.pos.z;
+      const len = Math.max(0.6, Math.hypot(tx, tz));
+      b.pos.x += (tx / len) * pull * 0.14;
+      b.pos.z += (tz / len) * pull * 0.14;
+      b.markedUntil = Math.max(b.markedUntil || 0, state.time + (w.riftMark || 2));
+      if (hit.point) tracerFX(hit.point, new THREE.Vector3(b.pos.x, b.pos.y + 1.1, b.pos.z), 0xc06bff);
+    }
   } else if (w.onHit === 'annihilate' && hit.point) {
     // Zero Hour: the round detonates wide, freezing and throwing everyone
     // caught in it, and the shooter drinks the damage back.
@@ -850,7 +864,7 @@ function finishReload() {
 }
 
 /* =========================================================================
-   MELEE — the Infinite Edge
+   MELEE — the Infinite Edge and the Tearblade
    A swing, not a shot: an arc in front of you, no reserve, and a blade that
    bites harder with every elimination it takes. It never takes a fitting.
    ========================================================================= */
@@ -866,23 +880,30 @@ function swingMelee(it, w) {
   const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
   let hitAny = false;
   let killed = false;
-  for (let i = 0; i < bots.length; i++) {
-    const b = bots[i];
-    if (!b.alive || b.out || b.dropping) continue;
-    if (state.teamMode && b.team === player.team) continue;
-    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
-    const d = Math.hypot(dx, dz);
-    if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
-    const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
-    if (dot < 0.45) continue;                       // roughly in front of you
-    const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
-    const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
-    damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
-    tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
-    hitAny = true;
-    if (!b.alive) killed = true;
+  // the Rift Age's Tearblade: it swings farther, reaches up to three bodies,
+  // and its ramp is its own (60-rift-gear.js)
+  if (w.cleave && typeof tearbladeSwing === 'function') {
+    const hits = tearbladeSwing(it, w);
+    if (hits > 0) { hitAny = true; killed = true; it.edgeKills = Math.min(3, (it.edgeKills || 0) + 1); }
+  } else {
+    for (let i = 0; i < bots.length; i++) {
+      const b = bots[i];
+      if (!b.alive || b.out || b.dropping) continue;
+      if (state.teamMode && b.team === player.team) continue;
+      const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
+      const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
+      if (dot < 0.45) continue;                       // roughly in front of you
+      const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
+      const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
+      damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
+      tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
+      hitAny = true;
+      if (!b.alive) killed = true;
+    }
   }
-  if (killed) {
+  if (killed && !w.cleave) {
     it.edgeKills = Math.min(11, (it.edgeKills || 0) + 1);
     toast('THE EDGE BITES DEEPER · +18%', 'sub');
   }
@@ -993,6 +1014,18 @@ function startUse() {
   if (!player.alive || player.knocked || player.dropping) return;
   const h = HEALS[it.type];
   if (!h) return;
+  // the thermal flask is drunk for its immunity, not for health or shield
+  if (h.thermal) {
+    if (state.time < (player.thermalUntil || 0) - 0.5) {
+      toast('THE FLASK IS ALREADY IN YOU', 'sub');
+      return;
+    }
+    player.using = it.type;
+    player.useStart = state.time;
+    player.useEnd = state.time + h.time;
+    sfx('heal');
+    return;
+  }
   const wantsHp = h.hp > 0 && player.hp < player.maxHp;
   const wantsShield = h.shield > 0 && player.shield < player.maxShield;
   if (!wantsHp && !wantsShield) {
@@ -1011,6 +1044,17 @@ function finishUse() {
   if (!it || it.kind !== 'heal') return;
   const h = HEALS[it.type];
   if (!h) return;
+  // the thermal flask pays no health: it buys eight seconds of immunity to the
+  // caldera's fire (60-rift-gear.js)
+  if (h.thermal) {
+    player.thermalUntil = Math.max(player.thermalUntil || 0, state.time + h.thermal);
+    it.count = Math.max(0, (it.count || 1) - 1);
+    if (it.count <= 0) player.inv[player.slot] = null;
+    toast('THERMAL FLASK · THE FIRE CANNOT TOUCH YOU', 'sub');
+    sfx('heal');
+    refreshHotbar();
+    return;
+  }
   if (h.hp) player.hp = Math.min(player.maxHp, player.hp + h.hp);
   if (h.shield) player.shield = Math.min(player.maxShield, player.shield + h.shield);
   it.count--;

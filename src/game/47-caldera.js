@@ -490,7 +490,7 @@ function calderaRunBombs(dt) {
 function calderaBombBurst(x, y, z, R) {
   // the ring bursts: fire damage across it with a falloff, a shove at the
   // middle, and the ground keeps burning where it hit
-  const noBurn = hasBoon('med_vent');
+  const noBurn = fireImmune();
   const at = new THREE.Vector3(x, y + 0.4, z);
   impactFX(at);
   shockwaveFX(new THREE.Vector3(x, y + 0.2, z), R * 0.45);
@@ -570,6 +570,15 @@ function calderaRunBurns() {
   }
 }
 
+/* Is this body beyond the caldera's fire? The Vent Medallion ("the lava does
+   not burn you") and the season's Thermal Flask both answer yes, so the bombs,
+   the flows, the burning ground, the pool and the Emberwing's feathers all read
+   one function (60-rift-gear.js drinks the flask). */
+function fireImmune() {
+  if (typeof hasBoon === 'function' && hasBoon('med_vent')) return true;
+  return state.time < (player.thermalUntil || 0);
+}
+
 /* The lava's burn runs on one half-second clock: every flowing gully and
    every burning patch bills whoever is standing in it. The Vent Medallion
    ("the lava does not burn you") is the one thing that turns it off. */
@@ -577,7 +586,7 @@ function calderaLavaTick(dt) {
   caldera.tick += dt;
   if (caldera.tick < 0.5) return;
   caldera.tick -= 0.5;
-  const noBurn = hasBoon('med_vent');
+  const noBurn = fireImmune();
   for (let i = 0; i < caldera.flows.length; i++) {
     const f = caldera.flows[i];
     if (f.phase === 'crust') continue;
@@ -905,7 +914,7 @@ function calderaDropFeather(w) {
   sfxPanned('feather', new THREE.Vector3(w.x, y, w.z));
   if (player.alive && !player.inBus && !player.dropping &&
       Math.hypot(player.pos.x - w.x, player.pos.z - w.z) < 3.4 &&
-      Math.abs(player.pos.y - y) < 3 && !hasBoon('med_vent')) {
+      Math.abs(player.pos.y - y) < 3 && !fireImmune()) {
     hurtPlayer(22, 'The Emberwing', false, new THREE.Vector3(w.x, y, w.z));
   }
 }

@@ -1237,6 +1237,10 @@ window.addEventListener('keydown', (e) => {
     closeHold();
     return;
   }
+  // photo mode and the Director own the key while they are up: the frame is
+  // closed or the panel is shut, and the hold card does not open behind them
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
+  if (typeof director !== 'undefined' && director && director.open) return;
   if (!holdInMatch() || state.deathCine || state.ended) return;
   if (showing('inv') || showing('vend') || showing('report') || showing('rankRecap') ||
       showing('accountGate') || showing('adminGate') || showing('whatsNew') ||

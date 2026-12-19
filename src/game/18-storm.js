@@ -100,6 +100,12 @@ function resetStorm() {
   if (typeof riftStormReset === 'function') riftStormReset();
   // ... and Rift Rush's route goes with the island it climbed (57-rift-rush.js)
   if (typeof riftRushClear === 'function') riftRushClear();
+  // the Riftkeeper's ground goes with the portals it stood among
+  // (59-riftkeeper.js)
+  if (typeof riftkeeperClear === 'function') riftkeeperClear();
+  // ... and the season's gear with the ground it sat on (60-rift-gear.js)
+  if (typeof minecartClear === 'function') minecartClear();
+  if (typeof riftGearClear === 'function') riftGearClear();
 }
 
 function nextStormPhase() {

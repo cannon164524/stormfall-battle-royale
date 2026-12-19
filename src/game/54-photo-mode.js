@@ -226,7 +226,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (!photo.on) return;
-  if (e.code === 'Escape') { e.preventDefault(); photoExit(); return; }
+  if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); photoExit(); return; }
   if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); photoSnap(); return; }
   // nothing else in the match hears a key while the frame is being composed
   if (e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') e.stopPropagation();

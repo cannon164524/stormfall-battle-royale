@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.1.0. It used to be one `index.html` file with
+A third-person battle royale, v12.2.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -21,11 +21,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.1.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.2.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.1.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.2.0.exe` — the portable one, no install, just play.
 
-The `12.1.0` is the version in `package.json`; every build names its exes,
+The `12.2.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -35,7 +35,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.1.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.2.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -479,13 +479,25 @@ caldera — and the mesh, the minimap (`buildMinimapBase(map)`), the collision
 grid, the loot and every spawn read the same height field. Standing in the vent
 burns for 6 every half second unless you wear the Vent Medallion.
 
-**The arsenal.** `CHAPTER2_WEAPON_POOL` is the loot table: Scoria AR, Cinder SMG,
-Magma Rifle with its 1.25× red-eye, Ember Burst, Trench Breaker, Pulse Blaster,
-Sporecaster, plus the Reaper back out of the vault and a curated set of day-one
-classics. The Volcanic Minigun is not in it: it rolls on its own at about one
-floor drop in ninety and one chest in fifty, so it stays a find. The drowned and
-flooded guns stay in `WEAPONS` (an old loadout still resolves) but in no pool, so
-no floor, chest, bot or shop hands one out.
+**The arsenal.** `CHAPTER2_WEAPON_POOL` is the loot table: the Cinder set —
+the mid-season's new guns — and the seasons 1-7 guns back out of the vault.
+
+- The new guns: **Bellows Shotgun**, **Pumice SMG**, **Furnace Rifle**, **Pyre
+  Pistol**, **Tremor Sniper**, the mythic **Crucible Rifle** (`mythic_crucible`,
+  a round that pulls and marks) and the exotic **Hammerfall Launcher**
+  (`exotic_hammer`, exploding rounds).
+- The seasons 1-7 guns back out of the vault: the **Drum Gun**, the **Tactical
+  SMG**, the **Suppressed Pistol**, the **Burst Rifle**, the **Holo Rifle**, the
+  **Light Machine Gun**, the **Combat Shotgun** and the **Hunting Rifle** — the
+  old `VAULTED_WEAPONS` data, returned to `WEAPONS` with their old bodies and
+  icons.
+- The rest of the old arsenal (and the drowned and flooded sets) stay in
+  `WEAPONS` so an old loadout still resolves, but in no pool, so no floor,
+  chest, bot or shop hands one out. The Volcanic Minigun is not in the pool: it
+  rolls on its own at about one floor drop in ninety and one chest in fifty, so
+  it stays a find. `MYTHIC_WEAPONS` adds the Crucible Rifle and
+  `EXOTIC_WEAPONS` the Hammerfall Launcher beside the Rift Age's two heads and
+  the two blades.
 
 **Fittings.** Seventeen attachments — a 1.25× chevron optic, a 1.5× red dot, 2×,
 3×, 4×, 6×, 8× and 10× optics, suppressor, compensator, long barrel,
@@ -676,6 +688,28 @@ season's mode: no storm, no bus, and a ground start at the foot of a route of
 - **On both maps** (`drawRiftRushOnMap`) the route is a line of cyan rings with
   your next gate in gold, taken ones faint, and the summit beacon ringed once
   it is open. The HUD line names the mode and how many gates are left.
+
+### The Riftkeeper and the Rift Age kit
+
+The fourth caldera boss (`src/game/59-riftkeeper.js`) holds **THE RIFTMOUTH**,
+the portal pair nearest the summit: `riftkeeperSetup` lays a ring of four
+standing tears around its ground (`riftkeeperHome`). It is a bot underneath —
+its own `spawnBosses` spot — carrying the `noMods` **Riftkeeper's Verdict**
+(`riftkeeper_mythic`, medium AR, `onHit: 'rift'`: the round pulls the target
+1.5 m toward the shooter and marks them 2 s) and leaving the **Rift Medallion**
+(`med_rift`: rifts recharge twice as fast — `riftGateCooldown` halves the
+wait — and stepping out of one pays 5 shield for 3 s). With the Vent Medallion
+the **RIFT SET** (`MEDAL_SETS.rift`) makes a rift arrival grant 30 overshield
+for 4 s.
+
+The season's kit (`src/game/60-rift-gear.js`): the **steam grenade** (a cloud
+that hides and shoves), the **ember mine** (placed, bursts as a lava bomb),
+the **thermal flask** (8 s of fire immunity — `fireImmune` reads
+`player.thermalUntil` with the Vent Medallion), the **rift lantern** (plant a
+tear, use it again within 8 s to come back to it), the **minecart** rail loop
+at THE KILN, the **Tearblade** (a second melee mythic: 3.5 m arc, up to three
+bodies, +18% per elimination) and the **Rift Shard** (`kind: 'shard'`: 5 at
+the bench re-roll the held gun's rarity, 20 + 300 wood raise a rung free).
 
 ## Elimination medals
 
@@ -902,6 +936,8 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/56-rift-age.js` | The Rift Age: the named portal POIs and their double-loot rift zones, and the Rift Storm that tears the sky open over the safe ring |
 | `src/game/57-rift-rush.js` | Rift Rush: the season's mode — six gates from the shore to the summit and a beacon that banks the win |
 | `src/game/58-sandbox-director.js` | the Sandbox Director: F8 playtest panel, match seed box, POI teleport, give-gun and the performance readout |
+| `src/game/59-riftkeeper.js` | the Riftkeeper: the fourth caldera boss's ground at THE RIFTMOUTH and its standing tears |
+| `src/game/60-rift-gear.js` | the Rift Age kit: the steam grenade, the ember mine, the thermal flask, the rift lantern, the Tearblade, the Rift Shard and the minecart |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -1027,12 +1063,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.1.0` today) with
+publishes the release for the version in `package.json` (`v12.2.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.1.0 → 12.2.0): "version" in package.json,
+# bump the release by one (12.2.0 → 12.3.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1050,7 +1086,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.1.0 && git push origin v12.1.0`), through `release.yml`. The version and
+v12.2.0 && git push origin v12.2.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

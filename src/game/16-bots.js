@@ -237,14 +237,15 @@ function spawnBots(n) {
 }
 
 /* =========================================================================
-   BOSSES — the caldera's three, each holding a named place. They are bots
+   BOSSES — the caldera's four, each holding a named place. They are bots
    underneath, so every system already knows how to hit them, but they carry
    nine hundred health, never get knocked down, wear a noMods mythic of their
-   own, and leave a medallion behind when they fall.
+   own, and leave a medallion behind when they fall. The fourth, the Riftkeeper,
+   holds THE RIFTMOUTH (16-bots.js + 59-riftkeeper.js).
    ========================================================================= */
-const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW'];
-const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic'];
-const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust'];
+const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW', 'THE RIFTKEEPER'];
+const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic', 'riftkeeper_mythic'];
+const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust', 'med_rift'];
 
 /* A boss soaks five hundred and fifty points of damage, so it pays for that in
    the fight: a quarter of the damage of a normal bot, and three times the spray.
@@ -257,20 +258,24 @@ function spawnBosses(rng) {
   // a duel is the one opponent: a boss would make it a lobby again
   if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel()) return;
   const spots = worldPOIs.slice();
-  const want = Math.min(BOSS_NAMES.length, spots.length);
-  for (let i = 0; i < want && spots.length; i++) {
-    const poi = spots.splice(Math.floor(rng() * spots.length), 1)[0];
+  // the three town bosses take a square each; the Riftkeeper takes THE RIFTMOUTH
+  const hasKeeper = typeof riftkeeperHome === 'function' && !!riftkeeperHome();
+  const want = Math.min(BOSS_NAMES.length, spots.length + (hasKeeper ? 1 : 0));
+  for (let i = 0; i < want; i++) {
+    const isKeeper = hasKeeper && i === BOSS_NAMES.length - 1;
+    const poi = isKeeper ? (riftkeeperHome() || { x: 0, z: 0 }) : spots.splice(Math.floor(rng() * spots.length), 1)[0];
+    if (!poi) break;
     const before = bots.length;
     spawnBot(before);
     const b = bots[before];
     if (!b) continue;
-    const x = poi.x + (rng() * 16 - 8);
-    const z = poi.z + (rng() * 16 - 8);
-    b.pos.set(x, Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.12, z);
+    const bx = poi.x + (rng() * 10 - 5);
+    const bz = poi.z + (rng() * 10 - 5);
+    b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
     b.vel.set(0, 0, 0);
     b.dropping = false;
     b.boss = true;
-    // which of the three it is decides its gun, its medallion and its name
+    // which of the four it is decides its gun, its medallion and its name
     b.bossIndex = i;
     b.role = '';   // a boss holds its ground; it never reads as an archetype
     b.name = BOSS_NAMES[i] || BOSS_NAMES[0];

@@ -569,9 +569,14 @@ function setupIslandLife() {
   planSupplyDrops();
   // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
   setupRiftGates();
-  // ... and the Rift Age rises on them: named portals, zones and the storm
+  // the Rift Age rises on them: named portals, zones and the storm
   // (56-rift-age.js)
   riftAgeSetup();
+  // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
+  riftkeeperSetup();
+  // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
+  // (60-rift-gear.js)
+  minecartSetup();
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();

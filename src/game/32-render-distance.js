@@ -124,6 +124,10 @@ function handleCombatInput() {
       if (input.fireJust) grappleFire();
     } else if (it && it.kind === 'sprite') {
       if (input.fireJust) equipBackSprite();
+    } else if (it && it.kind === 'lantern') {
+      // the Rift Age's lantern: plant a tear, then come back through it
+      // (60-rift-gear.js)
+      if (input.fireJust && typeof riftLanternUse === 'function') riftLanternUse();
     }
   }
   input.fireJust = false;
@@ -310,6 +314,8 @@ function animate(now) {
   updateRiftAge(dt);
   // Rift Rush's own route, and the summit beacon (57-rift-rush.js)
   updateRiftRush(dt);
+  // the Riftkeeper's ground at THE RIFTMOUTH (59-riftkeeper.js)
+  updateRiftkeeper(dt);
   // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
   updateKillLeader(dt);
   // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
@@ -318,6 +324,9 @@ function animate(now) {
   // the town squares' launch pads: a body on foot over one is thrown
   // (55-launch-pads.js)
   updateLaunchPads(dt);
+  // the Rift Age's gear: steam clouds, ember mines, the lantern and the cart
+  // (60-rift-gear.js)
+  updateRiftGear(dt);
   // the Sandbox Director's own frame: its performance readout (58-…)
   updateDirector(dtBase);
   updateAimLock(dt);

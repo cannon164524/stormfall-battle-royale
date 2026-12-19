@@ -288,6 +288,13 @@ function riftGatesRunBursts(dt) {
   }
 }
 
+/* A step's cooldown: the Rift Medallion (10-items) makes a rift recharge twice
+   as fast, so the wait is halved while it is worn. */
+function riftGateCooldown() {
+  const fast = (typeof hasBoon === 'function' && hasBoon('med_rift')) ? 0.5 : 1;
+  return RIFT_GATE_COOLDOWN * fast;
+}
+
 /* Step into the rift: out of this gate and out of its twin. */
 function useRiftGate(g) {
   if (!g) return false;
@@ -306,7 +313,17 @@ function useRiftGate(g) {
   player.vel.set(0, 0, 0);
   player.onGround = true;
   player.yaw = twin.yaw + Math.PI;
-  player.gateCdUntil = state.time + RIFT_GATE_COOLDOWN;
+  player.gateCdUntil = state.time + riftGateCooldown();
+  // the Rift Medallion (10-items) pays for coming out of a tear, and the Rift
+  // set adds an overshield on top of it (Medallions, Chapter 2 Season 2)
+  if (typeof hasBoon === 'function' && hasBoon('med_rift')) {
+    player.shield = Math.min(player.maxShield, player.shield + 5);
+    player.riftShieldUntil = state.time + 3;
+  }
+  if (typeof hasSet === 'function' && hasSet('rift')) {
+    player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 30);
+    player.riftSetUntil = state.time + 4;
+  }
   if (player.rig) {
     player.rig.group.position.set(at.x, ny, at.z);
     player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);

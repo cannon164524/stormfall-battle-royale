@@ -295,6 +295,8 @@ function updateGrenades(dt) {
       if (g.mesh.parent) g.mesh.parent.remove(g.mesh);
       grenades.splice(i, 1);
       if (g.pocket) spawnPocketEffect(g.pocket, g.pos);
+      else if (g.def && g.def.steam) spawnSteamCloud(g.pos, g.def.radius);
+      else if (g.def && g.def.mine) placeEmberMine(g.pos);
       else detonateShockwave(g.pos, g.def);
     }
   }

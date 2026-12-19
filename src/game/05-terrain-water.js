@@ -240,6 +240,8 @@ function updateLava(dt) {
   if (terrainHeight(p.x, p.z) > LAVA_Y - 0.35) return;  // on the lip, not in it
   if (p.y > LAVA_Y + 0.9) return;                 // jumped over it
   if (hasBoon('med_vent')) return;
+  // the season's flask is the same immunity, on a clock (60-rift-gear.js)
+  if (state.time < (player.thermalUntil || 0)) return;
   player.lavaAcc = (player.lavaAcc || 0) + dt;
   if (player.lavaAcc < 0.5) return;
   player.lavaAcc = 0;

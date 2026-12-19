@@ -18098,6 +18098,10 @@ body.perf #lobbyEl #dailyCrate.ready .crateArt svg { animation: none !important;
   body.ui14 #lobbyEl #dailyCrate .cratePips { display: none !important; }
 }
 
+/* The pickup line: the prompt sits over the HUD's other plates, so what E
+   takes is always the first thing read. */
+body.ui14 #hud #prompt { z-index: 12 !important; }
+
 /* =========================================================================
    SANDBOX DIRECTOR + PERFORMANCE READOUT
    The playtest panel, opened with F8 over a match, and the readout the

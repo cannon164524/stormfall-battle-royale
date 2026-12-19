@@ -227,6 +227,46 @@ const WEAPONS = {
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
      harder — up to three times. */
   infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },
+  /* THE RIFT AGE — the season's own family, and the hardware that tears open.
+     The rounds are glass and hinge: the Tearline's broad rifle, the Riftripper's
+     fast SMG, the Glassbreak's shatter buck, the Tearlance's long glass and the
+     Hinge's folding pistol. The Riftline and the Voidgate are the family's head.
+     ======================================================================= */
+  hinge: { name: 'Hinge Pistol', ammo: 'light', dmg: 32, rpm: 340, mag: 16, reload: 1.5, spread: 0.014, ads: 0.005, pellets: 1, hs: 2.0, range: 176, auto: false, sfx: 'pistol' },
+  tearline: { name: 'Tearline AR', ammo: 'medium', dmg: 31, rpm: 430, mag: 30, reload: 2.1, spread: 0.040, ads: 0.013, pellets: 1, hs: 1.6, range: 248, auto: true, sfx: 'ar' },
+  riftripper: { name: 'Riftripper SMG', ammo: 'light', dmg: 21, rpm: 790, mag: 32, reload: 1.8, spread: 0.050, ads: 0.026, pellets: 1, hs: 1.5, range: 132, auto: true, sfx: 'smg' },
+  glassbreak: { name: 'Glassbreak Shotgun', ammo: 'shells', dmg: 14, rpm: 120, mag: 6, reload: 2.7, spread: 0.050, ads: 0.035, pellets: 10, hs: 1.7, range: 78, auto: false, sfx: 'shotgun', perPellet: true },
+  tearlance: { name: 'Tearlance Sniper', ammo: 'heavy', dmg: 122, rpm: 45, mag: 3, reload: 2.8, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.5, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 540 },
+  mythic_riftline: { name: 'Riftline AR', ammo: 'medium', dmg: 40, rpm: 460, mag: 34, reload: 1.9, spread: 0.028, ads: 0.011, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.5, riftMark: 2.0, noMods: true },
+  exotic_voidgate: { name: 'Voidgate Rifle', ammo: 'medium', dmg: 58, rpm: 150, mag: 12, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.0, range: 330, auto: false, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 520, onHit: 'rift', riftPull: 2.4, riftMark: 3.0, noMods: true, pierce: true },
+  /* The Riftkeeper's own: a medium noMods rifle whose rounds pull the target
+     toward the shooter and mark them for the follow-up. */
+  riftkeeper_mythic: { name: "Riftkeeper's Verdict", ammo: 'medium', dmg: 42, rpm: 420, mag: 30, reload: 2.0, spread: 0.022, ads: 0.010, pellets: 1, hs: 1.8, range: 265, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.5, riftMark: 2.0, noMods: true },
+  /* The second melee mythic: three and a half metres of glass arc, up to three
+     bodies at once, and every elimination makes it hit harder. */
+  tearblade: { name: 'Tearblade', ammo: 'light', dmg: 68, rpm: 100, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.5, auto: false, sfx: 'throw', melee: true, noMods: true, cleave: 3, ramp: 0.18 },
+  /* THE CINDER SET — the mid-season's new guns, every one of them new to the
+     island, and the seasons 1-7 guns brought back out of the vault beside
+     them: the Bellows buck, the Pumice SMG, the Furnace rifle, the Pyre
+     pistol, the Tremor sniper, and the Crucible and the Hammerfall above
+     them. The vault returns the Drum Gun, the Tactical SMG, the Suppressed
+     Pistol, the Burst Rifle, the Holo Rifle, the Light Machine Gun, the
+     Combat Shotgun and the Hunting Rifle. */
+  bellows: { name: 'Bellows Shotgun', ammo: 'shells', dmg: 17, rpm: 86, mag: 6, reload: 2.6, spread: 0.050, ads: 0.034, pellets: 12, hs: 1.8, range: 86, auto: false, sfx: 'shotgun' },
+  pumice: { name: 'Pumice SMG', ammo: 'light', dmg: 20, rpm: 780, mag: 32, reload: 1.8, spread: 0.046, ads: 0.024, pellets: 1, hs: 1.5, range: 134, auto: true, sfx: 'smg' },
+  furnace: { name: 'Furnace Rifle', ammo: 'medium', dmg: 31, rpm: 430, mag: 30, reload: 2.1, spread: 0.036, ads: 0.013, pellets: 1, hs: 1.65, range: 250, auto: true, sfx: 'ar', bulletSpeed: 560 },
+  pyre: { name: 'Pyre Pistol', ammo: 'light', dmg: 35, rpm: 320, mag: 14, reload: 1.4, spread: 0.013, ads: 0.005, pellets: 1, burst: 2, hs: 2.0, range: 176, auto: false, sfx: 'pistol' },
+  tremor: { name: 'Tremor Sniper', ammo: 'heavy', dmg: 122, rpm: 44, mag: 3, reload: 2.7, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.5, range: 424, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 546 },
+  mythic_crucible: { name: 'Crucible Rifle', ammo: 'medium', dmg: 42, rpm: 460, mag: 34, reload: 1.9, spread: 0.026, ads: 0.010, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.6, riftMark: 2.0 },
+  exotic_hammer: { name: 'Hammerfall Launcher', ammo: 'medium', dmg: 74, rpm: 60, mag: 5, reload: 2.8, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.5, range: 250, auto: false, sfx: 'ar', onHit: 'explode', blastR: 4.6, blastDmg: 66, bulletSpeed: 250 },
+  drum: { name: 'Drum Gun', ammo: 'light', dmg: 19, rpm: 780, mag: 50, reload: 3.4, spread: 0.020, ads: 0.013, pellets: 1, hs: 1.4, range: 145, auto: true, sfx: 'smg' },
+  tacsmg: { name: 'Tactical SMG', ammo: 'light', dmg: 17, rpm: 800, mag: 30, reload: 1.9, spread: 0.013, ads: 0.007, pellets: 1, hs: 1.6, range: 155, auto: true, sfx: 'smg' },
+  silenced: { name: 'Suppressed Pistol', ammo: 'light', dmg: 24, rpm: 400, mag: 16, reload: 1.5, spread: 0.012, ads: 0.006, pellets: 1, hs: 2.1, range: 175, auto: true, sfx: 'pistol' },
+  burst: { name: 'Burst Rifle', ammo: 'medium', dmg: 30, rpm: 200, mag: 27, reload: 2.6, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.75, range: 250, auto: false, sfx: 'ar' },
+  holo: { name: 'Holo Rifle', ammo: 'medium', dmg: 33, rpm: 320, mag: 24, reload: 2.5, spread: 0.034, ads: 0.0001, pellets: 1, hs: 1.75, range: 250, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 620 },
+  lmg: { name: 'Light Machine Gun', ammo: 'medium', dmg: 28, rpm: 470, mag: 60, reload: 3.4, spread: 0.024, ads: 0.013, pellets: 1, hs: 1.6, range: 210, auto: true, sfx: 'ar' },
+  combat: { name: 'Combat Shotgun', ammo: 'shells', dmg: 13, rpm: 170, mag: 8, reload: 2.9, spread: 0.050, ads: 0.032, pellets: 10, hs: 1.7, range: 80, auto: true, sfx: 'shotgun' },
+  hunting: { name: 'Hunting Rifle', ammo: 'medium', dmg: 78, rpm: 55, mag: 5, reload: 2.9, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.1, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 420 },
 };
 
 /* No emitters survived the vault: every gun uses cartridges again. */
@@ -237,9 +277,11 @@ const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geys
 const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
 /* CHAPTER 2: the caldera's forged guns, the Reaper back out of the vault, and
-   the Infinite Edge — a melee mythic, so it is a rare roll too. */
-const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge'];
-const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
+   the Infinite Edge — a melee mythic, so it is a rare roll too. Season 2 adds
+   the Rift Age family's two heads and its second blade. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge',
+  'mythic_riftline', 'tearblade', 'mythic_crucible'];
+const EXOTIC_WEAPONS = ['exotic_pulseblaster', 'exotic_voidgate', 'exotic_hammer'];
 
 /* Which blocky gun body each water weapon wears. */
 const SPECIAL_BASE = {
@@ -308,6 +350,24 @@ const SPECIAL_BASE = {
   sporecaster: 'nova',
   vulcanminigun: 'minigun',
   infiniteedge: 'harpoon',
+  /* The Rift Age's family: the same bodies, in the season's glass */
+  hinge: 'pistol',
+  tearline: 'ar',
+  riftripper: 'smg',
+  glassbreak: 'shotgun',
+  tearlance: 'sniper',
+  mythic_riftline: 'ar',
+  exotic_voidgate: 'redeye',
+  riftkeeper_mythic: 'ar',
+  tearblade: 'harpoon',
+  /* The Cinder set: the new guns and the seasons 1-7 returns */
+  bellows: 'shotgun',
+  pumice: 'smg',
+  furnace: 'ar',
+  pyre: 'pistol',
+  tremor: 'sniper',
+  mythic_crucible: 'ar',
+  exotic_hammer: 'nova',
 };
 
 /* Anything still sitting in the vaulted table is gone for good. */
@@ -357,28 +417,30 @@ const FLOOD_WEAPON_POOL = [
   'sluice', 'sluice',
 ];
 
-/* CHAPTER 2 loot table: the caldera's own hardware, the Reaper back out of the
-   vault, and a curated set of day-one classics. Nothing from the drowned or
-   flooded sets is in it — those guns are still in WEAPONS so an old loadout
-   still resolves, but no floor, chest, bot or shop hands one out. */
+/* CHAPTER 2 loot table: the Cinder set — the mid-season's new guns and the
+   seasons 1-7 guns back out of the vault. Nothing from the drowned or flooded
+   sets is in it — those guns are still in WEAPONS so an old loadout still
+   resolves, but no floor, chest, bot or shop hands one out. */
 const CHAPTER2_WEAPON_POOL = [
-  // sidearms and close range
-  'emberburst', 'emberburst',
-  'cinder', 'cinder', 'cinder',
-  'trenchbreaker', 'trenchbreaker',
-  // mid range
-  'scoria', 'scoria', 'scoria',
-  'magma', 'magma',
-  // the Sporecaster is a gun people go looking for: it is a normal roll now,
-  // not the one ticket it used to be
-  'sporecaster', 'sporecaster', 'sporecaster',
-  'pulseblaster', 'pulseblaster',
+  // the new guns, up close
+  'pyre', 'pyre',
+  'pumice', 'pumice', 'pumice',
+  'bellows', 'bellows',
+  // ... and the seasons 1-7 back out of the vault
+  'drum', 'drum',
+  'tacsmg', 'tacsmg',
+  'silenced',
+  'combat', 'combat',
+  // the new rifle, and the old rifle beside it
+  'furnace', 'furnace', 'furnace',
+  'burst', 'burst',
+  'holo', 'holo',
+  'lmg',
+  // the new long gun and the old one
+  'tremor', 'tremor',
+  'hunting',
   // the Volcanic Minigun is not in the pool: it is a rare roll of its own
   // (rollLootItem and rollChestWeapon), so it stays a find and not a habit
-  // the curated returning set
-  'pistol', 'ar', 'smg', 'shotgun',
-  'scopedar', 'sniper', 'revolver', 'doublebarrel',
-  'reaper',
 ];
 
 const LOOT_WEAPON_POOL = CHAPTER2_WEAPON_POOL;
@@ -851,6 +913,25 @@ GUN_ICONS.infiniteedge = GUN_ICONS.harpoon;
 GUN_ICONS.warden_mythic = GUN_ICONS.ar;
 GUN_ICONS.ash_mythic = GUN_ICONS.nova;
 GUN_ICONS.slagmaw_mythic = GUN_ICONS.shotgun;
+/* The Rift Age's family wears the bodies it fires from, with one drawn gun of
+   its own: the season's tear, a rifle speared through by a standing rent. */
+GUN_ICONS.hinge = GUN_ICONS.pistol;
+GUN_ICONS.tearline = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="27" width="34" height="7" rx="3"/><rect x="38" y="29" width="14" height="4" rx="2"/><rect x="50" y="27" width="7" height="8" rx="3"/><path d="M18 34h9l-3 12h-9z"/><path d="M12 22h18l3 4H9z" opacity=".75"/><path d="M34 16c3 5-2 8 1 12s-1 8 2 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></svg>';
+GUN_ICONS.riftripper = GUN_ICONS.smg;
+GUN_ICONS.glassbreak = GUN_ICONS.shotgun;
+GUN_ICONS.tearlance = GUN_ICONS.sniper;
+GUN_ICONS.mythic_riftline = GUN_ICONS.tearline;
+GUN_ICONS.exotic_voidgate = GUN_ICONS.redeye;
+GUN_ICONS.riftkeeper_mythic = GUN_ICONS.tearline;
+GUN_ICONS.tearblade = GUN_ICONS.harpoon;
+/* The Cinder set: the new guns wear the bodies they fire from */
+GUN_ICONS.bellows = GUN_ICONS.shotgun;
+GUN_ICONS.pumice = GUN_ICONS.smg;
+GUN_ICONS.furnace = GUN_ICONS.ar;
+GUN_ICONS.pyre = GUN_ICONS.pistol;
+GUN_ICONS.tremor = GUN_ICONS.sniper;
+GUN_ICONS.mythic_crucible = GUN_ICONS.tearline;
+GUN_ICONS.exotic_hammer = GUN_ICONS.nova;
 GUN_ICONS.attach = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="24" width="32" height="8" rx="3"/><rect x="22" y="18" width="8" height="6" rx="2"/><rect x="34" y="32" width="8" height="12" rx="2"/><circle cx="48" cy="28" r="5"/></svg>';
 
 /* Season 7 pirate hardware — every gun gets a drawn silhouette instead of a
@@ -1523,6 +1604,8 @@ const MEDAL_ART = {
   med_storm: '<path d="M34 12L20 36h9l-3 16 14-24h-9z" stroke-width="3" fill="currentColor" stroke="none"/>',
   med_hunt: '<circle cx="32" cy="34" r="9" stroke-width="3.5" fill="none"/><path d="M32 18v7M32 43v7M16 34h7M41 34h7" stroke-width="3.5" stroke-linecap="round"/>',
   med_shell: '<path d="M32 18l12 5v9c0 8-6 13-12 16-6-3-12-8-12-16v-9z" stroke-width="3.5" fill="none"/>',
+  // the Rift Age's own: a standing tear through the medallion
+  med_rift: '<path d="M28 16c4 6-3 9 1 14s-1 10 2 14" stroke-width="3.5" stroke-linecap="round"/><path d="M37 16c-4 6 3 9-1 14s1 10-2 14" stroke-width="3.5" stroke-linecap="round"/>',
 };
 for (const key in MEDAL_ART) {
   GUN_ICONS[key] = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linejoin="round">' +
@@ -1541,6 +1624,8 @@ GUN_ICONS.scav = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="16
 GUN_ICONS.synth = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="24" width="10" height="20" rx="3"/><rect x="22" y="24" width="10" height="20" rx="3"/><rect x="36" y="24" width="10" height="20" rx="3"/><path d="M52 14l8 16h-9l7 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 GUN_ICONS.frag = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="38" r="13"/><rect x="27" y="16" width="10" height="8" rx="2"/><rect x="30" y="10" width="4" height="7" rx="2"/><rect x="26" y="26" width="12" height="3" opacity=".35"/><circle cx="26" cy="36" r="2.4" fill="#0b1a2b"/><circle cx="38" cy="36" r="2.4" fill="#0b1a2b"/></svg>';
 GUN_ICONS.grappler = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="26" width="26" height="10" rx="2"/><rect x="30" y="29" width="12" height="4" rx="1"/><path d="M42 31h8l4-8h6l-6 10 6 10h-6l-4-8h-8z" opacity=".9"/><rect x="14" y="36" width="10" height="14" rx="2"/><rect x="10" y="20" width="14" height="6" rx="2"/></svg>';
+GUN_ICONS.shard = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 8l16 12-6 20-10 10-10-10-6-20z"/><path d="M26 40l6 8 6-8" fill="none" stroke="#0b1a2b" stroke-width="3"/></svg>';
+GUN_ICONS.lantern = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M20 16h24v8H20z"/><rect x="24" y="24" width="16" height="22" rx="3"/><path d="M26 46h12" stroke="#0b1a2b" stroke-width="3"/><path d="M32 14v-6" stroke="#0b1a2b" stroke-width="4"/></svg>';
 
 const HEALS = {
   bandage: { name: 'Bandage', icon: 'bandage', time: 0.9, hp: 15, color: '#e8e0d0' },
@@ -1559,12 +1644,19 @@ const HEALS = {
      be interrupted mid-fight like a med kit. */
   roast: { name: 'Roasted Catch', icon: 'bandage', time: 1.0, hp: 25, color: '#e8a05a' },
   feather: { name: 'Ash Feather', icon: 'minishield', time: 1.0, shield: 20, color: '#d8cbb0' },
+  /* The Rift Age's thermal flask: eight seconds in which the caldera cannot
+     burn you (60-rift-gear.js reads player.thermalUntil). */
+  thermal: { name: 'Thermal Flask', icon: 'chugjug', time: 1.2, hp: 0, thermal: 8, color: '#ffb04a' },
 };
 
 const GRENADES = {
   shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54, noFall: true },
   impulse: { name: 'Impulse Grenade', icon: 'impulse', color: '#5eead4', radius: 9, force: 68, selfOnly: true },
   frag: { name: 'Frag Grenade', icon: 'frag', color: '#ff8c42', radius: 7.5, force: 26, dmg: 72 },
+  /* The Rift Age's own: the steam grenade a cloud that hides and throws, the
+     ember mine placed at the feet and burst like a lava bomb. */
+  steam: { name: 'Steam Grenade', icon: 'mist', color: '#e8f4ff', radius: 6, force: 0, steam: true },
+  embermine: { name: 'Ember Mine', icon: 'frag', color: '#ff7a2a', radius: 7.5, force: 0, mine: true },
 };
 
 /* Pocket abilities — pick one before each match. */
@@ -1614,6 +1706,14 @@ function makeGrappler() {
 const ROD_USES = 5;
 function makeRod() {
   return { kind: 'rod', type: 'rod', uses: ROD_USES, name: 'Fishing Rod' };
+}
+/* The Rift Age's own kit (60-rift-gear.js): a lantern that plants a tear you
+   can come back to, and the season material. */
+function makeLantern() {
+  return { kind: 'lantern', type: 'lantern', uses: RIFT_LANTERN_USES, name: 'Rift Lantern', anchor: null, anchorUntil: 0 };
+}
+function makeRiftShard(count) {
+  return { kind: 'shard', amount: count || 1, name: 'Rift Shard' };
 }
 GUN_ICONS.rod = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M9 55L45 12l5 4L18 59z"/><path d="M45 12q10-5 13 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M54 30l-4 6 4 6 4-6z"/></svg>';
 GUN_ICONS.vaultkey = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="21" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="6"/><rect x="33" y="29" width="24" height="6"/><rect x="45" y="35" width="5" height="9"/><rect x="53" y="35" width="5" height="7"/></svg>';
@@ -1774,13 +1874,15 @@ const BOONS = {
   med_ember: { name: 'Ember Medallion', color: '#ff8c42', icon: 'medal_storm', medal: true, desc: '+12% WEAPON DAMAGE' },
   med_crust: { name: 'Crust Medallion', color: '#9a8f84', icon: 'medal_shell', medal: true, desc: '-20% DAMAGE TAKEN' },
   med_vent: { name: 'Vent Medallion', color: '#ffb04a', icon: 'medal_tide', medal: true, desc: 'THE LAVA DOES NOT BURN YOU' },
+  // ---- The Rift Age: the Riftkeeper's, and the season's own ----
+  med_rift: { name: 'Rift Medallion', color: '#c06bff', icon: 'medal_rift', medal: true, desc: 'RIFTS RECHARGE TWICE AS FAST · STEPPING OUT OF ONE PAYS 5 SHIELD' },
 };
 /* The token never rolls as a random boon — it only comes out of a chest. */
 const BOON_TYPES = ['radar', 'regen', 'boots', 'plate', 'scav', 'synth'];
 /* Medallions never roll: a boss leaves one behind when it falls. The drowned
    four are kept as data so an old save still resolves, but they are in no
    list, so nothing hands one out any more. */
-const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent'];
+const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent', 'med_rift'];
 
 /* Two medallions that only pay when you wear both of them. */
 const MEDAL_SETS = {
@@ -1788,6 +1890,9 @@ const MEDAL_SETS = {
   hunt: { name: 'HUNT SET', needs: ['med_hunt', 'med_shell'], desc: '-10% DAMAGE TAKEN' },
   warden: { name: 'WARDEN SET', needs: ['med_warden', 'med_ember'], desc: 'THE MARKED ONE HITS HARDER' },
   vent: { name: 'VENT SET', needs: ['med_crust', 'med_vent'], desc: 'THE CALDERA CANNOT TOUCH YOU' },
+  // the Rift Age's set: the Riftkeeper's medallion with the Vent one, so the
+  // set is a caldera find and a rift find at once
+  rift: { name: 'RIFT SET', needs: ['med_rift', 'med_vent'], desc: 'A RIFT ARRIVAL GRANTS 30 OVERSHIELD FOR 4 s' },
 };
 
 function hasSet(id) {
@@ -1920,6 +2025,8 @@ function itemIconHTML(item) {
   if (item.kind === 'token') return GUN_ICONS.token;
   if (item.kind === 'rod') return GUN_ICONS.rod;
   if (item.kind === 'vaultkey') return GUN_ICONS.vaultkey;
+  if (item.kind === 'shard') return GUN_ICONS.shard || GUN_ICONS.ammo;
+  if (item.kind === 'lantern') return GUN_ICONS.lantern || GUN_ICONS.ammo;
   return GUN_ICONS.ammo;
 }
 /* '#rrggbb' to rgba(). Item colours are always hex, but accept the short form
@@ -1947,6 +2054,8 @@ function itemColor(item) {
   if (item.kind === 'rod') return '#9be84f';
   if (item.kind === 'vaultkey') return '#ffc844';
   if (item.kind === 'ember') return '#ff7a2a';
+  if (item.kind === 'shard') return '#c06bff';
+  if (item.kind === 'lantern') return '#c06bff';
   return '#c9c9c9';
 }
 function itemLabel(item) {
@@ -1965,6 +2074,8 @@ function itemLabel(item) {
   if (item.kind === 'rod') return 'Fishing Rod';
   if (item.kind === 'vaultkey') return item.name || 'Vault Key';
   if (item.kind === 'ember') return 'Ember Ore';
+  if (item.kind === 'shard') return 'Rift Shard';
+  if (item.kind === 'lantern') return 'Rift Lantern';
   return 'Item';
 }
 function itemMeta(item) {
@@ -1980,6 +2091,8 @@ function itemMeta(item) {
   if (item.kind === 'rod') return 'FISHING ROD · ' + (item.uses || 0) + ' CASTS';
   if (item.kind === 'vaultkey') return 'UNLOCKS ITS TOWN\'S VAULT';
   if (item.kind === 'ember') return 'EMBER ORE · +' + (item.count || 30) + ' WOOD';
+  if (item.kind === 'shard') return 'RIFT SHARD · SPEND AT THE BENCH';
+  if (item.kind === 'lantern') return 'RIFT LANTERN · PLANT A TEAR · RETURN TO IT';
   return '';
 }
 function itemColorHex(item) {
