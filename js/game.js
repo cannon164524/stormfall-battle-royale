@@ -297,6 +297,14 @@ const riftAge = {
   skyMix: 0,             // how far the violet has taken the sky
 };
 
+/* ---- THE RIFTKEEPER ----
+   The caldera's fourth boss holds THE RIFTMOUTH and carries the Riftkeeper's
+   Verdict. It is part of the boss table and the medallion table; the rules are
+   in 59-riftkeeper.js. */
+const riftkeeper = {
+  mark: null,            // the ring of standing tears around its ground
+};
+
 /* ---- RIFT RUSH ----
    The season's own mode: no storm, a ground start and one route of six gates up
    the mountain. Each gate throws you on along the route with no fall damage;
@@ -319,6 +327,33 @@ const riftRush = {
   beacon: null,         // the summit beacon, opened by the sixth gate
   beaconRing: null,
   beaconBeam: null,
+};
+
+/* ---- THE RIFT AGE GEAR ----
+   The season's own kit. The rules are in 60-rift-gear.js; the numbers live here
+   with the match's state, so the boot can reset them. */
+const RIFT_STEAM_R = 6;                  // metres of a steam cloud
+const RIFT_STEAM_TIME = 7;               // seconds a cloud hangs
+const RIFT_STEAM_SHOVE = 9;              // m/s the cloud throws those inside it
+const RIFT_MINE_R = 3.2;                 // metres from the mine that trip it
+const RIFT_MINE_BLAST = 7.5;             // the blast's radius, a lava bomb's own
+const RIFT_MINE_LIFE = 60;               // seconds a mine waits before it pops
+const RIFT_LANTERN_TIME = 8;             // seconds between plant and return
+const RIFT_LANTERN_USES = 3;             // plants the lantern holds before it is spent
+const RIFT_SHARD_REROLL = 5;             // shards a bench re-roll costs
+const MINECART_LOOP_R = 26;              // metres of the rail's loop
+const MINECART_SPEED = 0.9;              // radians a second around the loop
+const riftGear = {
+  steam: [],            // the steam clouds the grenade leaves
+  mines: [],            // the ember mines waiting in the ground
+};
+const minecart = {
+  ready: false,
+  cart: null,
+  rail: null,
+  centre: null,
+  t: 0,
+  aboard: false,
 };
 
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
@@ -1432,6 +1467,8 @@ function updateLava(dt) {
   if (terrainHeight(p.x, p.z) > LAVA_Y - 0.35) return;  // on the lip, not in it
   if (p.y > LAVA_Y + 0.9) return;                 // jumped over it
   if (hasBoon('med_vent')) return;
+  // the season's flask is the same immunity, on a clock (60-rift-gear.js)
+  if (state.time < (player.thermalUntil || 0)) return;
   player.lavaAcc = (player.lavaAcc || 0) + dt;
   if (player.lavaAcc < 0.5) return;
   player.lavaAcc = 0;
@@ -4824,6 +4861,46 @@ const WEAPONS = {
   /* Mythic melee: no mods, no ammo, and every elimination with it makes it hit
      harder — up to three times. */
   infiniteedge: { name: 'Infinite Edge', ammo: 'light', dmg: 60, rpm: 110, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.2, auto: false, sfx: 'throw', melee: true, noMods: true },
+  /* THE RIFT AGE — the season's own family, and the hardware that tears open.
+     The rounds are glass and hinge: the Tearline's broad rifle, the Riftripper's
+     fast SMG, the Glassbreak's shatter buck, the Tearlance's long glass and the
+     Hinge's folding pistol. The Riftline and the Voidgate are the family's head.
+     ======================================================================= */
+  hinge: { name: 'Hinge Pistol', ammo: 'light', dmg: 32, rpm: 340, mag: 16, reload: 1.5, spread: 0.014, ads: 0.005, pellets: 1, hs: 2.0, range: 176, auto: false, sfx: 'pistol' },
+  tearline: { name: 'Tearline AR', ammo: 'medium', dmg: 31, rpm: 430, mag: 30, reload: 2.1, spread: 0.040, ads: 0.013, pellets: 1, hs: 1.6, range: 248, auto: true, sfx: 'ar' },
+  riftripper: { name: 'Riftripper SMG', ammo: 'light', dmg: 21, rpm: 790, mag: 32, reload: 1.8, spread: 0.050, ads: 0.026, pellets: 1, hs: 1.5, range: 132, auto: true, sfx: 'smg' },
+  glassbreak: { name: 'Glassbreak Shotgun', ammo: 'shells', dmg: 14, rpm: 120, mag: 6, reload: 2.7, spread: 0.050, ads: 0.035, pellets: 10, hs: 1.7, range: 78, auto: false, sfx: 'shotgun', perPellet: true },
+  tearlance: { name: 'Tearlance Sniper', ammo: 'heavy', dmg: 122, rpm: 45, mag: 3, reload: 2.8, spread: 0.026, ads: 0.0001, pellets: 1, hs: 2.5, range: 420, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 540 },
+  mythic_riftline: { name: 'Riftline AR', ammo: 'medium', dmg: 40, rpm: 460, mag: 34, reload: 1.9, spread: 0.028, ads: 0.011, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.5, riftMark: 2.0, noMods: true },
+  exotic_voidgate: { name: 'Voidgate Rifle', ammo: 'medium', dmg: 58, rpm: 150, mag: 12, reload: 2.6, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.0, range: 330, auto: false, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 520, onHit: 'rift', riftPull: 2.4, riftMark: 3.0, noMods: true, pierce: true },
+  /* The Riftkeeper's own: a medium noMods rifle whose rounds pull the target
+     toward the shooter and mark them for the follow-up. */
+  riftkeeper_mythic: { name: "Riftkeeper's Verdict", ammo: 'medium', dmg: 42, rpm: 420, mag: 30, reload: 2.0, spread: 0.022, ads: 0.010, pellets: 1, hs: 1.8, range: 265, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.5, riftMark: 2.0, noMods: true },
+  /* The second melee mythic: three and a half metres of glass arc, up to three
+     bodies at once, and every elimination makes it hit harder. */
+  tearblade: { name: 'Tearblade', ammo: 'light', dmg: 68, rpm: 100, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.5, auto: false, sfx: 'throw', melee: true, noMods: true, cleave: 3, ramp: 0.18 },
+  /* THE CINDER SET — the mid-season's new guns, every one of them new to the
+     island, and the seasons 1-7 guns brought back out of the vault beside
+     them: the Bellows buck, the Pumice SMG, the Furnace rifle, the Pyre
+     pistol, the Tremor sniper, and the Crucible and the Hammerfall above
+     them. The vault returns the Drum Gun, the Tactical SMG, the Suppressed
+     Pistol, the Burst Rifle, the Holo Rifle, the Light Machine Gun, the
+     Combat Shotgun and the Hunting Rifle. */
+  bellows: { name: 'Bellows Shotgun', ammo: 'shells', dmg: 17, rpm: 86, mag: 6, reload: 2.6, spread: 0.050, ads: 0.034, pellets: 12, hs: 1.8, range: 86, auto: false, sfx: 'shotgun' },
+  pumice: { name: 'Pumice SMG', ammo: 'light', dmg: 20, rpm: 780, mag: 32, reload: 1.8, spread: 0.046, ads: 0.024, pellets: 1, hs: 1.5, range: 134, auto: true, sfx: 'smg' },
+  furnace: { name: 'Furnace Rifle', ammo: 'medium', dmg: 31, rpm: 430, mag: 30, reload: 2.1, spread: 0.036, ads: 0.013, pellets: 1, hs: 1.65, range: 250, auto: true, sfx: 'ar', bulletSpeed: 560 },
+  pyre: { name: 'Pyre Pistol', ammo: 'light', dmg: 35, rpm: 320, mag: 14, reload: 1.4, spread: 0.013, ads: 0.005, pellets: 1, burst: 2, hs: 2.0, range: 176, auto: false, sfx: 'pistol' },
+  tremor: { name: 'Tremor Sniper', ammo: 'heavy', dmg: 122, rpm: 44, mag: 3, reload: 2.7, spread: 0.024, ads: 0.0001, pellets: 1, hs: 2.5, range: 424, auto: false, sfx: 'sniper', scoped: true, zoom: '6X', scopedFov: 24, scope: 'sniper', bulletSpeed: 546 },
+  mythic_crucible: { name: 'Crucible Rifle', ammo: 'medium', dmg: 42, rpm: 460, mag: 34, reload: 1.9, spread: 0.026, ads: 0.010, pellets: 1, hs: 1.8, range: 280, auto: true, sfx: 'ar', onHit: 'rift', riftPull: 1.6, riftMark: 2.0 },
+  exotic_hammer: { name: 'Hammerfall Launcher', ammo: 'medium', dmg: 74, rpm: 60, mag: 5, reload: 2.8, spread: 0.028, ads: 0.014, pellets: 1, hs: 1.5, range: 250, auto: false, sfx: 'ar', onHit: 'explode', blastR: 4.6, blastDmg: 66, bulletSpeed: 250 },
+  drum: { name: 'Drum Gun', ammo: 'light', dmg: 19, rpm: 780, mag: 50, reload: 3.4, spread: 0.020, ads: 0.013, pellets: 1, hs: 1.4, range: 145, auto: true, sfx: 'smg' },
+  tacsmg: { name: 'Tactical SMG', ammo: 'light', dmg: 17, rpm: 800, mag: 30, reload: 1.9, spread: 0.013, ads: 0.007, pellets: 1, hs: 1.6, range: 155, auto: true, sfx: 'smg' },
+  silenced: { name: 'Suppressed Pistol', ammo: 'light', dmg: 24, rpm: 400, mag: 16, reload: 1.5, spread: 0.012, ads: 0.006, pellets: 1, hs: 2.1, range: 175, auto: true, sfx: 'pistol' },
+  burst: { name: 'Burst Rifle', ammo: 'medium', dmg: 30, rpm: 200, mag: 27, reload: 2.6, spread: 0.026, ads: 0.012, pellets: 1, burst: 3, hs: 1.75, range: 250, auto: false, sfx: 'ar' },
+  holo: { name: 'Holo Rifle', ammo: 'medium', dmg: 33, rpm: 320, mag: 24, reload: 2.5, spread: 0.034, ads: 0.0001, pellets: 1, hs: 1.75, range: 250, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'reddot', bulletSpeed: 620 },
+  lmg: { name: 'Light Machine Gun', ammo: 'medium', dmg: 28, rpm: 470, mag: 60, reload: 3.4, spread: 0.024, ads: 0.013, pellets: 1, hs: 1.6, range: 210, auto: true, sfx: 'ar' },
+  combat: { name: 'Combat Shotgun', ammo: 'shells', dmg: 13, rpm: 170, mag: 8, reload: 2.9, spread: 0.050, ads: 0.032, pellets: 10, hs: 1.7, range: 80, auto: true, sfx: 'shotgun' },
+  hunting: { name: 'Hunting Rifle', ammo: 'medium', dmg: 78, rpm: 55, mag: 5, reload: 2.9, spread: 0.020, ads: 0.0001, pellets: 1, hs: 2.1, range: 340, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 420 },
 };
 
 /* No emitters survived the vault: every gun uses cartridges again. */
@@ -4834,9 +4911,11 @@ const WATER_EXOTIC_WEAPONS = ['exotic_undertow', 'exotic_coralgun', 'exotic_geys
 const FLOOD_MYTHIC_WEAPONS = ['mythic_ranger', 'mythic_sluice', 'mythic_silt'];
 const FLOOD_EXOTIC_WEAPONS = ['exotic_maelstrom', 'exotic_beacon', 'exotic_seawall'];
 /* CHAPTER 2: the caldera's forged guns, the Reaper back out of the vault, and
-   the Infinite Edge — a melee mythic, so it is a rare roll too. */
-const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge'];
-const EXOTIC_WEAPONS = ['exotic_pulseblaster'];
+   the Infinite Edge — a melee mythic, so it is a rare roll too. Season 2 adds
+   the Rift Age family's two heads and its second blade. */
+const MYTHIC_WEAPONS = ['mythic_pulseblaster', 'mythic_reaper', 'infiniteedge',
+  'mythic_riftline', 'tearblade', 'mythic_crucible'];
+const EXOTIC_WEAPONS = ['exotic_pulseblaster', 'exotic_voidgate', 'exotic_hammer'];
 
 /* Which blocky gun body each water weapon wears. */
 const SPECIAL_BASE = {
@@ -4905,6 +4984,24 @@ const SPECIAL_BASE = {
   sporecaster: 'nova',
   vulcanminigun: 'minigun',
   infiniteedge: 'harpoon',
+  /* The Rift Age's family: the same bodies, in the season's glass */
+  hinge: 'pistol',
+  tearline: 'ar',
+  riftripper: 'smg',
+  glassbreak: 'shotgun',
+  tearlance: 'sniper',
+  mythic_riftline: 'ar',
+  exotic_voidgate: 'redeye',
+  riftkeeper_mythic: 'ar',
+  tearblade: 'harpoon',
+  /* The Cinder set: the new guns and the seasons 1-7 returns */
+  bellows: 'shotgun',
+  pumice: 'smg',
+  furnace: 'ar',
+  pyre: 'pistol',
+  tremor: 'sniper',
+  mythic_crucible: 'ar',
+  exotic_hammer: 'nova',
 };
 
 /* Anything still sitting in the vaulted table is gone for good. */
@@ -4954,28 +5051,30 @@ const FLOOD_WEAPON_POOL = [
   'sluice', 'sluice',
 ];
 
-/* CHAPTER 2 loot table: the caldera's own hardware, the Reaper back out of the
-   vault, and a curated set of day-one classics. Nothing from the drowned or
-   flooded sets is in it — those guns are still in WEAPONS so an old loadout
-   still resolves, but no floor, chest, bot or shop hands one out. */
+/* CHAPTER 2 loot table: the Cinder set — the mid-season's new guns and the
+   seasons 1-7 guns back out of the vault. Nothing from the drowned or flooded
+   sets is in it — those guns are still in WEAPONS so an old loadout still
+   resolves, but no floor, chest, bot or shop hands one out. */
 const CHAPTER2_WEAPON_POOL = [
-  // sidearms and close range
-  'emberburst', 'emberburst',
-  'cinder', 'cinder', 'cinder',
-  'trenchbreaker', 'trenchbreaker',
-  // mid range
-  'scoria', 'scoria', 'scoria',
-  'magma', 'magma',
-  // the Sporecaster is a gun people go looking for: it is a normal roll now,
-  // not the one ticket it used to be
-  'sporecaster', 'sporecaster', 'sporecaster',
-  'pulseblaster', 'pulseblaster',
+  // the new guns, up close
+  'pyre', 'pyre',
+  'pumice', 'pumice', 'pumice',
+  'bellows', 'bellows',
+  // ... and the seasons 1-7 back out of the vault
+  'drum', 'drum',
+  'tacsmg', 'tacsmg',
+  'silenced',
+  'combat', 'combat',
+  // the new rifle, and the old rifle beside it
+  'furnace', 'furnace', 'furnace',
+  'burst', 'burst',
+  'holo', 'holo',
+  'lmg',
+  // the new long gun and the old one
+  'tremor', 'tremor',
+  'hunting',
   // the Volcanic Minigun is not in the pool: it is a rare roll of its own
   // (rollLootItem and rollChestWeapon), so it stays a find and not a habit
-  // the curated returning set
-  'pistol', 'ar', 'smg', 'shotgun',
-  'scopedar', 'sniper', 'revolver', 'doublebarrel',
-  'reaper',
 ];
 
 const LOOT_WEAPON_POOL = CHAPTER2_WEAPON_POOL;
@@ -5448,6 +5547,25 @@ GUN_ICONS.infiniteedge = GUN_ICONS.harpoon;
 GUN_ICONS.warden_mythic = GUN_ICONS.ar;
 GUN_ICONS.ash_mythic = GUN_ICONS.nova;
 GUN_ICONS.slagmaw_mythic = GUN_ICONS.shotgun;
+/* The Rift Age's family wears the bodies it fires from, with one drawn gun of
+   its own: the season's tear, a rifle speared through by a standing rent. */
+GUN_ICONS.hinge = GUN_ICONS.pistol;
+GUN_ICONS.tearline = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="6" y="27" width="34" height="7" rx="3"/><rect x="38" y="29" width="14" height="4" rx="2"/><rect x="50" y="27" width="7" height="8" rx="3"/><path d="M18 34h9l-3 12h-9z"/><path d="M12 22h18l3 4H9z" opacity=".75"/><path d="M34 16c3 5-2 8 1 12s-1 8 2 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></svg>';
+GUN_ICONS.riftripper = GUN_ICONS.smg;
+GUN_ICONS.glassbreak = GUN_ICONS.shotgun;
+GUN_ICONS.tearlance = GUN_ICONS.sniper;
+GUN_ICONS.mythic_riftline = GUN_ICONS.tearline;
+GUN_ICONS.exotic_voidgate = GUN_ICONS.redeye;
+GUN_ICONS.riftkeeper_mythic = GUN_ICONS.tearline;
+GUN_ICONS.tearblade = GUN_ICONS.harpoon;
+/* The Cinder set: the new guns wear the bodies they fire from */
+GUN_ICONS.bellows = GUN_ICONS.shotgun;
+GUN_ICONS.pumice = GUN_ICONS.smg;
+GUN_ICONS.furnace = GUN_ICONS.ar;
+GUN_ICONS.pyre = GUN_ICONS.pistol;
+GUN_ICONS.tremor = GUN_ICONS.sniper;
+GUN_ICONS.mythic_crucible = GUN_ICONS.tearline;
+GUN_ICONS.exotic_hammer = GUN_ICONS.nova;
 GUN_ICONS.attach = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="16" y="24" width="32" height="8" rx="3"/><rect x="22" y="18" width="8" height="6" rx="2"/><rect x="34" y="32" width="8" height="12" rx="2"/><circle cx="48" cy="28" r="5"/></svg>';
 
 /* Season 7 pirate hardware — every gun gets a drawn silhouette instead of a
@@ -6120,6 +6238,8 @@ const MEDAL_ART = {
   med_storm: '<path d="M34 12L20 36h9l-3 16 14-24h-9z" stroke-width="3" fill="currentColor" stroke="none"/>',
   med_hunt: '<circle cx="32" cy="34" r="9" stroke-width="3.5" fill="none"/><path d="M32 18v7M32 43v7M16 34h7M41 34h7" stroke-width="3.5" stroke-linecap="round"/>',
   med_shell: '<path d="M32 18l12 5v9c0 8-6 13-12 16-6-3-12-8-12-16v-9z" stroke-width="3.5" fill="none"/>',
+  // the Rift Age's own: a standing tear through the medallion
+  med_rift: '<path d="M28 16c4 6-3 9 1 14s-1 10 2 14" stroke-width="3.5" stroke-linecap="round"/><path d="M37 16c-4 6 3 9-1 14s1 10-2 14" stroke-width="3.5" stroke-linecap="round"/>',
 };
 for (const key in MEDAL_ART) {
   GUN_ICONS[key] = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linejoin="round">' +
@@ -6138,6 +6258,8 @@ GUN_ICONS.scav = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="16
 GUN_ICONS.synth = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="24" width="10" height="20" rx="3"/><rect x="22" y="24" width="10" height="20" rx="3"/><rect x="36" y="24" width="10" height="20" rx="3"/><path d="M52 14l8 16h-9l7 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 GUN_ICONS.frag = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="32" cy="38" r="13"/><rect x="27" y="16" width="10" height="8" rx="2"/><rect x="30" y="10" width="4" height="7" rx="2"/><rect x="26" y="26" width="12" height="3" opacity=".35"/><circle cx="26" cy="36" r="2.4" fill="#0b1a2b"/><circle cx="38" cy="36" r="2.4" fill="#0b1a2b"/></svg>';
 GUN_ICONS.grappler = '<svg viewBox="0 0 64 64" fill="currentColor"><rect x="8" y="26" width="26" height="10" rx="2"/><rect x="30" y="29" width="12" height="4" rx="1"/><path d="M42 31h8l4-8h6l-6 10 6 10h-6l-4-8h-8z" opacity=".9"/><rect x="14" y="36" width="10" height="14" rx="2"/><rect x="10" y="20" width="14" height="6" rx="2"/></svg>';
+GUN_ICONS.shard = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M32 8l16 12-6 20-10 10-10-10-6-20z"/><path d="M26 40l6 8 6-8" fill="none" stroke="#0b1a2b" stroke-width="3"/></svg>';
+GUN_ICONS.lantern = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M20 16h24v8H20z"/><rect x="24" y="24" width="16" height="22" rx="3"/><path d="M26 46h12" stroke="#0b1a2b" stroke-width="3"/><path d="M32 14v-6" stroke="#0b1a2b" stroke-width="4"/></svg>';
 
 const HEALS = {
   bandage: { name: 'Bandage', icon: 'bandage', time: 0.9, hp: 15, color: '#e8e0d0' },
@@ -6156,12 +6278,19 @@ const HEALS = {
      be interrupted mid-fight like a med kit. */
   roast: { name: 'Roasted Catch', icon: 'bandage', time: 1.0, hp: 25, color: '#e8a05a' },
   feather: { name: 'Ash Feather', icon: 'minishield', time: 1.0, shield: 20, color: '#d8cbb0' },
+  /* The Rift Age's thermal flask: eight seconds in which the caldera cannot
+     burn you (60-rift-gear.js reads player.thermalUntil). */
+  thermal: { name: 'Thermal Flask', icon: 'chugjug', time: 1.2, hp: 0, thermal: 8, color: '#ffb04a' },
 };
 
 const GRENADES = {
   shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54, noFall: true },
   impulse: { name: 'Impulse Grenade', icon: 'impulse', color: '#5eead4', radius: 9, force: 68, selfOnly: true },
   frag: { name: 'Frag Grenade', icon: 'frag', color: '#ff8c42', radius: 7.5, force: 26, dmg: 72 },
+  /* The Rift Age's own: the steam grenade a cloud that hides and throws, the
+     ember mine placed at the feet and burst like a lava bomb. */
+  steam: { name: 'Steam Grenade', icon: 'mist', color: '#e8f4ff', radius: 6, force: 0, steam: true },
+  embermine: { name: 'Ember Mine', icon: 'frag', color: '#ff7a2a', radius: 7.5, force: 0, mine: true },
 };
 
 /* Pocket abilities — pick one before each match. */
@@ -6211,6 +6340,14 @@ function makeGrappler() {
 const ROD_USES = 5;
 function makeRod() {
   return { kind: 'rod', type: 'rod', uses: ROD_USES, name: 'Fishing Rod' };
+}
+/* The Rift Age's own kit (60-rift-gear.js): a lantern that plants a tear you
+   can come back to, and the season material. */
+function makeLantern() {
+  return { kind: 'lantern', type: 'lantern', uses: RIFT_LANTERN_USES, name: 'Rift Lantern', anchor: null, anchorUntil: 0 };
+}
+function makeRiftShard(count) {
+  return { kind: 'shard', amount: count || 1, name: 'Rift Shard' };
 }
 GUN_ICONS.rod = '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M9 55L45 12l5 4L18 59z"/><path d="M45 12q10-5 13 7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M54 30l-4 6 4 6 4-6z"/></svg>';
 GUN_ICONS.vaultkey = '<svg viewBox="0 0 64 64" fill="currentColor"><circle cx="21" cy="32" r="12" fill="none" stroke="currentColor" stroke-width="6"/><rect x="33" y="29" width="24" height="6"/><rect x="45" y="35" width="5" height="9"/><rect x="53" y="35" width="5" height="7"/></svg>';
@@ -6371,13 +6508,15 @@ const BOONS = {
   med_ember: { name: 'Ember Medallion', color: '#ff8c42', icon: 'medal_storm', medal: true, desc: '+12% WEAPON DAMAGE' },
   med_crust: { name: 'Crust Medallion', color: '#9a8f84', icon: 'medal_shell', medal: true, desc: '-20% DAMAGE TAKEN' },
   med_vent: { name: 'Vent Medallion', color: '#ffb04a', icon: 'medal_tide', medal: true, desc: 'THE LAVA DOES NOT BURN YOU' },
+  // ---- The Rift Age: the Riftkeeper's, and the season's own ----
+  med_rift: { name: 'Rift Medallion', color: '#c06bff', icon: 'medal_rift', medal: true, desc: 'RIFTS RECHARGE TWICE AS FAST · STEPPING OUT OF ONE PAYS 5 SHIELD' },
 };
 /* The token never rolls as a random boon — it only comes out of a chest. */
 const BOON_TYPES = ['radar', 'regen', 'boots', 'plate', 'scav', 'synth'];
 /* Medallions never roll: a boss leaves one behind when it falls. The drowned
    four are kept as data so an old save still resolves, but they are in no
    list, so nothing hands one out any more. */
-const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent'];
+const MEDALLIONS = ['med_warden', 'med_ember', 'med_crust', 'med_vent', 'med_rift'];
 
 /* Two medallions that only pay when you wear both of them. */
 const MEDAL_SETS = {
@@ -6385,6 +6524,9 @@ const MEDAL_SETS = {
   hunt: { name: 'HUNT SET', needs: ['med_hunt', 'med_shell'], desc: '-10% DAMAGE TAKEN' },
   warden: { name: 'WARDEN SET', needs: ['med_warden', 'med_ember'], desc: 'THE MARKED ONE HITS HARDER' },
   vent: { name: 'VENT SET', needs: ['med_crust', 'med_vent'], desc: 'THE CALDERA CANNOT TOUCH YOU' },
+  // the Rift Age's set: the Riftkeeper's medallion with the Vent one, so the
+  // set is a caldera find and a rift find at once
+  rift: { name: 'RIFT SET', needs: ['med_rift', 'med_vent'], desc: 'A RIFT ARRIVAL GRANTS 30 OVERSHIELD FOR 4 s' },
 };
 
 function hasSet(id) {
@@ -6517,6 +6659,8 @@ function itemIconHTML(item) {
   if (item.kind === 'token') return GUN_ICONS.token;
   if (item.kind === 'rod') return GUN_ICONS.rod;
   if (item.kind === 'vaultkey') return GUN_ICONS.vaultkey;
+  if (item.kind === 'shard') return GUN_ICONS.shard || GUN_ICONS.ammo;
+  if (item.kind === 'lantern') return GUN_ICONS.lantern || GUN_ICONS.ammo;
   return GUN_ICONS.ammo;
 }
 /* '#rrggbb' to rgba(). Item colours are always hex, but accept the short form
@@ -6544,6 +6688,8 @@ function itemColor(item) {
   if (item.kind === 'rod') return '#9be84f';
   if (item.kind === 'vaultkey') return '#ffc844';
   if (item.kind === 'ember') return '#ff7a2a';
+  if (item.kind === 'shard') return '#c06bff';
+  if (item.kind === 'lantern') return '#c06bff';
   return '#c9c9c9';
 }
 function itemLabel(item) {
@@ -6562,6 +6708,8 @@ function itemLabel(item) {
   if (item.kind === 'rod') return 'Fishing Rod';
   if (item.kind === 'vaultkey') return item.name || 'Vault Key';
   if (item.kind === 'ember') return 'Ember Ore';
+  if (item.kind === 'shard') return 'Rift Shard';
+  if (item.kind === 'lantern') return 'Rift Lantern';
   return 'Item';
 }
 function itemMeta(item) {
@@ -6577,6 +6725,8 @@ function itemMeta(item) {
   if (item.kind === 'rod') return 'FISHING ROD · ' + (item.uses || 0) + ' CASTS';
   if (item.kind === 'vaultkey') return 'UNLOCKS ITS TOWN\'S VAULT';
   if (item.kind === 'ember') return 'EMBER ORE · +' + (item.count || 30) + ' WOOD';
+  if (item.kind === 'shard') return 'RIFT SHARD · SPEND AT THE BENCH';
+  if (item.kind === 'lantern') return 'RIFT LANTERN · PLANT A TEAR · RETURN TO IT';
   return '';
 }
 function itemColorHex(item) {
@@ -8037,6 +8187,28 @@ function buildLootModel(item) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
     tooth.position.set(0.56, -0.1, 0);
     g.add(tooth);
+  } else if (item.kind === 'shard') {
+    // a rift shard: a sliver of standing light in a ring
+    const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat(0xc06bff, true));
+    g.add(shard);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 6, 18), mat(0xe8d4ff, true));
+    band.rotation.x = Math.PI / 2;
+    band.position.y = -0.12;
+    g.add(band);
+  } else if (item.kind === 'lantern') {
+    // the rift lantern: a lamp of violet glass with a tear standing in it
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.34), mat(0x3a2a4a, true));
+    g.add(body);
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.26, 0.24),
+      new THREE.MeshBasicMaterial({ color: 0xc06bff, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    glass.position.y = 0.06;
+    g.add(glass);
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.03, 6, 14), mat(0xc06bff, true));
+    hoop.position.y = 0.28;
+    hoop.rotation.y = Math.PI / 2;
+    g.add(hoop);
   } else if (item.kind === 'ember') {
     // a heap of ember ore: dark rocks with a glowing seam in them
     for (let i = 0; i < 3; i++) {
@@ -8283,6 +8455,13 @@ function rollLootItem(rng, bonus) {
   if (!isOG() && Math.random() < 0.06) return makeGrappler();
   // a fishing rod now and then: the shore and the shallows pay out
   if (!isOG() && Math.random() < 0.07) return makeRod();
+  // The Rift Age's kit, seeded in the floor: the lantern and shards are the
+  // season's finds, the steam and the mine its grenades, the flask its heal.
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeLantern();
+  if (!isOG() && !isReload() && Math.random() < 0.09) return makeRiftShard(1);
+  if (!isOG() && !isReload() && Math.random() < 0.06) return makeGrenade('steam', 1);
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeGrenade('embermine', 1);
+  if (!isOG() && !isReload() && Math.random() < 0.05) return makeHeal('thermal', 1);
   // fittings are floor loot like anything else — and common, because they are
   // the chapter's whole build: about one drop in four
   if (!isOG() && Math.random() < 0.24) return makeAttachment(pickAttachment());
@@ -8295,8 +8474,8 @@ function rollLootItem(rng, bonus) {
   }
   // ammo is its own roll above; this ladder is guns, heals, grenades and gold
   if (r < 0.60) return makeHeal(pick(['bandage', 'mini', 'shield', 'medkit']), 1);
-  if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag']), 1);
-  if (r < 0.84) return makeHeal(pick(['mini', 'shield']), 2);
+  if (r < 0.72) return makeGrenade(pick(['shockwave', 'shockwave', 'impulse', 'frag', 'steam', 'embermine']), 1);
+  if (r < 0.84) return makeHeal(pick(['mini', 'shield', 'thermal']), 2);
   if (r < 0.94) return makeHeal(pick(['slurp', 'chug']), 1);
   if (isOG()) return makeAmmo(ammoTypeForPlayer(), randInt(30, 60));   // no gold in OG
   return makeGold(25);
@@ -8551,11 +8730,23 @@ function pickupLoot(l) {
     refreshHotbar();
     return;
   }
+  if (l.item.kind === 'shard') {
+    // the season's material: kept on the body and spent at a bench
+    // (60-rift-gear.js)
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    const add = l.item.amount || 1;
+    riftShardTake(add);
+    sfx('pickup');
+    return;
+  }
   if (l.item.kind === 'attach') {
     if (!collectAttachment(l.item)) return;   // pouch full or already carried
     l.dead = true;
     if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
     sfx('pickup');
+    // the fitting says what it is: the pouch is not the only place it shows
+    toast('FITTING · ' + itemLabel(l.item).toUpperCase(), 'sub');
     return;
   }
   l.dead = true;
@@ -8564,6 +8755,10 @@ function pickupLoot(l) {
   sfx('pickup');
   if (res !== -2 && l.item.kind === 'weapon') {
     toast(RARITY[l.item.rarity].name + ' ' + WEAPONS[l.item.type].name, 'sub');
+  } else if (l.item.kind !== 'ammo') {
+    // every pickup says its name, so what went into the bag is never a guess
+    const ct = l.item.count > 1 ? ' ×' + l.item.count : '';
+    toast((itemLabel(l.item) || 'ITEM').toUpperCase() + ct, 'sub');
   }
   refreshHotbar();
 }
@@ -9010,6 +9205,20 @@ function weaponSpecial(w, hit, dir, dmg) {
         damageBot(nearest, dmg * (w.chainMul || 0.5), 'You', false, nearest.pos.clone());
         tracerFX(hit.point, nearest.pos.clone().setY(nearest.pos.y + 1.2), 0x8ff6ff);
       }
+    }
+  } else if (w.onHit === 'rift') {
+    // the Rift Age's own round: it pulls the body it lands on toward the
+    // shooter and marks them, so the follow-up finds them
+    if (hit.kind === 'bot' && hit.bot) {
+      const b = hit.bot;
+      const pull = w.riftPull || 1.5;
+      // toward the shooter: the round's own travel turned back on the body
+      const tx = player.pos.x - b.pos.x, tz = player.pos.z - b.pos.z;
+      const len = Math.max(0.6, Math.hypot(tx, tz));
+      b.pos.x += (tx / len) * pull * 0.14;
+      b.pos.z += (tz / len) * pull * 0.14;
+      b.markedUntil = Math.max(b.markedUntil || 0, state.time + (w.riftMark || 2));
+      if (hit.point) tracerFX(hit.point, new THREE.Vector3(b.pos.x, b.pos.y + 1.1, b.pos.z), 0xc06bff);
     }
   } else if (w.onHit === 'annihilate' && hit.point) {
     // Zero Hour: the round detonates wide, freezing and throwing everyone
@@ -9589,7 +9798,7 @@ function finishReload() {
 }
 
 /* =========================================================================
-   MELEE — the Infinite Edge
+   MELEE — the Infinite Edge and the Tearblade
    A swing, not a shot: an arc in front of you, no reserve, and a blade that
    bites harder with every elimination it takes. It never takes a fitting.
    ========================================================================= */
@@ -9605,23 +9814,30 @@ function swingMelee(it, w) {
   const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
   let hitAny = false;
   let killed = false;
-  for (let i = 0; i < bots.length; i++) {
-    const b = bots[i];
-    if (!b.alive || b.out || b.dropping) continue;
-    if (state.teamMode && b.team === player.team) continue;
-    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
-    const d = Math.hypot(dx, dz);
-    if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
-    const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
-    if (dot < 0.45) continue;                       // roughly in front of you
-    const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
-    const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
-    damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
-    tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
-    hitAny = true;
-    if (!b.alive) killed = true;
+  // the Rift Age's Tearblade: it swings farther, reaches up to three bodies,
+  // and its ramp is its own (60-rift-gear.js)
+  if (w.cleave && typeof tearbladeSwing === 'function') {
+    const hits = tearbladeSwing(it, w);
+    if (hits > 0) { hitAny = true; killed = true; it.edgeKills = Math.min(3, (it.edgeKills || 0) + 1); }
+  } else {
+    for (let i = 0; i < bots.length; i++) {
+      const b = bots[i];
+      if (!b.alive || b.out || b.dropping) continue;
+      if (state.teamMode && b.team === player.team) continue;
+      const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > w.range + (b.boss ? 1.2 : 0.45)) continue;
+      const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
+      if (dot < 0.45) continue;                       // roughly in front of you
+      const scale = 1 + Math.min(2, it.edgeKills || 0) * 0.18;
+      const dmg = w.dmg * RARITY[it.rarity].mult * scale * anomalyDamageMul();
+      damageBot(b, dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
+      tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xffe070);
+      hitAny = true;
+      if (!b.alive) killed = true;
+    }
   }
-  if (killed) {
+  if (killed && !w.cleave) {
     it.edgeKills = Math.min(11, (it.edgeKills || 0) + 1);
     toast('THE EDGE BITES DEEPER · +18%', 'sub');
   }
@@ -9732,6 +9948,18 @@ function startUse() {
   if (!player.alive || player.knocked || player.dropping) return;
   const h = HEALS[it.type];
   if (!h) return;
+  // the thermal flask is drunk for its immunity, not for health or shield
+  if (h.thermal) {
+    if (state.time < (player.thermalUntil || 0) - 0.5) {
+      toast('THE FLASK IS ALREADY IN YOU', 'sub');
+      return;
+    }
+    player.using = it.type;
+    player.useStart = state.time;
+    player.useEnd = state.time + h.time;
+    sfx('heal');
+    return;
+  }
   const wantsHp = h.hp > 0 && player.hp < player.maxHp;
   const wantsShield = h.shield > 0 && player.shield < player.maxShield;
   if (!wantsHp && !wantsShield) {
@@ -9750,6 +9978,17 @@ function finishUse() {
   if (!it || it.kind !== 'heal') return;
   const h = HEALS[it.type];
   if (!h) return;
+  // the thermal flask pays no health: it buys eight seconds of immunity to the
+  // caldera's fire (60-rift-gear.js)
+  if (h.thermal) {
+    player.thermalUntil = Math.max(player.thermalUntil || 0, state.time + h.thermal);
+    it.count = Math.max(0, (it.count || 1) - 1);
+    if (it.count <= 0) player.inv[player.slot] = null;
+    toast('THERMAL FLASK · THE FIRE CANNOT TOUCH YOU', 'sub');
+    sfx('heal');
+    refreshHotbar();
+    return;
+  }
   if (h.hp) player.hp = Math.min(player.maxHp, player.hp + h.hp);
   if (h.shield) player.shield = Math.min(player.maxShield, player.shield + h.shield);
   it.count--;
@@ -11825,6 +12064,8 @@ function updateGrenades(dt) {
       if (g.mesh.parent) g.mesh.parent.remove(g.mesh);
       grenades.splice(i, 1);
       if (g.pocket) spawnPocketEffect(g.pocket, g.pos);
+      else if (g.def && g.def.steam) spawnSteamCloud(g.pos, g.def.radius);
+      else if (g.def && g.def.mine) placeEmberMine(g.pos);
       else detonateShockwave(g.pos, g.def);
     }
   }
@@ -12134,14 +12375,15 @@ function spawnBots(n) {
 }
 
 /* =========================================================================
-   BOSSES — the caldera's three, each holding a named place. They are bots
+   BOSSES — the caldera's four, each holding a named place. They are bots
    underneath, so every system already knows how to hit them, but they carry
    nine hundred health, never get knocked down, wear a noMods mythic of their
-   own, and leave a medallion behind when they fall.
+   own, and leave a medallion behind when they fall. The fourth, the Riftkeeper,
+   holds THE RIFTMOUTH (16-bots.js + 59-riftkeeper.js).
    ========================================================================= */
-const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW'];
-const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic'];
-const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust'];
+const BOSS_NAMES = ['CALDERA WARDEN', 'ASH TYRANT', 'SLAGMAW', 'THE RIFTKEEPER'];
+const BOSS_GUNS = ['warden_mythic', 'ash_mythic', 'slagmaw_mythic', 'riftkeeper_mythic'];
+const BOSS_MEDALS = ['med_warden', 'med_ember', 'med_crust', 'med_rift'];
 
 /* A boss soaks five hundred and fifty points of damage, so it pays for that in
    the fight: a quarter of the damage of a normal bot, and three times the spray.
@@ -12154,20 +12396,24 @@ function spawnBosses(rng) {
   // a duel is the one opponent: a boss would make it a lobby again
   if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel()) return;
   const spots = worldPOIs.slice();
-  const want = Math.min(BOSS_NAMES.length, spots.length);
-  for (let i = 0; i < want && spots.length; i++) {
-    const poi = spots.splice(Math.floor(rng() * spots.length), 1)[0];
+  // the three town bosses take a square each; the Riftkeeper takes THE RIFTMOUTH
+  const hasKeeper = typeof riftkeeperHome === 'function' && !!riftkeeperHome();
+  const want = Math.min(BOSS_NAMES.length, spots.length + (hasKeeper ? 1 : 0));
+  for (let i = 0; i < want; i++) {
+    const isKeeper = hasKeeper && i === BOSS_NAMES.length - 1;
+    const poi = isKeeper ? (riftkeeperHome() || { x: 0, z: 0 }) : spots.splice(Math.floor(rng() * spots.length), 1)[0];
+    if (!poi) break;
     const before = bots.length;
     spawnBot(before);
     const b = bots[before];
     if (!b) continue;
-    const x = poi.x + (rng() * 16 - 8);
-    const z = poi.z + (rng() * 16 - 8);
-    b.pos.set(x, Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.12, z);
+    const bx = poi.x + (rng() * 10 - 5);
+    const bz = poi.z + (rng() * 10 - 5);
+    b.pos.set(bx, Math.max(terrainHeight(bx, bz), TERRAIN_FLOOR) + 0.12, bz);
     b.vel.set(0, 0, 0);
     b.dropping = false;
     b.boss = true;
-    // which of the three it is decides its gun, its medallion and its name
+    // which of the four it is decides its gun, its medallion and its name
     b.bossIndex = i;
     b.role = '';   // a boss holds its ground; it never reads as an archetype
     b.name = BOSS_NAMES[i] || BOSS_NAMES[0];
@@ -13219,6 +13465,12 @@ function resetStorm() {
   if (typeof riftStormReset === 'function') riftStormReset();
   // ... and Rift Rush's route goes with the island it climbed (57-rift-rush.js)
   if (typeof riftRushClear === 'function') riftRushClear();
+  // the Riftkeeper's ground goes with the portals it stood among
+  // (59-riftkeeper.js)
+  if (typeof riftkeeperClear === 'function') riftkeeperClear();
+  // ... and the season's gear with the ground it sat on (60-rift-gear.js)
+  if (typeof minecartClear === 'function') minecartClear();
+  if (typeof riftGearClear === 'function') riftGearClear();
 }
 
 function nextStormPhase() {
@@ -18842,8 +19094,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 1 };
-const VERSION_PREV = '12.0.0';
+const VERSION = { season: 12, release: 2 };
+const VERSION_PREV = '12.1.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -21536,6 +21788,10 @@ window.addEventListener('keydown', (e) => {
     closeHold();
     return;
   }
+  // photo mode and the Director own the key while they are up: the frame is
+  // closed or the panel is shut, and the hold card does not open behind them
+  if (typeof photoModeOn === 'function' && photoModeOn()) return;
+  if (typeof director !== 'undefined' && director && director.open) return;
   if (!holdInMatch() || state.deathCine || state.ended) return;
   if (showing('inv') || showing('vend') || showing('report') || showing('rankRecap') ||
       showing('accountGate') || showing('adminGate') || showing('whatsNew') ||
@@ -21678,6 +21934,10 @@ function handleCombatInput() {
       if (input.fireJust) grappleFire();
     } else if (it && it.kind === 'sprite') {
       if (input.fireJust) equipBackSprite();
+    } else if (it && it.kind === 'lantern') {
+      // the Rift Age's lantern: plant a tear, then come back through it
+      // (60-rift-gear.js)
+      if (input.fireJust && typeof riftLanternUse === 'function') riftLanternUse();
     }
   }
   input.fireJust = false;
@@ -21864,6 +22124,8 @@ function animate(now) {
   updateRiftAge(dt);
   // Rift Rush's own route, and the summit beacon (57-rift-rush.js)
   updateRiftRush(dt);
+  // the Riftkeeper's ground at THE RIFTMOUTH (59-riftkeeper.js)
+  updateRiftkeeper(dt);
   // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
   updateKillLeader(dt);
   // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
@@ -21872,6 +22134,9 @@ function animate(now) {
   // the town squares' launch pads: a body on foot over one is thrown
   // (55-launch-pads.js)
   updateLaunchPads(dt);
+  // the Rift Age's gear: steam clouds, ember mines, the lantern and the cart
+  // (60-rift-gear.js)
+  updateRiftGear(dt);
   // the Sandbox Director's own frame: its performance readout (58-…)
   updateDirector(dtBase);
   updateAimLock(dt);
@@ -27905,9 +28170,14 @@ function setupIslandLife() {
   planSupplyDrops();
   // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
   setupRiftGates();
-  // ... and the Rift Age rises on them: named portals, zones and the storm
+  // the Rift Age rises on them: named portals, zones and the storm
   // (56-rift-age.js)
   riftAgeSetup();
+  // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
+  riftkeeperSetup();
+  // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
+  // (60-rift-gear.js)
+  minecartSetup();
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();
@@ -30390,7 +30660,7 @@ function calderaRunBombs(dt) {
 function calderaBombBurst(x, y, z, R) {
   // the ring bursts: fire damage across it with a falloff, a shove at the
   // middle, and the ground keeps burning where it hit
-  const noBurn = hasBoon('med_vent');
+  const noBurn = fireImmune();
   const at = new THREE.Vector3(x, y + 0.4, z);
   impactFX(at);
   shockwaveFX(new THREE.Vector3(x, y + 0.2, z), R * 0.45);
@@ -30470,6 +30740,15 @@ function calderaRunBurns() {
   }
 }
 
+/* Is this body beyond the caldera's fire? The Vent Medallion ("the lava does
+   not burn you") and the season's Thermal Flask both answer yes, so the bombs,
+   the flows, the burning ground, the pool and the Emberwing's feathers all read
+   one function (60-rift-gear.js drinks the flask). */
+function fireImmune() {
+  if (typeof hasBoon === 'function' && hasBoon('med_vent')) return true;
+  return state.time < (player.thermalUntil || 0);
+}
+
 /* The lava's burn runs on one half-second clock: every flowing gully and
    every burning patch bills whoever is standing in it. The Vent Medallion
    ("the lava does not burn you") is the one thing that turns it off. */
@@ -30477,7 +30756,7 @@ function calderaLavaTick(dt) {
   caldera.tick += dt;
   if (caldera.tick < 0.5) return;
   caldera.tick -= 0.5;
-  const noBurn = hasBoon('med_vent');
+  const noBurn = fireImmune();
   for (let i = 0; i < caldera.flows.length; i++) {
     const f = caldera.flows[i];
     if (f.phase === 'crust') continue;
@@ -30805,7 +31084,7 @@ function calderaDropFeather(w) {
   sfxPanned('feather', new THREE.Vector3(w.x, y, w.z));
   if (player.alive && !player.inBus && !player.dropping &&
       Math.hypot(player.pos.x - w.x, player.pos.z - w.z) < 3.4 &&
-      Math.abs(player.pos.y - y) < 3 && !hasBoon('med_vent')) {
+      Math.abs(player.pos.y - y) < 3 && !fireImmune()) {
     hurtPlayer(22, 'The Emberwing', false, new THREE.Vector3(w.x, y, w.z));
   }
 }
@@ -33273,6 +33552,13 @@ function riftGatesRunBursts(dt) {
   }
 }
 
+/* A step's cooldown: the Rift Medallion (10-items) makes a rift recharge twice
+   as fast, so the wait is halved while it is worn. */
+function riftGateCooldown() {
+  const fast = (typeof hasBoon === 'function' && hasBoon('med_rift')) ? 0.5 : 1;
+  return RIFT_GATE_COOLDOWN * fast;
+}
+
 /* Step into the rift: out of this gate and out of its twin. */
 function useRiftGate(g) {
   if (!g) return false;
@@ -33291,7 +33577,17 @@ function useRiftGate(g) {
   player.vel.set(0, 0, 0);
   player.onGround = true;
   player.yaw = twin.yaw + Math.PI;
-  player.gateCdUntil = state.time + RIFT_GATE_COOLDOWN;
+  player.gateCdUntil = state.time + riftGateCooldown();
+  // the Rift Medallion (10-items) pays for coming out of a tear, and the Rift
+  // set adds an overshield on top of it (Medallions, Chapter 2 Season 2)
+  if (typeof hasBoon === 'function' && hasBoon('med_rift')) {
+    player.shield = Math.min(player.maxShield, player.shield + 5);
+    player.riftShieldUntil = state.time + 3;
+  }
+  if (typeof hasSet === 'function' && hasSet('rift')) {
+    player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 30);
+    player.riftSetUntil = state.time + 4;
+  }
   if (player.rig) {
     player.rig.group.position.set(at.x, ny, at.z);
     player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
@@ -34502,7 +34798,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (!photo.on) return;
-  if (e.code === 'Escape') { e.preventDefault(); photoExit(); return; }
+  if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); photoExit(); return; }
   if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); photoSnap(); return; }
   // nothing else in the match hears a key while the frame is being composed
   if (e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') e.stopPropagation();
@@ -34936,6 +35232,8 @@ function riftStormLive() {
 
 function riftStormReset() {
   riftStormClose(true);
+  player.riftSafeTear = null;
+  for (let i = 0; i < bots.length; i++) bots[i].riftSafeTear = null;
   riftAge.timer = 0;
   riftAge.active = false;
   riftAge.started = 0;
@@ -35012,6 +35310,9 @@ function riftStormOpen() {
   riftAge.started = state.time;
   riftAge.timer = RIFT_STORM_TIME;
   riftTearsClear();
+  // nobody is standing in a tear that has only just opened
+  player.riftSafeTear = null;
+  for (let i = 0; i < bots.length; i++) bots[i].riftSafeTear = null;
   for (let i = 0; i < RIFT_TEAR_COUNT; i++) {
     const spot = riftStormSpot();
     if (!spot) continue;
@@ -35045,7 +35346,7 @@ function riftStormClose(silent) {
     return;
   }
   riftAge.active = false;
-  riftAge.timer = 0;
+  riftAge.timer = riftStormGap();
   for (let i = 0; i < riftAge.stormTears.length; i++) {
     const t = riftAge.stormTears[i];
     if (typeof riftGateBurst === 'function') riftGateBurst(t.x, t.y + RIFT_GATE_R, t.z, 0xc06bff);
@@ -35109,11 +35410,23 @@ function useRiftTear(tear) {
   const ox = player.pos.x, oy = player.pos.y, oz = player.pos.z;
   const ny = Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12;
   player.pos.set(to.x, ny, to.z);
+  // the tear you come out of does not throw you straight back: it stays
+  // asleep until you have walked out of it (player.riftSafeTear)
+  player.riftSafeTear = to;
   player.vel.set(0, 0, 0);
   player.onGround = true;
   player.yaw = Math.atan2(to.x - tear.x, to.z - tear.z);
-  player.riftCdUntil = state.time + RIFT_TEAR_CD;
+  player.riftCdUntil = state.time + ((typeof hasBoon === 'function' && hasBoon('med_rift')) ? RIFT_TEAR_CD * 0.5 : RIFT_TEAR_CD);
   player.noFallUntil = Math.max(player.noFallUntil || 0, state.time + 2.2);
+  // the Rift Medallion and its set pay for the arrival, exactly as a gate does
+  if (typeof hasBoon === 'function' && hasBoon('med_rift')) {
+    player.shield = Math.min(player.maxShield, player.shield + 5);
+    player.riftShieldUntil = state.time + 3;
+  }
+  if (typeof hasSet === 'function' && hasSet('rift')) {
+    player.overshield = Math.min(player.maxOvershield, (player.overshield || 0) + 30);
+    player.riftSetUntil = state.time + 4;
+  }
   if (player.rig) {
     player.rig.group.position.set(to.x, ny, to.z);
     player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
@@ -35149,30 +35462,51 @@ function updateRiftAge(dt) {
     if (riftAge.active) riftStormClose(true);
     return;
   }
+  // a gap that has never opened starts its own clock once the first ring closes
+  if (!riftAge.started) {
+    riftAge.started = 1;
+    riftAge.timer = riftStormGap();
+    return;
+  }
   if (riftAge.active) {
     riftAge.timer -= dt;
-    // the player standing in a tear goes through it
-    for (let i = 0; i < riftAge.stormTears.length; i++) {
-      const t = riftAge.stormTears[i];
-      if (Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < RIFT_GATE_R) {
-        useRiftTear(t);
-        break;
+    /* The player standing in a tear goes through it — but not the one they
+       came out of: a tear stays asleep for whoever just landed on it until
+       they have walked out of its ring, so arriving is never a loop. */
+    const pSafe = player.riftSafeTear;
+    if (pSafe && Math.hypot(player.pos.x - pSafe.x, player.pos.z - pSafe.z) > RIFT_GATE_R + 0.8) {
+      player.riftSafeTear = null;
+    }
+    if (player.alive && !player.dropping && !player.knocked && !player.driving && !player.inBus) {
+      for (let i = 0; i < riftAge.stormTears.length; i++) {
+        const t = riftAge.stormTears[i];
+        if (t === player.riftSafeTear) continue;
+        if (Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < RIFT_GATE_R * 0.72) {
+          useRiftTear(t);
+          break;
+        }
       }
     }
     // ... and so does a bot that reaches one
     for (let b = 0; b < bots.length; b++) {
       const bot = bots[b];
       if (!bot.alive || bot.out || bot.dropping || bot.boss || bot.hench) continue;
+      const bSafe = bot.riftSafeTear;
+      if (bSafe && Math.hypot(bot.pos.x - bSafe.x, bot.pos.z - bSafe.z) > RIFT_GATE_R + 0.8) {
+        bot.riftSafeTear = null;
+      }
       if (state.time < (bot.riftCdUntil || 0)) continue;
       for (let i = 0; i < riftAge.stormTears.length; i++) {
         const t = riftAge.stormTears[i];
-        if (Math.hypot(bot.pos.x - t.x, bot.pos.z - t.z) > RIFT_GATE_R) continue;
+        if (t === bot.riftSafeTear) continue;
+        if (Math.hypot(bot.pos.x - t.x, bot.pos.z - t.z) > RIFT_GATE_R * 0.72) continue;
         const others = riftAge.stormTears.filter((o) => o !== t && o.open);
         if (!others.length) break;
         const to = others[Math.floor(Math.random() * others.length)];
         bot.pos.set(to.x, Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12, to.z);
         bot.vel.set(0, 0, 0);
         bot.riftCdUntil = state.time + RIFT_TEAR_CD;
+        bot.riftSafeTear = to;
         bot.goal = null;
         if (bot.rig) bot.rig.group.position.copy(bot.pos);
         break;
@@ -35183,15 +35517,7 @@ function updateRiftAge(dt) {
   }
   // the gap: count down to the next tear
   riftAge.timer -= dt;
-  if (riftAge.timer <= 0) {
-    riftStormOpen();
-    riftAge.timer = RIFT_STORM_TIME;
-  }
-  // a gap that has never opened starts its own clock once the first ring closes
-  if (!riftAge.started) {
-    riftAge.started = 1;
-    riftAge.timer = riftStormGap();
-  }
+  if (riftAge.timer <= 0) riftStormOpen();
 }
 
 /* Laid once a match, after the gates: the zones, the names and the clock. */
@@ -35899,4 +36225,447 @@ function updateDirector(dtBase) {
 const adminMidDirectorEl = document.getElementById('adminMidDirector');
 if (adminMidDirectorEl) {
   adminMidDirectorEl.addEventListener('click', () => { audioInit(); directorOpen(); });
+}
+/* =========================================================================
+   THE RIFTKEEPER — the caldera's fourth boss
+   It holds THE RIFTMOUTH: the widest of the season's three portal places. It is
+   a bot underneath like the other three, so every system already knows how to
+   hit it, but it carries a noMods medium rifle of its own — the Riftkeeper's
+   Verdict, whose rounds pull the body they land on toward the shooter and mark
+   it for the follow-up — and leaves the season's own medallion behind when it
+   falls.
+
+   The medallion, the set and the place are the season's: a visitor who takes
+   the Rift Medallion rifts twice as fast and steps out of a tear with shield,
+   and the Vent Medallion beside it makes a rift arrival pay an overshield.
+
+   Everything here is wired through the systems that already exist: the boss
+   table (16-bots.js), `killBot`'s boss branch (14-…), the medallion table
+   (10-items-rarity-weapons.js) and the rift gates (49-rift-gates.js).
+   ========================================================================= */
+
+/* Where the keeper stands: THE RIFTMOUTH — the gate pair nearest the summit of
+   the three the gates' own seed laid. A town square is the fallback. */
+function riftkeeperHome() {
+  if (mapTheme() === 'og' || !riftGates.list.length) return null;
+  let best = null, bd = 1e9;
+  for (let p = 0; p * 2 < riftGates.list.length; p++) {
+    const at = riftPortalCentre(p);
+    if (!at) continue;
+    const d = Math.hypot(at.x, at.z);
+    if (d < bd) { bd = d; best = at; }
+  }
+  return best;
+}
+
+/* The keeper's card, and its own arrangement: a ring of standing tears around
+   its ground, so the place reads as the mouth of the season rather than a town
+   square with a big bot in it. */
+function riftkeeperSetup() {
+  riftkeeperClear();
+  if (!riftAgeIsland()) return;
+  const home = riftkeeperHome();
+  if (!home) return;
+  const y = Math.max(terrainHeight(home.x, home.z), TERRAIN_FLOOR);
+  const g = new THREE.Group();
+  g.position.set(home.x, y, home.z);
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + 0.4;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.14, 6, 20),
+      new THREE.MeshBasicMaterial({
+        color: i % 2 ? 0xc06bff : 0x37f6ff, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      })
+    );
+    ring.position.set(Math.cos(a) * 4.2, 1.6, Math.sin(a) * 4.2);
+    ring.rotation.y = -a;
+    g.add(ring);
+  }
+  const disc = new THREE.Mesh(
+    new THREE.CircleGeometry(4.6, 26),
+    new THREE.MeshBasicMaterial({
+      color: 0x6a1f8a, transparent: true, opacity: 0.3,
+      blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    })
+  );
+  disc.rotation.x = -Math.PI / 2;
+  disc.position.y = 0.12;
+  g.add(disc);
+  scene.add(g);
+  riftkeeper.mark = g;
+}
+
+function riftkeeperClear() {
+  if (riftkeeper.mark && riftkeeper.mark.parent) riftkeeper.mark.parent.remove(riftkeeper.mark);
+  if (riftkeeper.mark) riftkeeper.mark.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material && o.material.dispose) o.material.dispose();
+  });
+  riftkeeper.mark = null;
+}
+
+/* Once a frame: the keeper's own marks turn, and a fighter it has marked reads
+   on the HUD's damage direction like a bounty does. */
+function updateRiftkeeper(dt) {
+  if (riftkeeper.mark) {
+    for (let i = 0; i < riftkeeper.mark.children.length; i++) {
+      const c = riftkeeper.mark.children[i];
+      if (c.geometry && c.geometry.type === 'TorusGeometry') c.rotation.z += dt * (i % 2 ? -0.7 : 0.7);
+    }
+  }
+}
+/* =========================================================================
+   THE RIFT AGE GEAR — utility, the second melee mythic and the season material
+   The season's own kit, all of it small enough to live on the systems that are
+   already here.
+
+   - THE STEAM GRENADE (a grenade): it bursts into a cloud that nobody can see
+     through, and the cloud shoves whoever is standing in it.
+   - THE EMBER MINE (a grenade that is placed, not thrown): it is put down at
+     your feet and bursts like a lava bomb when a fighter comes near it.
+   - THE THERMAL FLASK (a heal): eight seconds in which the caldera cannot burn
+     you — the bombs, the flows, the burning ground and the pool all pass you by.
+   - THE RIFT LANTERN (its own kind): it plants a tear where you stand; use it
+     again within eight seconds and you are back at that tear from anywhere.
+   - THE TEARBLADE (the second melee mythic): three and a half metres of arc,
+     up to three bodies at once, and each elimination with it makes it hit
+     harder.
+   - RIFT SHARDS (the season material): they are picked up like gold, kept on
+     the body, and spent at an upgrade bench — five re-rolls the held gun's
+     rarity, twenty plus wood raises a rung for free.
+   - THE MINECART: a rail loop around THE KILN. Step onto the cart and E to ride
+     it round; E again jumps off.
+   ========================================================================= */
+
+const steamClouds = riftGear.steam;
+
+/* ---- the steam cloud ---- */
+
+function spawnSteamCloud(pos, r) {
+  const R = r || RIFT_STEAM_R;
+  const g = new THREE.Group();
+  const m = new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.2, depthWrite: false });
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(1.1 + Math.random() * 0.9, 8, 6), m);
+    s.position.set(rand(-2.2, 2.2), rand(-0.4, 1.8), rand(-2.2, 2.2));
+    g.add(s);
+  }
+  g.position.copy(pos);
+  g.position.y += 1.2;
+  fxGroup.add(g);
+  steamClouds.push({ pos: pos.clone(), r: R, life: RIFT_STEAM_TIME, max: RIFT_STEAM_TIME, mesh: g, sfxAt: 0 });
+  sfx('geyser');
+}
+
+function updateSteamClouds(dt) {
+  for (let i = steamClouds.length - 1; i >= 0; i--) {
+    const c = steamClouds[i];
+    c.life -= dt;
+    const k = clamp(c.life / c.max, 0, 1);
+    c.mesh.children.forEach((s, n) => {
+      s.material.opacity = 0.2 * k;
+      s.position.y += Math.sin(state.time * 2 + n) * dt * 0.2;
+    });
+    // whoever is inside it is shoved, once a second
+    if (state.time >= c.sfxAt) {
+      c.sfxAt = state.time + 1;
+      if (player.alive && !player.dropping && Math.hypot(player.pos.x - c.pos.x, player.pos.z - c.pos.z) < c.r) {
+        const a = Math.atan2(player.pos.z - c.pos.z, player.pos.x - c.pos.x);
+        player.vel.x += Math.cos(a) * RIFT_STEAM_SHOVE;
+        player.vel.z += Math.sin(a) * RIFT_STEAM_SHOVE;
+        player.vel.y = Math.max(player.vel.y, 6);
+        player.onGround = false;
+        player.noFallUntil = Math.max(player.noFallUntil || 0, state.time + 3);
+      }
+      for (let b = 0; b < bots.length; b++) {
+        const bot = bots[b];
+        if (!bot.alive || bot.out || bot.dropping) continue;
+        if (Math.hypot(bot.pos.x - c.pos.x, bot.pos.z - c.pos.z) > c.r) continue;
+        const a = Math.atan2(bot.pos.z - c.pos.z, bot.pos.x - c.pos.x);
+        if (!bot.knock) bot.knock = new THREE.Vector3();
+        bot.knock.x += Math.cos(a) * RIFT_STEAM_SHOVE;
+        bot.knock.z += Math.sin(a) * RIFT_STEAM_SHOVE;
+        bot.hop = Math.max(bot.hop || 0, 3);
+      }
+    }
+    if (c.life <= 0) {
+      if (c.mesh.parent) c.mesh.parent.remove(c.mesh);
+      steamClouds.splice(i, 1);
+    }
+  }
+}
+
+/* Is this spot inside a steam cloud? The lens's sight is what the cloud takes,
+   and the ash storm's own reader asks this as well. */
+function inSteamCloud(x, z) {
+  for (let i = 0; i < steamClouds.length; i++) {
+    const c = steamClouds[i];
+    if (Math.hypot(x - c.pos.x, z - c.pos.z) < c.r) return true;
+  }
+  return false;
+}
+
+/* ---- the ember mines ---- */
+const emberMines = riftGear.mines;
+
+function placeEmberMine(pos) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.16, 12), mat(0x2e2622, true));
+  g.add(body);
+  const seam = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 5), new THREE.MeshBasicMaterial({ color: 0xff7a2a }));
+  seam.position.y = 0.12;
+  g.add(seam);
+  g.position.set(pos.x, pos.y + 0.12, pos.z);
+  dynGroup.add(g);
+  emberMines.push({ x: pos.x, y: pos.y, z: pos.z, mesh: g, life: RIFT_MINE_LIFE });
+  sfx('switch');
+  toast('EMBER MINE PLACED', 'sub');
+}
+
+function updateEmberMines(dt) {
+  for (let i = emberMines.length - 1; i >= 0; i--) {
+    const m = emberMines[i];
+    m.life -= dt;
+    let boom = m.life <= 0;
+    if (!boom) {
+      for (let b = 0; b < bots.length; b++) {
+        const bot = bots[b];
+        if (!bot.alive || bot.out || bot.dropping) continue;
+        if (Math.hypot(bot.pos.x - m.x, bot.pos.z - m.z) < RIFT_MINE_R) { boom = true; break; }
+      }
+    }
+    if (!boom && player.alive && Math.hypot(player.pos.x - m.x, player.pos.z - m.z) < RIFT_MINE_R * 0.7) boom = true;
+    if (!boom) continue;
+    emberMines.splice(i, 1);
+    if (m.mesh.parent) m.mesh.parent.remove(m.mesh);
+    calderaBombBurst(m.x, m.y, m.z, RIFT_MINE_BLAST);
+  }
+}
+
+/* ---- the rift lantern ---- */
+function riftLanternUse() {
+  const it = currentItem();
+  if (!it || it.kind !== 'lantern') return;
+  if (!player.alive || player.dropping || player.knocked) return;
+  if (it.anchor && state.time < it.anchorUntil) {
+    // back to the tear that was planted
+    const a = it.anchor;
+    if (typeof riftGateBurst === 'function') riftGateBurst(a.x, a.y + 1, a.z, 0xc06bff);
+    const ox = player.pos.x, oy = player.pos.y, oz = player.pos.z;
+    const ny = Math.max(terrainHeight(a.x, a.z), TERRAIN_FLOOR) + 0.12;
+    player.pos.set(a.x, ny, a.z);
+    player.vel.set(0, 0, 0);
+    player.onGround = true;
+    player.noFallUntil = state.time + 2.4;
+    if (player.rig) player.rig.group.position.set(a.x, ny, a.z);
+    if (camRig.pos) {
+      camRig.pos.x += a.x - ox;
+      camRig.pos.y += ny - oy;
+      camRig.pos.z += a.z - oz;
+      camRig.ready = true;
+    }
+    it.anchor = null;
+    it.anchorUntil = 0;
+    it.uses = Math.max(0, (it.uses || RIFT_LANTERN_USES) - 1);
+    if (it.uses <= 0) player.inv[player.slot] = null;
+    refreshHotbar();
+    sfx('gate');
+    toast('THROUGH THE LANTERN\'S TEAR', 'sub');
+    return;
+  }
+  // plant one where you stand
+  it.anchor = { x: player.pos.x, y: player.pos.y, z: player.pos.z };
+  it.anchorUntil = state.time + RIFT_LANTERN_TIME;
+  if (typeof riftGateBurst === 'function') riftGateBurst(it.anchor.x, it.anchor.y + 1, it.anchor.z, 0x37f6ff);
+  sfx('switch');
+  toast('TEAR PLANTED · USE AGAIN WITHIN ' + Math.round(RIFT_LANTERN_TIME) + 'S TO RETURN', 'sub');
+}
+
+/* ---- the tearblade's cleave ---- */
+/* A melee swing that carries: the arc reaches every body inside the weapon's
+   range, up to `cleave`, and every elimination with the blade makes the next
+   swing hit harder (up to three times, `ramp`). */
+function tearbladeSwing(it, w) {
+  const reach = w.range || 3.5;
+  const max = w.cleave || 3;
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  const bonus = 1 + Math.min(3, it.edgeKills || 0) * (w.ramp || 0.18);
+  let hitCount = 0;
+  const targets = [];
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > reach + 0.6) continue;
+    // in front of the blade, not behind it
+    const dot = (dx / Math.max(0.001, d)) * fx + (dz / Math.max(0.001, d)) * fz;
+    if (dot < 0.1) continue;
+    targets.push({ b, d });
+  }
+  targets.sort((a, b) => a.d - b.d);
+  for (let i = 0; i < targets.length && i < max; i++) {
+    const t = targets[i];
+    const point = t.b.pos.clone().setY(t.b.pos.y + 1.0);
+    damageBot(t.b, w.dmg * RARITY[it.rarity].mult * bonus, 'You', false, point);
+    tracerFX(player.pos.clone().setY(player.pos.y + 1.2), point, 0xc06bff);
+    hitCount++;
+  }
+  if (hitCount) {
+    hitmarker(false);
+    sfx('hit');
+  }
+  return hitCount;
+}
+
+/* ---- Rift Shards ---- */
+/* Five at a bench re-roll the held gun's rarity; twenty plus wood raise a rung
+   of the bench for free. The count lives on the body for the match. */
+function riftShardTake(n) {
+  player.shards = (player.shards || 0) + (n || 1);
+  toast('RIFT SHARD · ' + player.shards, 'sub');
+}
+
+function riftShardReroll() {
+  const it = currentItem();
+  if (!it || it.kind !== 'weapon') { toast('HOLD A GUN TO RE-ROLL IT', 'sub'); return false; }
+  if ((player.shards || 0) < RIFT_SHARD_REROLL) {
+    toast('NEED ' + RIFT_SHARD_REROLL + ' RIFT SHARDS', 'sub');
+    sfx('reload');
+    return false;
+  }
+  player.shards -= RIFT_SHARD_REROLL;
+  const rolled = rarityRoll(0.3);
+  it.rarity = Math.max(it.rarity, rolled);
+  it.name = RARITY[it.rarity].name + ' ' + WEAPONS[it.type].name;
+  refreshHotbar();
+  sfx('unlock');
+  toast('RE-ROLLED · ' + RARITY[it.rarity].name.toUpperCase(), 'sub');
+  return true;
+}
+
+/* ---- the minecart at THE KILN ---- */
+function minecartSetup() {
+  minecartClear();
+  if (mapTheme() === 'og' || isSandbox() || isAimTest()) return;
+  const seat = townSeats.find((s) => s && String(s.name).toUpperCase().indexOf('KILN') >= 0);
+  const home = seat || townSeats[0];
+  if (!home) return;
+  const R = MINECART_LOOP_R;
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU;
+    const x = home.x + Math.cos(a) * R;
+    const z = home.z + Math.sin(a) * R;
+    const y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.1;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  // the rail: a thin ring of track
+  const rail = new THREE.Mesh(
+    new THREE.TorusGeometry(R, 0.09, 5, 60),
+    mat(0x4a4238, true)
+  );
+  rail.rotation.x = Math.PI / 2;
+  rail.position.set(home.x, pts[0].y + 0.1, home.z);
+  dynGroup.add(rail);
+  // the cart
+  const g = new THREE.Group();
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.34, 2.2), mat(0x3a4a5e, true));
+  bed.position.y = 0.42;
+  g.add(bed);
+  for (let s = -1; s <= 1; s += 2) {
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 2.2), mat(0x2a3442, true));
+    side.position.set(s * 0.7, 0.7, 0);
+    g.add(side);
+  }
+  g.position.copy(pts[0]);
+  dynGroup.add(g);
+  minecart.cart = g;
+  minecart.rail = rail;
+  minecart.centre = { x: home.x, z: home.z, y: pts[0].y };
+  minecart.t = 0;
+  minecart.aboard = false;
+  minecart.ready = true;
+}
+
+function minecartClear() {
+  if (minecart.cart && minecart.cart.parent) minecart.cart.parent.remove(minecart.cart);
+  if (minecart.rail && minecart.rail.parent) minecart.rail.parent.remove(minecart.rail);
+  minecart.cart = null;
+  minecart.rail = null;
+  minecart.ready = false;
+  minecart.aboard = false;
+}
+
+function minecartBoard() {
+  if (!minecart.ready || !minecart.cart) return false;
+  if (minecart.aboard) {
+    // step off where the cart is
+    minecart.aboard = false;
+    player.pos.set(minecart.cart.position.x, minecart.cart.position.y + 0.6, minecart.cart.position.z);
+    player.vel.set(0, 0, 0);
+    player.onGround = false;
+    player.noFallUntil = state.time + 1.5;
+    toast('OFF THE CART', 'sub');
+    return true;
+  }
+  minecart.aboard = true;
+  toast('ON THE CART · IT RUNS THE LOOP · E TO STEP OFF', 'sub');
+  sfx('switch');
+  return true;
+}
+
+function updateMinecart(dt) {
+  if (!minecart.ready || !minecart.cart) return;
+  if (!minecart.aboard) return;
+  minecart.t += dt * MINECART_SPEED;
+  const R = MINECART_LOOP_R;
+  const x = minecart.centre.x + Math.cos(minecart.t) * R;
+  const z = minecart.centre.z + Math.sin(minecart.t) * R;
+  const y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.1;
+  minecart.cart.position.set(x, y, z);
+  minecart.cart.rotation.y = -minecart.t;
+  player.pos.set(x, y + 0.5, z);
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.noFallUntil = state.time + 1.2;
+  if (player.rig) {
+    player.rig.group.position.copy(player.pos);
+    player.rig.group.rotation.y = -minecart.t;
+    player.rig.group.visible = true;
+  }
+}
+
+/* ---- once a frame ---- */
+function updateRiftGear(dt) {
+  updateSteamClouds(dt);
+  updateEmberMines(dt);
+  updateMinecart(dt);
+  // a lantern's tear lapses after its window
+  const it = currentItem();
+  if (it && it.kind === 'lantern' && it.anchor && state.time >= (it.anchorUntil || 0)) {
+    it.anchor = null;
+  }
+}
+
+/* Everything the season put on the ground is taken away with the match. */
+function riftGearClear() {
+  for (let i = steamClouds.length - 1; i >= 0; i--) {
+    if (steamClouds[i].mesh && steamClouds[i].mesh.parent) steamClouds[i].mesh.parent.remove(steamClouds[i].mesh);
+  }
+  steamClouds.length = 0;
+  for (let i = emberMines.length - 1; i >= 0; i--) {
+    if (emberMines[i].mesh && emberMines[i].mesh.parent) emberMines[i].mesh.parent.remove(emberMines[i].mesh);
+  }
+  emberMines.length = 0;
+  minecartClear();
+}
+
+/* The minecart is offered by the prompt when you stand beside it. */
+function nearestMinecart(pos, range) {
+  if (!minecart.ready || !minecart.cart) return null;
+  if (Math.hypot(pos.x - minecart.cart.position.x, pos.z - minecart.cart.position.z) > range) return null;
+  return minecart.cart;
 }
