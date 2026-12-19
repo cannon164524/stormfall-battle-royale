@@ -1677,6 +1677,9 @@ function playerDie(killer) {
   else if (gulagStart(killer)) return;
   player.alive = false;
   player.knocked = false;
+  // a crown the body was wearing passes to whoever holds the next count
+  // (52-kill-leader.js)
+  if (typeof killLeaderRefresh === 'function') killLeaderRefresh(killer);
   // The host keeps the match: tell it the mate slot is out, and the match
   // carries on for whoever is still standing on the team.
   if (state.netGuest && net.connected) netSend({ t: 'mdead', by: String(killer || 'Storm') });
@@ -1806,6 +1809,13 @@ function killBot(b, killerName, weaponType) {
   }
   sfxBodyfall(b.pos);
   addFeed(killerName, b.name, killerName === 'You', weaponType);
+  // the kill leader's crown: an elimination is credited to whoever took it,
+  // and a crown that changes hands says so and pays the one who took it
+  // (52-kill-leader.js)
+  if (typeof killLeaderCount === 'function') {
+    killLeaderCount(killerName);
+    killLeaderRefresh(killerName);
+  }
   // The friend's screen cannot see a bot fall here: the row goes over the
   // relay as well, so the guest's feed carries every kill. Its own kills come
   // back through 'mkill', so those are never sent twice.

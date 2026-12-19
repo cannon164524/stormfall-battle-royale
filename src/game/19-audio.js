@@ -629,6 +629,14 @@ function playSound(kind, vol) {
       thump({ f1: 1568, f2: 1568, dur: 0.7, gain: 0.12, rev: 0.5, at: 0.22 });
       noiseLayer({ type: 'highpass', f1: 6200, dur: 0.5, gain: 0.07, rev: 0.4, at: 0.22 });
       break;
+    /* the kill leader's crown: a short royal flourish, two rising notes over a
+       bright shimmer, so a change of hands is heard across a fight */
+    case 'crown':
+      thump({ f1: 659.3, f2: 659.3, dur: 0.34, gain: 0.16, rev: 0.5 });
+      thump({ f1: 987.8, f2: 987.8, dur: 0.4, gain: 0.15, rev: 0.5, at: 0.1 });
+      thump({ f1: 1318.5, f2: 1318.5, dur: 0.5, gain: 0.12, rev: 0.5, at: 0.2 });
+      noiseLayer({ type: 'highpass', f1: 5400, f2: 8200, dur: 0.32, gain: 0.09, rev: 0.4, at: 0.1 });
+      break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
     case 'emoteDance':

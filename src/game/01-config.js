@@ -205,6 +205,23 @@ const DAILY_CRATE_WEIGHTS = { vb: 30, gold: 30, bp: 20, gun: 20 };   // the roll
 const DAILY_CRATE_RARE = 2;               // RARITY[2] is Rare, the crate's gun
 const DAILY_CRATE_EPIC = 3;               // ... and RARITY[3] is the bonus gun
 
+/* ---- THE KILL LEADER'S CROWN ----
+   The deadliest fighter in a match wears a gold crown, marked on both maps,
+   with a card when it changes hands and a bounty of shield and gold to whoever
+   takes the leader down. The state lives here with the match's own; the rules
+   are in 52-kill-leader.js. */
+const KILL_LEADER_SHIELD = 50;           // bounty shield for taking the leader
+const KILL_LEADER_GOLD = 150;            // ... and the gold
+const KILL_LEADER_MIN = 1;               // eliminations before a crown is worn
+const killLeader = {
+  name: '',            // who wears it right now
+  kills: 0,            // ... and how many eliminations that is
+  tally: {},           // every elimination of the match, by fighter name
+  crown: null,         // the mesh that stands over their head
+  phase: 0,            // the crown's own turn
+  shown: false,        // whether a crown has been announced this match
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

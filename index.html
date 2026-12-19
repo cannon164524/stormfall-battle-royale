@@ -80,6 +80,13 @@
     </div>
   </div>
 
+  <!-- the kill leader's crown: who wears it and how many eliminations they
+       hold (52-kill-leader.js) -->
+  <div id="killLead" class="hide">
+    <span class="klCrown"><svg viewBox="0 0 64 64" fill="currentColor"><path d="M8 22l10 10 14-20 14 20 10-10-4 28H12z"/><rect x="12" y="50" width="40" height="6" rx="2"/></svg></span>
+    <span class="klText"><b id="klName">—</b><span>KILL LEADER · <b id="klKills">0</b></span></span>
+  </div>
+
   <div id="killFlash"></div>
 
   <div id="lagBadge"><span class="lagIcon"><b></b><b></b><b></b></span><span id="lagText">LINK LAG</span></div>
@@ -1512,15 +1519,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v11.30.0</b>
+        <b id="wnVersion">v11.31.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v11.29.0</div>
+        <div class="wnHist" id="wnHist">FROM v11.30.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE OPERATOR'S CAMERA</b> — the Infinite Royale transition now films the climb from behind and low, like an operator following under you, and the plunge from above, left trailing behind the fireball as it falls. Nothing else in the sequence moves.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the daily crate on the lobby (11.29), the rift gates across the caldera island and the elimination medals (11.28), the fall as a fireball with the landing ring you aim (11.27), and the Infinite Royale transition as one continuous move.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE KILL LEADER'S CROWN</b> — the deadliest fighter in a match wears a gold crown over their head: a crown mark on both maps, a card when the crown changes hands, and a bounty of up to 50 shield and 150 gold to whoever takes the leader down. The crown passes to the next fighter when the leader falls, and the HUD names the current leader and their eliminations. Works for you or a bot, ignores the storm.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the operator's camera in the Infinite Royale transition (11.30), the daily crate on the lobby (11.29), the rift gates across the caldera island and the elimination medals (11.28), and the fall as a fireball with the landing ring you aim (11.27).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

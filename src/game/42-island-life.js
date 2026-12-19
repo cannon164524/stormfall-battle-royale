@@ -474,6 +474,8 @@ function drawBigMap() {
   drawGeysersOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the rift gates and the way each one leads, on the full map only
   drawRiftGatesOnMap(ctx, bmToXY, pxPerM, 1.6, 1);
+  // the kill leader's crown, at the full map's own scale
+  drawKillLeaderOnMap(ctx, bmToXY, pxPerM, 1.6);
 
   // the bus route while you are on it, and the towns it will pass
   if (bus && player.inBus) {
@@ -560,6 +562,9 @@ function setupIslandLife() {
   planSupplyDrops();
   // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
   setupRiftGates();
+  // the kill leader's crown starts empty: nobody has an elimination yet
+  // (52-kill-leader.js)
+  killLeaderReset();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
   setupTownGuards();
 }

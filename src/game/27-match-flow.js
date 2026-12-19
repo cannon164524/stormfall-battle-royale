@@ -997,6 +997,12 @@ function backToMenu() {
   emoteReset();
   bigMapReset();
   resetDeathCine();
+  // the crown goes with the match it was won in (52-kill-leader.js)
+  if (typeof killLeaderReset === 'function') {
+    killLeaderReset();
+    const kl = document.getElementById('killLead');
+    if (kl) kl.classList.add('hide');
+  }
   hideSpaceCine();
   // leaving for the lobby takes the Infinite Royale transition with it, hand-off
   // stages and all: this is the one exit that may not be interrupted (48-…)
@@ -1300,8 +1306,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 30 };
-const VERSION_PREV = '11.29.0';
+const VERSION = { season: 11, release: 31 };
+const VERSION_PREV = '11.30.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version stays 11.x so a 10.x copy still sees an update it can take. */
 const CHAPTER = 2;

@@ -713,6 +713,8 @@ function updateHUD() {
   if (player.alive) alive++;
   aliveEl.textContent = alive;
   elimEl.textContent = player.kills;
+  // who wears the crown, and how many eliminations they hold (52-kill-leader.js)
+  renderKillLeaderHud();
 
   if (!storm.active) {
     stormLabelEl.textContent = 'STORM';
@@ -1140,6 +1142,8 @@ function drawMinimap() {
   drawGeysersOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the rift gates: a ring and the diamond of the end it comes out of
   drawRiftGatesOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
+  // the kill leader's crown, wherever they are (52-kill-leader.js)
+  drawKillLeaderOnMap(ctx, w2m, MAP_SIZE / span, 1);
 
   // rift anomaly markers — what the active event has spawned
   if (anomaly.type === 'spritehunt' && anomaly.data) {

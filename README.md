@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.30.0. It used to be one `index.html` file with
+A third-person battle royale, v11.31.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.30.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.31.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.30.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.31.0.exe` — the portable one, no install, just play.
 
-The `11.30.0` is the version in `package.json`; every build names its exes,
+The `11.31.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.31.0`, not
+its lobby chip and in its What's New card. The next update is `11.32.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.30.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.31.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -633,6 +633,27 @@ One elimination can earn more than one medal; the rows stagger onto the feed
 one after another. Only the player's eliminates are read, all in the same
 match, and a new match starts the breath count again.
 
+## The kill leader's crown
+
+The deadliest fighter in a match is the Kill Leader (`src/game/52-kill-leader.js`).
+Every elimination is credited to whoever took it — the player or a bot — in a
+tally of the match, and the highest count among the fighters still standing
+wears a gold crown of five points over their head (`killLeader.crown`, held at
+2.12 m so it reads at a distance). A tie keeps the crown where it is, so it
+never flips on a draw.
+
+- **On both maps** a crown mark is drawn at the leader's position
+  (`drawKillLeaderOnMap`), gold and ringed, and the HUD's card under the map
+  names them and their eliminations (`#killLead`, gold when it is yours).
+- **When it changes hands** — the wearer falls, or someone takes the lead — a
+  card announces it with `sfx('crown')`, and the fighter who put the old leader
+  down is paid `KILL_LEADER_SHIELD` (50) shield and `KILL_LEADER_GOLD` (150)
+  gold. Only the player is paid, and only for an elimination: the storm pays
+  nothing for a crown it takes.
+- **Who counts**: the player's body and every living fighter that is not a
+  boss, a henchman or the party friend. The crown starts empty
+  (`KILL_LEADER_MIN` 1 elimination) and the OG island wears it the same way.
+
 ## The daily crate
 
 A crate lands on the lobby once a local calendar day
@@ -709,6 +730,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/49-rift-gates.js` | the rift gates: three seeded pairs of gates on the caldera island, stepped through with E, closed by the storm, drawn on both maps |
 | `src/game/50-medals.js` | elimination medals: what a double, triple, quad, rampage, headshot, long shot, point blank, clutch or boss kill earns, riding the kill feed |
 | `src/game/51-daily-crate.js` | the daily crate: one a local calendar day for V-Bucks, gold, a pass tier or a gun, with a streak bonus and a mythic roll |
+| `src/game/52-kill-leader.js` | the kill leader's crown: the deadliest fighter wears it, a mark on both maps, the bounty and the card when it changes hands |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -834,12 +856,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.30.0` today) with
+publishes the release for the version in `package.json` (`v11.31.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.30.0 → 11.31.0): "version" in package.json,
+# bump the release by one (11.31.0 → 11.32.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -857,7 +879,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.30.0 && git push origin v11.30.0`), through `release.yml`. The version and
+v11.31.0 && git push origin v11.31.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

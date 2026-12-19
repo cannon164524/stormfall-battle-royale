@@ -294,6 +294,8 @@ function animate(now) {
   // the rift gates: their light, the storm that closes them, and the flashes
   // a step leaves behind (49-rift-gates.js)
   updateRiftGates(dt);
+  // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
+  updateKillLeader(dt);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();
