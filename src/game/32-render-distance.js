@@ -296,6 +296,9 @@ function animate(now) {
   updateRiftGates(dt);
   // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
   updateKillLeader(dt);
+  // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
+  // (53-wildlife.js)
+  updateWildlife(dt);
   updateAimLock(dt);
   updateLockMark();
   updateBossBars();

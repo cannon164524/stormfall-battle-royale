@@ -103,6 +103,13 @@ function hitTest(o, d, maxDist, shooter, shooterTeam) {
     }
   }
 
+  // the ash flats' wildlife: a crab or a hen stops the round that reaches it
+  // (53-wildlife.js)
+  if (typeof wildlifeAt === 'function' && wildlife.list.length) {
+    const w = wildlifeAt(o, d, best.dist);
+    if (w) { best.dist = w.t; best.kind = 'critter'; best.bot = null; best.head = false; best.col = null; best.critter = w.c; }
+  }
+
   best.point = o.clone().addScaledVector(d, best.dist);
   return best;
 }
@@ -168,6 +175,10 @@ function applyShotDamage(hit, baseDmg, hsMult, shooterName, dist, falloff) {
     damageVehicle(hit.vehicle, dmg * (hit.head ? hsMult : 1), shooterName, hit.point);
   } else if (hit.kind === 'wing') {
     damageEmberwing(dmg);
+  } else if (hit.kind === 'critter' && hit.critter) {
+    // an animal takes the round and runs: no medals, no feed, no kill count
+    wildlifeHit(hit.critter, dmg);
+    impactFX(hit.point);
   }
 }
 

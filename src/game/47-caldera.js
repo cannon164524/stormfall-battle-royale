@@ -271,6 +271,10 @@ function beginCalderaEruption() {
   sfx('erupt');
   showEventBanner('THE CALDERA ERUPTS', 'LAVA IS THROWN FROM THE VENT · GET OFF THE CONE', GUN_ICONS.token);
   calderaStartFlows();
+  // the animals of the ash flats scatter at the blast (53-wildlife.js)
+  if (typeof wildlifeScatterAt === 'function') {
+    for (let i = 0; i < ASH_FLATS.length; i++) wildlifeScatterAt(ASH_FLATS[i].x, ASH_FLATS[i].z, ASH_FLATS[i].r * 1.4);
+  }
   // the Emberwing wakes over the summit: the card says so the first time
   if (!caldera.seenWing) {
     caldera.seenWing = true;
@@ -491,6 +495,8 @@ function calderaBombBurst(x, y, z, R) {
   impactFX(at);
   shockwaveFX(new THREE.Vector3(x, y + 0.2, z), R * 0.45);
   sfx('bomb');
+  // a burst scatters whatever wildlife is standing in it (53-wildlife.js)
+  if (typeof wildlifeScatterAt === 'function') wildlifeScatterAt(x, z, R * 2);
 
   if (player.alive && !player.inBus && !player.dropping && Math.abs(player.pos.y - y) < 6) {
     const d = Math.hypot(player.pos.x - x, player.pos.z - z);

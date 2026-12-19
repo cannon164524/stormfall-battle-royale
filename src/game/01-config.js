@@ -222,6 +222,25 @@ const killLeader = {
   shown: false,        // whether a crown has been announced this match
 };
 
+/* ---- WILDLIFE ----
+   Cinder crabs and ash hens wander the ash flats, the shore and the towns: they
+   flee whoever walks at them, scatter when the mountain erupts or a fight opens
+   beside them, and can be shot for a Roasted Catch or an Ash Feather. The
+   animals are seeded from the match seed; the rules are in 53-wildlife.js. */
+const WILDLIFE_CRABS = 7;                // how many of each a match lays out
+const WILDLIFE_HENS = 8;
+const WILDLIFE_HP_CRAB = 45;             // a crab takes this much to put down
+const WILDLIFE_HP_HEN = 30;
+const WILDLIFE_FLEE = 7.5;               // metres a walker starts a run at
+const WILDLIFE_FLEE_SPEED = 5.4;         // m/s a scared animal moves
+const WILDLIFE_WALK_CRAB = 1.3;          // ... and its wandering pace
+const WILDLIFE_WALK_HEN = 1.8;
+const WILDLIFE_VIEW = 120;               // metres past which it is not drawn
+const wildlife = {
+  list: [],             // the animals: crab or hen, its place and its walk
+  rng: null,            // the match's own stream, so both screens agree
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

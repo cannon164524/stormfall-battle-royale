@@ -93,6 +93,8 @@ function resetStorm() {
   // the rift gates close with the storm: they are laid again when the match
   // starts (49-rift-gates.js)
   riftGatesReset();
+  // ... and the wildlife goes with the world it was standing in (53-wildlife.js)
+  if (typeof wildlifeClear === 'function') wildlifeClear();
 }
 
 function nextStormPhase() {

@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2
 
-A third-person battle royale, v11.31.0. It used to be one `index.html` file with
+A third-person battle royale, v11.32.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -18,19 +18,19 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 11.31.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 11.32.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 11.31.0.exe` — the portable one, no install, just play.
+   - `Stormfall 11.32.0.exe` — the portable one, no install, just play.
 
-The `11.31.0` is the version in `package.json`; every build names its exes,
+The `11.32.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
-its lobby chip and in its What's New card. The next update is `11.32.0`, not
+its lobby chip and in its What's New card. The next update is `11.33.0`, not
 `12.0.0`: the release number counts up past nine, and the season only becomes
 12 when Chapter 2 is finished and the next season opens. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 11.31.0.html` — the whole game as one page, with the
+above, and `Stormfall 11.32.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -654,6 +654,33 @@ never flips on a draw.
   boss, a henchman or the party friend. The crown starts empty
   (`KILL_LEADER_MIN` 1 elimination) and the OG island wears it the same way.
 
+## Wildlife in the ash flats
+
+The ash flats, the shore and the towns have animals in them
+(`src/game/53-wildlife.js`). Two kinds, `WILDLIFE_CRABS` (7) cinder crabs and
+`WILDLIFE_HENS` (8) ash hens, laid out in small flocks around the ash flats, the
+town squares and a ring of shore between them — every spot sampled onto dry
+ground above the tide and clear of the vent's pool.
+
+- **What they do**: a crab scuttles sideways with its claws up, a hen pecks in
+  short bursts and bobs as it goes. Both wander a few metres at a time from
+  point to point (`WILDLIFE_WALK_CRAB` / `WILDLIFE_WALK_HEN`), stop to peck, and
+  turn rather than snap to face where they are going.
+- **What scares them**: a player walking within `WILDLIFE_FLEE` (7.5 m), a shot
+  fired nearby, a lava bomb's burst and an eruption all start a run
+  (`WILDLIFE_FLEE_SPEED` 5.4 m/s), and everything within earshot scatters with
+  them. They refuse to run into the sea or the lava: the ground test turns them.
+- **What they are worth**: a crab takes `WILDLIFE_HP_CRAB` (45) and leaves a
+  **Roasted Catch** (25 health); a hen takes `WILDLIFE_HP_HEN` (30) and leaves an
+  **Ash Feather** (20 shield). Both are eaten on the spot like a fish, not
+  channelled like a med kit.
+- **What they are not**: they are never in the kill feed, never count for a
+  placement, never earn a medal, and bots never hunt them. A round that reaches
+  one stops on it (`hit.kind === 'critter'` in `hitTest`).
+- **The seed**: the animals come out of `mulberry32(matchSeed ^ 0x2c1a9e77)`, so
+  both screens of a party stand the same ones in the same places, and the OG
+  island and the labs stay quiet.
+
 ## The daily crate
 
 A crate lands on the lobby once a local calendar day
@@ -731,6 +758,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/50-medals.js` | elimination medals: what a double, triple, quad, rampage, headshot, long shot, point blank, clutch or boss kill earns, riding the kill feed |
 | `src/game/51-daily-crate.js` | the daily crate: one a local calendar day for V-Bucks, gold, a pass tier or a gun, with a streak bonus and a mythic roll |
 | `src/game/52-kill-leader.js` | the kill leader's crown: the deadliest fighter wears it, a mark on both maps, the bounty and the card when it changes hands |
+| `src/game/53-wildlife.js` | the ash flats' wildlife: cinder crabs and ash hens that forage, flee, scatter and drop a catch when shot |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -856,12 +884,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v11.31.0` today) with
+publishes the release for the version in `package.json` (`v11.32.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (11.31.0 → 11.32.0): "version" in package.json,
+# bump the release by one (11.32.0 → 11.33.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -879,7 +907,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v11.31.0 && git push origin v11.31.0`), through `release.yml`. The version and
+v11.32.0 && git push origin v11.32.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

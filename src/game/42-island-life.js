@@ -565,6 +565,8 @@ function setupIslandLife() {
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();
+  // the ash flats' animals, seeded from the match seed (53-wildlife.js)
+  wildlifeReset();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
   setupTownGuards();
 }

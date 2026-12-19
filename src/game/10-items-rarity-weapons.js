@@ -1554,6 +1554,11 @@ const HEALS = {
   /* Fishing's catches: a fish heals when eaten, and the golden one is the rare one. */
   fish: { name: 'Fresh Fish', icon: 'bandage', time: 0.9, hp: 20, color: '#8fd3ff' },
   goldenfish: { name: 'Golden Emberfish', icon: 'chugjug', time: 1.2, hp: 40, shield: 40, color: '#ffd451', catch: true },
+  /* The ash flats' own catch (53-wildlife.js): a crab cooks into a small heal,
+     a hen's feather into a little shield. Neither is a channel, so neither can
+     be interrupted mid-fight like a med kit. */
+  roast: { name: 'Roasted Catch', icon: 'bandage', time: 1.0, hp: 25, color: '#e8a05a' },
+  feather: { name: 'Ash Feather', icon: 'minishield', time: 1.0, shield: 20, color: '#d8cbb0' },
 };
 
 const GRENADES = {
