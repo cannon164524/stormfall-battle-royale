@@ -272,6 +272,55 @@ const launchPads = {
   glowTex: null,        // the soft blob the glow and the sparks are drawn with
 };
 
+/* ---- THE RIFT AGE · CHAPTER 2 SEASON 2 ----
+   The season tears the island open: the rift-gate pairs become named portal POIs
+   with rift zones of their own, the loot on a zone's ground rolls twice, and a
+   Rift Storm opens on a cycle once the first ring closes — six tears inside the
+   safe ring, each spilling a rare gun or a boon, and everything lying inside the
+   ring rolled twice while it runs. The rules are in 56-rift-age.js. */
+const RIFT_ZONE_R = 26;                  // metres of ground a portal's rent covers
+const RIFT_ZONE_DROPS = 4;               // items the zone rolls for its own ground
+const RIFT_STORM_GAP_MAX = 70;           // seconds between storms, at the first ring
+const RIFT_STORM_GAP_MIN = 40;           // ... and at the last
+const RIFT_STORM_TIME = 20;              // seconds the sky stays torn
+const RIFT_TEAR_COUNT = 6;               // tears a storm opens
+const RIFT_TEAR_GAP = 45;                // metres between two tears
+const RIFT_TEAR_CD = 2.0;                // seconds before the same body goes through again
+const riftAge = {
+  active: false,         // the Rift Storm is tearing the sky open
+  timer: 0,              // seconds to the next change of state
+  started: 0,            // whether the gap's own clock has begun
+  rng: null,             // the match's own stream, so both screens agree
+  zones: [],             // the portal rift zones laid on the mountainside
+  stormTears: [],        // the tears a Rift Storm opens
+  skySaved: null,        // the island's own sky, held while the storm tints it
+  skyMix: 0,             // how far the violet has taken the sky
+};
+
+/* ---- RIFT RUSH ----
+   The season's own mode: no storm, a ground start and one route of six gates up
+   the mountain. Each gate throws you on along the route with no fall damage;
+   after the sixth, standing in the summit beacon for two seconds banks the win.
+   The rules are in 57-rift-rush.js. */
+const RIFT_RUSH_GATES = 6;               // gates on the route, shore to summit
+const RIFT_RUSH_START_BACK = 12;          // metres behind the first gate you start
+const RIFT_RUSH_THROW = 26;               // m/s a gate throws you on with
+const RIFT_RUSH_LIFT = 13;                // ... and the arc it gives you
+const RIFT_RUSH_SHIELD = 15;              // shield a gate pays as you take it
+const RIFT_RUSH_BEACON_R = 5.5;           // metres of the beacon's ring
+const RIFT_RUSH_BANK_TIME = 2.0;          // seconds standing in it banks the win
+const riftRush = {
+  list: [],             // the route's gates
+  rng: null,            // the match's own stream
+  step: 0,              // the player's next gate
+  bank: 0,              // seconds spent in the beacon
+  banked: false,        // the win has been taken
+  botStep: {},          // each bot's own next gate, by name
+  beacon: null,         // the summit beacon, opened by the sixth gate
+  beaconRing: null,
+  beaconBeam: null,
+};
+
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge
@@ -403,6 +452,13 @@ const MODE_DEFS = {
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · BANK THE RELIC',
   },
+  riftrush: {
+    name: 'RIFT RUSH', short: 'RIFT RUSH', kicker: 'THE ROUTE UP',
+    desc: 'No storm, no bus: you start on the shore below a route of six gates. Step into yours and it throws you on up the mountain, with no fall damage. Take all six and stand in the beacon on the summit for two seconds to bank the match.',
+    rules: ['<b>6</b> GATES', 'NO STORM', 'BANK THE BEACON'],
+    adjustable: true,
+    queue: (n) => n + ' OPPONENTS · THE ROUTE UP',
+  },
 };
 const MODE_KEYS = Object.keys(MODE_DEFS);
 
@@ -424,11 +480,11 @@ function isAimTest() { return state.mode === 'aimtest'; }
 function respawnMode() { return state.mode === 'reload' || state.mode === 'rankedreload' || state.mode === 'reloadduos' || state.mode === 'rumble' || state.mode === 'gungame'; }
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
-function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel'; }
+function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic' || state.mode === 'riftrush'; }
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }
 /* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
-function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide'; }
+function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide' && state.mode !== 'riftrush'; }
 
 /* THE EDGE EVENT — every player who spawns is handed the Infinite Edge and
    nothing else, until Thursday at 2:35 pm. It is a clock and not a switch: the
@@ -8255,7 +8311,13 @@ function scatterLoot(rng) {
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
-    spawnLoot(x, y, z, rollLootItem(rng, 0));
+    let item = rollLootItem(rng, 0);
+    // a rift zone rolls its own ground twice and keeps the better gun
+    // (56-rift-age.js): the zones are laid after the gates, so this reads them
+    if (typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
+      item = riftBetterRoll(item);
+    }
+    spawnLoot(x, y, z, item);
   }
 }
 
@@ -8542,7 +8604,13 @@ function openChest(c, extra) {
 
   // The chest table, fixed: one weapon, then a heal 50% or a boon 50% (never
   // both), a grappler 25%, and fifty gold. Nothing else is dropped.
-  const gun = rollChestWeapon();
+  let gun = rollChestWeapon();
+  // a portal chest (56-rift-age.js) is inside a rift zone, where a gun rolls
+  // twice and keeps the better of the two
+  if (c.portal && typeof riftBetterRoll === 'function') {
+    const second = rollChestWeapon();
+    gun = second.rarity > gun.rarity ? second : gun;
+  }
   const drops = [gun];
   if (isOG()) {
     // Season 1 chests: a gun, a heal and plenty of ammo. No boons, grapplers,
@@ -8606,8 +8674,9 @@ function finishChestOpen(c, drops, gun) {
       showRareFind(gun, 'INFINITE CHEST', 'INFINITE RARITY · ONLY AN INVASION ROLLS IT');
       toast('INFINITE CHEST OPENED', 'sub');
     } else if (gun.rarity >= R_ASCENDANT) {
-      showRareFind(gun, 'RARE CHEST FIND', 'GRAB IT BEFORE IT VANISHES');
-      toast('CHEST OPENED', 'sub');
+      showRareFind(gun, c.portal ? 'PORTAL CHEST' : 'RARE CHEST FIND',
+        c.portal ? 'A GUN OUT OF THE RIFT · ROLLED TWICE' : 'GRAB IT BEFORE IT VANISHES');
+      toast(c.portal ? 'PORTAL CHEST OPENED' : 'CHEST OPENED', 'sub');
     }
     for (let i = 0; i < drops.length; i++) {
       if (drops[i].kind === 'token') {
@@ -13145,6 +13214,11 @@ function resetStorm() {
   riftGatesReset();
   // ... and the wildlife goes with the world it was standing in (53-wildlife.js)
   if (typeof wildlifeClear === 'function') wildlifeClear();
+  // the Rift Age's own storm and tears go with the sky they tore
+  // (56-rift-age.js)
+  if (typeof riftStormReset === 'function') riftStormReset();
+  // ... and Rift Rush's route goes with the island it climbed (57-rift-rush.js)
+  if (typeof riftRushClear === 'function') riftRushClear();
 }
 
 function nextStormPhase() {
@@ -14084,6 +14158,19 @@ function playSound(kind, vol) {
       thump({ type: 'triangle', f1: 320, f2: 96, dur: 0.2, gain: 0.3, rev: 0.3 });
       thump({ f1: 150, f2: 62, dur: 0.26, gain: 0.22, at: 0.02 });
       noiseLayer({ type: 'bandpass', f1: 900, f2: 3200, q: 0.7, dur: 0.42, gain: 0.24, rev: 0.4, attack: 0.05 });
+      break;
+    /* the Rift Storm: the sky tearing — a long upward sweep under a rumble of
+       low air — and, when it passes, the same sweep in reverse (56-rift-age.js) */
+    case 'riftstorm':
+      noiseLayer({ type: 'bandpass', f1: 220, f2: 6200, q: 0.6, dur: 1.9, gain: 0.4, rev: 0.6, attack: 0.5 });
+      thump({ f1: 60, f2: 190, dur: 1.7, gain: 0.3, rev: 0.5 });
+      thump({ f1: 190, f2: 760, dur: 1.2, gain: 0.2, at: 0.45, rev: 0.5 });
+      noiseLayer({ type: 'highpass', f1: 4200, f2: 8800, dur: 1.1, gain: 0.14, at: 0.7, rev: 0.5 });
+      break;
+    case 'riftend':
+      noiseLayer({ type: 'bandpass', f1: 6200, f2: 240, q: 0.6, dur: 1.5, gain: 0.32, rev: 0.6 });
+      thump({ f1: 240, f2: 58, dur: 1.3, gain: 0.24, rev: 0.5 });
+      thump({ f1: 980, f2: 320, dur: 0.7, gain: 0.14, rev: 0.4, at: 0.1 });
       break;
     /* the emotes: each one sounds like what the body is doing — a beat to dance
        to, a two-note hello for the wave, a body sitting down, a short point */
@@ -16787,6 +16874,11 @@ function drawMinimap() {
   drawGeysersOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the rift gates: a ring and the diamond of the end it comes out of
   drawRiftGatesOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
+  // the Rift Age's portal names and, while it runs, the tears
+  drawRiftPortalsOnMap(ctx, w2m, MAP_SIZE / span, 1, 0);
+  drawRiftStormOnMap(ctx, w2m, MAP_SIZE / span, 1);
+  // Rift Rush's own route, the next gate in gold (57-rift-rush.js)
+  drawRiftRushOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the kill leader's crown, wherever they are (52-kill-leader.js)
   drawKillLeaderOnMap(ctx, w2m, MAP_SIZE / span, 1);
   // the town squares' launch pads (55-launch-pads.js)
@@ -17686,6 +17778,7 @@ function badgeText() {
   if (state.mode === 'tiderace') return 'TIDE RACE · <b>' + tide.offset.toFixed(1) + '</b> M';
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
+  if (riftrushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.hench && !b.out).length + 1) + '</b> ALIVE';
@@ -17871,6 +17964,9 @@ function startMatch() {
   spawnBosses(worldRng);
   // the island's own life: town henchmen and vaults, benches, supply crates
   setupIslandLife();
+  // Rift Rush lays its own route of gates up the mountain and puts you at its
+  // foot (57-rift-rush.js)
+  riftRushSetup();
   // Riptide puts the nearest hull under you: no bus, no drop
   if (state.mode === 'riptide') riptideStart();
   // A drop seeds its long gun when the player lands; a ground start seeds it here.
@@ -18539,7 +18635,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush'];
 
 const party = {
   hostReady: false,
@@ -18730,23 +18826,23 @@ function setMode(m) {
 }
 
 /* ---------------- versioning ----------------
-   SEASON . RELEASE . PATCH — this is the shipping build, and 11.0.0 is the
-   season launch: the first release of Season 11, from a clean 0.
-   - season is the season number: everything Season 11 ships reads 11.x
-   - release moves on every change once the season is running, and the patch is
-     the launch's own 0
-   - release counts past a single digit: 11.10.0 follows 11.9.0, never 12.0.0;
-     the season only becomes 12 when Chapter 2 is finished and the next season
-     opens
+   SEASON . RELEASE . PATCH — the first number is the season, and it bumps by
+   one whenever a new season opens. Chapter 2 Season 1 was Season 11 (11.0.0
+   through 11.34.0); Chapter 2 Season 2 is Season 12 and opens at 12.0.0.
+   - the first number is the season: everything Season 12 ships reads 12.x
+   - the second moves on every change once the season is running, and the patch
+     is the launch's own 0
+   - the second counts past nine inside the same season: 12.10.0 follows 12.9.0,
+     and the first number only moves when the next season opens
    The build is never gated: seasonIsClosed() returns false for it, so the game
    is always playable and the launch gate stays out of the way.
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 11, release: 34 };
-const VERSION_PREV = '11.33.0';
+const VERSION = { season: 12, release: 0 };
+const VERSION_PREV = '11.34.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
-   version stays 11.x so a 10.x copy still sees an update it can take. */
+   version's first number is the season, not the chapter. */
 const CHAPTER = 2;
 
 function versionString() {
@@ -21758,6 +21854,11 @@ function animate(now) {
   // the rift gates: their light, the storm that closes them, and the flashes
   // a step leaves behind (49-rift-gates.js)
   updateRiftGates(dt);
+  // the Rift Age: the portal zones and the Rift Storm that tears the sky open
+  // (56-rift-age.js)
+  updateRiftAge(dt);
+  // Rift Rush's own route, and the summit beacon (57-rift-rush.js)
+  updateRiftRush(dt);
   // the kill leader's crown, standing over whoever holds it (52-kill-leader.js)
   updateKillLeader(dt);
   // the ash flats' wildlife: crabs and hens foraging, fleeing, scattering
@@ -25698,10 +25799,10 @@ function boot() {
    Schema: { id, tag, title, body, link, linkText, minVersion, maxVersion }. */
 const MOTD_URL = 'https://gist.githubusercontent.com/cannon164524/53e30ebd0b724394a72dd6729b454936/raw/announcement.json';
 const MOTD_DEFAULT = {
-  id: 's11-the-caldera',
+  id: 's12-the-rift-age',
   tag: 'MESSAGE OF THE DAY',
-  title: 'SEASON 11 · THE CALDERA',
-  body: 'The sea drained and the coast is a live volcano now: black sand, basalt spines and a lava floor that burns. Three bosses hold their own mythics, twelve fittings bolt onto any gun that takes them, and the Warden medallion makes you the boss. First person is in Battle Royale and Duos.',
+  title: 'SEASON 12 · THE RIFT AGE',
+  body: 'The rift gates tore wider. Three of them are named portal places now — THE RIFTMOUTH, GLASSEYE and SPLITRIM — each with a rift zone that rolls its loot twice and a portal chest. Once the first storm ring closes, the sky tears open on its own clock: six tears inside the safe ring, each spilling a rare gun, and everything inside the ring rolled twice while it lasts. A new mode, RIFT RUSH, races the gates from the shore to the summit.',
   link: ''
 };
 const MOTD_CACHE_KEY = 'stormfall.motd.last';
@@ -27702,6 +27803,11 @@ function drawBigMap() {
   drawGeysersOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the rift gates and the way each one leads, on the full map only
   drawRiftGatesOnMap(ctx, bmToXY, pxPerM, 1.6, 1);
+  // the Rift Age's portal names and, while it runs, the tears
+  drawRiftPortalsOnMap(ctx, bmToXY, pxPerM, 1.6, bigMap.zoom);
+  drawRiftStormOnMap(ctx, bmToXY, pxPerM, 1.6);
+  // Rift Rush's route and its beacon
+  drawRiftRushOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the kill leader's crown, at the full map's own scale
   drawKillLeaderOnMap(ctx, bmToXY, pxPerM, 1.6);
   // the town squares' launch pads
@@ -27792,6 +27898,9 @@ function setupIslandLife() {
   planSupplyDrops();
   // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
   setupRiftGates();
+  // ... and the Rift Age rises on them: named portals, zones and the storm
+  // (56-rift-age.js)
+  riftAgeSetup();
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();
@@ -34619,6 +34728,812 @@ function drawLaunchPadsOnMap(ctx, toXY, pxPerM, k) {
     ctx.lineTo(x + r * 0.4, y);
     ctx.strokeStyle = 'rgba(138,58,30,.9)';
     ctx.lineWidth = Math.max(0.8, 0.9 * k);
+    ctx.stroke();
+  }
+  ctx.restore();
+}/* =========================================================================
+   THE RIFT AGE — portal POIs, rift zones and the Rift Storm
+   Chapter 2's second season tears the island open.
+
+   - THE PORTAL POIs: the three rift-gate pairs of 49-rift-gates.js become three
+     named places — THE RIFTMOUTH, GLASSEYE and SPLITRIM — printed on both maps.
+     Each gate of a pair carries a rift zone (RIFT_ZONE_R) of its own.
+   - THE RIFT ZONES: a piece of ground the tear has bled into. Loot on it is
+     rolled twice and keeps the better roll, so a gun found inside a zone is a
+     rarer gun than the same gun found outside one, and each zone holds a portal
+     chest that pays an extra gun.
+   - THE RIFT STORM: the season's live event. Once the first storm ring has
+     closed, the sky tears open on a cycle that tightens as the storm does: a
+     card, a violet sky, and six tears at seeded spots inside the safe ring. Each
+     tear spills a rare-or-better gun or a boon; stepping into one throws you out
+     of another, and a bot that reaches one goes through too. While it runs,
+     every piece of loot inside the safe ring has already been rolled twice.
+   ========================================================================= */
+
+const RIFT_PORTAL_NAMES = ['THE RIFTMOUTH', 'GLASSEYE', 'SPLITRIM'];
+const RIFT_SKY_TOP = new THREE.Color(0x2a0a4a);
+const RIFT_SKY_HOR = new THREE.Color(0x6a1f8a);
+const RIFT_SKY_LOW = new THREE.Color(0x180a26);
+const RIFT_FOG = new THREE.Color(0x3a1250);
+
+function riftAgeRng() {
+  if (!riftAge.rng) riftAge.rng = mulberry32(((state.matchSeed || 1) ^ 0x7a11f00d) >>> 0);
+  return riftAge.rng();
+}
+
+function riftAgeIsland() { return mapTheme() !== 'og'; }
+
+/* ---- THE PORTAL POIs ---- */
+function riftPortalName(pair) {
+  return RIFT_PORTAL_NAMES[pair % RIFT_PORTAL_NAMES.length];
+}
+
+/* The middle of a pair: where its name is printed on the maps. */
+function riftPortalCentre(pair) {
+  const a = riftGates.list[pair * 2];
+  const b = riftGates.list[pair * 2 + 1];
+  if (!a || !b) return null;
+  return { x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5, name: riftPortalName(pair), pair };
+}
+
+/* Is this spot inside a rift zone? The zones are the gates' own ground. */
+function inRiftZone(x, z) {
+  for (let i = 0; i < riftGates.list.length; i++) {
+    const g = riftGates.list[i];
+    if (Math.hypot(x - g.x, z - g.z) <= RIFT_ZONE_R) return true;
+  }
+  return false;
+}
+
+/* A gun rolled inside a zone is rolled twice and keeps the better one; the
+   item that lands is the better of the two, at the better of the rarities. */
+function riftBetterRoll(item) {
+  if (!item || item.kind !== 'weapon') return item;
+  const second = makeWeapon(item.type, rarityRoll(0.2));
+  return second.rarity > item.rarity ? second : item;
+}
+
+/* The zones are laid after the gates: the ground around each one is brought
+   into the tear, a few extra items are dropped on it (the second roll), and one
+   chest in each zone becomes its portal chest. */
+function riftZonesSetup() {
+  riftAge.zones.length = 0;
+  if (!riftAgeIsland() || !riftGates.list.length) return;
+  for (let i = 0; i < riftGates.list.length; i++) {
+    const g = riftGates.list[i];
+    riftAge.zones.push({ x: g.x, z: g.z, r: RIFT_ZONE_R, gate: g, pair: g.pair });
+  }
+  // the loot already on the ground inside a zone is rolled again
+  for (let i = 0; i < loot.length; i++) {
+    const l = loot[i];
+    if (l.dead || !inRiftZone(l.x, l.z)) continue;
+    if (l.item && l.item.kind === 'weapon') {
+      const better = riftBetterRoll(l.item);
+      if (better !== l.item) { l.item = better; rebuildLootMesh(l); }
+    }
+  }
+  // ... and each zone gets the second roll on the ground it covers
+  for (let z = 0; z < riftAge.zones.length; z++) {
+    const zone = riftAge.zones[z];
+    for (let n = 0; n < RIFT_ZONE_DROPS; n++) {
+      let px = 0, pz = 0, ok = false;
+      for (let t = 0; t < 30 && !ok; t++) {
+        const a = riftAgeRng() * TAU;
+        const d = 3 + riftAgeRng() * (zone.r - 4);
+        px = zone.x + Math.cos(a) * d;
+        pz = zone.z + Math.sin(a) * d;
+        if (terrainHeight(px, pz) > waterSurfaceAt(px, pz) + 0.6) ok = true;
+      }
+      if (!ok) continue;
+      spawnLoot(px, terrainHeight(px, pz), pz, rollLootItem(null, 0.25));
+    }
+    // a portal chest: the zone's own, marked so opening it pays an extra gun
+    let best = null, bd = 1e9;
+    for (let c = 0; c < chests.length; c++) {
+      const ch = chests[c];
+      if (ch.deep) continue;
+      const d = Math.hypot(ch.x - zone.x, ch.z - zone.z);
+      if (d < zone.r && d < bd) { bd = d; best = ch; }
+    }
+    if (best) {
+      best.portal = true;
+      if (best.glow) best.glow.material.opacity = 1;
+      if (best.beam) best.beam.material.color.setHex(0xc06bff);
+    } else {
+      // no chest in this zone: put one down on its ground
+      for (let t = 0; t < 30; t++) {
+        const a = riftAgeRng() * TAU;
+        const d = 4 + riftAgeRng() * (zone.r - 6);
+        const px = zone.x + Math.cos(a) * d;
+        const pz = zone.z + Math.sin(a) * d;
+        const y = terrainHeight(px, pz);
+        if (y < waterSurfaceAt(px, pz) + 0.8) continue;
+        addChest(px, pz, y);
+        const made = chests[chests.length - 1];
+        if (made) {
+          made.portal = true;
+          if (made.beam) made.beam.material.color.setHex(0xc06bff);
+        }
+        break;
+      }
+    }
+  }
+}
+
+/* A loot mesh is rebuilt when the item under it changes (a zone's second roll
+   turned a Common into a Legendary). */
+function rebuildLootMesh(l) {
+  if (!l || l.dead) return;
+  if (l.mesh && l.mesh.parent) l.mesh.parent.remove(l.mesh);
+  const col = itemColorHex(l.item);
+  const g = new THREE.Group();
+  const model = buildLootModel(l.item);
+  model.position.y = 0.45;
+  g.add(model);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.3, 0.46, 20),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  g.add(ring);
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.3, 3.4, 6, 1, true),
+    new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide })
+  );
+  beam.position.y = 2.2;
+  g.add(beam);
+  g.position.set(l.x, l.y, l.z);
+  dynGroup.add(g);
+  l.mesh = g;
+  l.box = model;
+  l.ring = ring;
+  l.beam = beam;
+}
+
+/* The portal names on both maps. The minimap prints them a little smaller, and
+   the full map sets them like a town's name. */
+function drawRiftPortalsOnMap(ctx, toXY, pxPerM, k, big) {
+  if (!riftAgeIsland() || !riftGates.list.length) return;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const font = big ? Math.max(10, Math.min(17, 8 + big * 3)) : 9;
+  for (let p = 0; p * 2 < riftGates.list.length; p++) {
+    const at = riftPortalCentre(p);
+    if (!at) continue;
+    const [x, y] = toXY(at.x, at.z);
+    ctx.font = '800 ' + font + 'px Archivo, Inter, system-ui, sans-serif';
+    ctx.lineWidth = big ? 4 : 3.5;
+    ctx.strokeStyle = 'rgba(6,3,12,.9)';
+    ctx.strokeText(at.name, x, y - (big ? 12 : 9));
+    ctx.fillStyle = 'rgba(206,168,255,.97)';
+    ctx.fillText(at.name, x, y - (big ? 12 : 9));
+  }
+  ctx.restore();
+}
+
+/* ---- THE RIFT STORM ---- */
+/* The gap between two storms tightens with the storm's own clock, exactly as the
+   caldera's eruption does. */
+function riftStormGap() {
+  const span = Math.max(1, STORM_PHASES.length - 1 - 1);
+  const t = clamp((storm.phase - 1) / span, 0, 1);
+  return lerp(RIFT_STORM_GAP_MAX, RIFT_STORM_GAP_MIN, t);
+}
+
+function riftStormLive() {
+  return riftAgeIsland() && storm.active && storm.state !== 'done' && storm.phase >= 1 &&
+    !isSandbox() && !isAimTest() && !isGunGame();
+}
+
+function riftStormReset() {
+  riftStormClose(true);
+  riftAge.timer = 0;
+  riftAge.active = false;
+  riftAge.started = 0;
+  riftAge.rng = null;
+  riftAge.zones.length = 0;
+  riftAge.stormTears.length = 0;
+}
+
+/* A spot for a tear: on land, inside the safe ring, away from the last one. */
+function riftStormSpot() {
+  const r = Math.min(storm.radius * 0.82, 260);
+  for (let t = 0; t < 70; t++) {
+    const a = riftAgeRng() * TAU;
+    const d = Math.sqrt(riftAgeRng()) * r;
+    const x = storm.center.x + Math.cos(a) * d;
+    const z = storm.center.z + Math.sin(a) * d;
+    if (terrainHeight(x, z) < waterSurfaceAt(x, z) + 0.8) continue;
+    let clash = false;
+    for (let i = 0; i < riftAge.stormTears.length; i++) {
+      const o = riftAge.stormTears[i];
+      if (Math.hypot(o.x - x, o.z - z) < RIFT_TEAR_GAP) { clash = true; break; }
+    }
+    if (clash) continue;
+    return { x, z };
+  }
+  return null;
+}
+
+/* One tear: a ring of light standing on the ground, drawn with the gates' own
+   glow so the season reads as one thing. */
+function riftTearBuild(x, z, i) {
+  const y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR);
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const R = RIFT_GATE_R;
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(R + 0.2, 0.2, 8, 34),
+    new THREE.MeshBasicMaterial({
+      color: 0xc06bff, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  ring.position.y = R + 0.3;
+  g.add(ring);
+  const veil = new THREE.Mesh(
+    new THREE.CircleGeometry(R + 0.05, 26),
+    new THREE.MeshBasicMaterial({
+      color: 0x7a2fd0, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  veil.position.y = R + 0.3;
+  g.add(veil);
+  scene.add(g);
+  return { x, z, y, i, g, ring, veil, t: riftAgeRng() * 4, open: true };
+}
+
+function riftTearsClear() {
+  for (let i = 0; i < riftAge.stormTears.length; i++) {
+    const t = riftAge.stormTears[i];
+    if (t.g && t.g.parent) t.g.parent.remove(t.g);
+    t.g.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material && o.material.dispose) o.material.dispose();
+    });
+  }
+  riftAge.stormTears.length = 0;
+}
+
+/* Tear the sky open. */
+function riftStormOpen() {
+  if (riftAge.active) return;
+  riftAge.active = true;
+  riftAge.started = state.time;
+  riftAge.timer = RIFT_STORM_TIME;
+  riftTearsClear();
+  for (let i = 0; i < RIFT_TEAR_COUNT; i++) {
+    const spot = riftStormSpot();
+    if (!spot) continue;
+    riftAge.stormTears.push(riftTearBuild(spot.x, spot.z, i));
+    // each tear spills one thing the moment it opens
+    const roll = riftAgeRng();
+    const item = roll < 0.62
+      ? makeWeapon(lootWeaponType(), riftRollRarity())
+      : makeBoon(pick(BOON_TYPES));
+    spawnLoot(spot.x + rand(-1.1, 1.1), terrainHeight(spot.x, spot.z) + 0.4, spot.z + rand(-1.1, 1.1), item);
+  }
+  // everything already lying inside the safe ring is rolled again
+  for (let i = 0; i < loot.length; i++) {
+    const l = loot[i];
+    if (l.dead || outsideStorm(l.x, l.z)) continue;
+    if (l.item && l.item.kind === 'weapon') {
+      const better = riftBetterRoll(l.item);
+      if (better !== l.item) { l.item = better; rebuildLootMesh(l); }
+    }
+  }
+  riftSkyTint(true);
+  showEventBanner('THE RIFT STORM', 'THE SKY TEARS OPEN · SIX TEARS ON THE ISLAND · LOOT INSIDE THE RING IS ROLLED TWICE', RIFT_ICON);
+  sfx('riftstorm');
+}
+
+/* Let it close: the tears burst, the sky goes back, the card says so. */
+function riftStormClose(silent) {
+  if (!riftAge.active) {
+    riftTearsClear();
+    riftSkyTint(false);
+    return;
+  }
+  riftAge.active = false;
+  riftAge.timer = 0;
+  for (let i = 0; i < riftAge.stormTears.length; i++) {
+    const t = riftAge.stormTears[i];
+    if (typeof riftGateBurst === 'function') riftGateBurst(t.x, t.y + RIFT_GATE_R, t.z, 0xc06bff);
+  }
+  riftTearsClear();
+  riftSkyTint(false);
+  if (!silent) {
+    showEventBanner('THE RIFT STORM PASSES', 'THE TEARS CLOSE AND THE SKY SETTLES', RIFT_ICON);
+    sfx('riftend');
+  }
+}
+
+/* The violet sky: the island's own colours are held aside and eased back. */
+function riftSkyTint(on) {
+  if (!skyMat || !skyMat.uniforms) return;
+  const u = skyMat.uniforms;
+  if (on) {
+    if (!riftAge.skySaved) {
+      riftAge.skySaved = {
+        top: u.uTop.value.clone(),
+        hor: u.uHor.value.clone(),
+        low: u.uLow.value.clone(),
+        fog: scene.fog ? scene.fog.color.clone() : null,
+      };
+    }
+    riftAge.skyMix = 1;
+    u.uTop.value.copy(RIFT_SKY_TOP);
+    u.uHor.value.copy(RIFT_SKY_HOR);
+    u.uLow.value.copy(RIFT_SKY_LOW);
+    if (scene.fog) scene.fog.color.copy(RIFT_FOG);
+  } else if (riftAge.skySaved) {
+    u.uTop.value.copy(riftAge.skySaved.top);
+    u.uHor.value.copy(riftAge.skySaved.hor);
+    u.uLow.value.copy(riftAge.skySaved.low);
+    if (scene.fog && riftAge.skySaved.fog) scene.fog.color.copy(riftAge.skySaved.fog);
+    riftAge.skySaved = null;
+    riftAge.skyMix = 0;
+  }
+}
+
+/* A rare-or-better rarity for what a tear spills: Rare, Epic or Legendary. */
+function riftRollRarity() {
+  const r = Math.random();
+  if (r > 0.9) return R_LEGENDARY;
+  if (r > 0.62) return 3;      // Epic
+  return 2;                    // Rare
+}
+
+/* Step into a tear: out of another one, with a burst and a cooldown. */
+function useRiftTear(tear) {
+  if (!tear || !riftAge.active) return false;
+  if (state.ended) return false;
+  if (!player.alive || player.dropping || player.knocked || player.driving || player.inBus) return false;
+  if (state.time < (player.riftCdUntil || 0)) {
+    toast('THE RIFT IS STILL SETTLING', 'sub');
+    return false;
+  }
+  const others = riftAge.stormTears.filter((t) => t !== tear && t.open);
+  if (!others.length) return false;
+  const to = others[Math.floor(Math.random() * others.length)];
+  const ox = player.pos.x, oy = player.pos.y, oz = player.pos.z;
+  const ny = Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12;
+  player.pos.set(to.x, ny, to.z);
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.yaw = Math.atan2(to.x - tear.x, to.z - tear.z);
+  player.riftCdUntil = state.time + RIFT_TEAR_CD;
+  player.noFallUntil = Math.max(player.noFallUntil || 0, state.time + 2.2);
+  if (player.rig) {
+    player.rig.group.position.set(to.x, ny, to.z);
+    player.rig.group.rotation.set(0, player.yaw + Math.PI, 0);
+    player.rig.group.visible = true;
+  }
+  if (camRig.pos) {
+    camRig.pos.x += to.x - ox;
+    camRig.pos.y += ny - oy;
+    camRig.pos.z += to.z - oz;
+    camRig.ready = true;
+  }
+  if (typeof riftGateBurst === 'function') {
+    riftGateBurst(tear.x, tear.y + RIFT_GATE_R, tear.z, 0xc06bff);
+    riftGateBurst(to.x, ny + 1.2, to.z, 0x37f6ff);
+  }
+  sfx('gate');
+  return true;
+}
+
+/* Once a frame: the event's clock, its tears turning, and anyone who walks in. */
+function updateRiftAge(dt) {
+  if (!riftAgeIsland()) return;
+  // the tears' own light
+  for (let i = 0; i < riftAge.stormTears.length; i++) {
+    const t = riftAge.stormTears[i];
+    t.t += dt;
+    const beat = Math.sin(t.t * 1.9 + i);
+    if (t.ring) t.ring.material.opacity = 0.9 * (0.8 + 0.2 * beat);
+    if (t.veil) t.veil.material.opacity = 0.24 * (0.75 + 0.25 * beat);
+    if (t.ring) t.ring.rotation.z += dt * 0.6;
+  }
+  if (!riftStormLive()) {
+    if (riftAge.active) riftStormClose(true);
+    return;
+  }
+  if (riftAge.active) {
+    riftAge.timer -= dt;
+    // the player standing in a tear goes through it
+    for (let i = 0; i < riftAge.stormTears.length; i++) {
+      const t = riftAge.stormTears[i];
+      if (Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < RIFT_GATE_R) {
+        useRiftTear(t);
+        break;
+      }
+    }
+    // ... and so does a bot that reaches one
+    for (let b = 0; b < bots.length; b++) {
+      const bot = bots[b];
+      if (!bot.alive || bot.out || bot.dropping || bot.boss || bot.hench) continue;
+      if (state.time < (bot.riftCdUntil || 0)) continue;
+      for (let i = 0; i < riftAge.stormTears.length; i++) {
+        const t = riftAge.stormTears[i];
+        if (Math.hypot(bot.pos.x - t.x, bot.pos.z - t.z) > RIFT_GATE_R) continue;
+        const others = riftAge.stormTears.filter((o) => o !== t && o.open);
+        if (!others.length) break;
+        const to = others[Math.floor(Math.random() * others.length)];
+        bot.pos.set(to.x, Math.max(terrainHeight(to.x, to.z), TERRAIN_FLOOR) + 0.12, to.z);
+        bot.vel.set(0, 0, 0);
+        bot.riftCdUntil = state.time + RIFT_TEAR_CD;
+        bot.goal = null;
+        if (bot.rig) bot.rig.group.position.copy(bot.pos);
+        break;
+      }
+    }
+    if (riftAge.timer <= 0) riftStormClose(false);
+    return;
+  }
+  // the gap: count down to the next tear
+  riftAge.timer -= dt;
+  if (riftAge.timer <= 0) {
+    riftStormOpen();
+    riftAge.timer = RIFT_STORM_TIME;
+  }
+  // a gap that has never opened starts its own clock once the first ring closes
+  if (!riftAge.started) {
+    riftAge.started = 1;
+    riftAge.timer = riftStormGap();
+  }
+}
+
+/* Laid once a match, after the gates: the zones, the names and the clock. */
+function riftAgeSetup() {
+  riftStormReset();
+  riftZonesSetup();
+  riftAge.started = 0;
+  riftAge.timer = 0;
+}
+
+/* ---- the HUD line: the storm's own clock, in the season's colour ---- */
+function drawRiftStormOnMap(ctx, toXY, pxPerM, k) {
+  if (!riftAge.active || !riftAge.stormTears.length) return;
+  ctx.save();
+  for (let i = 0; i < riftAge.stormTears.length; i++) {
+    const t = riftAge.stormTears[i];
+    const [x, y] = toXY(t.x, t.z);
+    const r = Math.max(4, RIFT_GATE_R * pxPerM * 1.4) * k;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.strokeStyle = '#c06bff';
+    ctx.lineWidth = 2.2 * k;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.42, 0, TAU);
+    ctx.fillStyle = 'rgba(192,107,255,.75)';
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+const RIFT_ICON = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">' +
+  '<path d="M20 8c8 10-6 16 2 26s-2 16 4 22"/><path d="M44 8c-8 10 6 16-2 26s2 16-4 22"/>' +
+  '<path d="M8 32h10M46 32h10" stroke-width="3" opacity=".7"/></svg>';
+/* =========================================================================
+   RIFT RUSH — the season's mode
+   No storm, a ground start, and one route: six gates laid from the shore to the
+   summit. Step into your next gate and it throws you on along the route — up
+   and forward, with no fall damage — so the race is a chain of jumps up the
+   mountain rather than a walk. After the sixth, a beacon opens on the summit
+   above the vent: stand in it for two seconds to bank the match.
+
+   Every other fighter races the same route: a bot that reaches its next gate is
+   thrown on exactly as you are. Your next gate and the beacon are drawn on both
+   maps, and the HUD line names the mode and how many gates are left.
+
+   The route is seeded from the match seed, so both screens of a party see the
+   same six gates in the same places.
+   ========================================================================= */
+
+function riftRushIsMode() { return state.mode === 'riftrush'; }
+
+function riftRushRng() {
+  if (!riftRush.rng) riftRush.rng = mulberry32(((state.matchSeed || 1) ^ 0x4b11f00d) >>> 0);
+  return riftRush.rng();
+}
+
+/* A gate on the island: on dry ground, between two radii from the summit. */
+function riftRushSpot(rMin, rMax) {
+  for (let t = 0; t < 90; t++) {
+    const a = riftRushRng() * TAU;
+    const r = rMin + riftRushRng() * (rMax - rMin);
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    if (terrainHeight(x, z) < waterSurfaceAt(x, z) + 1.0) continue;
+    if (Math.hypot(x, z) < (typeof LAVA_R === 'number' ? LAVA_R : 30) + 12) continue;
+    return { x, z };
+  }
+  return null;
+}
+
+/* The route: six gates walking up the mountain, each around a ring closer in
+   than the last, so the race climbs. */
+function riftRushRoute() {
+  const rings = [270, 235, 200, 165, 130, 100];
+  const route = [];
+  let lastA = riftRushRng() * TAU;
+  for (let i = 0; i < rings.length; i++) {
+    let spot = null;
+    for (let t = 0; t < 24 && !spot; t++) {
+      const a = lastA + (riftRushRng() - 0.5) * 1.5;
+      const r = rings[i] + (riftRushRng() - 0.5) * 26;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (terrainHeight(x, z) < waterSurfaceAt(x, z) + 1.0) continue;
+      if (Math.hypot(x, z) < (typeof LAVA_R === 'number' ? LAVA_R : 30) + 12) continue;
+      spot = { x, z };
+      lastA = a;
+    }
+    if (!spot) spot = riftRushSpot(rings[i] - 12, rings[i] + 12);
+    if (!spot) return [];
+    route.push(spot);
+  }
+  return route;
+}
+
+/* One gate of the route: a standing tear in the season's own light. */
+function riftRushGateBuild(at, i, last) {
+  const y = Math.max(terrainHeight(at.x, at.z), TERRAIN_FLOOR);
+  const R = RIFT_GATE_R;
+  const g = new THREE.Group();
+  g.position.set(at.x, y, at.z);
+  const col = last ? 0xffd23f : 0x37f6ff;
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(R + 0.35, 0.22, 8, 32),
+    new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  ring.position.y = R + 0.35;
+  g.add(ring);
+  const veil = new THREE.Mesh(
+    new THREE.CircleGeometry(R + 0.1, 24),
+    new THREE.MeshBasicMaterial({
+      color: last ? 0xffd23f : 0x7a2fd0, transparent: true, opacity: 0.2,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    })
+  );
+  veil.position.y = R + 0.35;
+  g.add(veil);
+  scene.add(g);
+  return { x: at.x, z: at.z, y, i, last: !!last, g, ring, veil, t: riftRushRng() * 4, bank: 0 };
+}
+
+function riftRushClear() {
+  for (let i = 0; i < riftRush.list.length; i++) {
+    const o = riftRush.list[i];
+    if (o.g && o.g.parent) o.g.parent.remove(o.g);
+    if (o.g) o.g.traverse((m) => {
+      if (m.geometry) m.geometry.dispose();
+      if (m.material && m.material.dispose) m.material.dispose();
+    });
+  }
+  riftRush.list.length = 0;
+  if (riftRush.beacon && riftRush.beacon.parent) riftRush.beacon.parent.remove(riftRush.beacon);
+  riftRush.beacon = null;
+  riftRush.rng = null;
+  riftRush.step = 0;
+  riftRush.bank = 0;
+  riftRush.banked = false;
+  riftRush.botStep = {};
+}
+
+/* Laid once a match, after the island: the six gates, and the start on the
+   shore below the first one. */
+function riftRushSetup() {
+  riftRushClear();
+  if (!riftRushIsMode()) return;
+  const route = riftRushRoute();
+  if (!route.length) return;
+  for (let i = 0; i < route.length; i++) {
+    riftRush.list.push(riftRushGateBuild(route[i], i, i === route.length - 1));
+  }
+  // the start: a few metres below the first gate, facing up the mountain
+  const first = riftRush.list[0];
+  riftRushStart(first);
+  riftRushBuildBeacon();
+}
+
+/* The beacon stands on the summit, above the vent. */
+function riftRushBuildBeacon() {
+  const x = 0, z = 0;
+  const y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR);
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  const col = 0xffd23f;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(RIFT_RUSH_BEACON_R * 0.82, RIFT_RUSH_BEACON_R, 40),
+    new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, fog: false,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.1;
+  g.add(ring);
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(RIFT_RUSH_BEACON_R * 0.7, RIFT_RUSH_BEACON_R * 0.95, 60, 18, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: col, transparent: true, opacity: 0.22, depthWrite: false,
+      side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false,
+    })
+  );
+  beam.position.y = 30;
+  g.add(beam);
+  g.visible = false;   // it opens once the sixth gate is behind you
+  scene.add(g);
+  riftRush.beacon = g;
+  riftRush.beaconRing = ring;
+  riftRush.beaconBeam = beam;
+}
+
+/* Where a body starts in the mode: on the ground below the first gate. */
+function riftRushStart(first) {
+  if (!first) return;
+  const r = Math.hypot(first.x, first.z);
+  const k = Math.max(0.001, (r + RIFT_RUSH_START_BACK) / Math.max(0.001, r));
+  let x = first.x * k, z = first.z * k;
+  if (terrainHeight(x, z) < waterSurfaceAt(x, z) + 0.8) { x = first.x; z = first.z; }
+  const y = Math.max(terrainHeight(x, z), TERRAIN_FLOOR) + 0.12;
+  player.pos.set(x, y, z);
+  player.vel.set(0, 0, 0);
+  player.onGround = true;
+  player.dropping = false;
+  player.glider = false;
+  player.yaw = Math.atan2(first.x - x, first.z - z);
+  if (player.rig) {
+    player.rig.group.position.copy(player.pos);
+    player.rig.group.visible = true;
+  }
+  camRig.ready = false;
+}
+
+/* Which gate is this body's next one? The player's is the first one ahead of
+   their step, and a bot's is the first one its own count has not taken. */
+function riftRushNextForPlayer() {
+  return riftRush.list[Math.min(riftRush.list.length - 1, riftRush.step)] || null;
+}
+
+/* Stepping into your next gate: a burst, a throw 35 m on along the route. */
+function riftRushStep(gate) {
+  if (!riftRushIsMode() || state.ended || riftRush.banked) return false;
+  if (!player.alive || player.dropping || player.knocked || player.driving || player.inBus) return false;
+  if (state.time < (player.rushCdUntil || 0)) return false;
+  if (!gate || gate.i !== riftRush.step) return false;
+  const next = riftRush.list[gate.i + 1];
+  // thrown along the route, not just out of the gate: up and forward from here
+  const tx = next ? next.x : gate.x, tz = next ? next.z : gate.z;
+  const dx = tx - player.pos.x, dz = tz - player.pos.z;
+  const len = Math.max(0.001, Math.hypot(dx, dz));
+  player.vel.x = (dx / len) * RIFT_RUSH_THROW;
+  player.vel.z = (dz / len) * RIFT_RUSH_THROW;
+  player.vel.y = RIFT_RUSH_LIFT;
+  player.onGround = false;
+  player.noFallUntil = Math.max(player.noFallUntil || 0, state.time + 4.0);
+  player.rushCdUntil = state.time + 0.8;
+  // what the step is worth is a little speed and a little shield
+  player.shield = Math.min(player.maxShield, player.shield + RIFT_RUSH_SHIELD);
+  riftRush.step = Math.min(riftRush.list.length, riftRush.step + 1);
+  if (typeof riftGateBurst === 'function') riftGateBurst(gate.x, gate.y + RIFT_GATE_R, gate.z, 0x37f6ff);
+  sfx('gate');
+  if (riftRush.step >= riftRush.list.length) {
+    riftRushOpenBeacon();
+    toast('THE BEACON IS OPEN · STAND IN IT ON THE SUMMIT', '');
+    sfx('unlock');
+  } else {
+    toast('GATE ' + riftRush.step + '/' + riftRush.list.length + ' · THROWN ON', 'sub');
+  }
+  return true;
+}
+
+function riftRushOpenBeacon() {
+  if (riftRush.beacon) riftRush.beacon.visible = true;
+}
+
+/* Once a frame: the gates turning, the player's gate, the bots' own race, and
+   the beacon's two-second bank. */
+function updateRiftRush(dt) {
+  if (!riftRush.list.length) return;
+  for (let i = 0; i < riftRush.list.length; i++) {
+    const g = riftRush.list[i];
+    g.t += dt;
+    const beat = Math.sin(g.t * 1.8 + i);
+    if (g.ring) {
+      g.ring.material.opacity = (g.i === riftRush.step ? 0.95 : 0.55) * (0.82 + 0.18 * beat);
+      g.ring.rotation.z += dt * 0.7;
+    }
+    if (g.veil) g.veil.material.opacity = (g.i === riftRush.step ? 0.24 : 0.1) * (0.8 + 0.2 * beat);
+    // a gate already taken is drawn faint; the next one is the bright one
+    if (g.g) g.g.visible = g.i >= riftRush.step - 1;
+  }
+  if (riftRush.banked) return;
+
+  // the player's next gate
+  const nextGate = riftRushNextForPlayer();
+  if (nextGate && Math.hypot(player.pos.x - nextGate.x, player.pos.z - nextGate.z) < RIFT_GATE_R + 0.6) {
+    riftRushStep(nextGate);
+  }
+
+  // the bots race the same route, at their own pace
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.boss || b.hench) continue;
+    const step = riftRush.botStep[b.name] || 0;
+    const gate = riftRush.list[Math.min(riftRush.list.length - 1, step)];
+    if (!gate) continue;
+    if (Math.hypot(b.pos.x - gate.x, b.pos.z - gate.z) > RIFT_GATE_R + 0.4) continue;
+    const next = riftRush.list[gate.i + 1];
+    const tx = next ? next.x : gate.x, tz = next ? next.z : gate.z;
+    const dx = tx - b.pos.x, dz = tz - b.pos.z;
+    const len = Math.max(0.001, Math.hypot(dx, dz));
+    b.vel.x = (dx / len) * RIFT_RUSH_THROW;
+    b.vel.z = (dz / len) * RIFT_RUSH_THROW;
+    b.vel.y = RIFT_RUSH_LIFT;
+    b.goal = null;
+    riftRush.botStep[b.name] = Math.min(riftRush.list.length, step + 1);
+    if (riftRush.botStep[b.name] >= riftRush.list.length) riftRushOpenBeacon();
+  }
+
+  // the beacon: opened by the sixth gate, banked by standing in it
+  if (riftRush.beacon && riftRush.beacon.visible) {
+    if (riftRush.beaconRing) {
+      riftRush.beaconRing.material.opacity = 0.7 + Math.sin(state.time * 3.2) * 0.22;
+    }
+    const d = Math.hypot(player.pos.x - 0, player.pos.z - 0);
+    const inside = player.alive && player.onGround && d < RIFT_RUSH_BEACON_R;
+    if (inside) {
+      riftRush.bank += dt;
+      if (riftRush.bank >= RIFT_RUSH_BANK_TIME && !riftRush.banked) {
+        riftRush.banked = true;
+        endMatch(true, 'Rift Rush');
+      }
+    } else {
+      riftRush.bank = Math.max(0, riftRush.bank - dt * 1.6);
+    }
+  }
+}
+
+/* The route on both maps: each gate in cyan, the next one gold, the beacon
+   ringed on the summit once it is open. */
+function drawRiftRushOnMap(ctx, toXY, pxPerM, k) {
+  if (!riftRush.list.length) return;
+  ctx.save();
+  for (let i = 0; i < riftRush.list.length; i++) {
+    const g = riftRush.list[i];
+    const [x, y] = toXY(g.x, g.z);
+    const r = Math.max(3.6, RIFT_GATE_R * pxPerM * 1.3) * k;
+    const next = i === riftRush.step;
+    const done = i < riftRush.step;
+    ctx.globalAlpha = done ? 0.35 : 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.strokeStyle = next ? '#ffd23f' : '#37f6ff';
+    ctx.lineWidth = (next ? 2.6 : 1.8) * k;
+    ctx.stroke();
+    if (next) {
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.45, 0, TAU);
+      ctx.fillStyle = 'rgba(255,210,63,.8)';
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (riftRush.beacon && riftRush.beacon.visible) {
+    const [bx, by] = toXY(0, 0);
+    const br = Math.max(5, RIFT_RUSH_BEACON_R * pxPerM) * k;
+    ctx.beginPath();
+    ctx.arc(bx, by, br, 0, TAU);
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = 2.4 * k;
     ctx.stroke();
   }
   ctx.restore();
