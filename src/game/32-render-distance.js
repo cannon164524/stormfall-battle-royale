@@ -164,8 +164,8 @@ function updateMenuCamera(dt) {
   sun.target.updateMatrixWorld();
 }
 
-function animate(now) {
-  requestAnimationFrame(animate);  const dtRaw = (now - lastT) / 1000;
+function animate(now, frame) {
+  const dtRaw = (now - lastT) / 1000;
   lastT = now;
   const dtBase = clamp(isFinite(dtRaw) ? dtRaw : 0.016, 0, 0.05);
   const dt = dtBase * (state.timeScale || 1);
@@ -174,6 +174,8 @@ function animate(now) {
     const ramp = (state.killCam && state.killCam.t < 1.9) ? 0 : dtBase * 0.5;
     state.timeScale = Math.min(1, state.timeScale + ramp);
   }
+  // VR: the hands, the aim and the controller buttons, before the match steps
+  if (typeof vrBeforeFrame === 'function') vrBeforeFrame(dt, frame);
 
   /* Adaptive resolution: only ever drops, and never during the first seconds
      while the world is still settling. Re-sizing the drawing buffer is
@@ -194,6 +196,7 @@ function animate(now) {
     qualityAcc = 0;
     qualityFrames = 0;
     if (!document.hidden && state.phase !== 'menu' && state.time > 4 &&
+        !(typeof vrPresenting === 'function' && vrPresenting()) &&
         fps < qTarget && pixelScale > MIN_PIXEL_SCALE && qualityDrops < qDrops) {
       pixelScale = Math.max(MIN_PIXEL_SCALE, pixelScale - qStep);
       qualityDrops++;
@@ -395,6 +398,9 @@ function animate(now) {
 }
 
 window.addEventListener('resize', () => {
+  // the XR session owns the drawing buffer while presenting; the flat layout
+  // is laid back on session end (applyGraphics in 28-profile)
+  if (typeof vrPresenting === 'function' && vrPresenting()) return;
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight, false);

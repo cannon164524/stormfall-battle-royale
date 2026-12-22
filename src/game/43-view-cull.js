@@ -107,5 +107,10 @@ function updateViewCull() {
    exe goes straight to the renderer. */
 function renderView() {
   if (PAGE_BUILD) updateViewCull();
+  if (typeof vrPresenting === 'function' && vrPresenting() &&
+      typeof vrRender === 'function') {
+    vrRender();
+    return;
+  }
   renderer.render(scene, camera);
 }

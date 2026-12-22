@@ -18186,3 +18186,96 @@ body.ui14 #hud #prompt { z-index: 12 !important; }
 
 
 
+
+
+/* =========================================================================
+   WEBXR VR
+   In a headset the DOM is not drawn: the match HUD is a canvas panel in front
+   of the eye (62-webxr.js), so the page's own HUD goes away — but the lobby,
+   the panels, the first/third card and the end cards stay on the screen,
+   because they are clicked on the monitor. The ?vr=1 card is the way in.
+   ========================================================================= */
+body.vr-mode #hud,
+body.vr-mode #feed,
+body.vr-mode #toasts,
+body.vr-mode #eventBanner,
+body.vr-mode #nameplates,
+body.vr-mode #lastFoe,
+body.vr-mode #crosshair,
+body.vr-mode #scope,
+body.vr-mode #hitmarker,
+body.vr-mode #dmgLayer,
+body.vr-mode #dmgDirs,
+body.vr-mode #hurtVig,
+body.vr-mode #lagBadge,
+body.vr-mode #ptsFeed,
+body.vr-mode #killLead,
+body.vr-mode #blitzWheel,
+body.vr-mode #teamScore,
+body.vr-mode #tourneyHud,
+body.vr-mode #padHints { display: none !important; }
+
+#vrCard {
+  position: fixed; inset: 0; z-index: 340;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(3, 7, 12, .78);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: fpkVeil .24s ease both;
+}
+#vrCard.hide { display: none; }
+.vrCard {
+  width: min(500px, 94vw); max-height: 92vh; overflow-y: auto;
+  padding: 22px 22px 16px; text-align: center;
+  background: linear-gradient(180deg, rgba(13, 24, 38, .99), rgba(7, 13, 22, .99));
+  border: 1px solid rgba(122, 178, 255, .22);
+  border-radius: 6px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .7);
+  animation: fpkIn .34s cubic-bezier(.2, .9, .25, 1) both;
+}
+.vrKicker {
+  font-family: var(--label); font-size: 9.5px; font-weight: 700;
+  letter-spacing: .34em; color: rgba(234, 243, 255, .5);
+}
+.vrKicker b { color: var(--accent, #4fc3ff); font-weight: 700; }
+.vrTitle {
+  font-family: var(--display); font-style: italic; font-weight: 800;
+  font-size: clamp(24px, 5vw, 34px); line-height: 1.02; letter-spacing: .01em;
+  color: #f2f8ff; margin: 8px 0;
+}
+.vrState {
+  font-family: var(--body); font-size: 10.5px; font-weight: 700;
+  letter-spacing: .08em; line-height: 1.6; color: rgba(210, 226, 240, .72);
+  max-width: 46ch; margin: 0 auto 14px;
+}
+.vrKeys {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  margin: 0 0 16px;
+}
+.vrKeys span {
+  font-family: var(--body); font-size: 9px; font-weight: 700; letter-spacing: .1em;
+  color: rgba(234, 243, 255, .62);
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px;
+  padding: 5px 10px; background: rgba(255, 255, 255, .04);
+}
+.vrKeys span b { color: #ffd23f; font-weight: 800; margin-right: 4px; }
+.vrGo {
+  display: block; width: 100%; padding: 12px 16px;
+  font-family: var(--display); font-style: italic; font-weight: 800;
+  font-size: 17px; letter-spacing: .04em; color: #fff; cursor: pointer;
+  border: 0; border-radius: 6px;
+  background: linear-gradient(180deg, #4a9dff, #2f6fe0);
+  transition: filter .15s ease, opacity .15s ease;
+}
+.vrGo:hover { filter: brightness(1.1); }
+.vrGo:disabled { opacity: .55; cursor: default; }
+.vrClose {
+  margin-top: 9px; background: none; border: 0; cursor: pointer;
+  font-family: var(--body); font-size: 9px; font-weight: 700; letter-spacing: .2em;
+  color: rgba(210, 226, 240, .5); padding: 6px 10px;
+}
+.vrClose:hover { color: #fff; }
+.vrStatus {
+  margin-top: 9px; font-family: var(--body); font-size: 9.5px; font-weight: 600;
+  letter-spacing: .04em; line-height: 1.55; color: rgba(255, 255, 255, .45);
+}

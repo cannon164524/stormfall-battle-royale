@@ -943,6 +943,23 @@
         <div class="setCard">
           <div class="setHead">
             <div>
+              <div class="setTitle">VR</div>
+              <div class="setSub">WEBXR · QUEST 3 CONTROLLERS</div>
+            </div>
+          </div>
+          <p class="setNote">Runs in Chrome, Edge or the Quest Browser with a headset (SteamVR or Meta Quest Link): the right hand aims and fires — trigger fires, grip steadies the aim — and the left stick moves. The exe has no OpenXR, so this opens the page in your browser at ?vr=1 instead. The lobby, DEPLOY and the end cards stay on the screen.</p>
+          <div class="setChips">
+            <span>RIGHT HAND AIMS</span>
+            <span>LEFT STICK MOVES</span>
+            <span>LOBBY ON SCREEN</span>
+          </div>
+          <button class="setAction" id="vrEnterBtn" type="button">ENTER VR</button>
+          <div class="vrStatus" id="vrSetState">LOOKING FOR A HEADSET…</div>
+        </div>
+
+        <div class="setCard">
+          <div class="setHead">
+            <div>
               <div class="setTitle">KEYBINDS</div>
               <div class="setSub">KEYBOARD + MOUSE</div>
             </div>
@@ -1613,15 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.7.0</b>
+        <b id="wnVersion">v12.8.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.6.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.7.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE BLADES AND HAMMERS ARE PAINTED TOO</b> — the Tearblade and the Infinite Edge, Mjolnir, Stormbreaker and the Treelights now wear their own art in the inventory: the painter read a single accent colour as a gradient and threw, so those swords and hammers fell back to their model snapshots. One colour reads as a flat fill now, and every gun and blade in the inventory is painted.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — every gun's own art in the inventory, the hotbar, the vending row and the find card (12.6), FORTNITE standing alone with no caldera bosses on the Mini BR and a marked player hunted by a capped handful of bots (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game with its exact per-rarity loot pool and the Mini BR (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
+      <li><span class="wnTag">01</span><div><b>VR — MOTION CONTROLS, QUEST 3 LAYOUT</b> — open the game in Chrome, Edge or the Quest Browser and press ENTER VR (the exe's Settings and the launcher open the page at ?vr=1 for you): the right hand aims and fires, the right grip steadies the aim, the left stick moves, the right stick snap-turns 30 degrees, A jumps, B reloads, X interacts and Y heals. The weapon sits in your right hand, the HUD floats in front of the eye, and the lobby, DEPLOY and the end cards stay on the screen. No magnified scope lens in the headset yet, and hand tracking is not supported.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone with no caldera bosses on the Mini BR and a marked player hunted by a capped handful of bots (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game with its own loot pool and the Mini BR (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
@@ -1712,6 +1729,31 @@
     </div>
     <div class="fpkNote">RANKED AND RELOAD STAY OVER THE SHOULDER. YOUR PICK IS REMEMBERED FOR THE NEXT DROP.</div>
     <button class="fpkCancel" id="fpkCancel" type="button">CANCEL</button>
+  </div>
+</div>
+
+<!-- ============================== VR / WEBXR ==============================
+     ?vr=1 opens this card, and the exe's Settings and the launcher open the
+     page at that address. The session needs the click — ENTER VR — and the
+     lobby, DEPLOY and the end cards stay on the screen: the DOM is not drawn
+     in a headset. (62-webxr.js) -->
+<div id="vrCard" class="hide" role="dialog" aria-modal="true" aria-labelledby="vrTitle">
+  <div class="vrCard">
+    <div class="vrKicker">STORMFALL · <b>WEBXR</b></div>
+    <div class="vrTitle" id="vrTitle">PLAY IN VR</div>
+    <div class="vrState" id="vrCardState">LOOKING FOR A HEADSET…</div>
+    <div class="vrKeys">
+      <span><b>RT</b> FIRE</span>
+      <span><b>RG</b> STEADY AIM</span>
+      <span><b>LS</b> MOVE</span>
+      <span><b>RS</b> SNAP TURN</span>
+      <span><b>A</b> JUMP</span>
+      <span><b>B</b> RELOAD</span>
+      <span><b>X</b> INTERACT</span>
+      <span><b>Y</b> HEAL</span>
+    </div>
+    <button class="vrGo" id="vrGo" type="button">ENTER VR</button>
+    <button class="vrClose" id="vrClose" type="button">NOT NOW</button>
   </div>
 </div>
 

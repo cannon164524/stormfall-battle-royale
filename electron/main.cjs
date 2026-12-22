@@ -793,6 +793,14 @@ ipcMain.handle('stormfall:party', () => ({ port: Number(PARTY_PORT), running: !!
 // ---- the launcher: it starts the game, and holds the update ---------------
 ipcMain.handle('stormfall:launch', (_event, mode) => launchGame(mode));
 ipcMain.handle('stormfall:focusGame', () => focusGame());
+// VR runs in a browser (WebXR): the loopback server is already the page, so
+// the system browser is pointed at it with ?vr=1. Edge or Chrome, whichever
+// is the default, opens on the exe's own server and the game stays flat here.
+ipcMain.handle('stormfall:playVr', () => {
+  if (!base) return false;
+  shell.openExternal(base + 'index.html?vr=1');
+  return true;
+});
 ipcMain.handle('stormfall:quit', () => app.quit());
 ipcMain.handle('stormfall:ready', () => {
   sendRunning(!!win);

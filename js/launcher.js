@@ -600,6 +600,13 @@
   $('#settingsBackup').addEventListener('click', function () { if (bridge) bridge.backUpProfile(); });
   $('#settingsRestore').addEventListener('click', function () { if (bridge) bridge.restoreProfile(); });
   $('#settingsData').addEventListener('click', function () { if (bridge) bridge.openData(); });
+  var vrBtn = $('#settingsVr');
+  if (vrBtn) vrBtn.addEventListener('click', function () {
+    // VR is the game page in Chrome or Edge with ?vr=1: the window opens it on
+    // its own loopback server; in a plain browser the page opens in a new tab
+    if (bridge && bridge.playVr) { bridge.playVr(); return; }
+    window.open(ROOT + 'index.html?vr=1', '_blank');
+  });
   $('#settingsCheck').addEventListener('click', function () {
     // the check answers on the Downloads page, so the page opens with it
     show('downloads');

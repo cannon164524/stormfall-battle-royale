@@ -112,6 +112,13 @@ function updateCamera(dt) {
   // the Infinite Royale transition films its own shots (48-…): the match's
   // shoulder rig stands down for the beats rather than fighting the cut
   if (typeof irHoldsBody === 'function' && irHoldsBody()) return;
+  // VR on foot: the headset is the eye and the controllers are the hands
+  // (62-webxr.js); every other view below is the flat camera the headset rides
+  if (typeof vrPresenting === 'function' && vrPresenting() &&
+      typeof vrOnFoot === 'function' && vrOnFoot()) {
+    updateVrCamera(dt);
+    return;
+  }
   fpSyncViewClass(firstPersonActive());
   if (state.killCam) {
     // the death card gets its beat first, then the lens lets go of whoever got
@@ -312,9 +319,8 @@ function updateCrosshair(dt) {
   let grapIn = false;
   const grappling = !!(held && held.kind === 'grappler');
   if (grappling) {
-    const o = camera.position.clone();
-    const d = new THREE.Vector3();
-    camera.getWorldDirection(d);
+    const o = aimOrigin(new THREE.Vector3());
+    const d = aimDir(new THREE.Vector3());
     const gh = hitTest(o, d, GRAPPLER_RANGE, null, player.team);
     grapIn = gh.kind !== 'none';
   }

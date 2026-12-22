@@ -534,6 +534,9 @@ function applyGraphics() {
   try {
     renderer.shadowMap.enabled = false;
     sun.castShadow = false;
+    // the XR session owns the drawing buffer while presenting; the flat layout
+    // is put back on session end (62-webxr.js calls this again there)
+    if (typeof vrPresenting === 'function' && vrPresenting()) return;
     renderer.setPixelRatio(PERF_PIXEL_RATIO * pixelScale);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
   } catch (e) { /* renderer not ready yet */ }

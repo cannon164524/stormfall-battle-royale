@@ -39,6 +39,8 @@ function photoModeOn() { return photo.on; }
 /* Offered in a match on your own feet, and never in a party: the friend's
    screen would keep playing while this one held still. */
 function photoCanOpen() {
+  // VR holds the headset pose: the free camera is a flat-screen mode
+  if (typeof vrPresenting === 'function' && vrPresenting()) return false;
   if (state.phase !== 'play' && state.phase !== 'drop') return false;
   if (state.ended || state.deathCine) return false;
   if (!player.alive || player.out) return false;

@@ -41,6 +41,8 @@ function fpAllowedFor(mode) {
    is actually in the match on your own feet: the lobby, the end card, the death
    card, the room and the crawl are each their own camera. */
 function firstPersonActive() {
+  // VR: the headset is the eye, in every mode, whenever the body is on foot
+  if (typeof vrOnFoot === 'function' && vrOnFoot()) return true;
   if (!profile.firstPerson) return false;
   if (!fpAllowedFor(state.mode)) return false;
   if (state.phase !== 'play' && state.phase !== 'drop') return false;

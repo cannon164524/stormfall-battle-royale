@@ -55,9 +55,10 @@ function grappleFire() {
   if (state.time < (player.nextGrapple || 0)) return;
   player.nextGrapple = state.time + 0.55;
 
-  const origin = camera.position.clone();
+  const origin = new THREE.Vector3();
+  aimOrigin(origin);
   const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
+  aimDir(dir);
   const hit = hitTest(origin, dir, GRAPPLER_RANGE, null, player.team);
   if (hit.kind === 'none') {
     toast('GRAPPLER · OUT OF RANGE', 'sub');
@@ -101,9 +102,10 @@ function throwGrenade() {
 
   it.count--;
   const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.55, player.pos.z)
-    .addScaledVector(dir, 0.7);
+  aimDir(dir);
+  const origin = new THREE.Vector3();
+  if (vrPresenting()) aimOrigin(origin).addScaledVector(dir, 0.2);
+  else origin.set(player.pos.x, player.pos.y + 1.55, player.pos.z).addScaledVector(dir, 0.7);
   spawnShockwaveGrenade(origin, dir, 24, GRENADES[it.type] || GRENADES.shockwave);
 
   if (it.count <= 0) player.inv[player.slot] = null;
@@ -118,9 +120,10 @@ function usePocket() {
   const def = POCKETS[type] || POCKETS.shock;
   if ((player.pocketCd || 0) > 0.05) { sfx('reload'); return; }
   const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
-  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.55, player.pos.z)
-    .addScaledVector(dir, 0.7);
+  aimDir(dir);
+  const origin = new THREE.Vector3();
+  if (vrPresenting()) aimOrigin(origin).addScaledVector(dir, 0.2);
+  else origin.set(player.pos.x, player.pos.y + 1.55, player.pos.z).addScaledVector(dir, 0.7);
   spawnPocketProjectile(origin, dir, type);
   player.pocketCd = def.cd;
   sfx(type === 'mist' ? 'heal' : 'throw');

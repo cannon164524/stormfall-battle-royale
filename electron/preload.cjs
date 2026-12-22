@@ -20,6 +20,10 @@ contextBridge.exposeInMainWorld('stormfall', {
   launchGame(mode) {
     return ipcRenderer.invoke('stormfall:launch', mode || '');
   },
+  // VR: the exe has no OpenXR — the window opens the page in Chrome or Edge
+  playVr() {
+    return ipcRenderer.invoke('stormfall:playVr');
+  },
   focusGame() {
     return ipcRenderer.invoke('stormfall:focusGame');
   },

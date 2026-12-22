@@ -472,11 +472,12 @@ function playerFire() {
   }
   player.nextFire = state.time + 60 / (rpm * (hasSpritePower('rpm') ? 1.15 : 1));
 
-  const origin = camera.position.clone();
+  const origin = new THREE.Vector3();
+  aimOrigin(origin);
   const base = new THREE.Vector3();
-  camera.getWorldDirection(base);
+  aimDir(base);
   // Admin aimbot: snap the shot onto the closest enemy your crosshair is near.
-  const aimDir = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
+  const aimDir_ = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
   /* First person: the bloom is thrown in the gun's own plane — to one side and
      up or down — and the gun in your hands is turned exactly there. The lens has
      no roll, so its right and up sit square on the screen. */
@@ -491,7 +492,7 @@ function playerFire() {
   }
   const scopedAds = aimDown && !!w.scoped;
   // The crosshair and the bullets now read from this same number.
-  const spread = aimDir ? 0 : currentSpread(w);
+  const spread = aimDir_ ? 0 : currentSpread(w);
   player.lastShotAt = state.time;
   it.lastShotAt = state.time;
   player.bloom = Math.min(bloomCap(w), (player.bloom || 0) + bloomGain(w));
@@ -525,7 +526,7 @@ function playerFire() {
   player.lumenReady = false;
   let gunBloomX = 0, gunBloomY = 0;
   for (let p = 0; p < shots; p++) {
-    const dir = (aimDir || base).clone();
+    const dir = (aimDir_ || base).clone();
     if (pelletCone) {
       const ang = coneTurn + (p / shots) * TAU;
       const ring = Math.sqrt((p + 0.55) / shots);
@@ -542,7 +543,7 @@ function playerFire() {
       dir.z += rand(-1, 1) * shotSpread;
     }
     dir.normalize();
-    if (fpShoot && p === 0 && !aimDir) {
+    if (fpShoot && p === 0 && !aimDir_) {
       // how far the first round in the plane is from the lens's own aim: the
       // gun takes that same turn, so the barrel points along its shot
       const dx = dir.x - base.x, dy = dir.y - base.y, dz = dir.z - base.z;
@@ -666,9 +667,10 @@ function laserBeam(it, w) {
   player.lastShotAt = state.time;
   it.lastShotAt = state.time;
 
-  const origin = camera.position.clone();
+  const origin = new THREE.Vector3();
+  aimOrigin(origin);
   const base = new THREE.Vector3();
-  camera.getWorldDirection(base);
+  aimDir(base);
   const aim = adminOn('aimbot') ? adminAim(origin, base, w.range) : null;
   const dir = aim || base;
   const hit = hitTest(origin, dir, w.range, null, player.team);
@@ -876,7 +878,11 @@ function swingMelee(it, w) {
   sfx(w.sfx || 'throw');
   camRig.recoil += 0.06;
   flashMuzzle(player.rig);
-  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  // the swing is in front of the hand that holds the gun (in VR the right one)
+  const aimArc = new THREE.Vector3();
+  aimDir(aimArc);
+  const arcLen = Math.hypot(aimArc.x, aimArc.z) || 1;
+  const fx = aimArc.x / arcLen, fz = aimArc.z / arcLen;
   const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
   let hitAny = false;
   let killed = false;
@@ -925,9 +931,10 @@ const LOCK_CONE = 0.19;   // about 11° either side: aim near them, not on them
 function lockTargetUnderReticle(w) {
   if (!w || !w.homing) return null;
   if (!player.alive || player.dropping || player.knocked) return null;
-  const origin = camera.position.clone();
+  const origin = new THREE.Vector3();
+  aimOrigin(origin);
   const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
+  aimDir(dir);
   const to = new THREE.Vector3();
   let best = null;
   let bestDist = Infinity;

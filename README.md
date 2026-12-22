@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.7.0. It used to be one `index.html` file with
+A third-person battle royale, v12.8.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,11 +26,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.7.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.8.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.7.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.8.0.exe` — the portable one, no install, just play.
 
-The `12.7.0` is the version in `package.json`; every build names its exes,
+The `12.8.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -40,7 +40,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.7.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.8.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -422,6 +422,58 @@ Aiming down the sights in first person hides the crosshair — the notch and the
 post are the sight picture — while the third-person crosshair stays; and first
 person takes 60% of the gun's kick, camera and view model both, so the post
 settles back onto the target between shots.
+
+## VR — WebXR and motion controllers
+
+Stormfall plays in a headset as a **WebXR** page (`src/game/62-webxr.js`): open
+it in **Chrome or Edge** on Windows through OpenXR (SteamVR or Meta Quest Link),
+or in the **Quest Browser** on a Quest 3 itself. The exe is an Electron window
+and Electron ships without OpenXR, so the exe's Settings and the launcher's
+Settings carry an **open in VR** button: it points the system browser at
+`http://127.0.0.1:<port>/index.html?vr=1` on the loopback server the exe already
+serves the game from (`stormfall:playVr`, `preload.cjs` → `main.cjs`). In a
+browser the Settings card and the `?vr=1` card both start the session with
+**ENTER VR** (a session needs a click); a browser without WebXR says so, and no
+headset shows the connect message.
+
+The match is played with the controllers — the **Meta Quest 3 Touch Plus**
+layout (xr-standard: `buttons[0]` trigger, `[1]` grip, `[3]` thumbstick press,
+`[4]` A/X, `[5]` B/Y; the stick on `axes[2]`/`axes[3]`):
+
+| Controller | Input | In Stormfall VR |
+| --- | --- | --- |
+| Right | Trigger | Fire — hold for autos, tap for semi |
+| Right | Grip (squeeze) | Steady aim (tighter spread, pinpoint with scoped guns, walk slows to 3.6 m/s) |
+| Right | Thumbstick ← → | Snap turn 30° |
+| Right | Thumbstick press | Next weapon slot — or wall/floor/ramp while build mode is on |
+| Right | A | Jump / mantle |
+| Right | B | Reload |
+| Left | Thumbstick | Move, relative to where you look |
+| Left | Grip (squeeze) | Sprint while held (AUTO SPRINT still applies on forward) |
+| Left | Trigger | Use pocket item |
+| Left | X | Interact — loot, chests, doors, reboot, extracts |
+| Left | Y | Quick heal |
+| Left | Thumbstick press | Toggle build mode |
+
+`aimOrigin`/`aimDir` return the right hand's pointing ray while VR is
+presenting and the lens otherwise, so every round, grenade, pocket item, melee
+swing and grapple leaves along the controller (`13-combat.js`, `15-grenades.js`,
+`24-camera…js`), and the weapon model (`fpView.root`) hangs on the right hand's
+ray space with the flat eye's sight ring hidden. The body is hidden as in first
+person, the head's yaw moves the player (left stick is head-relative), and a
+small canvas HUD (`CanvasTexture` on a quad 0.95 m ahead) shows health, shield,
+ammo, who is left and the storm — the page's own HUD is hidden by `body.vr-mode`
+while VR presents. Haptics pulse on a shot, on a hit and on damage.
+
+The lobby, mode cards, DEPLOY, the first/third card, What's New and the end
+cards are **not drawn in a headset**: the DOM stays on the monitor and is
+clicked there, and the screen mirrors the headset. VR is on foot only in every
+mode (the gulag included); the bus, cars, kill cam, space room and menu keep
+their flat cameras and the headset rides them. There is no magnified scope lens
+in the headset yet (steady aim uses the gun's own spread numbers), photo mode
+is off while VR is presenting, room-scale walking moves only the headset view
+(the body moves with the stick and snap turn), and hand tracking is not
+supported — controllers only.
 
 ## The gulag's countdown
 
@@ -1162,12 +1214,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.7.0` today) with
+publishes the release for the version in `package.json` (`v12.8.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.7.0 → 12.8.0): "version" in package.json,
+# bump the release by one (12.8.0 → 12.9.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1185,7 +1237,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.7.0 && git push origin v12.7.0`), through `release.yml`. The version and
+v12.8.0 && git push origin v12.8.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

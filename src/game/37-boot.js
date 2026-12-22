@@ -66,6 +66,8 @@ function boot() {
     booted = true;
     try { applyTextures(); } catch (e) { /* ignore */ }
     assets.ready = true;
+    // the VR card's ENTER VR wakes up once the island is in (62-webxr.js)
+    if (typeof vrRefreshUi === 'function') vrRefreshUi();
     // Shader compile used to block the loading screen. Let it compile behind it.
     setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) { /* ignore */ } }, 40);
     // The notice goes up over the loading screen itself, so the lobby is never
@@ -111,7 +113,9 @@ function boot() {
       toast('SEASON ' + VERSION.season + ' BEGINS · THE PASS HAS RENEWED', 'sub');
     }
     lastT = performance.now();
-    requestAnimationFrame(animate);
+    // three's own loop: window frames flat, the headset's frames while a
+    // WebXR session is presenting (62-webxr.js)
+    renderer.setAnimationLoop(animate);
   }
 
   loadAssets().then(finishBoot);
