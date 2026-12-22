@@ -1603,6 +1603,8 @@ const GUN_ART_PAINT = {
 };
 
 function gaGrad(c, x0, y0, x1, y1, cols) {
+  // a single colour is a flat fill, not a gradient
+  if (typeof cols === 'string') cols = [cols];
   const g = c.createLinearGradient(x0, y0, x1, y1);
   for (let i = 0; i < cols.length; i++) g.addColorStop(cols.length < 2 ? 0 : i / (cols.length - 1), cols[i]);
   return g;
