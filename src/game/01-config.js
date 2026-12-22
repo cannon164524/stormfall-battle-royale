@@ -355,6 +355,20 @@ const fortnite = {
    counter per material on the body (player.wood / player.brick / player.metal)
    and `player.buildMat` says which one a piece is made of. */
 const FN_MAT_IDS = ['wood', 'brick', 'metal'];
+
+/* ---- THE SANDBOX DIRECTOR ----
+   The playtest tools' own state (58-sandbox-director.js). It lives here with
+   the match's state, so the boot can read it before that module has loaded:
+   applyOpts() puts the performance readout up on boot, and the readout reads
+   these numbers. */
+const director = {
+  open: false,
+  frameMs: 0,
+  fps: 0,
+  acc: 0,
+  frames: 0,
+  perf: { calls: 0, tris: 0 },
+};
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge

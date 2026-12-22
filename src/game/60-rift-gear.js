@@ -333,16 +333,21 @@ function updateRiftGear(dt) {
   }
 }
 
-/* Everything the season put on the ground is taken away with the match. */
+/* Everything the season put on the ground is taken away with the match.
+   The boot calls this before this module has loaded (18-storm.js's resetStorm),
+   so it reads the match's own state through `riftGear` in 01-config: the
+   `steamClouds` and `emberMines` aliases above are still unset at that point. */
 function riftGearClear() {
-  for (let i = steamClouds.length - 1; i >= 0; i--) {
-    if (steamClouds[i].mesh && steamClouds[i].mesh.parent) steamClouds[i].mesh.parent.remove(steamClouds[i].mesh);
+  const steam = riftGear.steam;
+  const mines = riftGear.mines;
+  for (let i = steam.length - 1; i >= 0; i--) {
+    if (steam[i].mesh && steam[i].mesh.parent) steam[i].mesh.parent.remove(steam[i].mesh);
   }
-  steamClouds.length = 0;
-  for (let i = emberMines.length - 1; i >= 0; i--) {
-    if (emberMines[i].mesh && emberMines[i].mesh.parent) emberMines[i].mesh.parent.remove(emberMines[i].mesh);
+  steam.length = 0;
+  for (let i = mines.length - 1; i >= 0; i--) {
+    if (mines[i].mesh && mines[i].mesh.parent) mines[i].mesh.parent.remove(mines[i].mesh);
   }
-  emberMines.length = 0;
+  mines.length = 0;
   minecartClear();
 }
 

@@ -370,6 +370,20 @@ const fortnite = {
    counter per material on the body (player.wood / player.brick / player.metal)
    and `player.buildMat` says which one a piece is made of. */
 const FN_MAT_IDS = ['wood', 'brick', 'metal'];
+
+/* ---- THE SANDBOX DIRECTOR ----
+   The playtest tools' own state (58-sandbox-director.js). It lives here with
+   the match's state, so the boot can read it before that module has loaded:
+   applyOpts() puts the performance readout up on boot, and the readout reads
+   these numbers. */
+const director = {
+  open: false,
+  frameMs: 0,
+  fps: 0,
+  acc: 0,
+  frames: 0,
+  perf: { calls: 0, tris: 0 },
+};
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge
@@ -19361,8 +19375,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 3 };
-const VERSION_PREV = '12.2.0';
+const VERSION = { season: 12, release: 4 };
+const VERSION_PREV = '12.3.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -36179,14 +36193,9 @@ function drawRiftRushOnMap(ctx, toXY, pxPerM, k) {
 
 const DIRECTOR_KEY = 'F8';
 
-const director = {
-  open: false,
-  frameMs: 0,
-  fps: 0,
-  acc: 0,
-  frames: 0,
-  perf: { calls: 0, tris: 0 },
-};
+/* The panel's state (`director`) is in 01-config, beside the other match
+   state, so the boot's performance readout can read it before this module is
+   loaded. */
 
 function directorShown() { return director.open; }
 
@@ -36934,16 +36943,21 @@ function updateRiftGear(dt) {
   }
 }
 
-/* Everything the season put on the ground is taken away with the match. */
+/* Everything the season put on the ground is taken away with the match.
+   The boot calls this before this module has loaded (18-storm.js's resetStorm),
+   so it reads the match's own state through `riftGear` in 01-config: the
+   `steamClouds` and `emberMines` aliases above are still unset at that point. */
 function riftGearClear() {
-  for (let i = steamClouds.length - 1; i >= 0; i--) {
-    if (steamClouds[i].mesh && steamClouds[i].mesh.parent) steamClouds[i].mesh.parent.remove(steamClouds[i].mesh);
+  const steam = riftGear.steam;
+  const mines = riftGear.mines;
+  for (let i = steam.length - 1; i >= 0; i--) {
+    if (steam[i].mesh && steam[i].mesh.parent) steam[i].mesh.parent.remove(steam[i].mesh);
   }
-  steamClouds.length = 0;
-  for (let i = emberMines.length - 1; i >= 0; i--) {
-    if (emberMines[i].mesh && emberMines[i].mesh.parent) emberMines[i].mesh.parent.remove(emberMines[i].mesh);
+  steam.length = 0;
+  for (let i = mines.length - 1; i >= 0; i--) {
+    if (mines[i].mesh && mines[i].mesh.parent) mines[i].mesh.parent.remove(mines[i].mesh);
   }
-  emberMines.length = 0;
+  mines.length = 0;
   minecartClear();
 }
 

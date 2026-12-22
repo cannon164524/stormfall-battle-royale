@@ -22,14 +22,9 @@
 
 const DIRECTOR_KEY = 'F8';
 
-const director = {
-  open: false,
-  frameMs: 0,
-  fps: 0,
-  acc: 0,
-  frames: 0,
-  perf: { calls: 0, tris: 0 },
-};
+/* The panel's state (`director`) is in 01-config, beside the other match
+   state, so the boot's performance readout can read it before this module is
+   loaded. */
 
 function directorShown() { return director.open; }
 
