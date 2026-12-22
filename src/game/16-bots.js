@@ -255,8 +255,11 @@ const BOSS_AIM_ERR_MUL = 3;
 
 function spawnBosses(rng) {
   rng = rng || Math.random;
-  // a duel is the one opponent: a boss would make it a lobby again
-  if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel()) return;
+  // a duel is the one opponent: a boss would make it a lobby again.
+  // FORTNITE is its own game and has none of the caldera's bosses or their
+  // medallions: the Warden's medallion would mark the player, and on the Mini
+  // BR every bot on the island is inside the mark's 140 m reach
+  if (isOG() || isGunGame() || isAimTest() || isSandbox() || isDuel() || isFortnite()) return;
   const spots = worldPOIs.slice();
   // the three town bosses take a square each; the Riftkeeper takes THE RIFTMOUTH
   const hasKeeper = typeof riftkeeperHome === 'function' && !!riftkeeperHome();
@@ -395,10 +398,6 @@ function acquireTarget(b) {
   const playerOk = player.alive && !player.dropping && !player.knocked && !player.out && !player.inBus &&
     (!state.teamMode || player.team !== b.team);
 
-  // A marked player is the boss: the whole lobby knows where they are, and the
-  // nearest fighters come for them instead of trading with each other.
-  if (playerOk && player.marked && b.pos.distanceTo(player.pos) < 140) return player;
-
   // The human should not be the whole lobby's target. The cap is deliberately
   // low: a couple of bots can pressure you, the rest fight each other.
   let onPlayer = 0;
@@ -406,6 +405,12 @@ function acquireTarget(b) {
     if (bots[i] !== b && bots[i].target === player) onPlayer++;
   }
   const playerCap = 2 + Math.round((state.botTier || 0) * 2);
+
+  // A marked player is the boss: the whole lobby knows where they are, and the
+  // nearest fighters come for them instead of trading with each other. A few
+  // more than the cap hunt the boss, never the whole lobby — on a small island
+  // 140 m is every bot there is.
+  if (playerOk && player.marked && onPlayer < playerCap + 3 && b.pos.distanceTo(player.pos) < 140) return player;
 
   let best = null, bestScore = Infinity;
   for (let i = 0; i < bots.length; i++) {

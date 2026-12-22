@@ -1578,6 +1578,795 @@ function gunIconImage(base, variant) {
   }
 })();
 
+/* ---- the guns' own art ---------------------------------------------------
+   Every gun in WEAPONS wears an illustration of its own in the inventory, the
+   hotbar, the vending row and the find card: a side-on painting made here in
+   canvas at 64 units and saved as a PNG. One painter per family — a rifle, an
+   SMG, a shotgun, a pistol, a revolver, a marksman rifle, a bolt sniper, an
+   LMG, a minigun, a launcher, an energy gun, a railgun, a blade and a hammer
+   — and the gun's own numbers pick the barrel, the stock, the magazine, the
+   sight, the suppressor and the paint, so a gun added to WEAPONS draws
+   itself. Mythics are gilded and Exotics carry the cold light. The 3D model
+   snapshots in 11-player.js stay as the fallback for anything this cannot
+   draw. */
+const GUN_ART_URL = Object.create(null);
+
+/* The five paints: the classic steel and wood, the flooded set's wet steel,
+   the caldera's embers, the Rift Age's glass, and FORTNITE's own bright
+   paint. Each metal is a light, a mid and a shadow. */
+const GUN_ART_PAINT = {
+  classic: { steel: ['#f7fafc', '#a9b4c0', '#3c4652'], dark: ['#7e8a97', '#3b444f', '#161c23'], wood: ['#e2b26c', '#9a6a34', '#4e3217'], accent: '#e9b949', glow: '#8fe8ff', grip: ['#6d7884', '#222a33'] },
+  flood: { steel: ['#e9f6f3', '#8ea6a8', '#2f4347'], dark: ['#6e8a8c', '#314a4d', '#132024'], wood: ['#e6c98e', '#8d6f45', '#453723'], accent: '#5fe0c8', glow: '#7ff2e2', grip: ['#5f8285', '#1e3134'] },
+  ember: { steel: ['#ffe9d3', '#b98a6e', '#432c22'], dark: ['#8a6553', '#3c2a23', '#160f0d'], wood: ['#ffb066', '#a3512a', '#4a1f14'], accent: '#ff8a3c', glow: '#ffd08a', grip: ['#7a5a4a', '#231714'] },
+  rift: { steel: ['#f4edff', '#a9a0c6', '#3c3556'], dark: ['#8c86a8', '#3b3658', '#161329'], wood: ['#d8c6ff', '#6d5f9c', '#2a2346'], accent: '#c07bff', glow: '#7fe6ff', grip: ['#7c76a0', '#211d38'] },
+  fn: { steel: ['#fbfdff', '#9db7d6', '#24446b'], dark: ['#7fa6cc', '#2f5680', '#10274a'], wood: ['#ffe08a', '#e0a52a', '#7d5410'], accent: '#ffd23f', glow: '#7fe3ff', grip: ['#3f6c9c', '#142b4a'] },
+};
+
+function gaGrad(c, x0, y0, x1, y1, cols) {
+  const g = c.createLinearGradient(x0, y0, x1, y1);
+  for (let i = 0; i < cols.length; i++) g.addColorStop(cols.length < 2 ? 0 : i / (cols.length - 1), cols[i]);
+  return g;
+}
+function gaVert(c, y0, y1, cols) { return gaGrad(c, 0, y0, 0, y1, cols); }
+function gaBox(c, x, y, w, h, r, fill) {
+  icPath(c, x, y, w, h, r === undefined ? 1.4 : r);
+  c.fillStyle = fill;
+  c.fill();
+}
+function gaMark(c, x, y, w, h, r) {
+  icPath(c, x, y, w, h, r === undefined ? 1.4 : r);
+  c.strokeStyle = 'rgba(6,10,14,.55)';
+  c.lineWidth = 0.8;
+  c.stroke();
+}
+function gaLine(c, x0, y0, x1, y1, lw, style) {
+  c.beginPath();
+  c.moveTo(x0, y0);
+  c.lineTo(x1, y1);
+  c.strokeStyle = style;
+  c.lineWidth = lw;
+  c.lineCap = 'round';
+  c.stroke();
+}
+function gaPoly(c, pts, fill) {
+  c.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    if (i === 0) c.moveTo(pts[i][0], pts[i][1]);
+    else c.lineTo(pts[i][0], pts[i][1]);
+  }
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+}
+function gaDisc(c, x, y, r, fill) {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fillStyle = fill;
+  c.fill();
+}
+function gaRing(c, x, y, r, lw, style) {
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.strokeStyle = style;
+  c.lineWidth = lw;
+  c.stroke();
+}
+
+/* The stock: a swept solid block, a skeleton frame, a folded stub or none. */
+function gaStock(c, P, kind, x, yT, yB, wood) {
+  if (!kind || kind === 'none') return;
+  const steel = gaVert(c, yT - 1, yB + 7, P.dark);
+  const grain = wood ? gaVert(c, yT - 1, yB + 7, P.wood) : steel;
+  if (kind === 'fold') {
+    gaBox(c, x - 5, yT + 0.6, 5, 3.2, 1.2, gaVert(c, yT, yT + 4, P.steel));
+    gaBox(c, x - 1.6, yT + 0.2, 1.8, 4.6, 0.6, steel);
+    return;
+  }
+  if (kind === 'skeleton') {
+    gaLine(c, x, yT + 1.6, x - 14, yT + 1.6, 2.2, gaVert(c, yT, yT + 3, P.steel));
+    gaLine(c, x, yB - 1.2, x - 14, yB + 4, 2.2, gaVert(c, yB - 2, yB + 4, P.steel));
+    gaBox(c, x - 17.4, yT - 0.4, 3.6, yB - yT + 6.8, 1.5, steel);
+    gaBox(c, x - 13, yT - 1.8, 9.4, 2.8, 1.3, gaVert(c, yT - 2, yT + 1.4, P.grip));
+    return;
+  }
+  c.beginPath();
+  c.moveTo(x + 0.6, yT);
+  c.lineTo(x - 12, yT + 1.2);
+  c.quadraticCurveTo(x - 15.4, yT + 1.6, x - 15.8, yT + 4.2);
+  c.lineTo(x - 16.2, yB + 4.2);
+  c.quadraticCurveTo(x - 16, yB + 7.4, x - 12.4, yB + 6.6);
+  c.lineTo(x - 5.6, yB + 3);
+  c.quadraticCurveTo(x + 0.6, yB + 2, x + 0.6, yB);
+  c.closePath();
+  c.fillStyle = grain;
+  c.fill();
+  gaBox(c, x - 17.6, yT + 2.6, 1.8, yB - yT + 4.2, 0.7, '#0b1015');
+  gaLine(c, x - 2.4, yT + 2.4, x - 14.2, yT + 3.8, 0.7, wood ? 'rgba(70,40,14,.5)' : 'rgba(255,255,255,.16)');
+}
+
+/* The barrel, with its muzzle device, its suppressor and its bore. */
+function gaBarrel(c, P, x0, x1, y, r, opt) {
+  const o = opt || {};
+  if (o.double) {
+    gaBarrel(c, P, x0, x1, y - r * 0.95, r * 0.8, {});
+    gaBarrel(c, P, x0, x1, y + r * 0.95, r * 0.8, {});
+    if (o.brake) gaBox(c, x1 - 1.2, y - r * 1.95, 3, r * 3.9, 0.9, gaVert(c, y - r * 2, y + r * 2, P.dark));
+    return x1 + (o.brake ? 1.8 : 0);
+  }
+  gaBox(c, x0, y - r, x1 - x0, r * 2, Math.min(r, 1.6), gaVert(c, y - r, y + r, P.steel));
+  gaLine(c, x0 + 0.8, y - r * 0.42, x1 - 0.8, y - r * 0.42, Math.max(0.5, r * 0.3), 'rgba(255,255,255,.45)');
+  let tip = x1;
+  if (o.supp) {
+    const sr = r + 1.5;
+    gaBox(c, x1 - 1, y - sr, 11.5, sr * 2, sr * 0.9, gaVert(c, y - sr, y + sr, P.dark));
+    gaBox(c, x1 - 1, y - sr, 2, sr * 2, 1, gaVert(c, y - sr, y + sr, P.steel));
+    gaLine(c, x1 + 1.2, y - sr * 0.45, x1 + 9.4, y - sr * 0.45, 0.8, 'rgba(255,255,255,.25)');
+    gaLine(c, x1 + 4, y - sr + 0.4, x1 + 4, y + sr - 0.4, 0.6, 'rgba(8,12,16,.5)');
+    tip = x1 + 11.5;
+    gaDisc(c, tip - 0.3, y, Math.max(0.9, r * 0.62), '#070b0f');
+    return tip;
+  }
+  if (o.brake) {
+    gaBox(c, x1 - 1.2, y - r - 0.9, 3.4, r * 2 + 1.8, 0.8, gaVert(c, y - r - 1, y + r + 1, P.dark));
+    gaLine(c, x1 + 0.1, y - r * 0.5, x1 + 0.1, y + r * 0.5, 0.7, '#090d11');
+    gaLine(c, x1 + 1.4, y - r * 0.5, x1 + 1.4, y + r * 0.5, 0.7, '#090d11');
+    tip += 2.2;
+  }
+  gaDisc(c, tip - 0.2, y, Math.max(0.7, Math.min(r, 2) * 0.62), '#070b0f');
+  return tip;
+}
+
+function gaIronRear(c, P, x, yT) {
+  gaBox(c, x - 1.3, yT - 1.7, 2.6, 2.1, 0.5, P.dark);
+  gaLine(c, x, yT - 1.5, x, yT - 0.9, 0.7, P.accent);
+}
+function gaIronFront(c, P, x, yBarTop) {
+  gaBox(c, x - 0.8, yBarTop - 2.8, 1.6, 3.2, 0.5, P.dark);
+  gaLine(c, x, yBarTop - 2.5, x, yBarTop - 1.2, 0.7, P.accent);
+}
+
+/* The sight: a reflex box, a scope, a carry handle or the open notch. */
+function gaOptic(c, P, kind, x, yT) {
+  if (kind === 'reddot' || kind === 'holo') {
+    const w = kind === 'holo' ? 8.4 : 6.2;
+    gaBox(c, x - w / 2, yT - 2.2, w, 3, 1.1, gaVert(c, yT - 2.6, yT + 0.8, P.dark));
+    gaBox(c, x - w / 2 + 0.9, yT - 5, w - 1.8, 3.2, 1.2, gaVert(c, yT - 5.4, yT - 1.6, P.dark));
+    gaBox(c, x - w / 2 + 1.6, yT - 4.5, w - 3.2, 2.2, 0.8, gaVert(c, yT - 4.6, yT - 2.2, ['rgba(255,255,255,.16)', P.glow]));
+    gaDisc(c, x, yT - 3.4, 0.75, P.accent);
+    return;
+  }
+  if (kind === 'scope' || kind === 'scopeBig') {
+    const big = kind === 'scopeBig';
+    const len = big ? 17 : 13;
+    const rad = big ? 3.3 : 2.7;
+    const cy = yT - (big ? 5.6 : 4.8);
+    gaBox(c, x - len * 0.3 - 1, yT - 2.4, 2.2, 2.6, 0.6, P.dark);
+    gaBox(c, x + len * 0.3 - 1, yT - 2.4, 2.2, 2.6, 0.6, P.dark);
+    gaBox(c, x - len / 2, cy - rad, len, rad * 2, rad, gaVert(c, cy - rad, cy + rad, P.dark));
+    gaBox(c, x + len / 2 - 2, cy - rad - 1.4, 3.4, rad * 2 + 2.8, 2.2, gaVert(c, cy - rad - 1.4, cy + rad + 1.4, P.steel));
+    gaBox(c, x - len / 2 - 1.4, cy - rad - 0.4, 2.8, rad * 2 + 0.8, 1.6, gaVert(c, cy - rad - 0.4, cy + rad + 0.4, P.steel));
+    gaDisc(c, x + len / 2 + 1, cy, rad * 0.66, gaVert(c, cy - rad, cy + rad, [P.glow, '#1d4660']));
+    gaDisc(c, x - len / 2 - 0.6, cy, rad * 0.42, '#0c1218');
+    gaBox(c, x - 1.2, cy - rad - 1.8, 2.4, 2, 0.6, P.steel);
+    gaBox(c, x + 2.2, cy - rad - 1.6, 2.2, 1.8, 0.6, P.accent);
+    gaBox(c, x - 4.4, cy - rad - 1.6, 2, 1.6, 0.6, P.steel);
+    return;
+  }
+  if (kind === 'carry') {
+    gaBox(c, x - 7, yT - 2.4, 14, 2.4, 1.1, gaVert(c, yT - 2.8, yT - 0.2, P.dark));
+    gaBox(c, x - 8.2, yT - 0.6, 2.2, 2.6, 0.8, P.steel);
+    gaBox(c, x + 6, yT - 0.6, 2.2, 2.6, 0.8, P.steel);
+  }
+}
+
+function gaGrip(c, P, x, y, len, wood) {
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x + 4.4, y);
+  c.lineTo(x + 2.6, y + len);
+  c.quadraticCurveTo(x + 2, y + len + 2, x - 1.4, y + len + 1.6);
+  c.lineTo(x - 1.8, y + 3.6);
+  c.closePath();
+  c.fillStyle = wood ? gaVert(c, y, y + len + 2, P.wood) : gaVert(c, y, y + len + 2, P.grip);
+  c.fill();
+  gaLine(c, x - 0.4, y + 3.4, x + 0.8, y + len - 1, 0.6, wood ? 'rgba(70,40,14,.45)' : 'rgba(255,255,255,.14)');
+}
+function gaTrigger(c, P, x, y) {
+  c.beginPath();
+  c.moveTo(x, y);
+  c.quadraticCurveTo(x + 0.8, y + 3.8, x + 3.6, y + 3.2);
+  c.strokeStyle = gaVert(c, y, y + 4, P.steel);
+  c.lineWidth = 1.2;
+  c.stroke();
+  gaLine(c, x + 2.6, y + 0.6, x + 1.8, y + 2.4, 0.7, P.accent);
+}
+function gaMag(c, P, kind, x, y) {
+  if (!kind || kind === 'none' || kind === 'tube') return;
+  if (kind === 'drum') {
+    gaDisc(c, x + 3.4, y + 4.8, 5.4, gaVert(c, y - 0.6, y + 10.2, P.dark));
+    gaDisc(c, x + 3.4, y + 4.8, 3.2, gaVert(c, y + 1.6, y + 8, P.steel));
+    gaDisc(c, x + 3.4, y + 4.8, 1.1, P.accent);
+    return;
+  }
+  const big = kind === 'boxBig' || kind === 'belt';
+  const w = big ? 5.4 : 4.4;
+  const h = big ? 13 : 11;
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  if (kind === 'box') {
+    c.moveTo(0, 0);
+    c.lineTo(w, 0);
+    c.quadraticCurveTo(w + 1.8, h * 0.5, w - 0.6, h);
+    c.quadraticCurveTo(w - 1.8, h + 2, w - 4.2, h + 1);
+    c.lineTo(0.4, h * 0.72);
+    c.closePath();
+  } else {
+    c.moveTo(0, 0);
+    c.lineTo(w, 0);
+    c.quadraticCurveTo(w + 0.6, h * 0.6, w + 0.2, h);
+    c.lineTo(0.4, h);
+    c.quadraticCurveTo(0, h * 0.6, 0, 0);
+    c.closePath();
+  }
+  c.fillStyle = gaVert(c, 0, h + 2, P.dark);
+  c.fill();
+  gaLine(c, w - 1.4, 2.4, w - 1.8, h - 3, 0.7, 'rgba(255,255,255,.2)');
+  if (kind === 'belt') for (let i = 0; i < 3; i++) gaDisc(c, 2.4 + i * 0.8, h * 0.28 + i * 2.6, 0.9, P.accent);
+  else gaLine(c, 1.4, h * 0.72, w - 1.8, h * 0.78, 0.7, P.accent);
+  c.restore();
+}
+
+/* The long gun every rifle, SMG, shotgun, marksman rifle, sniper and LMG is
+   built from: the gun's own options pick each part. */
+function gaLongGun(c, P, o) {
+  const y = 27;
+  const r = o.r || 2.3;
+  const bh = o.bh || 9;
+  const yT = y - bh / 2 + 1.2;
+  const yB = yT + bh;
+  const xr0 = o.xr0 === undefined ? 20 : o.xr0;
+  const xr1 = xr0 + (o.rl || 15);
+  const room = 60 - xr1 - (o.supp ? 11.5 : 0) - (o.brake && !o.supp ? 2 : 0);
+  const len = Math.max(4, Math.min(o.len, room));
+  gaStock(c, P, o.stock, xr0, yT, yB, o.wood);
+  gaGrip(c, P, xr0 + (o.grip || 5.4), yB - 1, o.gripLen || 11, !!o.wood);
+  gaTrigger(c, P, xr0 + (o.grip || 5.4) + 4.4, yB - 1.6);
+  const tip = gaBarrel(c, P, xr1 - 2, xr1 + len, y, r, { supp: o.supp, brake: o.brake, double: o.double });
+  if (o.sight === 'iron') gaIronFront(c, P, Math.min(tip - 1.4, xr1 + len - 1.2), y - r);
+  if (o.fore) {
+    const fw = Math.min(13, len - 2);
+    const foreMat = o.fore === 'wood' ? gaVert(c, y - r - 1.2, y + r + 2.4, P.wood) : gaVert(c, y - r - 1.2, y + r + 2.4, P.dark);
+    gaBox(c, xr1 - 1.6, y - r - 1.4, fw, r * 2 + 3.6, 2.2, foreMat);
+    if (o.fore === 'wood') gaLine(c, xr1 + 1, y - r + 0.4, xr1 + fw - 2.4, y - r + 0.4, 0.7, 'rgba(70,40,14,.45)');
+    for (let i = 0; i < 3; i++) gaLine(c, xr1 + 2 + i * 2.6, y + r - 0.4, xr1 + 2 + i * 2.6, y + r + 1.4, 0.8, '#090d12');
+  }
+  if (o.tube) gaBox(c, xr1 - 1, y + r + 0.8, Math.min(22, len - 2), 2.6, 1.3, gaVert(c, y + r, y + r + 3.4, P.dark));
+  if (o.pump) {
+    const px = xr1 + 2.6;
+    gaBox(c, px, y - r - 0.6, 8.4, r * 2 + 3.4, 2.4, o.fore === 'wood' ? gaVert(c, y - r, y + r + 2, P.wood) : gaVert(c, y - r, y + r + 2, P.grip));
+    for (let i = 0; i < 4; i++) gaLine(c, px + 1.4 + i * 1.9, y - r + 0.6, px + 1.4 + i * 1.9, y + r + 1, 0.7, 'rgba(0,0,0,.35)');
+  }
+  gaBox(c, xr0, yT, xr1 - xr0, bh, 2.2, gaVert(c, yT, yB, P.dark));
+  gaBox(c, xr0, yT, xr1 - xr0, 2.2, 1.3, gaVert(c, yT, yT + 2.4, P.steel));
+  gaMark(c, xr0, yT, xr1 - xr0, bh, 2.2);
+  gaBox(c, xr1 - 6.4, yT + 2.6, 4.6, 2.2, 0.8, '#080c11');
+  if (o.rail) for (let i = 0; i < 4; i++) gaBox(c, xr0 + 3 + i * 2.6, yT - 0.4, 1.7, 1.3, 0.4, gaVert(c, yT - 0.6, yT + 0.8, P.steel));
+  if (o.vents) for (let i = 0; i < 3; i++) gaLine(c, xr0 + 2.6 + i * 1.8, yT + 4.4, xr0 + 3.6 + i * 1.8, yT + 6.6, 0.8, '#090d12');
+  gaMag(c, P, o.mag, xr1 - 8.6, yB - 0.6);
+  if (o.sight === 'iron') gaIronRear(c, P, xr0 + (xr1 - xr0) * 0.42, yT);
+  else gaOptic(c, P, o.sight, xr0 + (xr1 - xr0) * 0.5, yT);
+  if (o.bipod) {
+    gaLine(c, xr1 + 2.4, y + r + 0.6, xr1 + 0.6, y + r + 7.4, 1.3, gaVert(c, y + r, y + r + 8, P.dark));
+    gaLine(c, xr1 + 3.6, y + r + 0.6, xr1 + 5.6, y + r + 7.4, 1.3, gaVert(c, y + r, y + r + 8, P.dark));
+  }
+  if (o.lever) {
+    c.beginPath();
+    c.moveTo(xr0 + 8.4, yB - 1.6);
+    c.quadraticCurveTo(xr0 + 11.4, yB + 4.6, xr0 + 7.6, yB + 6.2);
+    c.quadraticCurveTo(xr0 + 4.8, yB + 6.4, xr0 + 5.4, yB + 2.2);
+    c.strokeStyle = gaVert(c, yB, yB + 7, P.steel);
+    c.lineWidth = 1.5;
+    c.stroke();
+  }
+  gaLine(c, xr0 + 2.4, yB - 2.6, xr0 + 6.4, yB - 2.6, 1.2, P.accent);
+  if (o.coil) for (let i = 0; i < 3; i++) gaLine(c, xr1 + 3 + i * 3.4, y - r - 1.2, xr1 + 3 + i * 3.4, y + r + 1.2, 1.4, P.glow);
+}
+
+function gaArtLen(w, lo, hi) {
+  return lo + clamp(((w.range || 180) - 80) / 380, 0, 1) * (hi - lo);
+}
+function gaMagKind(w) {
+  const m = w.mag || 0;
+  if (m <= 2) return 'none';
+  if (m >= 55) return 'drum';
+  if (m >= 30) return 'boxBig';
+  return 'box';
+}
+
+/* ---- the families ------------------------------------------------------- */
+function gaRifle(c, P, s) {
+  const w = s.w;
+  const mk = gaMagKind(w);
+  gaLongGun(c, P, {
+    stock: s.seed < 0.2 ? 'skeleton' : 'fixed',
+    rl: 14 + Math.round(s.seed * 2.4),
+    bh: 8.6,
+    r: 2.2,
+    len: 11 + gaArtLen(w, 0, 11) + s.seed * 1.4,
+    xr0: 20,
+    grip: 5.6,
+    gripLen: 11,
+    fore: 'dark',
+    mag: mk === 'drum' ? 'boxBig' : mk,
+    sight: s.sight,
+    supp: s.supp,
+    brake: !s.supp,
+    rail: true,
+    vents: s.seed > 0.55,
+  });
+}
+
+function gaSmg(c, P, s) {
+  const w = s.w;
+  gaLongGun(c, P, {
+    stock: s.seed < 0.34 ? 'none' : (s.seed < 0.68 ? 'fold' : 'skeleton'),
+    rl: 11.6,
+    bh: 8.2,
+    r: 1.9,
+    len: 7 + gaArtLen(w, 0, 6),
+    xr0: 22,
+    grip: 5.6,
+    gripLen: 10,
+    fore: 'dark',
+    mag: (w.mag || 0) >= 45 ? 'drum' : 'box',
+    sight: s.sight,
+    supp: s.supp,
+    brake: false,
+    rail: true,
+    vents: s.seed > 0.6,
+  });
+}
+
+function gaDmr(c, P, s) {
+  const w = s.w;
+  const wood = !!s.lever || /hunting|lever/.test(s.base + ' ' + s.name.toLowerCase());
+  gaLongGun(c, P, {
+    stock: wood ? 'wood' : (s.seed < 0.4 ? 'skeleton' : 'fixed'),
+    wood: wood,
+    rl: 13.4,
+    bh: 8.4,
+    r: 2.0,
+    len: 17 + gaArtLen(w, 0, 9),
+    xr0: 19,
+    grip: 5,
+    gripLen: 11,
+    fore: wood ? 'wood' : 'dark',
+    mag: (w.mag || 0) <= 1 ? 'none' : 'box',
+    sight: s.sight,
+    supp: s.supp,
+    brake: !s.supp && !wood,
+    rail: !wood,
+    lever: !!s.lever,
+  });
+}
+
+function gaSniper(c, P, s) {
+  const w = s.w;
+  const wood = /hunting|lever/.test(s.base + ' ' + s.name.toLowerCase());
+  gaLongGun(c, P, {
+    stock: wood ? 'wood' : 'skeleton',
+    wood: wood,
+    rl: 13.4,
+    bh: 8.8,
+    r: 2.0,
+    len: 20 + gaArtLen(w, 0, 8),
+    xr0: 20,
+    grip: 5.2,
+    gripLen: 11.4,
+    fore: wood ? 'wood' : 'dark',
+    mag: (w.mag || 0) <= 1 ? 'none' : 'box',
+    sight: s.sight === 'scope' ? 'scopeBig' : s.sight,
+    supp: s.supp,
+    brake: !s.supp && (w.zoom || '').indexOf('8') !== 0,
+    rail: true,
+    bipod: !wood,
+  });
+  // the bolt handle on the right of the receiver
+  gaLine(c, 29, 29.4, 31.4, 32.8, 1.4, gaVert(c, 28, 33, P.steel));
+  gaDisc(c, 31.8, 33.4, 1.5, gaVert(c, 31, 35, P.steel));
+}
+
+function gaLmg(c, P, s) {
+  const w = s.w;
+  gaLongGun(c, P, {
+    stock: s.seed < 0.5 ? 'fixed' : 'skeleton',
+    rl: 15.4,
+    bh: 10.4,
+    r: 2.5,
+    len: 15 + gaArtLen(w, 0, 8),
+    xr0: 19,
+    grip: 5.6,
+    gripLen: 11,
+    fore: 'dark',
+    mag: 'belt',
+    sight: s.sight === 'iron' ? 'carry' : s.sight,
+    supp: s.supp,
+    brake: !s.supp,
+    rail: true,
+    vents: true,
+    bipod: true,
+  });
+  // the carrying handle over the barrel
+  gaBox(c, 37, 17.6, 11, 2.4, 1.1, gaVert(c, 17, 20, P.dark));
+  gaBox(c, 36, 19.4, 2.2, 3, 0.8, P.steel);
+  gaBox(c, 46.8, 19.4, 2.2, 3, 0.8, P.steel);
+}
+
+function gaShotgun(c, P, s) {
+  const w = s.w;
+  const pat = s.pat || 'pump';
+  if (pat === 'double') {
+    gaLongGun(c, P, {
+      stock: (w.mag || 0) <= 2 ? 'none' : 'fixed',
+      wood: true,
+      rl: 14.6,
+      bh: 8.8,
+      r: 2.7,
+      len: 20 + s.seed * 4,
+      xr0: 21,
+      grip: 5.4,
+      gripLen: 11,
+      fore: 'wood',
+      double: true,
+      mag: 'none',
+      sight: 'iron',
+      brake: true,
+      rail: false,
+    });
+    return;
+  }
+  if (pat === 'slug') {
+    gaLongGun(c, P, {
+      stock: s.seed < 0.5 ? 'fixed' : 'skeleton',
+      rl: 14.6,
+      bh: 9.2,
+      r: 2.9,
+      len: 20 + gaArtLen(w, 0, 8),
+      xr0: 20,
+      grip: 5.4,
+      gripLen: 11,
+      fore: 'dark',
+      mag: 'box',
+      sight: s.sight === 'iron' ? 'reddot' : s.sight,
+      supp: s.supp,
+      brake: true,
+      rail: true,
+    });
+    return;
+  }
+  if (pat === 'auto') {
+    gaLongGun(c, P, {
+      stock: s.seed < 0.4 ? 'skeleton' : 'fixed',
+      rl: 14.2,
+      bh: 9,
+      r: 2.6,
+      len: 12 + gaArtLen(w, 0, 8),
+      xr0: 21,
+      grip: 5.4,
+      gripLen: 11,
+      fore: 'dark',
+      mag: (w.mag || 0) >= 10 ? 'drum' : 'box',
+      sight: s.sight === 'iron' ? 'reddot' : s.sight,
+      supp: s.supp,
+      brake: !s.supp,
+      rail: true,
+    });
+    return;
+  }
+  // a pump: the tube under the barrel and the slide on it
+  gaLongGun(c, P, {
+    stock: 'fixed',
+    wood: s.seed > 0.5,
+    rl: 14.6,
+    bh: 8.8,
+    r: 2.6,
+    len: 18 + gaArtLen(w, 0, 7),
+    xr0: 21,
+    grip: 5.4,
+    gripLen: 11,
+    fore: 'wood',
+    tube: true,
+    pump: true,
+    mag: 'none',
+    sight: 'iron',
+    supp: s.supp,
+    brake: false,
+    rail: false,
+  });
+}
+
+function gaPistol(c, P, s) {
+  const w = s.w;
+  const rev = s.family === 'revolver';
+  const y = 26.6;
+  // the grip, swept back under the frame
+  c.beginPath();
+  c.moveTo(26.6, y + 4.6);
+  c.lineTo(35, y + 4.6);
+  c.lineTo(32.6, y + 17);
+  c.quadraticCurveTo(31.8, y + 19.4, 27.6, y + 19);
+  c.lineTo(24.6, y + 17.4);
+  c.lineTo(22.6, y + 9.6);
+  c.closePath();
+  c.fillStyle = rev && s.seed > 0.4 ? gaVert(c, y + 4, y + 19, P.wood) : gaVert(c, y + 4, y + 19, P.grip);
+  c.fill();
+  gaLine(c, 26, y + 8, 27.6, y + 16.4, 0.7, 'rgba(255,255,255,.14)');
+  // the trigger guard
+  c.beginPath();
+  c.moveTo(35, y + 4.4);
+  c.quadraticCurveTo(38.6, y + 4.8, 39, y + 7.6);
+  c.quadraticCurveTo(38.4, y + 10, 35.4, y + 9.6);
+  c.strokeStyle = gaVert(c, y + 4, y + 10, P.steel);
+  c.lineWidth = 1.2;
+  c.stroke();
+  gaLine(c, 36.4, y + 5.2, 36, y + 8, 0.7, P.accent);
+  if (rev) {
+    gaDisc(c, 38.4, y - 0.6, 6.2, gaVert(c, y - 7, y + 6, P.dark));
+    gaRing(c, 38.4, y - 0.6, 4.4, 0.9, gaVert(c, y - 5, y + 4, P.steel));
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 + 0.3;
+      gaDisc(c, 38.4 + Math.cos(a) * 3, y - 0.6 + Math.sin(a) * 3, 0.95, '#090d12');
+    }
+    gaDisc(c, 38.4, y - 0.6, 1.2, P.accent);
+    const tip = gaBarrel(c, P, 43, 43 + (10 + gaArtLen(w, 0, 6)), y - 1.6, 2.0, { supp: s.supp, brake: !s.supp });
+    gaBox(c, 26.4, y - 5.2, 12, 6.4, 2.2, gaVert(c, y - 5.6, y + 1.4, P.dark));
+    gaBox(c, 27, y - 5.2, 10, 1.8, 0.9, gaVert(c, y - 5.4, y - 3.4, P.steel));
+    gaMark(c, 26.4, y - 5.2, 12, 6.4, 2.2);
+    if (s.sight === 'iron') gaIronFront(c, P, tip - 1.2, y - 3.6);
+    else gaOptic(c, P, s.sight, 42, y - 4.4);
+    return;
+  }
+  const tip = gaBarrel(c, P, 46.4, 46.4 + (4 + gaArtLen(w, 0, 4)), y - 2.2, 1.9, { supp: s.supp });
+  // the slide and the frame
+  gaBox(c, 25.6, y - 5.4, 22, 6.6, 2.2, gaVert(c, y - 5.8, y + 1.4, P.dark));
+  gaBox(c, 26.2, y - 5.4, 19, 1.8, 0.9, gaVert(c, y - 5.6, y - 3.4, P.steel));
+  gaMark(c, 25.6, y - 5.4, 22, 6.6, 2.2);
+  gaBox(c, 33.4, y - 3.8, 5, 2, 0.7, '#080c11');
+  for (let i = 0; i < 3; i++) gaLine(c, 27.6 + i * 1.4, y - 4.4, 28.4 + i * 1.4, y - 0.6, 0.8, 'rgba(0,0,0,.3)');
+  if (w.burst && w.burst > 1) for (let i = 0; i < 3; i++) gaLine(c, 30.6 + i * 2, y - 1.4, 31.4 + i * 2, y - 1.4, 1, P.accent);
+  if (s.sight === 'iron') { gaIronRear(c, P, 40.4, y - 5.4); gaIronFront(c, P, tip - 1.2, y - 4); }
+  else gaOptic(c, P, s.sight, 40, y - 5.4);
+}
+
+function gaEnergy(c, P, s) {
+  const w = s.w;
+  const y = 27;
+  gaStock(c, P, 'skeleton', 20, y - 3.6, y + 5, false);
+  gaGrip(c, P, 25.4, y + 4.6, 11, false);
+  gaTrigger(c, P, 29.8, y + 3.6);
+  // the ribbed body around a live cell
+  gaBox(c, 20, y - 4.4, 26, 8.8, 2.6, gaVert(c, y - 4.8, y + 5, P.dark));
+  gaBox(c, 20, y - 4.4, 26, 2, 1.2, gaVert(c, y - 4.6, y - 2.4, P.steel));
+  for (let i = 0; i < 5; i++) gaLine(c, 23.4 + i * 4.6, y - 3.4, 23.4 + i * 4.6, y + 3.4, 1.1, 'rgba(6,10,14,.55)');
+  gaBox(c, 26.4, y - 1.4, 15, 2.8, 1.4, gaVert(c, y - 1.4, y + 1.4, [P.glow, P.accent]));
+  gaBox(c, 46, y - 3.4, 10, 6.8, 2.4, gaVert(c, y - 3.8, y + 3.8, P.steel));
+  // the coil rings down the barrel
+  const len = 10 + gaArtLen(w, 0, 6);
+  gaBarrel(c, P, 44, 44 + len, y, 1.8, {});
+  for (let i = 0; i < 4; i++) gaRing(c, 47.4 + i * 2.6, y, 3.2, 1.3, P.glow);
+  if (s.sight !== 'iron') gaOptic(c, P, s.sight, 34, y - 5.2);
+  else gaIronRear(c, P, 38, y - 4.6);
+  // the cell bank under the body
+  gaBox(c, 30.4, y + 4, 11, 4.6, 1.6, gaVert(c, y + 4, y + 9, P.dark));
+  gaLine(c, 32.4, y + 6.2, 39.6, y + 6.2, 1.1, P.glow);
+}
+
+function gaRail(c, P, s) {
+  const w = s.w;
+  const y = 27;
+  gaStock(c, P, 'skeleton', 18.4, y - 3.4, y + 5, false);
+  gaGrip(c, P, 23.6, y + 4.4, 11, false);
+  gaTrigger(c, P, 28, y + 3.4);
+  gaBox(c, 18.4, y - 4.2, 20, 8.4, 2.4, gaVert(c, y - 4.6, y + 4.6, P.dark));
+  gaBox(c, 18.4, y - 4.2, 20, 2, 1.1, gaVert(c, y - 4.4, y - 2.4, P.steel));
+  // the twin rails and the bolt between them
+  const len = 16 + gaArtLen(w, 0, 8);
+  gaBox(c, 36.4, y - 3.6, len, 1.7, 0.8, gaVert(c, y - 3.8, y - 1.6, P.steel));
+  gaBox(c, 36.4, y + 1.9, len, 1.7, 0.8, gaVert(c, y + 1.8, y + 3.8, P.steel));
+  gaLine(c, 38, y, 38 + len - 2, y, 1.4, P.glow);
+  gaBox(c, 34 + len, y - 4.2, 3, 8.4, 1.4, gaVert(c, y - 4.4, y + 4.4, P.dark));
+  gaOptic(c, P, 'scopeBig', 27, y - 5);
+  gaBox(c, 26, y + 4.4, 11, 4.4, 1.6, gaVert(c, y + 4.4, y + 9, P.dark));
+  gaLine(c, 28, y + 6.6, 34.4, y + 6.6, 1.1, P.accent);
+}
+
+function gaMinigun(c, P, s) {
+  const y = 27;
+  // the shroud and the barrels out of it
+  gaBox(c, 20, y - 7.2, 24, 14.4, 4.2, gaVert(c, y - 7.6, y + 7.6, P.dark));
+  gaBox(c, 20, y - 7.2, 24, 2.6, 1.3, gaVert(c, y - 7.4, y - 4.6, P.steel));
+  for (let i = 0; i < 4; i++) gaLine(c, 24.4 + i * 4.8, y - 6.2, 24.4 + i * 4.8, y + 6.2, 1.2, 'rgba(6,10,14,.5)');
+  for (let i = 0; i < 3; i++) gaBox(c, 41, y - 4.6 + i * 4, 19, 2.6, 1.3, gaVert(c, y - 5.2 + i * 4, y - 1.8 + i * 4, P.steel));
+  gaBox(c, 59, y - 6, 2.6, 12, 1.4, gaVert(c, y - 6.4, y + 6.4, P.dark));
+  // the ammo drum under the body
+  gaDisc(c, 33, y + 10.4, 7.4, gaVert(c, y + 3, y + 17.8, P.dark));
+  gaDisc(c, 33, y + 10.4, 4.6, gaVert(c, y + 5.8, y + 15, P.steel));
+  gaDisc(c, 33, y + 10.4, 1.6, P.accent);
+  // the grips and the handle over it
+  gaGrip(c, P, 20.4, y + 4.4, 10.4, false);
+  gaBox(c, 22, y - 10.6, 6, 3, 1.4, gaVert(c, y - 11, y - 7.4, P.dark));
+  gaBox(c, 19.4, y - 9.6, 2.4, 8, 1, P.steel);
+  gaBox(c, 13.4, y - 7.2, 4.4, 4, 1.4, gaVert(c, y - 7.4, y - 3.2, P.grip));
+  gaBox(c, 13.4, y + 2.4, 4.4, 4, 1.4, gaVert(c, y + 2.2, y + 6.4, P.grip));
+  gaLine(c, 15.4, y - 3.2, 15.4, y + 2.4, 1.2, gaVert(c, y - 4, y + 3, P.steel));
+  gaLine(c, 40, y - 0.4, 46, y - 0.4, 1.4, P.glow);
+}
+
+function gaLauncher(c, P, s) {
+  const y = 27;
+  // the tube: one fat barrel with a flared muzzle
+  gaBox(c, 20, y - 5.6, 34, 11.2, 4.6, gaVert(c, y - 6, y + 6, P.dark));
+  gaBox(c, 20, y - 5.6, 34, 2.4, 1.2, gaVert(c, y - 5.8, y - 3.2, P.steel));
+  gaBox(c, 52, y - 6.8, 6.4, 13.6, 3, gaVert(c, y - 7.2, y + 7.2, P.steel));
+  gaDisc(c, 58, y, 4.2, gaVert(c, y - 4, y + 4, ['#0a0e12', '#1c232a']));
+  gaBox(c, 26, y - 6, 2.6, 12, 1, gaVert(c, y - 6.2, y + 6.2, P.steel));
+  gaBox(c, 42, y - 6, 2.6, 12, 1, gaVert(c, y - 6.2, y + 6.2, P.steel));
+  // the rest, the grip and the trigger
+  gaBox(c, 12.4, y - 1.4, 9.6, 6.4, 2, gaVert(c, y - 1.6, y + 5, P.dark));
+  gaBox(c, 10.4, y - 2.2, 3, 8.4, 1.2, gaVert(c, y - 2.4, y + 6.4, P.grip));
+  gaGrip(c, P, 24, y + 4.4, 10.4, false);
+  gaTrigger(c, P, 28.4, y + 3.4);
+  // the ladder sight on top
+  gaBox(c, 30, y - 11.4, 2.6, 6, 0.9, P.dark);
+  gaBox(c, 38, y - 11.4, 2.6, 6, 0.9, P.dark);
+  gaLine(c, 31.3, y - 10, 39.3, y - 10, 1.3, P.dark);
+  for (let i = 0; i < 3; i++) gaLine(c, 33 + i * 2.2, y - 11.4, 33 + i * 2.2, y - 9, 0.8, P.accent);
+  gaLine(c, 24, y + 0.6, 50, y + 0.6, 1.4, P.accent);
+}
+
+function gaBlade(c, P, s) {
+  // the blade: a swept edge from the guard up to the tip
+  gaPoly(c, [[26, 47], [60, 12], [63, 17], [34, 52]], gaVert(c, 12, 52, P.steel));
+  gaPoly(c, [[27.4, 46], [60, 12], [57.4, 11.4], [26.4, 42]], gaVert(c, 12, 47, ['rgba(255,255,255,.85)', 'rgba(255,255,255,.2)', P.steel[1]]));
+  gaLine(c, 31, 41.4, 55.4, 16.8, 1.2, P.glow);
+  // the guard and the wrapped grip
+  gaBox(c, 23.4, 43.4, 4.4, 12, 1.6, gaVert(c, 43, 56, P.accent));
+  gaLine(c, 15, 52.4, 26, 48.4, 5.4, gaVert(c, 44, 54, P.grip));
+  for (let i = 0; i < 4; i++) gaLine(c, 17.6 + i * 2.2, 49.4 - i * 0.6, 18.6 + i * 2.2, 53.6 - i * 0.6, 0.9, 'rgba(0,0,0,.35)');
+  gaDisc(c, 14.4, 53.4, 2.4, gaVert(c, 51, 56, P.accent));
+}
+
+function gaHammer(c, P, s) {
+  const axe = /stormbreaker|treelight/.test(s.base + s.name.toLowerCase());
+  // the haft
+  gaLine(c, 17, 53, 33, 17, 4.4, gaVert(c, 16, 54, P.grip));
+  gaLine(c, 18.6, 49, 30.6, 20.6, 1.1, 'rgba(255,255,255,.16)');
+  gaDisc(c, 16.4, 54.2, 2.4, gaVert(c, 51, 57, P.accent));
+  if (axe) {
+    // a broad fan on the haft
+    gaPoly(c, [[30, 12], [46, 8], [52, 18], [50, 30], [34, 26], [29, 20]], gaVert(c, 8, 30, P.steel));
+    gaPoly(c, [[49, 9], [53, 19], [51, 30], [47.6, 29], [49.6, 19], [45.8, 9.6]], gaVert(c, 9, 30, ['rgba(255,255,255,.8)', P.steel[1], P.steel[2]]));
+    gaLine(c, 34, 16, 46, 15, 1.2, P.glow);
+  } else {
+    // a heavy head with the runes on it
+    gaBox(c, 28.4, 8.6, 26, 15, 3.4, gaVert(c, 8, 24, P.steel));
+    gaBox(c, 30, 6.6, 22.8, 4, 1.8, gaVert(c, 6, 11, P.dark));
+    gaMark(c, 28.4, 8.6, 26, 15, 3.4);
+    gaLine(c, 34, 13, 48, 13, 1.4, P.glow);
+    gaLine(c, 41, 10.4, 41, 21.6, 1.4, P.glow);
+    gaDisc(c, 41, 16, 2.4, P.accent);
+  }
+}
+
+/* What a gun's art is made of: its family from its own numbers and name, its
+   paint from the set it belongs to, and a repeatable seed from its id so two
+   guns of a family are never drawn the same way. */
+const GUN_ART_RIFT = ['hinge', 'tearline', 'riftripper', 'glassbreak', 'tearlance', 'riftline', 'voidgate', 'riftkeeper_mythic', 'tearblade'];
+const GUN_ART_EMBER = ['scoria', 'cinder', 'magma', 'emberburst', 'trenchbreaker', 'pulseblaster', 'sporecaster', 'vulcanminigun',
+  'warden_mythic', 'ash_mythic', 'slagmaw_mythic', 'bellows', 'pumice', 'furnace', 'pyre', 'tremor', 'crucible', 'hammer', 'pulsepistol'];
+const GUN_ART_FLOOD = ['silt', 'maelstrom', 'jetsam', 'gutter', 'sump', 'ranger', 'flotsam', 'wreck', 'seawall', 'spillway', 'sluice', 'beacon'];
+
+function gunArtSpec(type) {
+  const w = WEAPONS[type];
+  if (!w) return null;
+  const t = String(type);
+  const base = t.replace(/^(mythic_|exotic_)/, '');
+  const n = String(w.name || t).toLowerCase();
+  const variant = (t.indexOf('mythic_') === 0 || MYTHIC_WEAPONS.indexOf(t) >= 0) ? 'mythic'
+    : (t.indexOf('exotic_') === 0 || EXOTIC_WEAPONS.indexOf(t) >= 0) ? 'exotic' : 'base';
+  let paint = 'classic';
+  if (t.indexOf('fn_') === 0) paint = 'fn';
+  else if (GUN_ART_RIFT.indexOf(base) >= 0) paint = 'rift';
+  else if (GUN_ART_EMBER.indexOf(base) >= 0) paint = 'ember';
+  else if (GUN_ART_FLOOD.indexOf(base) >= 0) paint = 'flood';
+  const s = { type: t, base, name: String(w.name || t), variant, paint, w, sight: 'iron', supp: false };
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
+  s.seed = ((h >>> 0) % 997) / 997;
+  s.supp = !!w.suppressed || base === 'silenced' || n.indexOf('suppress') >= 0;
+  if (w.scoped) s.sight = w.scope === 'reddot' ? 'reddot' : (w.scope === 'sniper' ? 'scopeBig' : 'scope');
+  else if ((w.range || 0) >= 235 && (w.sfx === 'ar' || w.sfx === 'smg')) s.sight = 'reddot';
+  if (w.melee) {
+    s.family = /mjolnir|stormbreaker|treelight/.test(t) ? 'hammer' : 'blade';
+    return s;
+  }
+  if (t.indexOf('minigun') >= 0) { s.family = 'minigun'; return s; }
+  if (w.sfx === 'rail' || base === 'railgun') { s.family = 'rail'; return s; }
+  if (w.onHit === 'explode' && !w.scoped && (w.pellets || 1) === 1 && (w.burst || 1) === 1 && w.rpm <= 80) { s.family = 'launcher'; return s; }
+  if (base === 'pulseblaster' || base === 'sporecaster') { s.family = 'energy'; return s; }
+  if (n.indexOf('revolver') >= 0) { s.family = 'revolver'; return s; }
+  if (w.sfx === 'pistol') { s.family = 'pistol'; return s; }
+  if (w.sfx === 'smg') { s.family = 'smg'; return s; }
+  if (/machine gun|brine|seawall|cycler/.test(n) || base === 'lmg') { s.family = 'lmg'; return s; }
+  if (w.sfx === 'shotgun' || w.sfx === 'doublebarrel' || w.sfx === 'tacshot' || /shotgun|scatter|breaker|flak|bellows|sump/.test(n)) {
+    s.family = 'shotgun';
+    s.pat = (w.twoRounds || (w.mag || 99) <= 2) ? 'double'
+      : (w.slug || w.bulletSpeed) ? 'slug'
+      : (w.perPellet || (w.rpm < 110 && !w.auto)) ? 'pump' : 'auto';
+    return s;
+  }
+  if (w.scope === 'sniper') { s.family = 'sniper'; return s; }
+  if ((w.scope === 'marksman' && w.sfx !== 'ar') || w.sfx === 'sniper' || w.sfx === 'hunting' || w.sfx === 'lever') {
+    s.family = 'dmr';
+    s.lever = w.sfx === 'lever';
+    return s;
+  }
+  s.family = 'ar';
+  return s;
+}
+
+/* Paint one gun's art and point its icon at it. */
+function paintGunArt(type) {
+  if (GUN_ART_URL[type] !== undefined) return GUN_ART_URL[type];
+  const s = gunArtSpec(type);
+  if (!s) return '';
+  const cv = document.createElement('canvas');
+  cv.width = GUN_ICON_PX;
+  cv.height = GUN_ICON_PX;
+  const c = cv.getContext('2d');
+  if (!c) { GUN_ART_URL[type] = ''; return ''; }
+  c.scale(GUN_ICON_PX / 64, GUN_ICON_PX / 64);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  const P = GUN_ART_PAINT[s.paint] || GUN_ART_PAINT.classic;
+  try {
+    if (s.family === 'blade') gaBlade(c, P, s);
+    else if (s.family === 'hammer') gaHammer(c, P, s);
+    else if (s.family === 'pistol' || s.family === 'revolver') { c.save(); c.translate(-5, 1.4); gaPistol(c, P, s); c.restore(); }
+    else if (s.family === 'minigun') gaMinigun(c, P, s);
+    else if (s.family === 'launcher') gaLauncher(c, P, s);
+    else if (s.family === 'energy') gaEnergy(c, P, s);
+    else if (s.family === 'rail') gaRail(c, P, s);
+    else if (s.family === 'shotgun') gaShotgun(c, P, s);
+    else if (s.family === 'smg') gaSmg(c, P, s);
+    else if (s.family === 'lmg') gaLmg(c, P, s);
+    else if (s.family === 'sniper') gaSniper(c, P, s);
+    else if (s.family === 'dmr') gaDmr(c, P, s);
+    else gaRifle(c, P, s);
+  } catch (e) {
+    GUN_ART_URL[type] = '';
+    return '';
+  }
+  if (s.variant === 'mythic' || s.variant === 'exotic') {
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = s.variant === 'mythic' ? 'rgba(255,198,72,.26)' : 'rgba(90,210,255,.24)';
+    c.fillRect(0, 0, 64, 64);
+    c.globalCompositeOperation = 'source-over';
+  }
+  let url = '';
+  try { url = cv.toDataURL('image/png'); } catch (e) { url = ''; }
+  GUN_ART_URL[type] = url;
+  if (url) GUN_ICONS[type] = '<img class="gunIc" alt="" draggable="false" src="' + url + '">';
+  return url;
+}
+
+/* Every gun in the table wears its own art; the water arsenal swaps its 15
+   bespoke drawings in after this, and the 3D snapshots fill any gap. */
+(function buildGunArtIcons() {
+  for (const type in WEAPONS) paintGunArt(type);
+})();
+
 /* The water arsenal wears the drawn art of the body it is built on, so every
    new gun has a picture without a second art pass. */
 const WATER_ICON = {

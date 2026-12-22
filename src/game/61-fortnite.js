@@ -233,6 +233,9 @@ Object.assign(WEAPONS, {
   fn_stormbreaker: { name: 'Stormbreaker', ammo: 'light', dmg: 50, rpm: 90, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 4.2, auto: false, sfx: 'throw', melee: true, noMods: true, fnWeapon: true },
   fn_mjolnir: { name: 'Mjolnir', ammo: 'light', dmg: 80, rpm: 84, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 4.2, auto: false, sfx: 'throw', melee: true, noMods: true, fnWeapon: true },
 });
+/* FORTNITE's guns wear their own art for the inventory too: the painter in
+   10-items-rarity-weapons.js reads each gun just registered and draws it. */
+for (const type in FN_WEAPONS) paintGunArt(type);
 
 /* A Fortnite gun's body: each of them rides a gun model the game already
    builds, chosen by what it is. */

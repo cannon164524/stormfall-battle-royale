@@ -1172,6 +1172,9 @@ function modelIconImage(type) {
    have had their say. */
 (function buildModelGunIcons() {
   for (const type in WEAPONS) {
+    // the drawn art in 10-items-rarity-weapons.js already wears this gun:
+    // the snapshot only fills a gun no painter reached
+    if (typeof GUN_ICONS[type] === 'string' && GUN_ICONS[type].indexOf('<img') === 0) continue;
     const url = modelIconImage(type);
     if (url) GUN_ICONS[type] = '<img class="gunIc" alt="" draggable="false" src="' + url + '">';
   }

@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.5.0. It used to be one `index.html` file with
+A third-person battle royale, v12.6.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,11 +26,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.5.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.6.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.5.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.6.0.exe` — the portable one, no install, just play.
 
-The `12.5.0` is the version in `package.json`; every build names its exes,
+The `12.6.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -40,7 +40,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.5.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.6.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -834,7 +834,10 @@ other town.
 the chapter's battle royale: it is Fortnite's own, in its own loot pool, at its
 own numbers, on its own island. The chapter's systems stay out — no Cinder set,
 no medallions, no gulag, no Run, no rift gates, no caldera, no wildlife, no
-launch pads, no henchmen or vaults.
+launch pads, no henchmen or vaults, and none of the caldera's bosses (so no
+Warden's medallion can mark you on the Mini BR, where every bot is inside the
+mark's reach; a marked player is likewise hunted by a handful of the nearest
+bots, capped, never the whole lobby).
 
 ### The loot pool, at Fortnite's numbers
 
@@ -1109,6 +1112,20 @@ over `silt.glb`, `ranger.glb`, and so on — or add a file and a line to
 wears it. A file that is already there is kept; `node tools/make-models.mjs
 --force` redraws the pack.
 
+**The inventory art.** Every gun wears an illustration of its own in the
+inventory, the hotbar, the vending row and the find card: `gunArtSpec` and
+`paintGunArt` in `src/game/10-items-rarity-weapons.js` draw it in canvas at
+64 units and save a PNG. The family comes from the gun's own numbers and name
+— rifle, SMG, shotgun (pump, double, slug or automatic), pistol, revolver,
+marksman rifle, bolt sniper, LMG, minigun, launcher, energy gun, railgun,
+blade or hammer — and the gun's reach, magazine, scope, suppression and set
+pick its barrel, stock, magazine, sight and paint (classic steel, flooded wet
+steel, caldera embers, Rift Age glass, Fortnite paint). Mythics are gilded and
+Exotics carry the cold light. The 15 bespoke water-arsenal drawings (`WATER_ICON`)
+still wear those guns, and the model snapshots (`buildModelGunIcons`) only fill
+a gun the painter could not draw. FORTNITE's guns are painted when
+`61-fortnite.js` registers them.
+
 ## Modules
 
 `js/game.js` is one 22,000-line module, so it is cut into `src/game/` by its
@@ -1145,12 +1162,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.5.0` today) with
+publishes the release for the version in `package.json` (`v12.6.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.5.0 → 12.6.0): "version" in package.json,
+# bump the release by one (12.6.0 → 12.7.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1168,7 +1185,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.5.0 && git push origin v12.5.0`), through `release.yml`. The version and
+v12.6.0 && git push origin v12.6.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
