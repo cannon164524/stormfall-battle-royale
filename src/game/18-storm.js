@@ -74,9 +74,12 @@ function resetStorm() {
   storm.center.x = 0; storm.center.z = 0;
   storm.startCenter = { x: 0, z: 0 };
   storm.targetCenter = { x: 0, z: 0 };
-  storm.radius = 300;
-  storm.startRadius = 300;
-  storm.targetRadius = 300;
+  // the ring starts over the island it is closing on: the Mini BR is a quarter
+  // the span, so its first circle is too
+  const startR = mapTheme() === 'mini' ? MINI_R + 60 : 300;
+  storm.radius = startR;
+  storm.startRadius = startR;
+  storm.targetRadius = startR;
   storm.phase = 0;
   storm.state = 'waiting';
   storm.timer = STORM_PHASES[0].wait * stormScale();

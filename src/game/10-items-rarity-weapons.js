@@ -598,10 +598,16 @@ function makeAttachment(id) {
 }
 
 /* The numbers a gun actually fires with. The base table is returned untouched
-   when nothing is fitted, so the hot path costs one property read. */
+   when nothing is fitted, so the hot path costs one property read.
+   A FORTNITE gun never reads the base row: its numbers are the page's own for
+   the rarity it was found at, so `fnStats` answers instead (61-fortnite.js). */
 function gunStats(it) {
   const w = (it && it.kind === 'weapon' && WEAPONS[it.type]) || null;
   if (!w) return null;
+  if (w.fnWeapon && typeof fnStats === 'function') {
+    const fn = fnStats(it.type, it.rarity);
+    if (fn) return fn;
+  }
   if (!it.attach || !it.attach.length || w.noMods) return w;
   let out = null;
   for (let i = 0; i < it.attach.length; i++) {

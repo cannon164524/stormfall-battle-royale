@@ -17913,6 +17913,24 @@ body.photo-mode #tourneyHud { display: none !important; }
 }
 
 /* =========================================================================
+   FORTNITE · THE MODE'S OWN HUD AND ISLAND
+   The mode keeps three material piles and the pickaxe, so its HUD carries the
+   three counters and marks the one being built with. Everything else is the
+   HUD the rest of the game wears. 61-fortnite.js.
+   ========================================================================= */
+#matsBig .bigIc.brick { background: linear-gradient(135deg, #c08a63, #7a4a34); }
+#matsBig .bigIc.metal { background: linear-gradient(135deg, #cfd8e2, #6f7c8a); }
+body.fn-mode #matsBig .bigMat.fnMat { display: inline-flex; }
+#matsBig .bigMat.fnMat { display: none; }
+body.fn-mode #matsBig .bigMat { opacity: .55; }
+body.fn-mode #matsBig .bigMat.sel { opacity: 1; }
+body.fn-mode #matsBig .bigMat.sel b { color: #fff; }
+body.fn-mode #matsBig .bigMat.sel .bigIc { box-shadow: 0 0 0 2px rgba(255,255,255,.55); }
+/* the gold chip is the chapter's: FORTNITE pays in materials */
+body.fn-mode #matsBig .bigMat .bigIc.gold { display: none; }
+body.fn-mode #matsBig .bigMat:has(.bigIc.gold) { display: none; }
+
+/* =========================================================================
    THE KILL LEADER'S CROWN
    A small card under the map's count: the crown, who wears it and how many
    eliminations that is (52-kill-leader.js). It sits with the HUD's other

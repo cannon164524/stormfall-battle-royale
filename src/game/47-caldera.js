@@ -47,7 +47,9 @@ const CALDERA_ASH_HOR = new THREE.Color(0x8a7862);
 const CALDERA_ASH_LOW = new THREE.Color(0x4a3e34);
 const CALDERA_WIND_NAMES = ['NORTH', 'NORTH-EAST', 'EAST', 'SOUTH-EAST', 'SOUTH', 'SOUTH-WEST', 'WEST', 'NORTH-WEST'];
 
-function calderaIsland() { return mapTheme() !== 'og'; }
+/* The volcano is the caldera's own. The day-one island has no vent, and the
+   Mini BR is another game's island: neither has any of it. */
+function calderaIsland() { return mapTheme() === 'volcanic'; }
 
 /* The cycle starts once the first storm phase has closed: the storm must be
    running on the caldera and the first circle must have finished closing. */

@@ -232,7 +232,7 @@ function riftShardReroll() {
 /* ---- the minecart at THE KILN ---- */
 function minecartSetup() {
   minecartClear();
-  if (mapTheme() === 'og' || isSandbox() || isAimTest()) return;
+  if (mapTheme() !== 'volcanic' || isSandbox() || isAimTest()) return;
   const seat = townSeats.find((s) => s && String(s.name).toUpperCase().indexOf('KILN') >= 0);
   const home = seat || townSeats[0];
   if (!home) return;

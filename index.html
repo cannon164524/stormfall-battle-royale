@@ -282,6 +282,10 @@
     <div id="matsBig">
       <span class="bigMat"><span class="bigIc"></span><b id="matWoodBig">400</b></span>
       <span class="bigMat"><span class="bigIc gold"></span><b id="matGoldBig">0</b></span>
+      <!-- FORTNITE's own piles: brick and metal sit beside the wood, and only
+           the mode that uses them draws them (61-fortnite.js) -->
+      <span class="bigMat fnMat hide" id="matBrickBig"><span class="bigIc brick"></span><b id="matBrick">0</b></span>
+      <span class="bigMat fnMat hide" id="matMetalBig"><span class="bigIc metal"></span><b id="matMetal">0</b></span>
     </div>
   </div>
   <div id="padHints">
@@ -569,6 +573,16 @@
           <span class="modeKicker new">SEASON 2</span>
           <span class="modeName">RIFT RUSH</span>
           <span class="modeFoot"><b>6</b> GATES · BANK THE BEACON</span>
+          <span class="modeTick"></span>
+        </button>
+      </div>
+
+      <div class="modeGroup">
+        <div class="modeGroupLabel">FORTNITE · THE MINI BR</div>
+        <button class="modeBtn" data-mode="fortnite">
+          <span class="modeKicker new">ITS OWN GAME</span>
+          <span class="modeName">FORTNITE</span>
+          <span class="modeFoot">FORTNITE'S LOOT · WOOD, BRICK, METAL</span>
           <span class="modeTick"></span>
         </button>
       </div>
@@ -1599,16 +1613,17 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.2.0</b>
+        <b id="wnVersion">v12.3.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.1.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.2.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE RIFTKEEPER AND THE CINDER SET</b> — a fourth caldera boss holds THE RIFTMOUTH. Its mythic, the Riftkeeper's Verdict, pulls the body it lands on toward the shooter and marks it; its Rift Medallion doubles the rifts' recharge and pays 5 shield on the way out, and with the Vent Medallion it makes a rift arrival grant 30 overshield. The loot pool is new: the Cinder set — Bellows, Pumice, Furnace, Pyre, Tremor, the mythic Crucible Rifle and the exotic Hammerfall Launcher — with the seasons 1-7 guns back out of the vault: Drum Gun, Tactical SMG, Suppressed Pistol, Burst Rifle, Holo Rifle, LMG, Combat Shotgun and Hunting Rifle.</div></li>
-      <li><span class="wnTag">02</span><div><b>THE RIFT AGE KIT</b> — the steam grenade, the rift lantern (plant a tear, then come back through it), the thermal flask, the ember mine, the minecart rail loop at THE KILN, the second melee mythic Tearblade and the Rift Shard for the bench.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the Sandbox Director and the performance readout (12.1), the Rift Age with its portal places, Rift Storm and RIFT RUSH (12.0), the daily crate (11.29).</div></li>
+      <li><span class="wnTag">01</span><div><b>FORTNITE · ITS OWN GAME</b> — a new mode with Fortnite's own loot pool at Fortnite's exact per-rarity numbers: Striker AR, Crown Holder AR (scoped), Shield Breaker AR, Thunder, Shatterpoint and Knock Tally shotguns, Stampede, Hailstorm and the scoped, suppressed Veiled Precision SMG, Last Gasp and Lancehead pistols, the thermally-scoped Wall Warden DMR, and the Treelights, Stormbreaker and Mjolnir melee. Damage, headshot, fire rate, magazine, reload and structure damage are the weapon page's own at each of Fortnite's six rarities — and so are the chest and floor spawn rates.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE MINI BR</b> — a small green island with three places: TILTED TOWERS, EL CALABOZO and SALTY SPRINGS. Its own relief, its own palette, its own map, and a storm that closes at the island's own size.</div></li>
+      <li><span class="wnTag">03</span><div><b>WOOD, BRICK AND METAL</b> — three materials, three strengths: a wall is 150 in wood, 300 in brick and 450 in metal, and B (or V) swaps which one you build in. Empty hands are the pickaxe: it takes wood off a tree, brick off a boulder and metal off a car.</div></li>
+      <li><span class="wnTag">04</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

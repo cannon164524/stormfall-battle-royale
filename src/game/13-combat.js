@@ -1026,8 +1026,12 @@ function startUse() {
     sfx('heal');
     return;
   }
-  const wantsHp = h.hp > 0 && player.hp < player.maxHp;
-  const wantsShield = h.shield > 0 && player.shield < player.maxShield;
+  // Fortnite's consumables carry their own ceilings: a bandage stops at 75, a
+  // small shield at 50, a shield potion at 100 (61-fortnite.js)
+  const capHp = h.capHp === undefined ? player.maxHp : Math.min(player.maxHp, h.capHp);
+  const capSh = h.capShield === undefined ? player.maxShield : Math.min(player.maxShield, h.capShield);
+  const wantsHp = h.hp > 0 && player.hp < capHp;
+  const wantsShield = h.shield > 0 && player.shield < capSh;
   if (!wantsHp && !wantsShield) {
     toast(h.hp > 0 ? 'HEALTH FULL' : 'SHIELD FULL', 'sub');
     return;
@@ -1055,8 +1059,16 @@ function finishUse() {
     refreshHotbar();
     return;
   }
-  if (h.hp) player.hp = Math.min(player.maxHp, player.hp + h.hp);
-  if (h.shield) player.shield = Math.min(player.maxShield, player.shield + h.shield);
+  // the consumable tops up to its own ceiling, never past it
+  const capHp = h.capHp === undefined ? player.maxHp : Math.min(player.maxHp, h.capHp);
+  const capSh = h.capShield === undefined ? player.maxShield : Math.min(player.maxShield, h.capShield);
+  if (h.hp) player.hp = Math.min(capHp, player.hp + h.hp);
+  if (h.shield) player.shield = Math.min(capSh, player.shield + h.shield);
+  // a pepper is drunk for the run: 8 seconds of extra speed, not health
+  if (h.sprintBoost) {
+    player.sprintBoostUntil = state.time + h.sprintBoost;
+    toast('SPICED · FASTER FOR ' + h.sprintBoost + 's', 'sub');
+  }
   it.count--;
   if (it.count <= 0) player.inv[player.slot] = null;
   sfx('pickup');

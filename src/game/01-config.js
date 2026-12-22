@@ -341,6 +341,20 @@ const minecart = {
   aboard: false,
 };
 
+/* ---- FORTNITE · THE MINI BR ----
+   The mode's own numbers, with the match's state, so the boot can reset them
+   before the last module has loaded. The pool and the per-rarity gun tables are
+   in 61-fortnite.js; the island's height field is in 02-small-utilities.js. */
+const FN_HARVEST_PER_SWING = 6;         // materials a pickaxe swing takes from a prop
+const FN_MAT_START = 0;                  // materials a body drops in with
+const FN_BUILD_COST = 10;                // materials one piece costs
+const fortnite = {
+  pox: 0,                 // the map's own stream, so both screens agree
+};
+/* The building materials, in the engine's three-pile shape: FORTNITE keeps one
+   counter per material on the body (player.wood / player.brick / player.metal)
+   and `player.buildMat` says which one a piece is made of. */
+const FN_MAT_IDS = ['wood', 'brick', 'metal'];
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge
@@ -479,10 +493,23 @@ const MODE_DEFS = {
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · THE ROUTE UP',
   },
+  /* FORTNITE is its own game on the Mini BR island: Fortnite's loot pool, its
+     numbers and its building, not the chapter's. The pool and the stats are in
+     61-fortnite.js; the island is the mini height field in 02-small-utilities. */
+  fortnite: {
+    name: 'FORTNITE', short: 'FORTNITE', kicker: 'BATTLE ROYALE',
+    desc: "Fortnite's own battle royale, on the Mini BR island: Fortnite's loot pool at Fortnite's exact per-rarity numbers, its six rarities, its consumables and utility, and wood, brick and metal to build with. Three places — TILTED TOWERS, EL CALABOZO and SALTY SPRINGS — and one life.",
+    rules: ['<b>1</b> LIFE', 'BUILD', 'REBOOT'],
+    adjustable: true,
+    queue: (n) => n + ' OPPONENTS',
+  },
 };
 const MODE_KEYS = Object.keys(MODE_DEFS);
 
 function modeDef() { return MODE_DEFS[state.mode] || MODE_DEFS.br; }
+/* FORTNITE is its own game inside the shell: its own loot pool, its own
+   numbers, its own island. Every other mode asks this and stays out of it. */
+function isFortnite() { return state.mode === 'fortnite'; }
 function isReload() { return state.mode === 'reload' || state.mode === 'rankedreload'; }
 function isReloadDuos() { return state.mode === 'reloadduos'; }
 function isRumble() { return state.mode === 'rumble'; }
@@ -501,8 +528,7 @@ function respawnMode() { return state.mode === 'reload' || state.mode === 'ranke
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
 function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic' || state.mode === 'riftrush'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }
-/* Modes that open on the battle bus. The labs and Riptide skip it, so you can
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }/* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide' && state.mode !== 'riftrush'; }
 
@@ -528,9 +554,11 @@ function gravityNow() {
 }
 /* The storm clock. The big-lobby battle royale stretches every wait and
    every close so a full lobby has room to breathe; Reload and Blitz keep
-   their quick tempo, and the faststorm modifier overrides it all. */
+   their quick tempo, and the faststorm modifier overrides it all.
+   The Mini BR is a quarter of the island, so its storm runs twice as fast. */
 function stormScale() {
   let s = mod('faststorm') ? 0.5 : 1;
+  if (isFortnite()) return s * 0.5;
   if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'og' && !isGunGame()) s *= 1.5;
   return s;
 }

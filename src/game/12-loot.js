@@ -123,6 +123,15 @@ function buildLootModel(item) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
     tooth.position.set(0.56, -0.1, 0);
     g.add(tooth);
+  } else if (item.kind === 'mat') {
+    // a stack of material: three blocks in its own colour
+    const col = item.mat === 'brick' ? 0x9a6b52 : (item.mat === 'metal' ? 0x8f9aa8 : 0xb98a53);
+    for (let i = 0; i < 3; i++) {
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), mat(col, true));
+      block.position.set((i - 1) * 0.1, i * 0.2, 0);
+      block.rotation.y = i * 0.4;
+      g.add(block);
+    }
   } else if (item.kind === 'shard') {
     // a rift shard: a sliver of standing light in a ring
     const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat(0xc06bff, true));
@@ -380,6 +389,9 @@ function infiniteRunGun() {
 }
 
 function rollLootItem(rng, bonus) {
+  // FORTNITE is its own game: its own guns at its own rarities, its own
+  // consumables and utility, and none of the chapter's pool (61-fortnite.js)
+  if (isFortnite()) return fnLootRoll('floor');
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
@@ -418,18 +430,23 @@ function rollLootItem(rng, bonus) {
 }
 
 function scatterLoot(rng) {
-  const n = (isBlitz() || isSandbox()) ? 92 : 60;
+  // FORTNITE's island is a quarter the size and loot-dense: the same spread
+  // over a smaller island with a denser floor
+  const fn = isFortnite();
+  const n = fn ? 96 : ((isBlitz() || isSandbox()) ? 92 : 60);
   const spread = isBlitz() ? 0.62 : 1;
+  const reach = fn ? mapRadius('mini') : 300;
+  const inner = fn ? 8 : 25;
   for (let i = 0; i < n; i++) {
     const ang = rng() * TAU;
-    const rad = (25 + Math.sqrt(rng()) * 300) * spread;
+    const rad = (inner + Math.sqrt(rng()) * (reach - inner)) * spread;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
     let item = rollLootItem(rng, 0);
     // a rift zone rolls its own ground twice and keeps the better gun
     // (56-rift-age.js): the zones are laid after the gates, so this reads them
-    if (typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
+    if (mapTheme() === 'volcanic' && typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
       item = riftBetterRoll(item);
     }
     spawnLoot(x, y, z, item);
@@ -666,6 +683,17 @@ function pickupLoot(l) {
     refreshHotbar();
     return;
   }
+  if (l.item.kind === 'mat') {
+    // FORTNITE's materials lie on the floor as their own pickup (61-fortnite.js)
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    const add = l.item.amount || 30;
+    fnMatGive(l.item.mat || 'wood', add);
+    sfx('pickup');
+    toast('+' + add + ' ' + String(l.item.mat || 'wood').toUpperCase(), 'sub');
+    refreshHotbar();
+    return;
+  }
   if (l.item.kind === 'shard') {
     // the season's material: kept on the body and spent at a bench
     // (60-rift-gear.js)
@@ -701,6 +729,8 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
+  if (isFortnite()) return fnWeaponRoll('chest');
   // an Infinite Chest: in an invasion the World Level rolls the gun up to the
   // top tier of the season — Infinite Rarity, which no ordinary chest holds
   if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
@@ -743,7 +773,12 @@ function openChest(c, extra) {
     gun = second.rarity > gun.rarity ? second : gun;
   }
   const drops = [gun];
-  if (isOG()) {
+  if (isFortnite()) {
+    // FORTNITE's chest: the gun plus one of its own consumables or throwables,
+    // and a little material — no boons, no fittings, no gold, no pearl
+    const rest = fnChestRoll();
+    for (let i = 1; i < rest.length; i++) drops.push(rest[i]);
+  } else if (isOG()) {
     // Season 1 chests: a gun, a heal and plenty of ammo. No boons, grapplers,
     // gold or tokens — the wood burst stays.
     drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
@@ -753,13 +788,13 @@ function openChest(c, extra) {
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
-  // a chest in two carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
-  if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
-  if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
+    // a chest in two carries a fitting for whatever you are holding
+  if (!isOG() && !isFortnite() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
+  if (!isOG() && !isFortnite() && Math.random() < 0.25) drops.push(makeGrappler());
+  if (!isOG() && !isFortnite()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has
   // not already been found since the last shop refresh.
-  if (!isOG() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
+  if (!isOG() && !isFortnite() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
   if (extra) for (let i = 0; i < extra.length; i++) drops.push(extra[i]);
 
   let rare = false;
@@ -819,7 +854,9 @@ function finishChestOpen(c, drops, gun) {
   }
 
   const woodMul = hasBoon('scav') ? 1.5 : 1;
-  player.wood = Math.min(999, player.wood + Math.round(randInt(30, 60) * woodMul));
+  // Fortnite's chests pay materials, not the chapter's wood counter alone
+  if (isFortnite()) fnMatGive('wood', randInt(20, 40));
+  else player.wood = Math.min(999, player.wood + Math.round(randInt(30, 60) * woodMul));
   sfx('chest');
   refreshHotbar();
 }

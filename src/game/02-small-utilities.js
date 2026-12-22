@@ -158,11 +158,54 @@ function ogHeight(x, z) {
   return h - edge * edge * 24;
 }
 
-const MAPS = { volcanic: calderaHeight, og: ogHeight };
+/* THE MINI BR — Fortnite's small island. A quarter the size of the chapter's
+   mountain: a green island of roughly 120 m radius, a 4 m beach up to a 26 m
+   crown, with three flat pads cut into it for its three places. It is the map
+   the FORTNITE mode plays on, and nothing else uses it. */
+const MINI_R = 120;
+/* The three places, each a flat pad: the height field levels the ground under
+   them so a town sits on a square and not on a slope. */
+const MINI_PADS = [
+  { x: 0, z: -46, r: 30 },        // TILTED TOWERS, the north of the island
+  { x: -62, z: 44, r: 26 },       // EL CALABOZO, the south-west
+  { x: 66, z: 48, r: 24 },        // SALTY SPRINGS, the south-east
+];
+
+function miniHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const detail = fbm(x * 0.032 + 7.1, z * 0.032 - 2.6, 3);
+  const hills = fbm(x * 0.062 - 3.3, z * 0.062 + 5.7, 2);
+  // the cone the island stands on: a 4 m shore at MINI_R, a 26 m crown at the
+  // middle, and a soft dome rather than a spike
+  const outer = clamp((MINI_R + 24 - r) / (MINI_R * 0.72), 0, 1);
+  const oS = outer * outer * (3 - 2 * outer);
+  let h = -6 + 30 * oS;
+  h += (detail - 0.5) * 7.5 * oS;
+  h += (hills - 0.5) * 4.2 * oS;
+  // the three pads: flat squares at 9 m, so a town reads level
+  for (let i = 0; i < MINI_PADS.length; i++) {
+    const pad = MINI_PADS[i];
+    const d = Math.hypot(x - pad.x, z - pad.z) / pad.r;
+    if (d >= 1) continue;
+    const t = 1 - d;
+    h = lerp(h, 9, t * t * (3 - 2 * t) * 0.92);
+  }
+  // the shallow shelf out past the beach, then the drop to deep water
+  const edge = Math.max(0, (r - MINI_R - 24) / 40);
+  return h - edge * edge * 18;
+}
+
+const MAPS = { volcanic: calderaHeight, og: ogHeight, mini: miniHeight };
 let activeMap = 'volcanic';
-function mapOf(name) { return name === 'og' ? 'og' : 'volcanic'; }
+function mapOf(name) { return name === 'og' ? 'og' : (name === 'mini' ? 'mini' : 'volcanic'); }
 function terrainHeightFor(map, x, z) { return MAPS[mapOf(map)](x, z); }
 function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
+/* How big the map is, for every scatter and the bus: the caldera and the OG
+   island are one size, the Mini BR is a quarter of it. */
+function mapRadius(theme) {
+  const t = theme || mapTheme();
+  return t === 'mini' ? MINI_R + 10 : 292;
+}
 
 /* =========================================================================
    SEASON 10 · THE SEA MOVES
@@ -172,7 +215,6 @@ function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
    ========================================================================= */
 const TIDE_MAX = 5.4;              // metres above the old waterline
 const TIDE_RATE = 0.02;             // m/s: about four and a half minutes to the top
-
 /* Season 10 · breath. The sea is cold: you can stay in it for BREATH_MAX
    seconds before you start to drown, and it comes back at BREATH_REFILL a
    second once you are out of the water. */
@@ -198,6 +240,8 @@ function setTideForMatch() {
   tide.rate = 0;
   if (waterMesh) waterMesh.position.y = WATER_Y;
   if (isBlitz() || isSandbox() || isGunGame() || isRumble() || isOG() || isAimTest()) return;
+  // the Mini BR has no tide: a quarter-size island half under water is no island
+  if (isFortnite()) return;
   // Tide Race: the sea does not stop coming in
   if (state.mode === 'tiderace') {
     tide.max = 12;

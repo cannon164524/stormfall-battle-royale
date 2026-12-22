@@ -28,7 +28,7 @@ function riftAgeRng() {
   return riftAge.rng();
 }
 
-function riftAgeIsland() { return mapTheme() !== 'og'; }
+function riftAgeIsland() { return mapTheme() === 'volcanic'; }
 
 /* ---- THE PORTAL POIs ---- */
 function riftPortalName(pair) {

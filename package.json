@@ -1,7 +1,7 @@
 {
   "name": "stormfall",
-  "version": "12.2.0",
-  "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2, Season 2: The Rift Age.",
+  "version": "12.3.0",
+  "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2, Season 2: The Rift Age, with FORTNITE as its own game on the Mini BR.",
   "main": "electron/main.cjs",
   "private": true,
   "author": "cannon164524",

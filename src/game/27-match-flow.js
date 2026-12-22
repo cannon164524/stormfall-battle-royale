@@ -61,6 +61,12 @@ function resetPlayerForMatch() {
   player.ammo = ammoKit(sw);
   player.ammo[WEAPONS[sw].ammo] = isGunGame() ? 240 : 90;
   player.wood = isSandbox() ? 9999 : 400;
+  // FORTNITE keeps its own three piles and starts you empty, with a pickaxe:
+  // the materials are the ones you go and take off the island (61-fortnite.js)
+  player.brick = 0;
+  player.metal = 0;
+  player.buildMat = 'wood';
+  if (isFortnite()) player.wood = FN_MAT_START;
   // the gold a daily crate paid is the purse this match is played with: the
   // bank on the profile is emptied into the body's hands here
   // (51-daily-crate.js)
@@ -168,6 +174,9 @@ function startingRarity(type) {
 
 function makeStartingInventory() {
   let inv;
+  // FORTNITE drops you in with empty hands and a pickaxe: no gun at all, which
+  // is how a Fortnite drop starts (61-fortnite.js)
+  if (isFortnite()) return [null, null, null, null, null];
   // The Edge event overrides even OG's day-one sidearm: the one gun everybody
   // spawns with is the Edge, until the clock runs out.
   if (edgeEventOn()) inv = [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
@@ -253,6 +262,7 @@ function badgeText() {
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
   if (riftrushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
+  if (isFortnite()) return 'FORTNITE · <b>' + (fnMatCount()) + '</b> ' + fnMatForBuild().name;
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.hench && !b.out).length + 1) + '</b> ALIVE';
@@ -513,6 +523,7 @@ function startMatch() {
     reload: 'RELOAD · 3 LIVES',
     aimtest: 'AIM TESTING · 0 BLOOM',
     duel: 'DUEL · 1V1 · ONE OPPONENT',
+    fortnite: 'FORTNITE · THE MINI BR',
   }[state.mode] || 'DROPPING IN';
   const hint = isRumble() ? 'ENDLESS RESPAWNS · FIRST TO 30'
     : isDuel() ? 'ONE OPPONENT · ONE LIFE EACH'
@@ -520,6 +531,7 @@ function startMatch() {
     : isDuos() ? 'YOUR MATE CAN REVIVE AND REBOOT YOU'
     : isSandbox() ? 'INFINITE MATS · NO STORM'
     : isAimTest() ? 'NO BLOOM · EVERY ROUND HAS TO BE LED'
+    : isFortnite() ? 'FORTNITE LOOT · BUILD IN WOOD, BRICK OR METAL · THE PICKAXE TAKES IT'
     : isGunGame() ? 'THE DIE ROLLS EVERY 30S · YOUR NAME IS IN IT'
     : isBlitz() ? 'THE STORM IS ALREADY CLOSING'
     : isRankedReload() ? 'RELOAD RP · YOUR BR RANK IS SAFE'
@@ -1112,7 +1124,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush', 'fortnite'];
 
 const party = {
   hostReady: false,
@@ -1316,8 +1328,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 2 };
-const VERSION_PREV = '12.1.0';
+const VERSION = { season: 12, release: 3 };
+const VERSION_PREV = '12.2.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;

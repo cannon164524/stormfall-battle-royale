@@ -19,7 +19,7 @@
 /* Where the keeper stands: THE RIFTMOUTH — the gate pair nearest the summit of
    the three the gates' own seed laid. A town square is the fallback. */
 function riftkeeperHome() {
-  if (mapTheme() === 'og' || !riftGates.list.length) return null;
+  if (mapTheme() !== 'volcanic' || !riftGates.list.length) return null;
   let best = null, bd = 1e9;
   for (let p = 0; p * 2 < riftGates.list.length; p++) {
     const at = riftPortalCentre(p);

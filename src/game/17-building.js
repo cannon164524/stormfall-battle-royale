@@ -128,15 +128,24 @@ function placeRamp(spec) {
 function placeBuild() {
   if (!player.alive || player.knocked) return;
   if (mod('nobuild')) return;
+  // FORTNITE builds in wood, brick or metal: the piece is the selected
+  // material's own, costs 10 of it and carries that material's strength
+  // (61-fortnite.js). Every other mode keeps the chapter's wood.
+  const fn = isFortnite();
   const freeBuild = isSandbox() || adminOn('infMats');
-  const cost = freeBuild ? 0 : 10;
-  if (player.wood < cost) { toast('NOT ENOUGH WOOD', 'sub'); sfx('reload'); return; }
+  const cost = freeBuild ? 0 : (fn ? FN_BUILD_COST : 10);
+  const have = fn ? fnMatCount() : player.wood;
+  if (have < cost) { toast('NOT ENOUGH ' + (fn ? fnMatForBuild().name : 'WOOD'), 'sub'); sfx('reload'); return; }
   const spec = currentBuildSpec();
-  if (!freeBuild) player.wood -= cost;
+  if (!freeBuild) { if (fn) fnMatSpend(cost); else player.wood -= cost; }
+  const matDef = fn ? fnMatForBuild() : null;
   let piece = null;
-  if (spec.kind === 'wall') piece = placeWall(spec, 0xb98a53, false);
-  else if (spec.kind === 'floor') piece = placeFloor(spec, 0xb98a53);
+  if (spec.kind === 'wall') piece = placeWall(spec, matDef ? matDef.color : 0xb98a53, false);
+  else if (spec.kind === 'floor') piece = placeFloor(spec, matDef ? matDef.color : 0xb98a53);
   else placeRamp(spec);
+  // the piece carries its material's own hit points: wood 150, brick 300,
+  // metal 450 — Fortnite's three
+  if (piece && matDef) piece.hp = matDef.hp;
   // every wall put down here goes up on the other screen too, or the friend
   // watches your body walk through a wall that is only there on your side
   if (piece && net.connected) netSend({ t: 'wall', spec: spec, syncId: piece.syncId });
@@ -158,7 +167,8 @@ function updateBuildGhost() {
     g.material = ghostMat;
   } else {
     g.rotation.set(0, spec.rotY || 0, 0);
-    g.material = player.wood >= 10 ? ghostMat : ghostBad;
+    const enough = isFortnite() ? fnMatCount() >= FN_BUILD_COST : player.wood >= 10;
+    g.material = enough ? ghostMat : ghostBad;
   }
 }
 

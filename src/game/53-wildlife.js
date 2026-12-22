@@ -154,7 +154,8 @@ function wildlifeClear() {
 /* Laid once a match, after the island and its towns are in place. */
 function wildlifeReset() {
   wildlifeClear();
-  if (mapTheme() === 'og') return;   // the day-one island has its own quiet
+  // the day-one island has its own quiet, the Mini BR another game's animals
+  if (mapTheme() !== 'volcanic') return;
   if (isSandbox() || isAimTest() || isGunGame()) return;
   const grounds = wildlifeGrounds();
   let crabs = WILDLIFE_CRABS;

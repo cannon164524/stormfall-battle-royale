@@ -260,6 +260,12 @@ window.addEventListener('keydown', (e) => {
   if (act === 'slide') { e.preventDefault(); trySlide(); }
   if (act === 'jump') { input.jump = true; tryMantle(); }
   input.slideHeld = keyHeld('slide');
+  // FORTNITE: B cycles the build material when the build is not already out,
+  // and V does it any time; empty hands are the pickaxe (61-fortnite.js)
+  if (isFortnite()) {
+    if (act === 'build' && !buildState.active) { e.preventDefault(); fnCycleMat(); return; }
+    if (e.code === 'KeyV') { e.preventDefault(); fnCycleMat(); return; }
+  }
   if (act === 'pocket') usePocket();
   if (act === 'reload') startReload();
   if (act === 'interact') interact();

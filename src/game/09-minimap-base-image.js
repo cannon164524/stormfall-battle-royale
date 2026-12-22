@@ -17,12 +17,15 @@ function buildMinimapBase(map) {
     return mapBaseCanvas;
   }
   const volcanic = key === 'volcanic';
+  const mini = key === 'mini';
   const size = 512;
   const cv = document.createElement('canvas');
   cv.width = size; cv.height = size;
   const ctx = cv.getContext('2d');
   const img = ctx.createImageData(size, size);
-  const MAPSPAN = WORLD_SIZE * 0.82;
+  // the Mini BR is a quarter-size island: its relief covers the same 512 px
+  // over its own span, so the map is as finely drawn as the big island's
+  const MAPSPAN = mini ? (MINI_R + 32) * 2 : WORLD_SIZE * 0.82;
   const stepW = MAPSPAN / (size - 1);
   const hs = new Float32Array(size * size);
   for (let py = 0; py < size; py++) {
@@ -51,6 +54,20 @@ function buildMinimapBase(map) {
         } else {
           const t = clamp((h - 2) / 40, 0, 1);
           r = 46 + t * 74; g = 42 + t * 58; b = 40 + t * 26;
+        }
+      } else if (mini) {
+        // Fortnite's island: pale sand at the waterline, green all the way up
+        if (h < 0.4) {
+          const d = clamp(-h / 14, 0, 1);
+          r = 40 - d * 18; g = 110 - d * 34; b = 150 - d * 44;
+        } else if (h < 2.2) {
+          r = 216; g = 202; b = 156;                  // the beach
+        } else if (h > 22) {
+          const t = clamp((h - 22) / 6, 0, 1);
+          r = 104 + t * 40; g = 116 + t * 40; b = 100 + t * 44;   // the rock crown
+        } else {
+          const t = clamp((h - 2) / 22, 0, 1);
+          r = 88 + t * 20; g = 150 + t * 44; b = 70 + t * 22;
         }
       } else if (h < 0.4) {
         const d = clamp(-h / 16, 0, 1);

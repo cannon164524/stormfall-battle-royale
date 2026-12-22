@@ -37,7 +37,10 @@ function resizeBigMap() {
 
 /* The map is a square that fills the smaller side of the screen. */
 function bmSize() { return Math.max(120, Math.min(bigMap.w || 400, bigMap.h || 400) * 0.94); }
-function bmSpan() { return MAP_WORLD / bigMap.zoom; }
+/* The full map covers the island it is drawn for: the caldera's whole span, or
+   the Mini BR's quarter of it. */
+function bmWorld() { return typeof mapWorldSpan === 'function' ? mapWorldSpan() : MAP_WORLD; }
+function bmSpan() { return bmWorld() / bigMap.zoom; }
 function bmToXY(wx, wz) {
   const size = bmSize(), span = bmSpan();
   return [bigMap.w / 2 + ((wx - bigMap.cx) / span) * size,
@@ -50,7 +53,7 @@ function bmFromXY(px, py) {
 }
 function bmClampPan() {
   const span = bmSpan();
-  const lim = Math.max(0, MAP_WORLD / 2 - span / 2);
+  const lim = Math.max(0, bmWorld() / 2 - span / 2);
   bigMap.cx = clamp(bigMap.cx, -lim, lim);
   bigMap.cz = clamp(bigMap.cz, -lim, lim);
 }
@@ -97,7 +100,7 @@ function bigMapReset() {
    ping at any other time. */
 function bigMapClick(px, py) {
   const at = bmFromXY(px, py);
-  const lim = MAP_WORLD / 2;
+  const lim = bmWorld() / 2;
   const x = clamp(at[0], -lim, lim);
   const z = clamp(at[1], -lim, lim);
   if (player.inBus && bus && state.time < bus.lockEnd) {
@@ -397,9 +400,10 @@ function drawBigMap() {
   // the same relief the minimap crops, over the same height field the world is
   if (mapBaseCanvas) {
     const bw = mapBaseCanvas.width;
-    const crop = clamp((span / MAP_WORLD) * bw, 1, bw);
-    const sx = clamp((bigMap.cx / MAP_WORLD + 0.5) * bw - crop / 2, 0, bw - crop);
-    const sy = clamp((bigMap.cz / MAP_WORLD + 0.5) * bw - crop / 2, 0, bw - crop);
+    const world = bmWorld();
+    const crop = clamp((span / world) * bw, 1, bw);
+    const sx = clamp((bigMap.cx / world + 0.5) * bw - crop / 2, 0, bw - crop);
+    const sy = clamp((bigMap.cz / world + 0.5) * bw - crop / 2, 0, bw - crop);
     ctx.drawImage(mapBaseCanvas, sx, sy, crop, crop, W / 2 - size / 2, H / 2 - size / 2, size, size);
   }
 
@@ -567,16 +571,21 @@ function setupIslandLife() {
   upgradeBenches.length = 0;
   supplyDrops.length = 0;
   planSupplyDrops();
-  // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
-  setupRiftGates();
-  // the Rift Age rises on them: named portals, zones and the storm
-  // (56-rift-age.js)
-  riftAgeSetup();
-  // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
-  riftkeeperSetup();
-  // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
-  // (60-rift-gear.js)
-  minecartSetup();
+  // FORTNITE is its own game on its own island: none of the chapter's set
+  // pieces belong on the Mini BR (61-fortnite.js). It keeps the chests, the
+  // loot, the build, the bus and the storm, and nothing else.
+  if (!isFortnite()) {
+    // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
+    setupRiftGates();
+    // the Rift Age rises on them: named portals, zones and the storm
+    // (56-rift-age.js)
+    riftAgeSetup();
+    // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
+    riftkeeperSetup();
+    // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
+    // (60-rift-gear.js)
+    minecartSetup();
+  }
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();
@@ -585,7 +594,8 @@ function setupIslandLife() {
   // a spring pad in every town square, aimed at the next town (55-launch-pads.js)
   setupLaunchPads();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
-  setupTownGuards();
+  // the town henchmen and their vaults are the chapter's: FORTNITE has none
+  if (!isFortnite()) setupTownGuards();
 }
 
 function updateIslandLife(dt) {

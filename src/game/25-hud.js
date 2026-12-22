@@ -690,8 +690,23 @@ function updateHUD() {
     }
   }
   hpBarEl.classList.toggle('low', player.hp <= 35);
-  elMatWood.textContent = player.wood;
-  if (matWoodBigEl) matWoodBigEl.textContent = player.wood;
+  // FORTNITE keeps three piles: the wood counter is the selected material's,
+  // and the brick and metal chips sit beside it (61-fortnite.js)
+  const fnMode = typeof isFortnite === 'function' && isFortnite();
+  document.body.classList.toggle('fn-mode', fnMode);
+  elMatWood.textContent = fnMode ? (player.wood || 0) : player.wood;
+  if (matWoodBigEl) matWoodBigEl.textContent = fnMode ? (player.wood || 0) : player.wood;
+  const brickEl = document.getElementById('matBrick');
+  const metalEl = document.getElementById('matMetal');
+  if (brickEl) brickEl.textContent = String(player.brick || 0);
+  if (metalEl) metalEl.textContent = String(player.metal || 0);
+  // the selected pile reads bright, the other two dim
+  const sel = player.buildMat || 'wood';
+  ['wood', 'brick', 'metal'].forEach((m) => {
+    const id = 'mat' + m.charAt(0).toUpperCase() + m.slice(1) + 'Big';
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('sel', sel === m);
+  });
   updateHudGold();
   if (questTextEl) {
     const q = !player.spriteId ? 'Find a Sprite Pod'
@@ -976,8 +991,12 @@ const MAP_SIZE = 256;
 const MAP_WORLD = WORLD_SIZE * 0.82;
 /* How much closer the map reads on the ground than the whole island: the arrow
    sits in the middle of it and the island turns under it, so the picture is of
-   the ground around you — the whole island only on the bus and in the lobby. */
+   the ground around you — the whole island only on the bus and in the lobby.
+   The Mini BR is a quarter the size, so its map covers its own span instead. */
 const MAP_ZOOM = 3;
+function mapWorldSpan() {
+  return mapTheme() === 'mini' ? (MINI_R + 32) * 2 : MAP_WORLD;
+}
 const mapView = { cx: 0, cz: 0, world: MAP_WORLD };
 
 /* Tap the map to pull back to the whole island and back in again: your own
@@ -1052,7 +1071,9 @@ function drawMinimap() {
   const arrowZ = mapMate ? mapMate.pos.z : player.pos.z;
   const arrowYaw = mapMate ? mapMate.yaw : player.yaw;
   const wide = !!profile.mapWide || state.phase === 'staging' || player.inBus;
-  const span = wide ? MAP_WORLD : MAP_WORLD / MAP_ZOOM;
+  // the map's own span: the caldera's whole island, or the Mini BR's quarter
+  const world = mapWorldSpan();
+  const span = wide ? world : world / MAP_ZOOM;
   mapView.world = span;
   mapView.cx = wide ? 0 : arrowX;
   mapView.cz = wide ? 0 : arrowZ;
@@ -1064,9 +1085,9 @@ function drawMinimap() {
   if (mapBaseCanvas) {
     // crop the relief to what this view covers, and stretch it over the map
     const bw = mapBaseCanvas.width;
-    const crop = (span / MAP_WORLD) * bw;
-    const sx = (mapView.cx / MAP_WORLD + 0.5) * bw - crop / 2;
-    const sy = (mapView.cz / MAP_WORLD + 0.5) * bw - crop / 2;
+    const crop = (span / world) * bw;
+    const sx = (mapView.cx / world + 0.5) * bw - crop / 2;
+    const sy = (mapView.cz / world + 0.5) * bw - crop / 2;
     ctx.drawImage(mapBaseCanvas, sx, sy, crop, crop, 0, 0, MAP_SIZE, MAP_SIZE);
   }
 

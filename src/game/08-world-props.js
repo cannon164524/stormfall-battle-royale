@@ -1309,6 +1309,8 @@ const POI_NAMES = {
     'SMOKE HOLLOW', 'THE KILN', 'OBSIDIAN ROW', 'ANVIL POINT'],
   og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW',
     'MAPLE RIDGE', 'STONE CROSSING', 'WILLOW FARM'],
+  // FORTNITE's Mini BR: three places, and no more
+  mini: ['TILTED TOWERS', 'EL CALABOZO', 'SALTY SPRINGS'],
 };
 
 function poiNamesForTheme(theme) {
@@ -1439,11 +1441,20 @@ const OG_POIS = [
   { x: 252, z: 0, ring: 6, spread: 30, crates: 5 },
   { x: -250, z: 60, ring: 5, spread: 28, crates: 4 },
 ];
+/* FORTNITE's Mini BR: three places on the three pads the height field levels.
+   TILTED TOWERS is the tall one, EL CALABOZO the crowded one, SALTY SPRINGS the
+   spread-out one. */
+const MINI_POIS = [
+  { x: 0, z: -46, ring: 8, spread: 24, crates: 7 },       // TILTED TOWERS
+  { x: -62, z: 44, ring: 7, spread: 21, crates: 6 },      // EL CALABOZO
+  { x: 66, z: 48, ring: 6, spread: 19, crates: 5 },       // SALTY SPRINGS
+];
 
 function populateWorld() {
   const theme = mapTheme();
-  const shrink = isBlitz() ? 0.62 : 1;
-  const rng = mulberry32(theme === 'og' ? 20220914 : 20260211);
+  const mini = theme === 'mini';
+  const shrink = isBlitz() ? 0.62 : (mini ? 0.4 : 1);
+  const rng = mulberry32(theme === 'og' ? 20220914 : (mini ? 20261114 : 20260211));
   worldSites.length = 0;
   worldPOIs.length = 0;
   townSeats.length = 0;
@@ -1452,7 +1463,7 @@ function populateWorld() {
   // ---- five named places, one per part of the island, each laid out
   // differently so a drop reads the moment the skyline comes up.
   const townNames = poiNamesForTheme(theme);
-  const POIS = theme === 'og' ? OG_POIS : CALDERA_POIS;
+  const POIS = theme === 'og' ? OG_POIS : (mini ? MINI_POIS : CALDERA_POIS);
   for (let p = 0; p < POIS.length; p++) {
     const poi = POIS[p];
     const px = poi.x, pz = poi.z;
@@ -1499,62 +1510,65 @@ function populateWorld() {
       else makeContainer(ox, oz, rng);
       claimSite(ox, oz, CONTAINER_R);
     }
-    worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: 40 });
+    worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: mini ? 26 : 40 });
     townSeats.push({ x: px, z: pz, town: p, name: townNames[p] || ('ISLE ' + (p + 1)), house: bigHouse });
   }
 
   // ---- a few lone huts out on the smaller cays and sandbars
-  for (let i = 0; i < 4; i++) {
+  const scatterR = mapRadius(theme);
+  for (let i = 0; i < (mini ? 2 : 4); i++) {
     let x = 0, z = 0, rad2 = 0, ok = false, dims = null;
     for (let t = 0; t < 90; t++) {
       const ang = rng() * TAU;
-      const dist = 40 + rng() * 240;
-      x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
+      const dist = 40 + rng() * (scatterR - 52);
       dims = rollHouseDims(rng);
       rad2 = houseRadius(dims);
+      x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
       if (terrainHeight(x, z) > 2.4 && siteFreeAt(x, z, rad2)) { ok = true; break; }
     }
     if (!ok) continue;
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'og') makeClassicHouse(x, z, rot, rng, dims);
+    siteThemeMode = mini ? 'classic' : (theme === 'og' ? 'classic' : 'future');
+    if (theme === 'og' || mini) makeClassicHouse(x, z, rot, rng, dims);
     else makeHouse(x, z, rot, rng, dims);
     claimSite(x, z, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
 
   // ---- the drowned quarter: the one place the tide takes, every match
-  buildDrownedQuarter(theme, rng);
+  if (!mini) buildDrownedQuarter(theme, rng);
 
   // trees (kept out of buildings) — fewer on the page build: every tree is four
-  // draw calls, and the forest is scenery rather than anything you can use
-  const treeTries = PAGE_BUILD ? 110 : 200;
+  // draw calls, and the forest is scenery rather than anything you can use.
+  // The Mini BR is a green island: a pine or a boulder every few metres, and
+  // they are the wood and the brick the pickaxe takes.
+  const treeTries = mini ? 130 : (PAGE_BUILD ? 110 : 200);
   for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
-    const rad = Math.sqrt(rng()) * 255 * shrink;
+    const rad = Math.sqrt(rng()) * (mini ? scatterR * 0.92 : 255 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.6) continue;
     if (!siteFreeAt(x, z, 2.4)) continue;
-    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    siteThemeMode = (theme === 'og' || mini) ? 'classic' : 'future';
     if (isClassicSite()) makeClassicTree(x, z, rng);
     else makeTree(x, z, rng);
   }
 
   // rocks
-  const rockTries = PAGE_BUILD ? 42 : 80;
+  const rockTries = mini ? 46 : (PAGE_BUILD ? 42 : 80);
   for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
-    const rad = Math.sqrt(rng()) * 265 * shrink;
+    const rad = Math.sqrt(rng()) * (mini ? scatterR * 0.95 : 265 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.0) continue;
     if (!siteFreeAt(x, z, 1.6)) continue;
-    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    siteThemeMode = (theme === 'og' || mini) ? 'classic' : 'future';
     if (isClassicSite()) makeClassicRock(x, z, rng);
     else makeRock(x, z, rng);
   }
 
   // relay beacons — charged landmarks, only on the caldera
-  if (theme !== 'og') {
+  if (theme === 'volcanic') {
     for (let i = 0; i < 11; i++) {
       const ang = rng() * TAU;
       const rad = 45 + Math.sqrt(rng()) * 225 * shrink;
@@ -1566,23 +1580,27 @@ function populateWorld() {
     }
   }
 
-  placeCoastalProps(rng, theme);
+  if (!mini) placeCoastalProps(rng, theme);
 
   buildVendingMachines(rng);
 
-  // a few open-field chests
-  for (let i = 0; i < 10; i++) {
+  // a few open-field chests. The Mini BR is loot-dense, like Fortnite's: a
+  // chest in every place and a scatter of them between.
+  const fieldChests = mini ? 26 : 10;
+  for (let i = 0; i < fieldChests; i++) {
     const ang = rng() * TAU;
-    const rad = 40 + rng() * 190 * shrink;
+    const rad = 30 + rng() * (mini ? scatterR * 0.6 : 190 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
+    if (!siteFreeAt(x, z, 1.6)) continue;
     addChest(x, z, y);
+    claimSite(x, z, 1.2);
   }
 
   // Five deep chests on the sea floor, where the water is over three metres:
   // the sea took them with the coast, and they pay for the swim.
-  if (!isOG()) {
+  if (!isOG() && !mini) {
     for (let i = 0, placed = 0; i < 120 && placed < 5; i++) {
       const ang = rng() * TAU;
       const rad = 45 + rng() * 215;
@@ -1595,8 +1613,10 @@ function populateWorld() {
     }
   }
 
-  if (isKnockMode()) buildRebootVans();
-  buildExtractSites();
+  // FORTNITE has reboot vans too, and the Mini BR is the map it plays on
+  if (isKnockMode() || isFortnite()) buildRebootVans();
+  // the Sprite extraction sites are the chapter's own: not on the Mini BR
+  if (!mini) buildExtractSites();
 
   rebuildGrid();
   buildRenderNodes();
@@ -1683,9 +1703,12 @@ function nearestExtractSite(pos, range) {
   return best;
 }
 
-/* Reboot vans — duos only. */
+/* Reboot vans — the knock modes, and FORTNITE on the Mini BR. */
 function buildRebootVans() {
-  const spots = [[80, 118], [-150, -30], [60, -160], [-96, 26], [158, -60], [-30, 190]];
+  const miniVans = isFortnite();
+  const spots = miniVans
+    ? [[-4, -6], [40, 10], [-40, -8]]
+    : [[80, 118], [-150, -30], [60, -160], [-96, 26], [158, -60], [-30, 190]];
   const bodyMat = mat(0x2f6f9e, true);
   const cabMat = mat(0xd8dde4, true);
   const darkMat = mat(0x1b2430, true);
@@ -2548,9 +2571,12 @@ function beginStaging() {
 function startBus() {
   // a line picked in the lobby, or the old crossing drawn at random
   const ang = busRoute ? busRoute.ang + rand(-0.1, 0.1) : Math.random() * TAU;
-  const off = busRoute ? busRoute.off + rand(-16, 16) : rand(-110, 110);
+  const miniBus = isFortnite();
+  const off = busRoute ? busRoute.off + rand(-16, 16) : rand(-110, 110) * (miniBus ? 0.45 : 1);
   const nx = -Math.sin(ang), nz = Math.cos(ang);
-  const R = 360;
+  // the bus crosses the island it is flying over: the Mini BR is a quarter the
+  // span, so its line is too
+  const R = miniBus ? 164 : 360;
   const sx = -Math.cos(ang) * R + nx * off;
   const sz = -Math.sin(ang) * R + nz * off;
   const ex = Math.cos(ang) * R + nx * off;

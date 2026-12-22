@@ -114,6 +114,10 @@ function handleCombatInput() {
     if (it && it.kind === 'weapon') {
       const auto = WEAPONS[it.type].auto;
       if (auto ? input.fire : input.fireJust) playerFire();
+    } else if (!it && isFortnite()) {
+      // FORTNITE: empty hands are the pickaxe, and the pickaxe is what takes
+      // the island's wood, brick and metal (61-fortnite.js)
+      if (input.fire || input.fireJust) fnPickaxeSwing();
     } else if (it && it.kind === 'heal') {
       if (input.fireJust) startUse();
     } else if (it && it.kind === 'grenade') {

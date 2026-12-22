@@ -76,7 +76,7 @@ function setupLaunchPads() {
     if (p.g && p.g.parent) p.g.parent.remove(p.g);
   }
   launchPads.list.length = 0;
-  if (mapTheme() === 'og') return;   // the day-one island keeps its own look
+  if (mapTheme() !== 'volcanic') return;   // the caldera's towns only
   if (isSandbox() || isAimTest()) return;
   if (!townSeats.length || townSeats.length < 2) return;
   for (let i = 0; i < townSeats.length; i++) {

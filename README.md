@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.2.0. It used to be one `index.html` file with
+A third-person battle royale, v12.3.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -14,6 +14,11 @@ open: the rift gates become named portal places with rift zones of their own, a
 Rift Storm opens on the sky above the safe ring, and Rift Rush races the gates
 from the shore to the summit.
 
+**FORTNITE** is its own game inside the shell, beside all of that: Fortnite's
+loot pool at Fortnite's exact per-rarity numbers, its six rarities, its
+consumables and utility, wood, brick and metal to build with, and the Mini BR
+island under it. None of the chapter's systems reach it.
+
 ## The exe
 
 The build runs on GitHub's Windows machine and needs nothing installed here.
@@ -21,11 +26,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.2.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.3.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.2.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.3.0.exe` — the portable one, no install, just play.
 
-The `12.2.0` is the version in `package.json`; every build names its exes,
+The `12.3.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -35,7 +40,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.2.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.3.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -823,6 +828,82 @@ other town.
 - **On the maps**: an amber disc with a coil through it on the minimap and the
   full map (`drawLaunchPadsOnMap`). The OG island and the labs have none.
 
+## FORTNITE — its own game
+
+**FORTNITE** (`src/game/61-fortnite.js`, mode key `fortnite`) is not a mode of
+the chapter's battle royale: it is Fortnite's own, in its own loot pool, at its
+own numbers, on its own island. The chapter's systems stay out — no Cinder set,
+no medallions, no gulag, no Run, no rift gates, no caldera, no wildlife, no
+launch pads, no henchmen or vaults.
+
+### The loot pool, at Fortnite's numbers
+
+Every gun carries **its weapon page's ALL RARITIES table** as it stands
+(fortnite.gg, Battle Royale, v44.10, Dec 2026; the collected tables are in
+`/scratchpad/Fortnite loot pool stats.md`). `FN_WEAPONS` holds a row per rarity —
+
+```
+[dmg, headshot dmg, fire rate a second, magazine, reload, structure damage]
+```
+
+— and `fnStats(type, rarity)` turns that row into the numbers the engine fires
+with: damage, headshot multiplier (the page's HS over its damage), rounds a
+minute (rate × 60), magazine, reload, and the gun's structure damage. Nothing is
+scaled by a rarity multiplier; a Fortnite gun at Rare is the Rare row, exactly.
+
+| gun | class | rarities | scope |
+|---|---|---|---|
+| Striker AR | AR, medium | C–Infinite | — |
+| Crown Holder AR | AR, medium | C–Infinite | **mid-range scope** |
+| Shield Breaker AR | AR, medium | C–Infinite | — |
+| Thunder Shotgun | shotgun, shells | C–Infinite | — |
+| Shatterpoint Shotgun | slug shotgun | C–Infinite | — |
+| Knock Tally Shotgun | shotgun | C–Infinite | — |
+| Stampede SMG | SMG, light | C–Infinite | — |
+| Hailstorm | SMG | C–Infinite | — |
+| Veiled Precision SMG | SMG | C–Infinite | **scoped and suppressed** |
+| Last Gasp Pistol | pistol, medium | C–Infinite | — |
+| Lancehead Pistol | pistol, light | C–Infinite | — |
+| Wall Warden DMR | marksman, medium | U–Infinite | **thermal scope** |
+| Chomping Treelights | melee | Epic | — |
+| Stormbreaker | melee | U–Legendary | — |
+| Mjolnir | melee | Infinite | — |
+
+- **Spawn rates** are the page's own chest and floor percentages, kept relative
+  in `FN_CHEST_BAG` / `FN_FLOOR_BAG`: Striker AR 6.4% chest / 0.92% floor,
+  Thunder 7.5 / 1.2, Veiled Precision 2.4 / 0.27, Wall Warden 2.8 / 0.41.
+- **Rarity** comes from `fnRarityRoll`: Common the body of the floor, Legendary
+  a find, Infinite almost never — and a gun that is not printed at the rung that
+  rolled falls to the nearest rung it is printed at (the DMR has no Common row).
+- **Shotguns** keep the page's per-shot total and split it across the buck
+  (Thunder is 94.6 over ten pellets at Uncommon), so the cone works and the
+  per-shot damage and DPS are still the page's.
+- **Consumables** are Fortnite's, with its own ceilings: a Bandage heals 15 to 75,
+  a Small Shield 25 to 50, a Shield Potion 50 to 100, a Med Kit 100 over time.
+  `HEALS`' `capHp` / `capShield` are what the use path tops out at.
+- **Utility** is Fortnite's: Clinger, Shockwave Grenade, Crash Pad Jr., Blizzard
+  Grenade, Shield Keg.
+
+### Wood, brick and metal
+
+Three piles on the body (`player.wood`, `player.brick`, `player.metal`) and
+`player.buildMat` for the one being built with. A piece costs `FN_BUILD_COST`
+(10) of it and carries that material's own strength — **wood 150, brick 300,
+metal 450** — instead of the chapter's flat 200. B (with the build not already
+out) or V cycles the material. Empty hands are the **pickaxe**: a swing takes
+`FN_HARVEST_PER_SWING` (6) off a tree as wood, a boulder as brick, or a car as
+metal. The HUD shows all three, the selected one bright.
+
+## The Mini BR
+
+`miniHeight` in `02-small-utilities.js`: a small green island of `MINI_R` (120 m)
+radius, a 4 m shore up to a 26 m crown, with three flat pads cut into it. Its
+palette (`MINI_COLOR`) is green grass, pale sand and grey stone under a bright
+blue sky; its relief is drawn on its own span in `09-minimap-base-image.js`, and
+its minimap and full map read `mapWorldSpan()`. The three places —
+**TILTED TOWERS**, **EL CALABOZO**, **SALTY SPRINGS** — come from `MINI_POIS` and
+`POI_NAMES.mini`, and the bus and the storm start at the island's own size.
+
 ## The Sandbox Director
 
 The playtest tools (`src/game/58-sandbox-director.js`). **F8** in a match opens
@@ -938,6 +1019,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/58-sandbox-director.js` | the Sandbox Director: F8 playtest panel, match seed box, POI teleport, give-gun and the performance readout |
 | `src/game/59-riftkeeper.js` | the Riftkeeper: the fourth caldera boss's ground at THE RIFTMOUTH and its standing tears |
 | `src/game/60-rift-gear.js` | the Rift Age kit: the steam grenade, the ember mine, the thermal flask, the rift lantern, the Tearblade, the Rift Shard and the minecart |
+| `src/game/61-fortnite.js` | FORTNITE: Fortnite's loot pool at its own per-rarity numbers, its consumables and utility, wood/brick/metal building and the pickaxe |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -1063,12 +1145,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.2.0` today) with
+publishes the release for the version in `package.json` (`v12.3.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.2.0 → 12.3.0): "version" in package.json,
+# bump the release by one (12.3.0 → 12.4.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1086,7 +1168,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.2.0 && git push origin v12.2.0`), through `release.yml`. The version and
+v12.3.0 && git push origin v12.3.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

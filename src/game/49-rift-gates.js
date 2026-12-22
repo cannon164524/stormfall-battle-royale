@@ -53,7 +53,7 @@ function riftGateRng() {
   return riftGates.rng();
 }
 
-function riftGatesIsland() { return mapTheme() !== 'og'; }
+function riftGatesIsland() { return mapTheme() === 'volcanic'; }
 
 function riftGatesRemove(obj) {
   if (!obj) return;

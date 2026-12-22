@@ -46,11 +46,25 @@ const VOLCANIC_COLOR = {
   snow: new THREE.Color(0x8a6641),
 };
 
-/* Which island a mode gets: the caldera is the chapter's map, and the Reload
-   modes went back to the day-one island they were painted for. */
+/* FORTNITE's island: green grass, pale sand and grey stone under a bright blue
+   sky. It is the one map that is not one of the chapter's own. */
+const MINI_COLOR = {
+  sandWet: new THREE.Color(0xd8c9a0),
+  sand: new THREE.Color(0xefe4bb),
+  grassA: new THREE.Color(0x5aa846),
+  grassB: new THREE.Color(0x7cc457),
+  grassC: new THREE.Color(0x3f8a37),
+  rock: new THREE.Color(0x8a877c),
+  snow: new THREE.Color(0xf1f7f8),
+};
+
+/* Which island a mode gets: the caldera is the chapter's map, the Reload modes
+   went back to the day-one island they were painted for, and FORTNITE plays on
+   the Mini BR — its own small green island. */
 function mapTheme() {
   if (isOG()) return 'og';
   if (isReload() || isReloadDuos()) return 'og';
+  if (isFortnite()) return 'mini';
   return 'volcanic';
 }
 
@@ -119,8 +133,10 @@ function buildTerrain(map) {
   activeMap = mapOf(map);
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   // the page build draws a lighter grid: a third less vertices in the one mesh
-  // that is always on screen
-  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
+  // that is always on screen. The Mini BR is a quarter the size, so it takes a
+  // smaller grid and its own span: the same vertices buy a finer island.
+  const mini = activeMap === 'mini';
+  const segs = mini ? (PAGE_BUILD ? 96 : 140) : (PAGE_BUILD ? 128 : (COARSE ? 140 : 200));
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -131,11 +147,22 @@ function buildTerrain(map) {
   }
   const geo = terrainMesh.geometry;
   const pos = geo.attributes.position;
+  // The Mini BR is a quarter-size island drawn on the same vertex grid: the
+  // plane is scaled down for it and back up for the chapter's maps, so the same
+  // buffer serves both at the resolution each is played at.
+  if (activeMap === 'mini' && !geo.userData.miniScaled) {
+    geo.userData.miniScaled = true;
+    geo.scale(0.44, 1, 0.44);
+  } else if (activeMap !== 'mini' && geo.userData.miniScaled) {
+    geo.userData.miniScaled = false;
+    geo.scale(1 / 0.44, 1, 1 / 0.44);
+  }
   if (!geo.userData.terrainColors) {
     geo.userData.terrainColors = {
       volcanic: new Float32Array(pos.count * 3),
       classic: new Float32Array(pos.count * 3),
       pirate: new Float32Array(pos.count * 3),
+      mini: new Float32Array(pos.count * 3),
       mix: new Float32Array(pos.count * 3),
     };
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
@@ -144,6 +171,7 @@ function buildTerrain(map) {
   const c = new THREE.Color();
   const cc = new THREE.Color();
   const cp = new THREE.Color();
+  const cm = new THREE.Color();
 
   const samplePalette = (pal, h, slope, n, out) => {
     if (h < 0.6) out.copy(pal.sandWet).lerp(pal.sand, clamp(h / 0.6 + 0.35, 0, 1));
@@ -164,10 +192,12 @@ function buildTerrain(map) {
     samplePalette(VOLCANIC_COLOR, h, slope, n, c);
     samplePalette(CLASSIC_COLOR, h, slope, n, cc);
     samplePalette(PIRATE_COLOR, h, slope, n, cp);
+    samplePalette(MINI_COLOR, h, slope, n, cm);
 
     colors.volcanic[i * 3] = c.r; colors.volcanic[i * 3 + 1] = c.g; colors.volcanic[i * 3 + 2] = c.b;
     colors.classic[i * 3] = cc.r; colors.classic[i * 3 + 1] = cc.g; colors.classic[i * 3 + 2] = cc.b;
     colors.pirate[i * 3] = cp.r; colors.pirate[i * 3 + 1] = cp.g; colors.pirate[i * 3 + 2] = cp.b;
+    colors.mini[i * 3] = cm.r; colors.mini[i * 3 + 1] = cm.g; colors.mini[i * 3 + 2] = cm.b;
 
     // A patchwork blend: the west side keeps the old island's colours, the
     // east side runs tropical, with a wavy border between them.
@@ -212,9 +242,8 @@ function buildTerrain(map) {
 
   buildLava();
   if (lavaMesh) lavaMesh.visible = activeMap === 'volcanic';
-
   // the active map's colours go on now; paintTerrain() can swap them after
-  const arr = colors[activeMap === 'og' ? 'classic' : 'volcanic'];
+  const arr = colors[activeMap === 'og' ? 'classic' : activeMap];
   const attr = geo.getAttribute('color');
   if (attr && arr) {
     attr.array.set(arr);
@@ -260,7 +289,18 @@ function paintTerrain(theme) {
   attr.array.set(arr);
   attr.needsUpdate = true;
 
-  if (key === 'classic') {
+  if (key === 'mini') {
+    // Fortnite's sky: a bright blue bowl over green grass and pale sand
+    scene.fog.color.setHex(0xbfe3f5);
+    if (waterMesh) waterMesh.material.color.setHex(0x2f93c8);
+    if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x4f8a3c); }
+    if (sun) sun.color.setHex(0xfff6e0);
+    if (skyMat) {
+      skyMat.uniforms.uTop.value.setHex(0x3f8fe0);
+      skyMat.uniforms.uHor.value.setHex(0xbfe3f5);
+      skyMat.uniforms.uLow.value.setHex(0x8fc2dd);
+    }
+  } else if (key === 'classic') {
     scene.fog.color.setHex(0xcfe3f2);
     if (waterMesh) waterMesh.material.color.setHex(0x2f7fa3);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x5b7a45); }
