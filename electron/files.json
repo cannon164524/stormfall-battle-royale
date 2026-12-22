@@ -1,19 +1,19 @@
 {
   "name": "Stormfall build manifest",
-  "version": "12.7.0",
+  "version": "12.8.0",
   "note": "SHA-256 of the shipped files, written by tools/make-manifest.mjs. The anti-cheat hashes them back on every start.",
   "files": {
-    "index.html": "c0fdf423e88fe0d2f466ae2e343cb156215395504e2b1cb01d018ac7c2f8904a",
+    "index.html": "007f57a8d6339622ad0d6dd04145341c766b435000fbd1f6761b06f7ec1b112b",
     "splash.html": "8b80951460d2aab76b2433244ac479d8c1c3bc1a0639c3b4b9c3fae64997a06b",
-    "launcher.html": "e5748b35ef4c2e1cb10641ca34f12cd29c5998c4b1a9b3e6b8e147fa74377ca0",
+    "launcher.html": "409bac429cceeeed253e2a58991c00176d59883d86f74c276ecdd07137997943",
     "anticheat.html": "be695c9a533c305f4218f4273af55a69f9eefd307cf52eb6fbfc196bd89ab7dc",
     "css/fonts.css": "a4b91fe8412dd0869439e7745125014dab0d8e18b74eefc7e0d8e174378f727d",
-    "css/game.css": "434337ab797be39a3439632cb890eb7fde37ecdb587b867a37b2de0aea24c74e",
+    "css/game.css": "9fbb5c330046857126530cd27c4ce50e9318774be6fb9bb748ebef3ab76522f4",
     "css/launcher.css": "c2cd00e457311d31d8f6c660de7840eee9fd44d83bed80026936e40058b03313",
     "js/boot.js": "25b19bf078402a7fd63202739b8b65c9bac5f9d9a5687fc134a4ee3fdc7849c2",
     "js/desktop.js": "931e4230f3abc7672d8e687dbda4ad22b9d643f8b7c1a87a3aaad1d05e05c11b",
-    "js/game.js": "2d498e6dc33b9f745f897de1bfced34a461cff4d41c1aab1dcd085f0d2be8378",
-    "js/launcher.js": "18e8c709ee7de7cdf3d7e78ae35be59957cde8fa515629be9d772e9d9c829112",
+    "js/game.js": "fb8e61f75f3101eea1b4b78f91ff9f46c87a5b8faaffa5a39d3b760b6fe50eae",
+    "js/launcher.js": "0869e5fd727178aaaa4a2a6443040f77b375ceabc3df8ae3b8a20fbb8a30a04b",
     "fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "fonts/archivo-latin-700-normal.woff2": "abada6cd4c92a9a706f6d7ed3189f322ff43dd78b9402c7d1137465b861d2a04",
     "fonts/barlow-condensed-latin-600-normal.woff2": "215a93c696f442034a46fbb382958f753fda60e30490683aeea6b235fcbb2b66",
@@ -191,8 +191,8 @@
     "assets/textures/water.png": "4bd2c71896c28934414fe06dae17e70700992124c39355d614dfd9398175a78d",
     "assets/textures/wood.png": "39ed34f6f9909a898eb7534580af4627b678da59b6f88643ba73cce38b820471",
     "assets/tray.png": "36673e39cbd86ec855009cb35f89f18165f71f359c823f5aa1bcf66b9cf8c134",
-    "electron/main.cjs": "4f3da5b21f8470affef0c9facf5c937f5ee3ec50ac77c573e27a875e023c490d",
-    "electron/preload.cjs": "0e9522a47688a04365a6eabc353fcd60a6ff6ff4a8e5e6f28c2c5b2a0c87abfa",
+    "electron/main.cjs": "32704e0f5c0a5023ea74f9fbe548a36550c09c263ce9711d8372882ce652844a",
+    "electron/preload.cjs": "c53338ba528a64de24ee641a415a7c678d1105225f209678f719c4664bc12849",
     "server/party-server.js": "c9907667098642859254226bdf4d104dbbb735a42cfc2eff2cab3a955e06537b"
   }
 }
