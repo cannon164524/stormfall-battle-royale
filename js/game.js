@@ -12842,7 +12842,10 @@ function botFire(b, target) {
   // A boss hits for half. Everything this shot does reads from here.
   // The room's one opponent hits soft: it is there to be beaten, not to be a wall.
   const roomFoe = !!b.gulag;
-  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.5 : 1);
+  // a Fortnite gun fires with its own page's number at the rarity it holds,
+  // already divided by the rarity factor the damage path puts back on below
+  const fnBase = def.fnWeapon && typeof gunStats === 'function' ? gunStats(b.weapon) : null;
+  const shot = (fnBase ? fnBase.dmg : def.dmg) * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.5 : 1);
   if (state.time < (b.heatLock || 0)) return;
   const d = b.pos.distanceTo(target.pos);
   const reach = def.range;
@@ -12940,12 +12943,14 @@ function botFire(b, target) {
   flashMuzzle(b.rig);
   const land = (resolved) => {
     const h = resolved || hit;
+    // a Fortnite gun's headshot multiplier is its own page's, at this rarity
+    const hsMul = fnBase ? fnBase.hs : def.hs;
     if (h.kind === 'player') {
       const m = RARITY[b.weapon.rarity].mult;
-      hurtPlayer(shot * m * botDmgMul() * anomalyDamageMul() * (h.head ? def.hs * 0.7 : 1), b.name, false, eye);
+      hurtPlayer(shot * m * botDmgMul() * anomalyDamageMul() * (h.head ? hsMul * 0.7 : 1), b.name, false, eye);
     } else if (h.kind === 'bot' && h.bot) {
       const m = RARITY[b.weapon.rarity].mult;
-      damageBot(h.bot, shot * m * botDmgMul() * botFightMul() * anomalyDamageMul() * (h.head ? def.hs : 1), b.name, h.head, h.point, b);
+      damageBot(h.bot, shot * m * botDmgMul() * botFightMul() * anomalyDamageMul() * (h.head ? hsMul : 1), b.name, h.head, h.point, b);
     } else if (h.kind === 'world' && h.col) {
       damageCollider(h.col, shot * 0.55 * anomalyDamageMul());
     } else if (h.kind === 'vehicle') {
@@ -36957,11 +36962,10 @@ function nearestMinecart(pos, range) {
 
    THE NUMBERS ARE FORTNITE'S, PER RARITY. Every entry carries the weapon page's
    ALL RARITIES table as it stands: damage, headshot damage, fire rate, magazine,
-   reload, structure damage. Nothing is multiplied by a rarity factor here —
-   `fnStats(type, rarity)` returns the row the gun fires with at that rarity, and
-   `gunStats` hands it to every system that already reads a gun.
-
-   The sources are in /scratchpad/Fortnite loot pool stats.md: fortnite.gg,
+   reload, structure damage. Nothing is scaled by a rarity factor here — the
+   engine's own RARITY multiplier is divided back out in `fnStats`, so what a gun
+   fires with is the page's number at the rarity it was found at, and nothing
+   else. The sources are in /scratchpad/Fortnite loot pool stats.md: fortnite.gg,
    Battle Royale, v44.10, Dec 2026.
 
    RARITIES: Fortnite's ladder is Common, Uncommon, Rare, Epic, Legendary,
@@ -37222,22 +37226,27 @@ function FnLowestRarity(g) {
 
 /* The gun as it actually fires. This is what `gunStats` returns for a Fortnite
    weapon, so every path that reads a gun — damage, headshot, rate, magazine,
-   reload, structure damage — reads the page's own numbers. */
+   reload, structure damage — reads the page's own numbers.
+   Every damage path in the engine multiplies a gun's damage by
+   RARITY[rarity].mult on the way out, so the page's number is divided by that
+   multiplier here and the two cancel: what lands is the page's own figure at
+   that rarity, never Common's times a factor. */
 function fnStats(type, rarity) {
   const g = FN_WEAPONS[type];
   if (!g) return null;
   const r = fnRarityIndex(rarity);
   const row = fnRow(type, r);
   if (!row) return null;
-  const base = WEAPONS[type];
   const pellets = g.pellets || 1;
   const perShot = row[0];
   const hsTotal = row[1];
+  // the engine's own rarity factor, taken back out of the page's number
+  const rm = (RARITY[r] && RARITY[r].mult) || 1;
   return {
     name: g.name,
     ammo: g.ammo,
     // damage per round: a shotgun's per-shot total split across its buck
-    dmg: perShot / pellets,
+    dmg: perShot / pellets / rm,
     pellets,
     // the page's own rate, as rounds a minute
     rpm: row[2] * 60,
@@ -37258,6 +37267,9 @@ function fnStats(type, rarity) {
     melee: !!g.melee,
     // Fortnite's structure damage, carried for the pickaxe and the build maths
     structDmg: row[5],
+    // the page's damage as it stands, for a reader that wants it raw
+    pageDmg: perShot / pellets,
+    rarityMult: rm,
     // the guns' own quirks
     shieldBonus: g.shieldBonus,
     sprintFire: g.sprintFire,
