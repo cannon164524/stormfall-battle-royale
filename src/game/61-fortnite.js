@@ -7,11 +7,10 @@
 
    THE NUMBERS ARE FORTNITE'S, PER RARITY. Every entry carries the weapon page's
    ALL RARITIES table as it stands: damage, headshot damage, fire rate, magazine,
-   reload, structure damage. Nothing is multiplied by a rarity factor here —
-   `fnStats(type, rarity)` returns the row the gun fires with at that rarity, and
-   `gunStats` hands it to every system that already reads a gun.
-
-   The sources are in /scratchpad/Fortnite loot pool stats.md: fortnite.gg,
+   reload, structure damage. Nothing is scaled by a rarity factor here — the
+   engine's own RARITY multiplier is divided back out in `fnStats`, so what a gun
+   fires with is the page's number at the rarity it was found at, and nothing
+   else. The sources are in /scratchpad/Fortnite loot pool stats.md: fortnite.gg,
    Battle Royale, v44.10, Dec 2026.
 
    RARITIES: Fortnite's ladder is Common, Uncommon, Rare, Epic, Legendary,
@@ -272,22 +271,27 @@ function FnLowestRarity(g) {
 
 /* The gun as it actually fires. This is what `gunStats` returns for a Fortnite
    weapon, so every path that reads a gun — damage, headshot, rate, magazine,
-   reload, structure damage — reads the page's own numbers. */
+   reload, structure damage — reads the page's own numbers.
+   Every damage path in the engine multiplies a gun's damage by
+   RARITY[rarity].mult on the way out, so the page's number is divided by that
+   multiplier here and the two cancel: what lands is the page's own figure at
+   that rarity, never Common's times a factor. */
 function fnStats(type, rarity) {
   const g = FN_WEAPONS[type];
   if (!g) return null;
   const r = fnRarityIndex(rarity);
   const row = fnRow(type, r);
   if (!row) return null;
-  const base = WEAPONS[type];
   const pellets = g.pellets || 1;
   const perShot = row[0];
   const hsTotal = row[1];
+  // the engine's own rarity factor, taken back out of the page's number
+  const rm = (RARITY[r] && RARITY[r].mult) || 1;
   return {
     name: g.name,
     ammo: g.ammo,
     // damage per round: a shotgun's per-shot total split across its buck
-    dmg: perShot / pellets,
+    dmg: perShot / pellets / rm,
     pellets,
     // the page's own rate, as rounds a minute
     rpm: row[2] * 60,
@@ -308,6 +312,9 @@ function fnStats(type, rarity) {
     melee: !!g.melee,
     // Fortnite's structure damage, carried for the pickaxe and the build maths
     structDmg: row[5],
+    // the page's damage as it stands, for a reader that wants it raw
+    pageDmg: perShot / pellets,
+    rarityMult: rm,
     // the guns' own quirks
     shieldBonus: g.shieldBonus,
     sprintFire: g.sprintFire,

@@ -494,7 +494,10 @@ function botFire(b, target) {
   // A boss hits for half. Everything this shot does reads from here.
   // The room's one opponent hits soft: it is there to be beaten, not to be a wall.
   const roomFoe = !!b.gulag;
-  const shot = def.dmg * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.5 : 1);
+  // a Fortnite gun fires with its own page's number at the rarity it holds,
+  // already divided by the rarity factor the damage path puts back on below
+  const fnBase = def.fnWeapon && typeof gunStats === 'function' ? gunStats(b.weapon) : null;
+  const shot = (fnBase ? fnBase.dmg : def.dmg) * (b.boss ? BOSS_DMG_MUL : 1) * (roomFoe ? 0.5 : 1);
   if (state.time < (b.heatLock || 0)) return;
   const d = b.pos.distanceTo(target.pos);
   const reach = def.range;
@@ -592,12 +595,14 @@ function botFire(b, target) {
   flashMuzzle(b.rig);
   const land = (resolved) => {
     const h = resolved || hit;
+    // a Fortnite gun's headshot multiplier is its own page's, at this rarity
+    const hsMul = fnBase ? fnBase.hs : def.hs;
     if (h.kind === 'player') {
       const m = RARITY[b.weapon.rarity].mult;
-      hurtPlayer(shot * m * botDmgMul() * anomalyDamageMul() * (h.head ? def.hs * 0.7 : 1), b.name, false, eye);
+      hurtPlayer(shot * m * botDmgMul() * anomalyDamageMul() * (h.head ? hsMul * 0.7 : 1), b.name, false, eye);
     } else if (h.kind === 'bot' && h.bot) {
       const m = RARITY[b.weapon.rarity].mult;
-      damageBot(h.bot, shot * m * botDmgMul() * botFightMul() * anomalyDamageMul() * (h.head ? def.hs : 1), b.name, h.head, h.point, b);
+      damageBot(h.bot, shot * m * botDmgMul() * botFightMul() * anomalyDamageMul() * (h.head ? hsMul : 1), b.name, h.head, h.point, b);
     } else if (h.kind === 'world' && h.col) {
       damageCollider(h.col, shot * 0.55 * anomalyDamageMul());
     } else if (h.kind === 'vehicle') {
