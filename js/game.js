@@ -356,6 +356,20 @@ const minecart = {
   aboard: false,
 };
 
+/* ---- FORTNITE · THE MINI BR ----
+   The mode's own numbers, with the match's state, so the boot can reset them
+   before the last module has loaded. The pool and the per-rarity gun tables are
+   in 61-fortnite.js; the island's height field is in 02-small-utilities.js. */
+const FN_HARVEST_PER_SWING = 6;         // materials a pickaxe swing takes from a prop
+const FN_MAT_START = 0;                  // materials a body drops in with
+const FN_BUILD_COST = 10;                // materials one piece costs
+const fortnite = {
+  pox: 0,                 // the map's own stream, so both screens agree
+};
+/* The building materials, in the engine's three-pile shape: FORTNITE keeps one
+   counter per material on the body (player.wood / player.brick / player.metal)
+   and `player.buildMat` says which one a piece is made of. */
+const FN_MAT_IDS = ['wood', 'brick', 'metal'];
 const RELOAD_LIVES = 3;    // 1 life + 2 respawns
 const RELOAD_TOTAL = 15;   // participants in a Reload match
 const POCKET_COOLDOWN = 15; // seconds per pocket shockwave charge
@@ -494,10 +508,23 @@ const MODE_DEFS = {
     adjustable: true,
     queue: (n) => n + ' OPPONENTS · THE ROUTE UP',
   },
+  /* FORTNITE is its own game on the Mini BR island: Fortnite's loot pool, its
+     numbers and its building, not the chapter's. The pool and the stats are in
+     61-fortnite.js; the island is the mini height field in 02-small-utilities. */
+  fortnite: {
+    name: 'FORTNITE', short: 'FORTNITE', kicker: 'BATTLE ROYALE',
+    desc: "Fortnite's own battle royale, on the Mini BR island: Fortnite's loot pool at Fortnite's exact per-rarity numbers, its six rarities, its consumables and utility, and wood, brick and metal to build with. Three places — TILTED TOWERS, EL CALABOZO and SALTY SPRINGS — and one life.",
+    rules: ['<b>1</b> LIFE', 'BUILD', 'REBOOT'],
+    adjustable: true,
+    queue: (n) => n + ' OPPONENTS',
+  },
 };
 const MODE_KEYS = Object.keys(MODE_DEFS);
 
 function modeDef() { return MODE_DEFS[state.mode] || MODE_DEFS.br; }
+/* FORTNITE is its own game inside the shell: its own loot pool, its own
+   numbers, its own island. Every other mode asks this and stays out of it. */
+function isFortnite() { return state.mode === 'fortnite'; }
 function isReload() { return state.mode === 'reload' || state.mode === 'rankedreload'; }
 function isReloadDuos() { return state.mode === 'reloadduos'; }
 function isRumble() { return state.mode === 'rumble'; }
@@ -516,8 +543,7 @@ function respawnMode() { return state.mode === 'reload' || state.mode === 'ranke
 /* Gun Game runs the storm too: the ring keeps closing on the arms race and the
    die rolls every minute on top of it. */
 function noStorm() { return state.mode === 'rumble' || state.mode === 'sandbox' || state.mode === 'tiderace' || state.mode === 'relic' || state.mode === 'riftrush'; }
-function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }
-/* Modes that open on the battle bus. The labs and Riptide skip it, so you can
+function groundStart() { return state.mode === 'blitz' || state.mode === 'rumble' || state.mode === 'riptide' || state.mode === 'duel' || state.mode === 'riftrush'; }/* Modes that open on the battle bus. The labs and Riptide skip it, so you can
    shoot and build the moment they load. */
 function usesBus() { return state.mode !== 'aimtest' && state.mode !== 'sandbox' && state.mode !== 'riptide' && state.mode !== 'riftrush'; }
 
@@ -543,9 +569,11 @@ function gravityNow() {
 }
 /* The storm clock. The big-lobby battle royale stretches every wait and
    every close so a full lobby has room to breathe; Reload and Blitz keep
-   their quick tempo, and the faststorm modifier overrides it all. */
+   their quick tempo, and the faststorm modifier overrides it all.
+   The Mini BR is a quarter of the island, so its storm runs twice as fast. */
 function stormScale() {
   let s = mod('faststorm') ? 0.5 : 1;
+  if (isFortnite()) return s * 0.5;
   if (!mod('faststorm') && !isBlitz() && mapTheme() !== 'og' && !isGunGame()) s *= 1.5;
   return s;
 }
@@ -807,11 +835,54 @@ function ogHeight(x, z) {
   return h - edge * edge * 24;
 }
 
-const MAPS = { volcanic: calderaHeight, og: ogHeight };
+/* THE MINI BR — Fortnite's small island. A quarter the size of the chapter's
+   mountain: a green island of roughly 120 m radius, a 4 m beach up to a 26 m
+   crown, with three flat pads cut into it for its three places. It is the map
+   the FORTNITE mode plays on, and nothing else uses it. */
+const MINI_R = 120;
+/* The three places, each a flat pad: the height field levels the ground under
+   them so a town sits on a square and not on a slope. */
+const MINI_PADS = [
+  { x: 0, z: -46, r: 30 },        // TILTED TOWERS, the north of the island
+  { x: -62, z: 44, r: 26 },       // EL CALABOZO, the south-west
+  { x: 66, z: 48, r: 24 },        // SALTY SPRINGS, the south-east
+];
+
+function miniHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const detail = fbm(x * 0.032 + 7.1, z * 0.032 - 2.6, 3);
+  const hills = fbm(x * 0.062 - 3.3, z * 0.062 + 5.7, 2);
+  // the cone the island stands on: a 4 m shore at MINI_R, a 26 m crown at the
+  // middle, and a soft dome rather than a spike
+  const outer = clamp((MINI_R + 24 - r) / (MINI_R * 0.72), 0, 1);
+  const oS = outer * outer * (3 - 2 * outer);
+  let h = -6 + 30 * oS;
+  h += (detail - 0.5) * 7.5 * oS;
+  h += (hills - 0.5) * 4.2 * oS;
+  // the three pads: flat squares at 9 m, so a town reads level
+  for (let i = 0; i < MINI_PADS.length; i++) {
+    const pad = MINI_PADS[i];
+    const d = Math.hypot(x - pad.x, z - pad.z) / pad.r;
+    if (d >= 1) continue;
+    const t = 1 - d;
+    h = lerp(h, 9, t * t * (3 - 2 * t) * 0.92);
+  }
+  // the shallow shelf out past the beach, then the drop to deep water
+  const edge = Math.max(0, (r - MINI_R - 24) / 40);
+  return h - edge * edge * 18;
+}
+
+const MAPS = { volcanic: calderaHeight, og: ogHeight, mini: miniHeight };
 let activeMap = 'volcanic';
-function mapOf(name) { return name === 'og' ? 'og' : 'volcanic'; }
+function mapOf(name) { return name === 'og' ? 'og' : (name === 'mini' ? 'mini' : 'volcanic'); }
 function terrainHeightFor(map, x, z) { return MAPS[mapOf(map)](x, z); }
 function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
+/* How big the map is, for every scatter and the bus: the caldera and the OG
+   island are one size, the Mini BR is a quarter of it. */
+function mapRadius(theme) {
+  const t = theme || mapTheme();
+  return t === 'mini' ? MINI_R + 10 : 292;
+}
 
 /* =========================================================================
    SEASON 10 · THE SEA MOVES
@@ -821,7 +892,6 @@ function terrainHeight(x, z) { return MAPS[activeMap](x, z); }
    ========================================================================= */
 const TIDE_MAX = 5.4;              // metres above the old waterline
 const TIDE_RATE = 0.02;             // m/s: about four and a half minutes to the top
-
 /* Season 10 · breath. The sea is cold: you can stay in it for BREATH_MAX
    seconds before you start to drown, and it comes back at BREATH_REFILL a
    second once you are out of the water. */
@@ -847,6 +917,8 @@ function setTideForMatch() {
   tide.rate = 0;
   if (waterMesh) waterMesh.position.y = WATER_Y;
   if (isBlitz() || isSandbox() || isGunGame() || isRumble() || isOG() || isAimTest()) return;
+  // the Mini BR has no tide: a quarter-size island half under water is no island
+  if (isFortnite()) return;
   // Tide Race: the sea does not stop coming in
   if (state.mode === 'tiderace') {
     tide.max = 12;
@@ -1273,11 +1345,25 @@ const VOLCANIC_COLOR = {
   snow: new THREE.Color(0x8a6641),
 };
 
-/* Which island a mode gets: the caldera is the chapter's map, and the Reload
-   modes went back to the day-one island they were painted for. */
+/* FORTNITE's island: green grass, pale sand and grey stone under a bright blue
+   sky. It is the one map that is not one of the chapter's own. */
+const MINI_COLOR = {
+  sandWet: new THREE.Color(0xd8c9a0),
+  sand: new THREE.Color(0xefe4bb),
+  grassA: new THREE.Color(0x5aa846),
+  grassB: new THREE.Color(0x7cc457),
+  grassC: new THREE.Color(0x3f8a37),
+  rock: new THREE.Color(0x8a877c),
+  snow: new THREE.Color(0xf1f7f8),
+};
+
+/* Which island a mode gets: the caldera is the chapter's map, the Reload modes
+   went back to the day-one island they were painted for, and FORTNITE plays on
+   the Mini BR — its own small green island. */
 function mapTheme() {
   if (isOG()) return 'og';
   if (isReload() || isReloadDuos()) return 'og';
+  if (isFortnite()) return 'mini';
   return 'volcanic';
 }
 
@@ -1346,8 +1432,10 @@ function buildTerrain(map) {
   activeMap = mapOf(map);
   splatMap.value = activeMap === 'volcanic' ? 1 : 0;
   // the page build draws a lighter grid: a third less vertices in the one mesh
-  // that is always on screen
-  const segs = PAGE_BUILD ? 128 : (COARSE ? 140 : 200);
+  // that is always on screen. The Mini BR is a quarter the size, so it takes a
+  // smaller grid and its own span: the same vertices buy a finer island.
+  const mini = activeMap === 'mini';
+  const segs = mini ? (PAGE_BUILD ? 96 : 140) : (PAGE_BUILD ? 128 : (COARSE ? 140 : 200));
   if (!terrainMesh) {
     const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, segs, segs);
     geo.rotateX(-Math.PI / 2);
@@ -1358,11 +1446,22 @@ function buildTerrain(map) {
   }
   const geo = terrainMesh.geometry;
   const pos = geo.attributes.position;
+  // The Mini BR is a quarter-size island drawn on the same vertex grid: the
+  // plane is scaled down for it and back up for the chapter's maps, so the same
+  // buffer serves both at the resolution each is played at.
+  if (activeMap === 'mini' && !geo.userData.miniScaled) {
+    geo.userData.miniScaled = true;
+    geo.scale(0.44, 1, 0.44);
+  } else if (activeMap !== 'mini' && geo.userData.miniScaled) {
+    geo.userData.miniScaled = false;
+    geo.scale(1 / 0.44, 1, 1 / 0.44);
+  }
   if (!geo.userData.terrainColors) {
     geo.userData.terrainColors = {
       volcanic: new Float32Array(pos.count * 3),
       classic: new Float32Array(pos.count * 3),
       pirate: new Float32Array(pos.count * 3),
+      mini: new Float32Array(pos.count * 3),
       mix: new Float32Array(pos.count * 3),
     };
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3));
@@ -1371,6 +1470,7 @@ function buildTerrain(map) {
   const c = new THREE.Color();
   const cc = new THREE.Color();
   const cp = new THREE.Color();
+  const cm = new THREE.Color();
 
   const samplePalette = (pal, h, slope, n, out) => {
     if (h < 0.6) out.copy(pal.sandWet).lerp(pal.sand, clamp(h / 0.6 + 0.35, 0, 1));
@@ -1391,10 +1491,12 @@ function buildTerrain(map) {
     samplePalette(VOLCANIC_COLOR, h, slope, n, c);
     samplePalette(CLASSIC_COLOR, h, slope, n, cc);
     samplePalette(PIRATE_COLOR, h, slope, n, cp);
+    samplePalette(MINI_COLOR, h, slope, n, cm);
 
     colors.volcanic[i * 3] = c.r; colors.volcanic[i * 3 + 1] = c.g; colors.volcanic[i * 3 + 2] = c.b;
     colors.classic[i * 3] = cc.r; colors.classic[i * 3 + 1] = cc.g; colors.classic[i * 3 + 2] = cc.b;
     colors.pirate[i * 3] = cp.r; colors.pirate[i * 3 + 1] = cp.g; colors.pirate[i * 3 + 2] = cp.b;
+    colors.mini[i * 3] = cm.r; colors.mini[i * 3 + 1] = cm.g; colors.mini[i * 3 + 2] = cm.b;
 
     // A patchwork blend: the west side keeps the old island's colours, the
     // east side runs tropical, with a wavy border between them.
@@ -1439,9 +1541,8 @@ function buildTerrain(map) {
 
   buildLava();
   if (lavaMesh) lavaMesh.visible = activeMap === 'volcanic';
-
   // the active map's colours go on now; paintTerrain() can swap them after
-  const arr = colors[activeMap === 'og' ? 'classic' : 'volcanic'];
+  const arr = colors[activeMap === 'og' ? 'classic' : activeMap];
   const attr = geo.getAttribute('color');
   if (attr && arr) {
     attr.array.set(arr);
@@ -1487,7 +1588,18 @@ function paintTerrain(theme) {
   attr.array.set(arr);
   attr.needsUpdate = true;
 
-  if (key === 'classic') {
+  if (key === 'mini') {
+    // Fortnite's sky: a bright blue bowl over green grass and pale sand
+    scene.fog.color.setHex(0xbfe3f5);
+    if (waterMesh) waterMesh.material.color.setHex(0x2f93c8);
+    if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x4f8a3c); }
+    if (sun) sun.color.setHex(0xfff6e0);
+    if (skyMat) {
+      skyMat.uniforms.uTop.value.setHex(0x3f8fe0);
+      skyMat.uniforms.uHor.value.setHex(0xbfe3f5);
+      skyMat.uniforms.uLow.value.setHex(0x8fc2dd);
+    }
+  } else if (key === 'classic') {
     scene.fog.color.setHex(0xcfe3f2);
     if (waterMesh) waterMesh.material.color.setHex(0x2f7fa3);
     if (hemi) { hemi.color.setHex(0xffffff); hemi.groundColor.setHex(0x5b7a45); }
@@ -3093,6 +3205,8 @@ const POI_NAMES = {
     'SMOKE HOLLOW', 'THE KILN', 'OBSIDIAN ROW', 'ANVIL POINT'],
   og: ['OLD TOWN', 'HARBOR ROW', 'BLUE BARN', 'LOW TIDE', 'KELP HOLLOW',
     'MAPLE RIDGE', 'STONE CROSSING', 'WILLOW FARM'],
+  // FORTNITE's Mini BR: three places, and no more
+  mini: ['TILTED TOWERS', 'EL CALABOZO', 'SALTY SPRINGS'],
 };
 
 function poiNamesForTheme(theme) {
@@ -3223,11 +3337,20 @@ const OG_POIS = [
   { x: 252, z: 0, ring: 6, spread: 30, crates: 5 },
   { x: -250, z: 60, ring: 5, spread: 28, crates: 4 },
 ];
+/* FORTNITE's Mini BR: three places on the three pads the height field levels.
+   TILTED TOWERS is the tall one, EL CALABOZO the crowded one, SALTY SPRINGS the
+   spread-out one. */
+const MINI_POIS = [
+  { x: 0, z: -46, ring: 8, spread: 24, crates: 7 },       // TILTED TOWERS
+  { x: -62, z: 44, ring: 7, spread: 21, crates: 6 },      // EL CALABOZO
+  { x: 66, z: 48, ring: 6, spread: 19, crates: 5 },       // SALTY SPRINGS
+];
 
 function populateWorld() {
   const theme = mapTheme();
-  const shrink = isBlitz() ? 0.62 : 1;
-  const rng = mulberry32(theme === 'og' ? 20220914 : 20260211);
+  const mini = theme === 'mini';
+  const shrink = isBlitz() ? 0.62 : (mini ? 0.4 : 1);
+  const rng = mulberry32(theme === 'og' ? 20220914 : (mini ? 20261114 : 20260211));
   worldSites.length = 0;
   worldPOIs.length = 0;
   townSeats.length = 0;
@@ -3236,7 +3359,7 @@ function populateWorld() {
   // ---- five named places, one per part of the island, each laid out
   // differently so a drop reads the moment the skyline comes up.
   const townNames = poiNamesForTheme(theme);
-  const POIS = theme === 'og' ? OG_POIS : CALDERA_POIS;
+  const POIS = theme === 'og' ? OG_POIS : (mini ? MINI_POIS : CALDERA_POIS);
   for (let p = 0; p < POIS.length; p++) {
     const poi = POIS[p];
     const px = poi.x, pz = poi.z;
@@ -3283,62 +3406,65 @@ function populateWorld() {
       else makeContainer(ox, oz, rng);
       claimSite(ox, oz, CONTAINER_R);
     }
-    worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: 40 });
+    worldPOIs.push({ x: px, z: pz, name: townNames[p] || ('ISLE ' + (p + 1)), r: mini ? 26 : 40 });
     townSeats.push({ x: px, z: pz, town: p, name: townNames[p] || ('ISLE ' + (p + 1)), house: bigHouse });
   }
 
   // ---- a few lone huts out on the smaller cays and sandbars
-  for (let i = 0; i < 4; i++) {
+  const scatterR = mapRadius(theme);
+  for (let i = 0; i < (mini ? 2 : 4); i++) {
     let x = 0, z = 0, rad2 = 0, ok = false, dims = null;
     for (let t = 0; t < 90; t++) {
       const ang = rng() * TAU;
-      const dist = 40 + rng() * 240;
-      x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
+      const dist = 40 + rng() * (scatterR - 52);
       dims = rollHouseDims(rng);
       rad2 = houseRadius(dims);
+      x = Math.cos(ang) * dist; z = Math.sin(ang) * dist;
       if (terrainHeight(x, z) > 2.4 && siteFreeAt(x, z, rad2)) { ok = true; break; }
     }
     if (!ok) continue;
     const rot = Math.floor(rng() * 4) * (Math.PI / 2);
     const swap = Math.abs(Math.sin(rot)) > 0.5;
-    siteThemeMode = theme === 'classic' ? 'classic' : theme === 'future' ? 'future' : 'pirate';
-    if (theme === 'og') makeClassicHouse(x, z, rot, rng, dims);
+    siteThemeMode = mini ? 'classic' : (theme === 'og' ? 'classic' : 'future');
+    if (theme === 'og' || mini) makeClassicHouse(x, z, rot, rng, dims);
     else makeHouse(x, z, rot, rng, dims);
     claimSite(x, z, rad2, swap ? dims.d / 2 : dims.w / 2, swap ? dims.w / 2 : dims.d / 2);
   }
 
   // ---- the drowned quarter: the one place the tide takes, every match
-  buildDrownedQuarter(theme, rng);
+  if (!mini) buildDrownedQuarter(theme, rng);
 
   // trees (kept out of buildings) — fewer on the page build: every tree is four
-  // draw calls, and the forest is scenery rather than anything you can use
-  const treeTries = PAGE_BUILD ? 110 : 200;
+  // draw calls, and the forest is scenery rather than anything you can use.
+  // The Mini BR is a green island: a pine or a boulder every few metres, and
+  // they are the wood and the brick the pickaxe takes.
+  const treeTries = mini ? 130 : (PAGE_BUILD ? 110 : 200);
   for (let i = 0; i < treeTries; i++) {
     const ang = rng() * TAU;
-    const rad = Math.sqrt(rng()) * 255 * shrink;
+    const rad = Math.sqrt(rng()) * (mini ? scatterR * 0.92 : 255 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.6) continue;
     if (!siteFreeAt(x, z, 2.4)) continue;
-    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    siteThemeMode = (theme === 'og' || mini) ? 'classic' : 'future';
     if (isClassicSite()) makeClassicTree(x, z, rng);
     else makeTree(x, z, rng);
   }
 
   // rocks
-  const rockTries = PAGE_BUILD ? 42 : 80;
+  const rockTries = mini ? 46 : (PAGE_BUILD ? 42 : 80);
   for (let i = 0; i < rockTries; i++) {
     const ang = rng() * TAU;
-    const rad = Math.sqrt(rng()) * 265 * shrink;
+    const rad = Math.sqrt(rng()) * (mini ? scatterR * 0.95 : 265 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     if (terrainHeight(x, z) < 1.0) continue;
     if (!siteFreeAt(x, z, 1.6)) continue;
-    siteThemeMode = theme === 'og' ? 'classic' : 'future';
+    siteThemeMode = (theme === 'og' || mini) ? 'classic' : 'future';
     if (isClassicSite()) makeClassicRock(x, z, rng);
     else makeRock(x, z, rng);
   }
 
   // relay beacons — charged landmarks, only on the caldera
-  if (theme !== 'og') {
+  if (theme === 'volcanic') {
     for (let i = 0; i < 11; i++) {
       const ang = rng() * TAU;
       const rad = 45 + Math.sqrt(rng()) * 225 * shrink;
@@ -3350,23 +3476,27 @@ function populateWorld() {
     }
   }
 
-  placeCoastalProps(rng, theme);
+  if (!mini) placeCoastalProps(rng, theme);
 
   buildVendingMachines(rng);
 
-  // a few open-field chests
-  for (let i = 0; i < 10; i++) {
+  // a few open-field chests. The Mini BR is loot-dense, like Fortnite's: a
+  // chest in every place and a scatter of them between.
+  const fieldChests = mini ? 26 : 10;
+  for (let i = 0; i < fieldChests; i++) {
     const ang = rng() * TAU;
-    const rad = 40 + rng() * 190 * shrink;
+    const rad = 30 + rng() * (mini ? scatterR * 0.6 : 190 * shrink);
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
+    if (!siteFreeAt(x, z, 1.6)) continue;
     addChest(x, z, y);
+    claimSite(x, z, 1.2);
   }
 
   // Five deep chests on the sea floor, where the water is over three metres:
   // the sea took them with the coast, and they pay for the swim.
-  if (!isOG()) {
+  if (!isOG() && !mini) {
     for (let i = 0, placed = 0; i < 120 && placed < 5; i++) {
       const ang = rng() * TAU;
       const rad = 45 + rng() * 215;
@@ -3379,8 +3509,10 @@ function populateWorld() {
     }
   }
 
-  if (isKnockMode()) buildRebootVans();
-  buildExtractSites();
+  // FORTNITE has reboot vans too, and the Mini BR is the map it plays on
+  if (isKnockMode() || isFortnite()) buildRebootVans();
+  // the Sprite extraction sites are the chapter's own: not on the Mini BR
+  if (!mini) buildExtractSites();
 
   rebuildGrid();
   buildRenderNodes();
@@ -3467,9 +3599,12 @@ function nearestExtractSite(pos, range) {
   return best;
 }
 
-/* Reboot vans — duos only. */
+/* Reboot vans — the knock modes, and FORTNITE on the Mini BR. */
 function buildRebootVans() {
-  const spots = [[80, 118], [-150, -30], [60, -160], [-96, 26], [158, -60], [-30, 190]];
+  const miniVans = isFortnite();
+  const spots = miniVans
+    ? [[-4, -6], [40, 10], [-40, -8]]
+    : [[80, 118], [-150, -30], [60, -160], [-96, 26], [158, -60], [-30, 190]];
   const bodyMat = mat(0x2f6f9e, true);
   const cabMat = mat(0xd8dde4, true);
   const darkMat = mat(0x1b2430, true);
@@ -4332,9 +4467,12 @@ function beginStaging() {
 function startBus() {
   // a line picked in the lobby, or the old crossing drawn at random
   const ang = busRoute ? busRoute.ang + rand(-0.1, 0.1) : Math.random() * TAU;
-  const off = busRoute ? busRoute.off + rand(-16, 16) : rand(-110, 110);
+  const miniBus = isFortnite();
+  const off = busRoute ? busRoute.off + rand(-16, 16) : rand(-110, 110) * (miniBus ? 0.45 : 1);
   const nx = -Math.sin(ang), nz = Math.cos(ang);
-  const R = 360;
+  // the bus crosses the island it is flying over: the Mini BR is a quarter the
+  // span, so its line is too
+  const R = miniBus ? 164 : 360;
   const sx = -Math.cos(ang) * R + nx * off;
   const sz = -Math.sin(ang) * R + nz * off;
   const ex = Math.cos(ang) * R + nx * off;
@@ -4570,12 +4708,15 @@ function buildMinimapBase(map) {
     return mapBaseCanvas;
   }
   const volcanic = key === 'volcanic';
+  const mini = key === 'mini';
   const size = 512;
   const cv = document.createElement('canvas');
   cv.width = size; cv.height = size;
   const ctx = cv.getContext('2d');
   const img = ctx.createImageData(size, size);
-  const MAPSPAN = WORLD_SIZE * 0.82;
+  // the Mini BR is a quarter-size island: its relief covers the same 512 px
+  // over its own span, so the map is as finely drawn as the big island's
+  const MAPSPAN = mini ? (MINI_R + 32) * 2 : WORLD_SIZE * 0.82;
   const stepW = MAPSPAN / (size - 1);
   const hs = new Float32Array(size * size);
   for (let py = 0; py < size; py++) {
@@ -4604,6 +4745,20 @@ function buildMinimapBase(map) {
         } else {
           const t = clamp((h - 2) / 40, 0, 1);
           r = 46 + t * 74; g = 42 + t * 58; b = 40 + t * 26;
+        }
+      } else if (mini) {
+        // Fortnite's island: pale sand at the waterline, green all the way up
+        if (h < 0.4) {
+          const d = clamp(-h / 14, 0, 1);
+          r = 40 - d * 18; g = 110 - d * 34; b = 150 - d * 44;
+        } else if (h < 2.2) {
+          r = 216; g = 202; b = 156;                  // the beach
+        } else if (h > 22) {
+          const t = clamp((h - 22) / 6, 0, 1);
+          r = 104 + t * 40; g = 116 + t * 40; b = 100 + t * 44;   // the rock crown
+        } else {
+          const t = clamp((h - 2) / 22, 0, 1);
+          r = 88 + t * 20; g = 150 + t * 44; b = 70 + t * 22;
         }
       } else if (h < 0.4) {
         const d = clamp(-h / 16, 0, 1);
@@ -5232,10 +5387,16 @@ function makeAttachment(id) {
 }
 
 /* The numbers a gun actually fires with. The base table is returned untouched
-   when nothing is fitted, so the hot path costs one property read. */
+   when nothing is fitted, so the hot path costs one property read.
+   A FORTNITE gun never reads the base row: its numbers are the page's own for
+   the rarity it was found at, so `fnStats` answers instead (61-fortnite.js). */
 function gunStats(it) {
   const w = (it && it.kind === 'weapon' && WEAPONS[it.type]) || null;
   if (!w) return null;
+  if (w.fnWeapon && typeof fnStats === 'function') {
+    const fn = fnStats(it.type, it.rarity);
+    if (fn) return fn;
+  }
   if (!it.attach || !it.attach.length || w.noMods) return w;
   let out = null;
   for (let i = 0; i < it.attach.length; i++) {
@@ -8187,6 +8348,15 @@ function buildLootModel(item) {
     const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.08), mat(0xffc844, true));
     tooth.position.set(0.56, -0.1, 0);
     g.add(tooth);
+  } else if (item.kind === 'mat') {
+    // a stack of material: three blocks in its own colour
+    const col = item.mat === 'brick' ? 0x9a6b52 : (item.mat === 'metal' ? 0x8f9aa8 : 0xb98a53);
+    for (let i = 0; i < 3; i++) {
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.34), mat(col, true));
+      block.position.set((i - 1) * 0.1, i * 0.2, 0);
+      block.rotation.y = i * 0.4;
+      g.add(block);
+    }
   } else if (item.kind === 'shard') {
     // a rift shard: a sliver of standing light in a ring
     const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), mat(0xc06bff, true));
@@ -8444,6 +8614,9 @@ function infiniteRunGun() {
 }
 
 function rollLootItem(rng, bonus) {
+  // FORTNITE is its own game: its own guns at its own rarities, its own
+  // consumables and utility, and none of the chapter's pool (61-fortnite.js)
+  if (isFortnite()) return fnLootRoll('floor');
   if (isGunGame()) return makeAmmo(pick(['light', 'medium', 'shells', 'heavy']), randInt(40, 90));
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
@@ -8482,18 +8655,23 @@ function rollLootItem(rng, bonus) {
 }
 
 function scatterLoot(rng) {
-  const n = (isBlitz() || isSandbox()) ? 92 : 60;
+  // FORTNITE's island is a quarter the size and loot-dense: the same spread
+  // over a smaller island with a denser floor
+  const fn = isFortnite();
+  const n = fn ? 96 : ((isBlitz() || isSandbox()) ? 92 : 60);
   const spread = isBlitz() ? 0.62 : 1;
+  const reach = fn ? mapRadius('mini') : 300;
+  const inner = fn ? 8 : 25;
   for (let i = 0; i < n; i++) {
     const ang = rng() * TAU;
-    const rad = (25 + Math.sqrt(rng()) * 300) * spread;
+    const rad = (inner + Math.sqrt(rng()) * (reach - inner)) * spread;
     const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
     const y = terrainHeight(x, z);
     if (y < 2) continue;
     let item = rollLootItem(rng, 0);
     // a rift zone rolls its own ground twice and keeps the better gun
     // (56-rift-age.js): the zones are laid after the gates, so this reads them
-    if (typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
+    if (mapTheme() === 'volcanic' && typeof inRiftZone === 'function' && item.kind === 'weapon' && inRiftZone(x, z)) {
       item = riftBetterRoll(item);
     }
     spawnLoot(x, y, z, item);
@@ -8730,6 +8908,17 @@ function pickupLoot(l) {
     refreshHotbar();
     return;
   }
+  if (l.item.kind === 'mat') {
+    // FORTNITE's materials lie on the floor as their own pickup (61-fortnite.js)
+    l.dead = true;
+    if (l.mesh.parent) l.mesh.parent.remove(l.mesh);
+    const add = l.item.amount || 30;
+    fnMatGive(l.item.mat || 'wood', add);
+    sfx('pickup');
+    toast('+' + add + ' ' + String(l.item.mat || 'wood').toUpperCase(), 'sub');
+    refreshHotbar();
+    return;
+  }
   if (l.item.kind === 'shard') {
     // the season's material: kept on the body and spent at a bench
     // (60-rift-gear.js)
@@ -8765,6 +8954,8 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
+  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
+  if (isFortnite()) return fnWeaponRoll('chest');
   // an Infinite Chest: in an invasion the World Level rolls the gun up to the
   // top tier of the season — Infinite Rarity, which no ordinary chest holds
   if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
@@ -8807,7 +8998,12 @@ function openChest(c, extra) {
     gun = second.rarity > gun.rarity ? second : gun;
   }
   const drops = [gun];
-  if (isOG()) {
+  if (isFortnite()) {
+    // FORTNITE's chest: the gun plus one of its own consumables or throwables,
+    // and a little material — no boons, no fittings, no gold, no pearl
+    const rest = fnChestRoll();
+    for (let i = 1; i < rest.length; i++) drops.push(rest[i]);
+  } else if (isOG()) {
     // Season 1 chests: a gun, a heal and plenty of ammo. No boons, grapplers,
     // gold or tokens — the wood burst stays.
     drops.push(makeHeal(pick(['bandage', 'mini', 'shield']), 1));
@@ -8817,13 +9013,13 @@ function openChest(c, extra) {
   } else {
     drops.push(makeBoon(pick(BOON_TYPES)));
   }
-  // a chest in two carries a fitting for whatever you are holding
-  if (!isOG() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
-  if (!isOG() && Math.random() < 0.25) drops.push(makeGrappler());
-  if (!isOG()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
+    // a chest in two carries a fitting for whatever you are holding
+  if (!isOG() && !isFortnite() && Math.random() < 0.55) drops.push(makeAttachment(pickAttachment()));
+  if (!isOG() && !isFortnite() && Math.random() < 0.25) drops.push(makeGrappler());
+  if (!isOG() && !isFortnite()) drops.push(makeGold(Math.round(50 * anomalyGoldMul())));
   // One chest in a hundred hides the season's deep pearl — but only if one has
   // not already been found since the last shop refresh.
-  if (!isOG() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
+  if (!isOG() && !isFortnite() && !pearlFoundThisCycle() && Math.random() < DEEP_PEARL_CHANCE) drops.push(makeToken());
   if (extra) for (let i = 0; i < extra.length; i++) drops.push(extra[i]);
 
   let rare = false;
@@ -8883,7 +9079,9 @@ function finishChestOpen(c, drops, gun) {
   }
 
   const woodMul = hasBoon('scav') ? 1.5 : 1;
-  player.wood = Math.min(999, player.wood + Math.round(randInt(30, 60) * woodMul));
+  // Fortnite's chests pay materials, not the chapter's wood counter alone
+  if (isFortnite()) fnMatGive('wood', randInt(20, 40));
+  else player.wood = Math.min(999, player.wood + Math.round(randInt(30, 60) * woodMul));
   sfx('chest');
   refreshHotbar();
 }
@@ -9960,8 +10158,12 @@ function startUse() {
     sfx('heal');
     return;
   }
-  const wantsHp = h.hp > 0 && player.hp < player.maxHp;
-  const wantsShield = h.shield > 0 && player.shield < player.maxShield;
+  // Fortnite's consumables carry their own ceilings: a bandage stops at 75, a
+  // small shield at 50, a shield potion at 100 (61-fortnite.js)
+  const capHp = h.capHp === undefined ? player.maxHp : Math.min(player.maxHp, h.capHp);
+  const capSh = h.capShield === undefined ? player.maxShield : Math.min(player.maxShield, h.capShield);
+  const wantsHp = h.hp > 0 && player.hp < capHp;
+  const wantsShield = h.shield > 0 && player.shield < capSh;
   if (!wantsHp && !wantsShield) {
     toast(h.hp > 0 ? 'HEALTH FULL' : 'SHIELD FULL', 'sub');
     return;
@@ -9989,8 +10191,16 @@ function finishUse() {
     refreshHotbar();
     return;
   }
-  if (h.hp) player.hp = Math.min(player.maxHp, player.hp + h.hp);
-  if (h.shield) player.shield = Math.min(player.maxShield, player.shield + h.shield);
+  // the consumable tops up to its own ceiling, never past it
+  const capHp = h.capHp === undefined ? player.maxHp : Math.min(player.maxHp, h.capHp);
+  const capSh = h.capShield === undefined ? player.maxShield : Math.min(player.maxShield, h.capShield);
+  if (h.hp) player.hp = Math.min(capHp, player.hp + h.hp);
+  if (h.shield) player.shield = Math.min(capSh, player.shield + h.shield);
+  // a pepper is drunk for the run: 8 seconds of extra speed, not health
+  if (h.sprintBoost) {
+    player.sprintBoostUntil = state.time + h.sprintBoost;
+    toast('SPICED · FASTER FOR ' + h.sprintBoost + 's', 'sub');
+  }
   it.count--;
   if (it.count <= 0) player.inv[player.slot] = null;
   sfx('pickup');
@@ -13329,15 +13539,24 @@ function placeRamp(spec) {
 function placeBuild() {
   if (!player.alive || player.knocked) return;
   if (mod('nobuild')) return;
+  // FORTNITE builds in wood, brick or metal: the piece is the selected
+  // material's own, costs 10 of it and carries that material's strength
+  // (61-fortnite.js). Every other mode keeps the chapter's wood.
+  const fn = isFortnite();
   const freeBuild = isSandbox() || adminOn('infMats');
-  const cost = freeBuild ? 0 : 10;
-  if (player.wood < cost) { toast('NOT ENOUGH WOOD', 'sub'); sfx('reload'); return; }
+  const cost = freeBuild ? 0 : (fn ? FN_BUILD_COST : 10);
+  const have = fn ? fnMatCount() : player.wood;
+  if (have < cost) { toast('NOT ENOUGH ' + (fn ? fnMatForBuild().name : 'WOOD'), 'sub'); sfx('reload'); return; }
   const spec = currentBuildSpec();
-  if (!freeBuild) player.wood -= cost;
+  if (!freeBuild) { if (fn) fnMatSpend(cost); else player.wood -= cost; }
+  const matDef = fn ? fnMatForBuild() : null;
   let piece = null;
-  if (spec.kind === 'wall') piece = placeWall(spec, 0xb98a53, false);
-  else if (spec.kind === 'floor') piece = placeFloor(spec, 0xb98a53);
+  if (spec.kind === 'wall') piece = placeWall(spec, matDef ? matDef.color : 0xb98a53, false);
+  else if (spec.kind === 'floor') piece = placeFloor(spec, matDef ? matDef.color : 0xb98a53);
   else placeRamp(spec);
+  // the piece carries its material's own hit points: wood 150, brick 300,
+  // metal 450 — Fortnite's three
+  if (piece && matDef) piece.hp = matDef.hp;
   // every wall put down here goes up on the other screen too, or the friend
   // watches your body walk through a wall that is only there on your side
   if (piece && net.connected) netSend({ t: 'wall', spec: spec, syncId: piece.syncId });
@@ -13359,7 +13578,8 @@ function updateBuildGhost() {
     g.material = ghostMat;
   } else {
     g.rotation.set(0, spec.rotY || 0, 0);
-    g.material = player.wood >= 10 ? ghostMat : ghostBad;
+    const enough = isFortnite() ? fnMatCount() >= FN_BUILD_COST : player.wood >= 10;
+    g.material = enough ? ghostMat : ghostBad;
   }
 }
 
@@ -13439,9 +13659,12 @@ function resetStorm() {
   storm.center.x = 0; storm.center.z = 0;
   storm.startCenter = { x: 0, z: 0 };
   storm.targetCenter = { x: 0, z: 0 };
-  storm.radius = 300;
-  storm.startRadius = 300;
-  storm.targetRadius = 300;
+  // the ring starts over the island it is closing on: the Mini BR is a quarter
+  // the span, so its first circle is too
+  const startR = mapTheme() === 'mini' ? MINI_R + 60 : 300;
+  storm.radius = startR;
+  storm.startRadius = startR;
+  storm.targetRadius = startR;
   storm.phase = 0;
   storm.state = 'waiting';
   storm.timer = STORM_PHASES[0].wait * stormScale();
@@ -16674,8 +16897,23 @@ function updateHUD() {
     }
   }
   hpBarEl.classList.toggle('low', player.hp <= 35);
-  elMatWood.textContent = player.wood;
-  if (matWoodBigEl) matWoodBigEl.textContent = player.wood;
+  // FORTNITE keeps three piles: the wood counter is the selected material's,
+  // and the brick and metal chips sit beside it (61-fortnite.js)
+  const fnMode = typeof isFortnite === 'function' && isFortnite();
+  document.body.classList.toggle('fn-mode', fnMode);
+  elMatWood.textContent = fnMode ? (player.wood || 0) : player.wood;
+  if (matWoodBigEl) matWoodBigEl.textContent = fnMode ? (player.wood || 0) : player.wood;
+  const brickEl = document.getElementById('matBrick');
+  const metalEl = document.getElementById('matMetal');
+  if (brickEl) brickEl.textContent = String(player.brick || 0);
+  if (metalEl) metalEl.textContent = String(player.metal || 0);
+  // the selected pile reads bright, the other two dim
+  const sel = player.buildMat || 'wood';
+  ['wood', 'brick', 'metal'].forEach((m) => {
+    const id = 'mat' + m.charAt(0).toUpperCase() + m.slice(1) + 'Big';
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('sel', sel === m);
+  });
   updateHudGold();
   if (questTextEl) {
     const q = !player.spriteId ? 'Find a Sprite Pod'
@@ -16960,8 +17198,12 @@ const MAP_SIZE = 256;
 const MAP_WORLD = WORLD_SIZE * 0.82;
 /* How much closer the map reads on the ground than the whole island: the arrow
    sits in the middle of it and the island turns under it, so the picture is of
-   the ground around you — the whole island only on the bus and in the lobby. */
+   the ground around you — the whole island only on the bus and in the lobby.
+   The Mini BR is a quarter the size, so its map covers its own span instead. */
 const MAP_ZOOM = 3;
+function mapWorldSpan() {
+  return mapTheme() === 'mini' ? (MINI_R + 32) * 2 : MAP_WORLD;
+}
 const mapView = { cx: 0, cz: 0, world: MAP_WORLD };
 
 /* Tap the map to pull back to the whole island and back in again: your own
@@ -17036,7 +17278,9 @@ function drawMinimap() {
   const arrowZ = mapMate ? mapMate.pos.z : player.pos.z;
   const arrowYaw = mapMate ? mapMate.yaw : player.yaw;
   const wide = !!profile.mapWide || state.phase === 'staging' || player.inBus;
-  const span = wide ? MAP_WORLD : MAP_WORLD / MAP_ZOOM;
+  // the map's own span: the caldera's whole island, or the Mini BR's quarter
+  const world = mapWorldSpan();
+  const span = wide ? world : world / MAP_ZOOM;
   mapView.world = span;
   mapView.cx = wide ? 0 : arrowX;
   mapView.cz = wide ? 0 : arrowZ;
@@ -17048,9 +17292,9 @@ function drawMinimap() {
   if (mapBaseCanvas) {
     // crop the relief to what this view covers, and stretch it over the map
     const bw = mapBaseCanvas.width;
-    const crop = (span / MAP_WORLD) * bw;
-    const sx = (mapView.cx / MAP_WORLD + 0.5) * bw - crop / 2;
-    const sy = (mapView.cz / MAP_WORLD + 0.5) * bw - crop / 2;
+    const crop = (span / world) * bw;
+    const sx = (mapView.cx / world + 0.5) * bw - crop / 2;
+    const sy = (mapView.cz / world + 0.5) * bw - crop / 2;
     ctx.drawImage(mapBaseCanvas, sx, sy, crop, crop, 0, 0, MAP_SIZE, MAP_SIZE);
   }
 
@@ -17593,6 +17837,12 @@ window.addEventListener('keydown', (e) => {
   if (act === 'slide') { e.preventDefault(); trySlide(); }
   if (act === 'jump') { input.jump = true; tryMantle(); }
   input.slideHeld = keyHeld('slide');
+  // FORTNITE: B cycles the build material when the build is not already out,
+  // and V does it any time; empty hands are the pickaxe (61-fortnite.js)
+  if (isFortnite()) {
+    if (act === 'build' && !buildState.active) { e.preventDefault(); fnCycleMat(); return; }
+    if (e.code === 'KeyV') { e.preventDefault(); fnCycleMat(); return; }
+  }
   if (act === 'pocket') usePocket();
   if (act === 'reload') startReload();
   if (act === 'interact') interact();
@@ -17839,6 +18089,12 @@ function resetPlayerForMatch() {
   player.ammo = ammoKit(sw);
   player.ammo[WEAPONS[sw].ammo] = isGunGame() ? 240 : 90;
   player.wood = isSandbox() ? 9999 : 400;
+  // FORTNITE keeps its own three piles and starts you empty, with a pickaxe:
+  // the materials are the ones you go and take off the island (61-fortnite.js)
+  player.brick = 0;
+  player.metal = 0;
+  player.buildMat = 'wood';
+  if (isFortnite()) player.wood = FN_MAT_START;
   // the gold a daily crate paid is the purse this match is played with: the
   // bank on the profile is emptied into the body's hands here
   // (51-daily-crate.js)
@@ -17946,6 +18202,9 @@ function startingRarity(type) {
 
 function makeStartingInventory() {
   let inv;
+  // FORTNITE drops you in with empty hands and a pickaxe: no gun at all, which
+  // is how a Fortnite drop starts (61-fortnite.js)
+  if (isFortnite()) return [null, null, null, null, null];
   // The Edge event overrides even OG's day-one sidearm: the one gun everybody
   // spawns with is the Edge, until the clock runs out.
   if (edgeEventOn()) inv = [makeWeapon('infiniteedge', R_MYTHIC), null, null, null, null];
@@ -18031,6 +18290,7 @@ function badgeText() {
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
   if (riftrushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
+  if (isFortnite()) return 'FORTNITE · <b>' + (fnMatCount()) + '</b> ' + fnMatForBuild().name;
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
   return 'SOLO · <b>' + (bots.filter((b) => b.alive && !b.boss && !b.hench && !b.out).length + 1) + '</b> ALIVE';
@@ -18291,6 +18551,7 @@ function startMatch() {
     reload: 'RELOAD · 3 LIVES',
     aimtest: 'AIM TESTING · 0 BLOOM',
     duel: 'DUEL · 1V1 · ONE OPPONENT',
+    fortnite: 'FORTNITE · THE MINI BR',
   }[state.mode] || 'DROPPING IN';
   const hint = isRumble() ? 'ENDLESS RESPAWNS · FIRST TO 30'
     : isDuel() ? 'ONE OPPONENT · ONE LIFE EACH'
@@ -18298,6 +18559,7 @@ function startMatch() {
     : isDuos() ? 'YOUR MATE CAN REVIVE AND REBOOT YOU'
     : isSandbox() ? 'INFINITE MATS · NO STORM'
     : isAimTest() ? 'NO BLOOM · EVERY ROUND HAS TO BE LED'
+    : isFortnite() ? 'FORTNITE LOOT · BUILD IN WOOD, BRICK OR METAL · THE PICKAXE TAKES IT'
     : isGunGame() ? 'THE DIE ROLLS EVERY 30S · YOUR NAME IS IN IT'
     : isBlitz() ? 'THE STORM IS ALREADY CLOSING'
     : isRankedReload() ? 'RELOAD RP · YOUR BR RANK IS SAFE'
@@ -18890,7 +19152,7 @@ document.getElementById('botPlus').addEventListener('click', () => { setBotCount
    Duos and Rumble they are one team; in every other mode they are each their
    own team, so they fight each other as well as the bots. Only the modes whose
    per-player state cannot cross the relay stay locked. */
-const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush'];
+const PARTY_MODES = ['br', 'duel', 'duos', 'reload', 'reloadduos', 'blitz', 'rumble', 'og', 'tiderace', 'riptide', 'riftrush', 'fortnite'];
 
 const party = {
   hostReady: false,
@@ -19094,8 +19356,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 2 };
-const VERSION_PREV = '12.1.0';
+const VERSION = { season: 12, release: 3 };
+const VERSION_PREV = '12.2.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -21924,6 +22186,10 @@ function handleCombatInput() {
     if (it && it.kind === 'weapon') {
       const auto = WEAPONS[it.type].auto;
       if (auto ? input.fire : input.fireJust) playerFire();
+    } else if (!it && isFortnite()) {
+      // FORTNITE: empty hands are the pickaxe, and the pickaxe is what takes
+      // the island's wood, brick and metal (61-fortnite.js)
+      if (input.fire || input.fireJust) fnPickaxeSwing();
     } else if (it && it.kind === 'heal') {
       if (input.fireJust) startUse();
     } else if (it && it.kind === 'grenade') {
@@ -27638,7 +27904,10 @@ function resizeBigMap() {
 
 /* The map is a square that fills the smaller side of the screen. */
 function bmSize() { return Math.max(120, Math.min(bigMap.w || 400, bigMap.h || 400) * 0.94); }
-function bmSpan() { return MAP_WORLD / bigMap.zoom; }
+/* The full map covers the island it is drawn for: the caldera's whole span, or
+   the Mini BR's quarter of it. */
+function bmWorld() { return typeof mapWorldSpan === 'function' ? mapWorldSpan() : MAP_WORLD; }
+function bmSpan() { return bmWorld() / bigMap.zoom; }
 function bmToXY(wx, wz) {
   const size = bmSize(), span = bmSpan();
   return [bigMap.w / 2 + ((wx - bigMap.cx) / span) * size,
@@ -27651,7 +27920,7 @@ function bmFromXY(px, py) {
 }
 function bmClampPan() {
   const span = bmSpan();
-  const lim = Math.max(0, MAP_WORLD / 2 - span / 2);
+  const lim = Math.max(0, bmWorld() / 2 - span / 2);
   bigMap.cx = clamp(bigMap.cx, -lim, lim);
   bigMap.cz = clamp(bigMap.cz, -lim, lim);
 }
@@ -27698,7 +27967,7 @@ function bigMapReset() {
    ping at any other time. */
 function bigMapClick(px, py) {
   const at = bmFromXY(px, py);
-  const lim = MAP_WORLD / 2;
+  const lim = bmWorld() / 2;
   const x = clamp(at[0], -lim, lim);
   const z = clamp(at[1], -lim, lim);
   if (player.inBus && bus && state.time < bus.lockEnd) {
@@ -27998,9 +28267,10 @@ function drawBigMap() {
   // the same relief the minimap crops, over the same height field the world is
   if (mapBaseCanvas) {
     const bw = mapBaseCanvas.width;
-    const crop = clamp((span / MAP_WORLD) * bw, 1, bw);
-    const sx = clamp((bigMap.cx / MAP_WORLD + 0.5) * bw - crop / 2, 0, bw - crop);
-    const sy = clamp((bigMap.cz / MAP_WORLD + 0.5) * bw - crop / 2, 0, bw - crop);
+    const world = bmWorld();
+    const crop = clamp((span / world) * bw, 1, bw);
+    const sx = clamp((bigMap.cx / world + 0.5) * bw - crop / 2, 0, bw - crop);
+    const sy = clamp((bigMap.cz / world + 0.5) * bw - crop / 2, 0, bw - crop);
     ctx.drawImage(mapBaseCanvas, sx, sy, crop, crop, W / 2 - size / 2, H / 2 - size / 2, size, size);
   }
 
@@ -28168,16 +28438,21 @@ function setupIslandLife() {
   upgradeBenches.length = 0;
   supplyDrops.length = 0;
   planSupplyDrops();
-  // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
-  setupRiftGates();
-  // the Rift Age rises on them: named portals, zones and the storm
-  // (56-rift-age.js)
-  riftAgeSetup();
-  // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
-  riftkeeperSetup();
-  // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
-  // (60-rift-gear.js)
-  minecartSetup();
+  // FORTNITE is its own game on its own island: none of the chapter's set
+  // pieces belong on the Mini BR (61-fortnite.js). It keeps the chests, the
+  // loot, the build, the bus and the storm, and nothing else.
+  if (!isFortnite()) {
+    // the rift gates: three pairs laid from the match seed (49-rift-gates.js)
+    setupRiftGates();
+    // the Rift Age rises on them: named portals, zones and the storm
+    // (56-rift-age.js)
+    riftAgeSetup();
+    // ... and the Riftkeeper's own ground at THE RIFTMOUTH (59-riftkeeper.js)
+    riftkeeperSetup();
+    // the Rift Age's kit: the steam, the mines and the minecart at THE KILN
+    // (60-rift-gear.js)
+    minecartSetup();
+  }
   // the kill leader's crown starts empty: nobody has an elimination yet
   // (52-kill-leader.js)
   killLeaderReset();
@@ -28186,7 +28461,8 @@ function setupIslandLife() {
   // a spring pad in every town square, aimed at the next town (55-launch-pads.js)
   setupLaunchPads();
   if (isSandbox() || isAimTest()) return;   // the labs stay quiet
-  setupTownGuards();
+  // the town henchmen and their vaults are the chapter's: FORTNITE has none
+  if (!isFortnite()) setupTownGuards();
 }
 
 function updateIslandLife(dt) {
@@ -30217,7 +30493,9 @@ const CALDERA_ASH_HOR = new THREE.Color(0x8a7862);
 const CALDERA_ASH_LOW = new THREE.Color(0x4a3e34);
 const CALDERA_WIND_NAMES = ['NORTH', 'NORTH-EAST', 'EAST', 'SOUTH-EAST', 'SOUTH', 'SOUTH-WEST', 'WEST', 'NORTH-WEST'];
 
-function calderaIsland() { return mapTheme() !== 'og'; }
+/* The volcano is the caldera's own. The day-one island has no vent, and the
+   Mini BR is another game's island: neither has any of it. */
+function calderaIsland() { return mapTheme() === 'volcanic'; }
 
 /* The cycle starts once the first storm phase has closed: the storm must be
    running on the caldera and the first circle must have finished closing. */
@@ -33317,7 +33595,7 @@ function riftGateRng() {
   return riftGates.rng();
 }
 
-function riftGatesIsland() { return mapTheme() !== 'og'; }
+function riftGatesIsland() { return mapTheme() === 'volcanic'; }
 
 function riftGatesRemove(obj) {
   if (!obj) return;
@@ -34415,7 +34693,8 @@ function wildlifeClear() {
 /* Laid once a match, after the island and its towns are in place. */
 function wildlifeReset() {
   wildlifeClear();
-  if (mapTheme() === 'og') return;   // the day-one island has its own quiet
+  // the day-one island has its own quiet, the Mini BR another game's animals
+  if (mapTheme() !== 'volcanic') return;
   if (isSandbox() || isAimTest() || isGunGame()) return;
   const grounds = wildlifeGrounds();
   let crabs = WILDLIFE_CRABS;
@@ -34899,7 +35178,7 @@ function setupLaunchPads() {
     if (p.g && p.g.parent) p.g.parent.remove(p.g);
   }
   launchPads.list.length = 0;
-  if (mapTheme() === 'og') return;   // the day-one island keeps its own look
+  if (mapTheme() !== 'volcanic') return;   // the caldera's towns only
   if (isSandbox() || isAimTest()) return;
   if (!townSeats.length || townSeats.length < 2) return;
   for (let i = 0; i < townSeats.length; i++) {
@@ -35064,7 +35343,7 @@ function riftAgeRng() {
   return riftAge.rng();
 }
 
-function riftAgeIsland() { return mapTheme() !== 'og'; }
+function riftAgeIsland() { return mapTheme() === 'volcanic'; }
 
 /* ---- THE PORTAL POIs ---- */
 function riftPortalName(pair) {
@@ -36247,7 +36526,7 @@ if (adminMidDirectorEl) {
 /* Where the keeper stands: THE RIFTMOUTH — the gate pair nearest the summit of
    the three the gates' own seed laid. A town square is the fallback. */
 function riftkeeperHome() {
-  if (mapTheme() === 'og' || !riftGates.list.length) return null;
+  if (mapTheme() !== 'volcanic' || !riftGates.list.length) return null;
   let best = null, bd = 1e9;
   for (let p = 0; p * 2 < riftGates.list.length; p++) {
     const at = riftPortalCentre(p);
@@ -36549,7 +36828,7 @@ function riftShardReroll() {
 /* ---- the minecart at THE KILN ---- */
 function minecartSetup() {
   minecartClear();
-  if (mapTheme() === 'og' || isSandbox() || isAimTest()) return;
+  if (mapTheme() !== 'volcanic' || isSandbox() || isAimTest()) return;
   const seat = townSeats.find((s) => s && String(s.name).toUpperCase().indexOf('KILN') >= 0);
   const home = seat || townSeats[0];
   if (!home) return;
@@ -36668,4 +36947,584 @@ function nearestMinecart(pos, range) {
   if (!minecart.ready || !minecart.cart) return null;
   if (Math.hypot(pos.x - minecart.cart.position.x, pos.z - minecart.cart.position.z) > range) return null;
   return minecart.cart;
+}
+/* =========================================================================
+   FORTNITE — Fortnite's own loot pool, on the Mini BR island
+   This is a separate game inside the shell, not a mode of the chapter's BR: its
+   own rarities, its own guns with their own numbers, its own consumables, and
+   none of the app's systems (no Cinder set, no medallions, no gulag, no Run, no
+   caldera features).
+
+   THE NUMBERS ARE FORTNITE'S, PER RARITY. Every entry carries the weapon page's
+   ALL RARITIES table as it stands: damage, headshot damage, fire rate, magazine,
+   reload, structure damage. Nothing is multiplied by a rarity factor here —
+   `fnStats(type, rarity)` returns the row the gun fires with at that rarity, and
+   `gunStats` hands it to every system that already reads a gun.
+
+   The sources are in /scratchpad/Fortnite loot pool stats.md: fortnite.gg,
+   Battle Royale, v44.10, Dec 2026.
+
+   RARITIES: Fortnite's ladder is Common, Uncommon, Rare, Epic, Legendary,
+   Infinite. The engine's RARITY table already names index 0–4 the same way and
+   index 8 "Infinite", so a Fortnite gun is built on those indices and its stats
+   come from the table, never from RARITY[x].mult.
+   ========================================================================= */
+
+/* The six rungs, in the engine's own index order. */
+const FN_RARITIES = [0, 1, 2, 3, 4, 8];
+
+function fnRarityIndex(i) {
+  return FN_RARITIES[clamp(i | 0, 0, FN_RARITIES.length - 1)];
+}
+
+/* ---- THE GUNS ----
+   Each gun: its category, its ammo class, its scope, and `t`, the table of
+   rarities it exists in. A row is
+     [dmg, hsDmg, ratePerSecond, mag, reload, structDmg]
+   exactly as the weapon page prints it. `pellets` splits a shotgun's per-shot
+   damage across its buck so the engine's cone still works: the per-shot total
+   and the DPS are the page's either way.
+   Anything not stated in a row (a magazine that never changes, a rate that never
+   changes) is written once on the gun and used for every rarity. */
+const FN_WEAPONS = {
+  /* ---- Assault rifles ---- */
+  fn_crownholder: {
+    name: 'Crown Holder AR', ammo: 'medium', auto: true, sfx: 'ar',
+    scoped: true, scope: 'marksman', zoom: '2X', scopedFov: 42,
+    spread: 0.026, ads: 0.0002, range: 300,
+    t: {
+      0: [32, 56, 4.0, 27, 2.53, 22],
+      1: [33, 57.8, 4.0, 27, 2.42, 23],
+      2: [35, 61.3, 4.0, 27, 2.30, 24],
+      3: [37, 64.8, 4.0, 27, 2.19, 25],
+      4: [39, 68.3, 4.0, 27, 2.07, 26],
+      8: [44, 81.4, 4.4, 27, 2.55, 28],
+    },
+  },
+  fn_shieldbreaker: {
+    name: 'Shield Breaker AR', ammo: 'medium', auto: true, sfx: 'ar',
+    shieldBonus: 1.5, spread: 0.030, ads: 0.012, range: 240,
+    t: {
+      0: [12, 18, 12.25, 33, 3.41, 10],
+      1: [13, 19.5, 12.25, 33, 3.26, 11],
+      2: [13, 19.5, 12.25, 33, 3.10, 12],
+      3: [14, 21, 12.25, 33, 2.95, 13],
+      4: [15, 22.5, 12.25, 33, 2.79, 13],
+      8: [15, 22.5, 12.0, 30, 2.64, 14],
+    },
+  },
+  fn_striker: {
+    name: 'Striker AR', ammo: 'medium', auto: true, sfx: 'ar',
+    spread: 0.028, ads: 0.012, range: 245,
+    t: {
+      0: [19, 28.5, 7.9, 25, 3.19, 17],
+      1: [20, 30, 7.9, 25, 3.05, 18],
+      2: [21, 31.5, 7.9, 25, 2.90, 19],
+      3: [22, 33, 7.9, 25, 2.76, 20],
+      4: [23, 34.5, 7.9, 25, 2.61, 21],
+      8: [25, 37.5, 7.9, 40, 2.47, 23],
+    },
+  },
+
+  /* ---- Shotguns ---- */
+  fn_knocktally: {
+    name: 'Knock Tally Shotgun', ammo: 'shells', auto: false, sfx: 'shotgun',
+    pellets: 10, spread: 0.040, ads: 0.030, range: 70, knockTally: true,
+    t: {
+      0: [28.8, 43.2, 6.0, 12, 2.86, 20.7],
+      1: [29.7, 44.6, 6.0, 12, 2.73, 21.6],
+      2: [31.5, 47.3, 6.0, 12, 2.60, 22.5],
+      3: [34.2, 51.3, 6.0, 12, 2.39, 23.4],
+      4: [36.0, 54.0, 6.0, 12, 2.21, 25.2],
+      8: [37.8, 56.7, 6.0, 12, 2.08, 26.1],
+    },
+  },
+  fn_shatterpoint: {
+    name: 'Shatterpoint Shotgun', ammo: 'shells', auto: false, sfx: 'shotgun',
+    spread: 0.018, ads: 0.008, range: 190, slug: true,
+    t: {
+      0: [79, 126.4, 0.96, 5, 4.84, 59],
+      1: [84, 134.4, 0.96, 5, 4.62, 62],
+      2: [88, 140.8, 0.96, 5, 4.40, 65],
+      3: [92, 147.2, 0.96, 5, 4.18, 68],
+      4: [97, 155.2, 0.96, 5, 3.96, 72],
+      8: [80, 140, 0.80, 3, 4.89, 0],
+    },
+  },
+  fn_thunder: {
+    name: 'Thunder Shotgun', ammo: 'shells', auto: false, sfx: 'doublebarrel',
+    pellets: 10, twoRounds: true, spread: 0.052, ads: 0.038, range: 62,
+    t: {
+      0: [89.1, 160, 0.76, 8, 6.83, 47.3],
+      1: [94.6, 165, 0.76, 8, 6.47, 50.6],
+      2: [101.2, 170, 0.76, 8, 6.10, 52.8],
+      3: [107.8, 175, 0.76, 8, 5.73, 55.0],
+      4: [113.3, 180, 0.76, 8, 5.37, 58.3],
+      8: [116.6, 190, 0.76, 8, 5.19, 60.5],
+    },
+  },
+
+  /* ---- SMGs ---- */
+  fn_stampede: {
+    name: 'Stampede SMG', ammo: 'light', auto: true, sfx: 'smg',
+    sprintFire: true, spread: 0.046, ads: 0.024, range: 130,
+    t: {
+      0: [13, 21.5, 14, 40, 1.49, 11],
+      1: [13, 21.5, 14, 40, 1.42, 11],
+      2: [14, 23.1, 14, 40, 1.35, 12],
+      3: [15, 24.8, 14, 40, 1.28, 13],
+      4: [15, 24.8, 14, 40, 1.22, 13],
+      8: [15, 24.8, 14, 40, 1.22, 13],
+    },
+  },
+  fn_hailstorm: {
+    name: 'Hailstorm', ammo: 'light', auto: true, sfx: 'smg',
+    slowOnHit: 0.5, spread: 0.036, ads: 0.018, range: 165, bulletSpeed: 190,
+    t: {
+      0: [16, 24, 11.5, 40, 2.75, 18],
+      1: [17, 25.5, 11.5, 40, 2.63, 19],
+      2: [18, 27, 11.5, 40, 2.50, 20],
+      3: [19, 28.5, 11.5, 40, 2.38, 21],
+      4: [20, 30, 11.5, 40, 2.25, 22],
+      8: [21, 31.5, 11.5, 40, 2.13, 23],
+    },
+  },
+  fn_veiled: {
+    name: 'Veiled Precision SMG', ammo: 'light', auto: true, sfx: 'smg',
+    scoped: true, scope: 'reddot', zoom: '2X', scopedFov: 40, suppressed: true,
+    spread: 0.020, ads: 0.006, range: 170,
+    t: {
+      0: [14, 23.1, 10.4, 28, 2.26, 13],
+      1: [15, 24.8, 10.4, 28, 2.15, 13],
+      2: [16, 26.4, 10.4, 28, 2.05, 14],
+      3: [17, 28.1, 10.4, 28, 1.95, 15],
+      4: [18, 29.7, 10.4, 28, 1.85, 15],
+      8: [18, 29.7, 10.4, 28, 1.85, 15],
+    },
+  },
+
+  /* ---- Pistols ---- */
+  fn_lastgasp: {
+    name: 'Last Gasp Pistol', ammo: 'medium', auto: false, sfx: 'pistol',
+    lastRoundBonus: 2.2, spread: 0.014, ads: 0.005, range: 200,
+    t: {
+      0: [48, 88.8, 2.25, 5, 2.42, 40],
+      1: [50, 92.5, 2.25, 5, 2.31, 42],
+      2: [53, 98.1, 2.25, 5, 2.20, 44],
+      3: [56, 103.6, 2.25, 5, 2.09, 46],
+      4: [58, 107.3, 2.25, 5, 1.98, 48],
+      8: [65, 113.8, 2.25, 5, 1.87, 69],
+    },
+  },
+  fn_lancehead: {
+    name: 'Lancehead Pistol', ammo: 'light', auto: false, sfx: 'pistol',
+    spread: 0.013, ads: 0.005, range: 185,
+    t: {
+      0: [17, 25.5, 7.7, 21, 2.97, 14],
+      1: [18, 27, 7.7, 21, 2.84, 14],
+      2: [19, 28.5, 7.7, 21, 2.70, 15],
+      3: [20, 30, 7.7, 21, 2.57, 16],
+      4: [21, 31.5, 7.7, 21, 2.43, 17],
+      8: [42, 63, 3.9, 12, 2.30, 280],
+    },
+  },
+
+  /* ---- Marksman ---- */
+  fn_wallwarden: {
+    name: 'Wall Warden DMR', ammo: 'medium', auto: false, sfx: 'sniper',
+    scoped: true, scope: 'marksman', zoom: '4X', scopedFov: 30, thermal: true,
+    spread: 0.020, ads: 0.0002, range: 380, bulletSpeed: 520,
+    t: {
+      // no Common row: the DMR starts at Uncommon
+      1: [52, 96.2, 2.0, 10, 3.26, 43],
+      2: [55, 101.8, 2.0, 10, 3.10, 45],
+      3: [58, 107.3, 2.0, 10, 2.95, 47],
+      4: [61, 112.9, 2.0, 10, 2.79, 50],
+      8: [64, 118.4, 1.8, 10, 2.64, 115],
+    },
+  },
+
+  /* ---- Melee ---- */
+  fn_treelights: {
+    name: 'Chomping Treelights', ammo: 'light', auto: false, sfx: 'throw',
+    melee: true, range: 4.6, spread: 0, ads: 0, t: { 3: [70, 70, 1.6, 0, 0, 0] },
+  },
+  fn_stormbreaker: {
+    name: 'Stormbreaker', ammo: 'light', auto: false, sfx: 'throw',
+    melee: true, range: 4.2, spread: 0, ads: 0, t: {
+      1: [50, 50, 1.5, 0, 0, 0],
+      2: [50, 50, 1.5, 0, 0, 0],
+      4: [50, 50, 1.5, 0, 0, 0],
+    },
+  },
+  fn_mjolnir: {
+    name: 'Mjolnir', ammo: 'light', auto: false, sfx: 'throw',
+    melee: true, range: 4.2, spread: 0, ads: 0, t: { 8: [80, 80, 1.4, 0, 0, 0] },
+  },
+};
+
+/* The engine's weapon table is where every system looks a gun up, so the
+   Fortnite guns are registered there with their Common row as the base — but
+   `fnStats` is what `gunStats` returns, so what a gun actually fires is the row
+   for the rarity it was found at. */
+Object.assign(WEAPONS, {
+  fn_crownholder: { name: 'Crown Holder AR', ammo: 'medium', dmg: 32, rpm: 240, mag: 27, reload: 2.53, spread: 0.026, ads: 0.0002, pellets: 1, hs: 1.75, range: 300, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'marksman', fnWeapon: true },
+  fn_shieldbreaker: { name: 'Shield Breaker AR', ammo: 'medium', dmg: 12, rpm: 735, mag: 33, reload: 3.41, spread: 0.030, ads: 0.012, pellets: 1, hs: 1.5, range: 240, auto: true, sfx: 'ar', fnWeapon: true },
+  fn_striker: { name: 'Striker AR', ammo: 'medium', dmg: 19, rpm: 474, mag: 25, reload: 3.19, spread: 0.028, ads: 0.012, pellets: 1, hs: 1.5, range: 245, auto: true, sfx: 'ar', fnWeapon: true },
+  fn_knocktally: { name: 'Knock Tally Shotgun', ammo: 'shells', dmg: 2.88, rpm: 360, mag: 12, reload: 2.86, spread: 0.040, ads: 0.030, pellets: 10, hs: 1.5, range: 70, auto: false, sfx: 'shotgun', fnWeapon: true },
+  fn_shatterpoint: { name: 'Shatterpoint Shotgun', ammo: 'shells', dmg: 79, rpm: 57.6, mag: 5, reload: 4.84, spread: 0.018, ads: 0.008, pellets: 1, hs: 1.6, range: 190, auto: false, sfx: 'shotgun', bulletSpeed: 260, fnWeapon: true },
+  fn_thunder: { name: 'Thunder Shotgun', ammo: 'shells', dmg: 8.91, rpm: 45.6, mag: 8, reload: 6.83, spread: 0.052, ads: 0.038, pellets: 10, hs: 1.8, range: 62, auto: false, sfx: 'doublebarrel', fnWeapon: true },
+  fn_stampede: { name: 'Stampede SMG', ammo: 'light', dmg: 13, rpm: 840, mag: 40, reload: 1.49, spread: 0.046, ads: 0.024, pellets: 1, hs: 1.65, range: 130, auto: true, sfx: 'smg', fnWeapon: true },
+  fn_hailstorm: { name: 'Hailstorm', ammo: 'light', dmg: 16, rpm: 690, mag: 40, reload: 2.75, spread: 0.036, ads: 0.018, pellets: 1, hs: 1.5, range: 165, auto: true, sfx: 'smg', bulletSpeed: 190, fnWeapon: true },
+  fn_veiled: { name: 'Veiled Precision SMG', ammo: 'light', dmg: 14, rpm: 624, mag: 28, reload: 2.26, spread: 0.020, ads: 0.006, pellets: 1, hs: 1.65, range: 170, auto: true, sfx: 'smg', scoped: true, zoom: '2X', scopedFov: 40, scope: 'reddot', fnWeapon: true },
+  fn_lastgasp: { name: 'Last Gasp Pistol', ammo: 'medium', dmg: 48, rpm: 135, mag: 5, reload: 2.42, spread: 0.014, ads: 0.005, pellets: 1, hs: 1.85, range: 200, auto: false, sfx: 'pistol', fnWeapon: true },
+  fn_lancehead: { name: 'Lancehead Pistol', ammo: 'light', dmg: 17, rpm: 462, mag: 21, reload: 2.97, spread: 0.013, ads: 0.005, pellets: 1, hs: 1.5, range: 185, auto: false, sfx: 'pistol', fnWeapon: true },
+  fn_wallwarden: { name: 'Wall Warden DMR', ammo: 'medium', dmg: 52, rpm: 120, mag: 10, reload: 3.26, spread: 0.020, ads: 0.0002, pellets: 1, hs: 1.85, range: 380, auto: false, sfx: 'sniper', scoped: true, zoom: '4X', scopedFov: 30, scope: 'marksman', bulletSpeed: 520, fnWeapon: true },
+  fn_treelights: { name: 'Chomping Treelights', ammo: 'light', dmg: 70, rpm: 96, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 4.6, auto: false, sfx: 'throw', melee: true, noMods: true, fnWeapon: true },
+  fn_stormbreaker: { name: 'Stormbreaker', ammo: 'light', dmg: 50, rpm: 90, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 4.2, auto: false, sfx: 'throw', melee: true, noMods: true, fnWeapon: true },
+  fn_mjolnir: { name: 'Mjolnir', ammo: 'light', dmg: 80, rpm: 84, mag: 0, reload: 0, spread: 0, ads: 0, pellets: 1, hs: 1, range: 4.2, auto: false, sfx: 'throw', melee: true, noMods: true, fnWeapon: true },
+});
+
+/* A Fortnite gun's body: each of them rides a gun model the game already
+   builds, chosen by what it is. */
+Object.assign(SPECIAL_BASE, {
+  fn_crownholder: 'redeye',
+  fn_shieldbreaker: 'ar',
+  fn_striker: 'ar',
+  fn_knocktally: 'shotgun',
+  fn_shatterpoint: 'lever',
+  fn_thunder: 'doublebarrel',
+  fn_stampede: 'smg',
+  fn_hailstorm: 'smg',
+  fn_veiled: 'smg',
+  fn_lastgasp: 'pistol',
+  fn_lancehead: 'pistol',
+  fn_wallwarden: 'hunting',
+  fn_treelights: 'harpoon',
+  fn_stormbreaker: 'harpoon',
+  fn_mjolnir: 'harpoon',
+});
+
+/* ---- THE STAT ROW ----
+   The row a gun fires with at the rarity it was found at: damage, headshot
+   multiplier, rounds a minute, magazine, reload, structure damage. */
+function fnRow(type, rarity) {
+  const g = FN_WEAPONS[type];
+  if (!g) return null;
+  const r = fnRarityIndex(rarity);
+  return g.t[r] || g.t[FnLowestRarity(g)] || null;
+}
+
+function FnLowestRarity(g) {
+  const keys = Object.keys(g.t).map(Number).sort((a, b) => a - b);
+  return keys.length ? keys[0] : 0;
+}
+
+/* The gun as it actually fires. This is what `gunStats` returns for a Fortnite
+   weapon, so every path that reads a gun — damage, headshot, rate, magazine,
+   reload, structure damage — reads the page's own numbers. */
+function fnStats(type, rarity) {
+  const g = FN_WEAPONS[type];
+  if (!g) return null;
+  const r = fnRarityIndex(rarity);
+  const row = fnRow(type, r);
+  if (!row) return null;
+  const base = WEAPONS[type];
+  const pellets = g.pellets || 1;
+  const perShot = row[0];
+  const hsTotal = row[1];
+  return {
+    name: g.name,
+    ammo: g.ammo,
+    // damage per round: a shotgun's per-shot total split across its buck
+    dmg: perShot / pellets,
+    pellets,
+    // the page's own rate, as rounds a minute
+    rpm: row[2] * 60,
+    mag: row[3],
+    reload: row[4],
+    // the headshot MULTIPLIER the page's HS damage implies at this rarity
+    hs: perShot > 0 ? hsTotal / perShot : 1,
+    range: g.range || 250,
+    spread: g.spread === undefined ? 0.03 : g.spread,
+    ads: g.ads === undefined ? 0.012 : g.ads,
+    auto: !!g.auto,
+    sfx: g.sfx || 'ar',
+    scoped: !!g.scoped,
+    scope: g.scope,
+    zoom: g.zoom,
+    scopedFov: g.scopedFov,
+    bulletSpeed: g.bulletSpeed,
+    melee: !!g.melee,
+    // Fortnite's structure damage, carried for the pickaxe and the build maths
+    structDmg: row[5],
+    // the guns' own quirks
+    shieldBonus: g.shieldBonus,
+    sprintFire: g.sprintFire,
+    slowOnHit: g.slowOnHit,
+    slug: g.slug,
+    twoRounds: g.twoRounds,
+    knockTally: g.knockTally,
+    lastRoundBonus: g.lastRoundBonus,
+    suppressed: g.suppressed,
+    thermal: g.thermal,
+    fnWeapon: true,
+  };
+}
+
+/* Build one: the rarity must be a row the gun is printed in — a Wall Warden DMR
+   cannot be Common, an Mjolnir is Infinite only. */
+function makeFnWeapon(type, rarity) {
+  const g = FN_WEAPONS[type];
+  if (!g) return makeWeapon('fn_striker', 0);
+  let r = fnRarityIndex(rarity);
+  if (!g.t[r]) r = fnRarityIndex(FnLowestRarity(g));
+  const row = g.t[r];
+  return {
+    kind: 'weapon', type, rarity: r, mag: row[3],
+    name: RARITY[r].name + ' ' + g.name,
+    fn: true,
+  };
+}
+
+/* ---- THE POOL ----
+   Only the guns Fortnite's Battle Royale loot pool carries. Spawn weights are
+   the published chest and floor rates, kept relative: a gun with a 7.5% chest
+   rate comes up about three times as often as one with 2.4%. */
+const FN_CHEST_BAG = [
+  // [type, chest rate]
+  ['fn_crownholder', 9.2],
+  ['fn_shieldbreaker', 7.1],
+  ['fn_striker', 6.4],
+  ['fn_knocktally', 7.5],
+  ['fn_shatterpoint', 7.5],
+  ['fn_thunder', 7.5],
+  ['fn_stampede', 9.4],
+  ['fn_hailstorm', 7.0],
+  ['fn_veiled', 2.4],
+  ['fn_lastgasp', 7.5],
+  ['fn_lancehead', 5.6],
+  ['fn_wallwarden', 2.8],
+];
+
+const FN_FLOOR_BAG = [
+  ['fn_crownholder', 5.7],
+  ['fn_shieldbreaker', 1.0],
+  ['fn_striker', 0.92],
+  ['fn_knocktally', 1.2],
+  ['fn_shatterpoint', 1.2],
+  ['fn_thunder', 1.2],
+  ['fn_stampede', 1.1],
+  ['fn_hailstorm', 0.81],
+  ['fn_veiled', 0.27],
+  ['fn_lastgasp', 1.2],
+  ['fn_lancehead', 0.93],
+  ['fn_wallwarden', 0.41],
+];
+
+function fnPickFromBag(bag) {
+  let total = 0;
+  for (let i = 0; i < bag.length; i++) total += bag[i][1];
+  let r = Math.random() * total;
+  for (let i = 0; i < bag.length; i++) {
+    r -= bag[i][1];
+    if (r <= 0) return bag[i][0];
+  }
+  return bag[bag.length - 1][0];
+}
+
+/* Fortnite's rarity spread for what the world drops: Common and Uncommon are
+   the body of the floor, Legendary is a find and Infinite is almost never. */
+function fnRarityRoll(good) {
+  const r = Math.random() + (good || 0);
+  if (r > 0.995) return 8;      // Infinite
+  if (r > 0.965) return 4;      // Legendary
+  if (r > 0.88) return 3;       // Epic
+  if (r > 0.70) return 2;       // Rare
+  if (r > 0.40) return 1;       // Uncommon
+  return 0;                     // Common
+}
+
+/* A gun the map hands out: the bag decides which, the spread decides the rung,
+   and a gun that has no such rung falls to the nearest one it does have. */
+function fnWeaponRoll(where) {
+  const bag = where === 'chest' ? FN_CHEST_BAG : FN_FLOOR_BAG;
+  const type = fnPickFromBag(bag);
+  const g = FN_WEAPONS[type];
+  let r = fnRarityRoll(where === 'chest' ? 0.12 : 0.04);
+  if (!g.t[r]) {
+    // step down to the nearest rung this gun is printed in
+    const want = r;
+    let best = null, bd = 1e9;
+    for (const k in g.t) {
+      const d = Math.abs(Number(k) - want);
+      if (d < bd) { bd = d; best = Number(k); }
+    }
+    r = best === null ? 0 : best;
+  }
+  return makeFnWeapon(type, r);
+}
+
+/* ---- CONSUMABLES ----
+   Fortnite's own, with its own caps. Each maps onto the engine's heal pipeline
+   through a `capHp`/`capShield` the use path reads. */
+Object.assign(HEALS, {
+  fn_bandage: { name: 'Bandage', icon: 'bandage', time: 3.5, hp: 15, capHp: 75, color: '#e8e0d0' },
+  fn_smallshield: { name: 'Small Shield Potion', icon: 'minishield', time: 2.0, shield: 25, capShield: 50, color: '#7fd8ff' },
+  fn_shieldpotion: { name: 'Shield Potion', icon: 'shield', time: 4.0, shield: 50, capShield: 100, overTime: true, color: '#3fa9f5' },
+  fn_medkit: { name: 'Med Kit', icon: 'medkit', time: 10.0, hp: 100, capHp: 100, overTime: true, color: '#e8e0d0' },
+  fn_slurp: { name: 'Slurp Juice', icon: 'chugjug', time: 2.0, hp: 25, shield: 25, overTime: true, color: '#b06bff' },
+  fn_chugsplash: { name: 'Chug Splash', icon: 'chugjug', time: 0.6, hp: 20, shield: 20, color: '#7d5bff' },
+  fn_flopper: { name: 'Flopper', icon: 'bandage', time: 1.0, hp: 40, capHp: 100, color: '#8fd3ff' },
+  fn_slurpfish: { name: 'Slurpfish', icon: 'chugjug', time: 1.0, hp: 40, shield: 40, color: '#b06bff' },
+  fn_shieldfish: { name: 'Shield Fish', icon: 'shield', time: 1.0, shield: 50, capShield: 100, color: '#3fa9f5' },
+  fn_smallfry: { name: 'Small Fry', icon: 'bandage', time: 0.8, hp: 25, capHp: 100, color: '#8fd3ff' },
+  fn_apple: { name: 'Apple', icon: 'bandage', time: 0.8, hp: 5, capHp: 100, color: '#d84a3a' },
+  fn_goldapple: { name: 'Golden Apple', icon: 'chugjug', time: 1.2, hp: 100, capHp: 100, color: '#ffd451' },
+  fn_pepper: { name: 'Pepper', icon: 'chugjug', time: 0.8, hp: 0, sprintBoost: 8, color: '#e8563a' },
+});
+
+/* Fortnite's utility, on the engine's item kinds. */
+Object.assign(GRENADES, {
+  fn_clinger: { name: 'Clinger', icon: 'frag', color: '#c8ff4a', radius: 3.2, force: 12, dmg: 100, sticks: true },
+  fn_shockwave: { name: 'Shockwave Grenade', icon: 'shockwave', color: '#7fd6ff', radius: 12, force: 54, noFall: true },
+  fn_crashpad: { name: 'Crash Pad Jr.', icon: 'impulse', color: '#5eead4', radius: 6, force: 62, selfOnly: true, noFall: true, placed: true },
+  fn_blizzard: { name: 'Blizzard Grenade', icon: 'mist', color: '#cfefff', radius: 6, force: 0, steam: true },
+  fn_shieldkeg: { name: 'Shield Keg', icon: 'shield', color: '#3fa9f5', radius: 0, force: 0, shieldKeg: true },
+});
+
+/* One floor item, Fortnite's way: a gun from its bag, a consumable, a
+   throwable, ammo, or a little wood. */
+function fnLootRoll(where) {
+  const r = Math.random();
+  if (r < 0.52) return fnWeaponRoll(where === 'chest' ? 'chest' : 'floor');
+  if (r < 0.70) {
+    // the consumables Fortnite's floor actually carries
+    const h = pick(['fn_bandage', 'fn_smallshield', 'fn_shieldpotion', 'fn_medkit',
+      'fn_slurp', 'fn_flopper', 'fn_shieldfish', 'fn_slurpfish']);
+    return makeHeal(h, 1);
+  }
+  if (r < 0.78) return makeHeal(pick(['fn_apple', 'fn_smallfry', 'fn_pepper']), 1);
+  if (r < 0.88) return makeGrenade(pick(['fn_shockwave', 'fn_crashpad', 'fn_clinger', 'fn_blizzard']), 1);
+  if (r < 0.96) return makeAmmo(ammoTypeForPlayer(), randInt(24, 48));
+  return makeWoodBundle(30);
+}
+
+/* Fortnite keeps materials on the body, not in gold: a bundle of wood is a
+   floor item of its own. */
+function makeWoodBundle(n) {
+  return { kind: 'mat', mat: 'wood', amount: n || 30, name: 'Wood' };
+}
+
+/* A chest: a gun at the better rung, plus a consumable or a throwable. */
+function fnChestRoll() {
+  const items = [fnWeaponRoll('chest')];
+  const r = Math.random();
+  if (r < 0.55) items.push(makeHeal(pick(['fn_bandage', 'fn_smallshield', 'fn_shieldpotion', 'fn_medkit']), 1));
+  else if (r < 0.8) items.push(makeGrenade(pick(['fn_shockwave', 'fn_crashpad', 'fn_clinger']), 1));
+  else items.push(makeWoodBundle(50));
+  return items;
+}
+
+/* ---- THE MATERIALS ----
+   Fortnite builds in three, at three strengths: wood 150, brick 300, metal
+   450 for a piece. */
+const FN_MATS = [
+  { id: 'wood', name: 'WOOD', hp: 150, color: 0xb98a53 },
+  { id: 'brick', name: 'BRICK', hp: 300, color: 0x9a6b52 },
+  { id: 'metal', name: 'METAL', hp: 450, color: 0x8f9aa8 },
+];
+
+function fnMatIndex(id) {
+  for (let i = 0; i < FN_MATS.length; i++) if (FN_MATS[i].id === id) return i;
+  return 0;
+}
+
+function fnMatForBuild() {
+  return FN_MATS[fnMatIndex(player.buildMat || 'wood')] || FN_MATS[0];
+}
+
+/* What is in your hands for building: the selected material's own pile. */
+function fnMatCount() {
+  const m = player.buildMat || 'wood';
+  return player[m] || 0;
+}
+
+function fnMatSpend(n) {
+  const m = player.buildMat || 'wood';
+  player[m] = Math.max(0, (player[m] || 0) - n);
+}
+
+function fnMatGive(id, n) {
+  player[id] = Math.min(999, (player[id] || 0) + n);
+}
+
+/* The next material along: wood to brick to metal and round again. */
+function fnCycleMat() {
+  const i = (fnMatIndex(player.buildMat || 'wood') + 1) % FN_MATS.length;
+  player.buildMat = FN_MATS[i].id;
+  toast('BUILDING IN ' + FN_MATS[i].name, 'sub');
+  refreshHotbar();
+  sfx('switch');
+}
+
+/* ---- THE PICKAXE ----
+   Every Fortnite player carries one: swing it at a tree for wood, a rock for
+   brick, a car for metal. It is not a gun in the bag — it is what the hands do
+   when nothing is held, and Q brings it back out. */
+const FN_PICKAXE = {
+  name: 'Pickaxe', ammo: 'light', dmg: 20, rpm: 110, mag: 0, reload: 0,
+  spread: 0, ads: 0, pellets: 1, hs: 1, range: 3.4, auto: false, sfx: 'throw',
+  melee: true, noMods: true, structDmg: 50,
+};
+
+/* A swing at whatever is in front of you: a fighter takes the damage, a tree,
+   rock or car gives up materials. */
+function fnPickaxeSwing() {
+  if (!player.alive || player.knocked || player.dropping) return;
+  if (state.time < (player.nextFire || 0)) return;
+  player.nextFire = state.time + 60 / FN_PICKAXE.rpm;
+  player.lastShotAt = state.time;
+  player.bloom = 0;
+  sfx('hit');
+  camRig.recoil += 0.04;
+  const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+  const origin = new THREE.Vector3(player.pos.x, player.pos.y + 1.2, player.pos.z);
+  // a body in the arc
+  let hitAny = false;
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    if (!b.alive || b.out || b.dropping) continue;
+    if (state.teamMode && b.team === player.team) continue;
+    const dx = b.pos.x - player.pos.x, dz = b.pos.z - player.pos.z;
+    const d = Math.hypot(dx, dz);
+    if (d > FN_PICKAXE.range + 0.6) continue;
+    const dot = (dx / (d || 1)) * fx + (dz / (d || 1)) * fz;
+    if (dot < 0.35) continue;
+    damageBot(b, FN_PICKAXE.dmg, 'You', false, b.pos.clone().setY(b.pos.y + 1.1));
+    tracerFX(origin, b.pos.clone().setY(b.pos.y + 1.1), 0xdfe8f0);
+    hitAny = true;
+  }
+  // a prop: the swing takes its hit points and pays in its own material. A
+  // tree gives wood, a boulder brick, and a car the metal it is made of.
+  const hit = hitTest(origin, new THREE.Vector3(fx, 0, fz), FN_PICKAXE.range, null, player.team);
+  if (hit.kind === 'vehicle' && hit.vehicle) {
+    fnMatGive('metal', FN_HARVEST_PER_SWING);
+    damageVehicle(hit.vehicle, FN_PICKAXE.structDmg, 'You', hit.point);
+    impactFX(hit.point);
+    hitAny = true;
+    toast('+' + FN_HARVEST_PER_SWING + ' METAL', 'sub');
+  } else if (hit.kind === 'world' && hit.col) {
+    const c = hit.col;
+    const mat = c.kind === 'tree' ? 'wood' : (c.kind === 'rock' ? 'brick' : null);
+    if (mat) {
+      fnMatGive(mat, FN_HARVEST_PER_SWING);
+      damageCollider(c, FN_PICKAXE.structDmg);
+      impactFX(hit.point);
+      hitAny = true;
+      toast('+' + FN_HARVEST_PER_SWING + ' ' + String(mat).toUpperCase(), 'sub');
+    }
+  }
+  if (hitAny) { hitmarker(false); shake(0.03); }
+  refreshHotbar();
 }
