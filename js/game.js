@@ -18308,7 +18308,7 @@ function badgeText() {
   if (state.mode === 'tiderace') return 'TIDE RACE · <b>' + tide.offset.toFixed(1) + '</b> M';
   if (state.mode === 'riptide') return 'RIPTIDE · <b>ON THE WATER</b>';
   if (state.mode === 'relic') return 'RELIC RUN · <b>' + (player.relic ? 'CARRY IT OUT' : 'FIND THE RELIC') + '</b>';
-  if (riftrushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
+  if (riftRushIsMode()) return 'RIFT RUSH · GATE <b>' + Math.min(riftRush.step + 1, riftRush.list.length) + '/' + riftRush.list.length + '</b>';
   if (isFortnite()) return 'FORTNITE · <b>' + (fnMatCount()) + '</b> ' + fnMatForBuild().name;
   if (isBlitz()) return 'BLITZ · LV <b>' + (state.blitzLvl || 1) + '</b> · ' + (state.blitzXp || 0) + '/' + blitzNeed();
   if (isDuel()) return 'DUEL · <b>1V1</b>';
@@ -19375,8 +19375,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 4 };
-const VERSION_PREV = '12.3.0';
+const VERSION = { season: 12, release: 5 };
+const VERSION_PREV = '12.4.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
