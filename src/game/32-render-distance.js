@@ -10,7 +10,10 @@ let rdAccum = 0;
 function updateRenderDistance(dt) {
   const menu = state.phase === 'menu';
   const center = menu ? camera.position : player.pos;
-  const R = menu ? 520 : RENDER_DIST;
+  // VR draws every frame twice, one per eye, at the headset's own resolution:
+  // the match keeps a little less of the island in view there (62-webxr.js)
+  const headset = typeof vrPresenting === 'function' && vrPresenting();
+  const R = menu ? 520 : (headset ? RENDER_DIST * 0.8 : RENDER_DIST);
 
   scene.fog.near = menu ? 300 : (mapTheme() === 'future' ? R * 0.62 : R * 4);
   scene.fog.far = menu ? 950 : (mapTheme() === 'future' ? R * 1.12 : R * 9);
@@ -224,6 +227,11 @@ function animate(now, frame) {
   }
 
   state.time += dt;
+  /* VR: the page's DOM HUD is not drawn in a headset (body.vr-mode hides it;
+     the HUD in the eye is the canvas panel in 62-webxr.js), so its DOM passes
+     — nameplates, the last-foe markers, the crosshair, damage numbers and the
+     minimap canvas — are left out and the HUD itself is repainted slower. */
+  const headset = typeof vrPresenting === 'function' && vrPresenting();
 
   // THE GULAG: the room is its own small fight, so the island's own updates sit
   // this frame out while it runs
@@ -235,11 +243,11 @@ function animate(now, frame) {
     if (gulag.phase === 'fight') handleCombatInput();
     else input.fireJust = false;
     updateCamera(dt);
-    updateNameplates();
+    if (!headset) updateNameplates();
     updateFX(dt);
-    updateDamageNumbers();
+    if (!headset) updateDamageNumbers();
     updateCorpses(dt);
-    updateCrosshair(dt);
+    if (!headset) updateCrosshair(dt);
     updateSun();
     updateHUD();
     renderView();
@@ -269,14 +277,14 @@ function animate(now, frame) {
   updateSpaceCine(dt);
   updateKnock(dt);
   updateCamera(dt);
-  updateNameplates();
-  updateLastFoe();
+  if (!headset) updateNameplates();
+  if (!headset) updateLastFoe();
   updateRenderDistance(dt);
   // The reticle writes CSS every update, which forces a style pass; 30 Hz is
   // plenty and leaves the frame to the world.
   chAcc += dt;
   if (chAcc >= 0.033) {
-    updateCrosshair(chAcc);
+    if (!headset) updateCrosshair(chAcc);
     chAcc = 0;
   }
   if (state.netGuest) {
@@ -347,7 +355,7 @@ function animate(now, frame) {
   updateLootVisuals(dt);
   updateExtractSites(dt);
   updateFX(dt);
-  updateDamageNumbers();
+  if (!headset) updateDamageNumbers();
   updateCorpses(dt);
   updateSun();
   handleCombatInput();
@@ -356,8 +364,9 @@ function animate(now, frame) {
   hudAcc += dt;
   /* The HUD writes a pile of DOM every tick, which is CPU time a Chromebook
      would rather give the canvas: the page build repaints it 12 times a
-     second instead of 20. */
-  if (hudAcc >= (PAGE_BUILD ? 0.08 : 0.05)) {
+     second instead of 20, and VR — whose HUD is the panel in the headset —
+     six times a second, because its HUD is not on screen at all. */
+  if (hudAcc >= (headset ? 0.15 : (PAGE_BUILD ? 0.08 : 0.05))) {
     hudAcc = 0;
     updateTourPlacement();
     updateRankPlacement();
@@ -366,7 +375,7 @@ function animate(now, frame) {
        expensive thing the HUD does. The page build gives it every third tick:
        at four frames a second an arrow does not read any slower. */
     mapAcc++;
-    if (!PAGE_BUILD || (mapAcc % 3) === 0) drawMinimap();
+    if (!headset && (!PAGE_BUILD || (mapAcc % 3) === 0)) drawMinimap();
   }
   // the frame chip, twice a second, only while it is switched on
   fpsClock += dt;

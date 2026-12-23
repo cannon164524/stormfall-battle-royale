@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.8.0. It used to be one `index.html` file with
+A third-person battle royale, v12.9.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,11 +26,11 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.8.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.9.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.8.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.9.0.exe` — the portable one, no install, just play.
 
-The `12.8.0` is the version in `package.json`; every build names its exes,
+The `12.9.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
@@ -40,7 +40,7 @@ the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.8.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.9.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -433,8 +433,32 @@ Settings carry an **open in VR** button: it points the system browser at
 `http://127.0.0.1:<port>/index.html?vr=1` on the loopback server the exe already
 serves the game from (`stormfall:playVr`, `preload.cjs` → `main.cjs`). In a
 browser the Settings card and the `?vr=1` card both start the session with
-**ENTER VR** (a session needs a click); a browser without WebXR says so, and no
-headset shows the connect message.
+**ENTER VR** (a session needs a click); a browser without WebXR says so, and a
+browser with WebXR but no headset is told apart from no OpenXR runtime:
+"NO VR HEADSET FOUND — START STEAMVR OR QUEST LINK (QUEST LINK: SETTINGS →
+GENERAL → OPENXR RUNTIME → SET META QUEST LINK AS ACTIVE)". On Windows the
+OpenXR runtime must be the active one — Quest Link's or SteamVR's — before
+Chrome or Edge will see a headset at all, and **ENTER VR** tries the session
+again whether or not the card has seen one yet (`devicechange` re-checks too).
+A session request asks for `local-floor`; a seated-only runtime that refuses
+it gets a second request without the floor feature and three's `local` space,
+with the rig lifted an eye's height above the player's feet (`vrFloorOff`).
+The error messages name what went wrong: `NotSupportedError` (no runtime or no
+headset), `SecurityError`, `InvalidStateError` (a headset busy in another tab).
+
+The session starts cleanly in 12.9.0: the WebGL context asks to be XR
+compatible when it is made (`xrCompatible: true` in `03-renderer…js`), so
+three's WebXRManager no longer calls `gl.makeXRCompatible()` at session start
+— on Windows that call can switch GPUs and lose the context, which was the
+"page not responding" stall right after ENTER VR. The XR framebuffer is drawn
+at 0.9 of its recommended size on a desktop and 0.7 on the page build or a
+coarse pointer (foveation 1), the match keeps 80% of its draw distance while
+VR presents (`updateRenderDistance`), and the page's DOM HUD passes —
+nameplates, the last-foe markers, the crosshair, damage numbers, the minimap
+canvas — are skipped while the headset is up, with `updateHUD` repainted six
+times a second (the HUD in the eye is the canvas panel). The frame callback
+is wrapped (`vrLoop`), so one throw no longer stops three's animation loop:
+the error is logged once a second and shown on the VR card's status line.
 
 The match is played with the controllers — the **Meta Quest 3 Touch Plus**
 layout (xr-standard: `buttons[0]` trigger, `[1]` grip, `[3]` thumbstick press,
@@ -1214,12 +1238,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.8.0` today) with
+publishes the release for the version in `package.json` (`v12.9.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.8.0 → 12.9.0): "version" in package.json,
+# bump the release by one (12.9.0 → 12.10.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1237,7 +1261,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.8.0 && git push origin v12.8.0`), through `release.yml`. The version and
+v12.9.0 && git push origin v12.9.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

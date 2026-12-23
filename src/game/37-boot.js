@@ -114,8 +114,9 @@ function boot() {
     }
     lastT = performance.now();
     // three's own loop: window frames flat, the headset's frames while a
-    // WebXR session is presenting (62-webxr.js)
-    renderer.setAnimationLoop(animate);
+    // WebXR session is presenting (62-webxr.js). vrLoop keeps the loop alive
+    // if one frame throws — a throw inside the callback stops three's loop.
+    renderer.setAnimationLoop(typeof vrLoop === 'function' ? vrLoop : animate);
   }
 
   loadAssets().then(finishBoot);

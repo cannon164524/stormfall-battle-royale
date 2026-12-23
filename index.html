@@ -947,7 +947,7 @@
               <div class="setSub">WEBXR · QUEST 3 CONTROLLERS</div>
             </div>
           </div>
-          <p class="setNote">Runs in Chrome, Edge or the Quest Browser with a headset (SteamVR or Meta Quest Link): the right hand aims and fires — trigger fires, grip steadies the aim — and the left stick moves. The exe has no OpenXR, so this opens the page in your browser at ?vr=1 instead. The lobby, DEPLOY and the end cards stay on the screen.</p>
+          <p class="setNote">Runs in Chrome, Edge or the Quest Browser with a headset: on Windows the OpenXR runtime must be active — Quest Link: Settings → General → OpenXR Runtime → Set Meta Quest Link as active, or start SteamVR. The right hand aims and fires — trigger fires, grip steadies the aim — and the left stick moves. The exe has no OpenXR, so this opens the page in your browser at ?vr=1 instead. The lobby, DEPLOY and the end cards stay on the screen.</p>
           <div class="setChips">
             <span>RIGHT HAND AIMS</span>
             <span>LEFT STICK MOVES</span>
@@ -1630,15 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.8.0</b>
+        <b id="wnVersion">v12.9.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.7.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.8.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>VR — MOTION CONTROLS, QUEST 3 LAYOUT</b> — open the game in Chrome, Edge or the Quest Browser and press ENTER VR (the exe's Settings and the launcher open the page at ?vr=1 for you): the right hand aims and fires, the right grip steadies the aim, the left stick moves, the right stick snap-turns 30 degrees, A jumps, B reloads, X interacts and Y heals. The weapon sits in your right hand, the HUD floats in front of the eye, and the lobby, DEPLOY and the end cards stay on the screen. No magnified scope lens in the headset yet, and hand tracking is not supported.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone with no caldera bosses on the Mini BR and a marked player hunted by a capped handful of bots (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game with its own loot pool and the Mini BR (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
+      <li><span class="wnTag">01</span><div><b>VR STARTS CLEANLY — AND SAYS WHAT IS MISSING</b> — the WebGL context now asks to be XR compatible when it is made, so pressing ENTER VR no longer makes three switch GPUs and lose the context (the "page not responding" stall on Windows). The headset renders a little under its full resolution, the page's DOM HUD (nameplates, last-foe markers, crosshair, damage numbers, minimap) is skipped while VR presents so the frame belongs to the eye, and a frame error no longer stops the loop — it is logged and shown on the VR card. No headset is now told apart from no OpenXR runtime: start SteamVR or Quest Link (Quest Link: Settings → General → OpenXR Runtime → Set Meta Quest Link as active) and press ENTER VR; a seated-only runtime falls back to a head-height space. The Quest 3 layout from 12.8 is unchanged: right trigger fires, right grip steadies the aim, left stick moves, right stick snap-turns, A jumps, B reloads, X interacts, Y heals.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — VR with motion controls on the Quest 3 layout (12.8), the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone with no caldera bosses on the Mini BR and a marked player hunted by a capped handful of bots (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

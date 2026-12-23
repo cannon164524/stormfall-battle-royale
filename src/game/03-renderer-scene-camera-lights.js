@@ -26,7 +26,27 @@ let qualityAcc = 0;
 let qualityFrames = 0;
 let qualityDrops = 0;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' });
+/* The context asks to be XR compatible when it is made: three's WebXRManager
+   calls gl.makeXRCompatible() at session start when the context was created
+   without it, and on Windows that can switch the GPU and lose the context —
+   a long stall (or a black headset) at the exact moment ENTER VR is pressed.
+   A browser that refuses the attribute still gets its plain context below. */
+const GL_ATTRS = {
+  alpha: true,
+  depth: true,
+  stencil: true,
+  antialias: !COARSE && !PAGE_BUILD,
+  premultipliedAlpha: true,
+  preserveDrawingBuffer: false,
+  powerPreference: 'high-performance',
+  failIfMajorPerformanceCaveat: false,
+  xrCompatible: true,
+};
+let glXr = null;
+try { glXr = canvas.getContext('webgl2', GL_ATTRS); } catch (e) { glXr = null; }
+const renderer = glXr
+  ? new THREE.WebGLRenderer({ canvas, context: glXr, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' })
+  : new THREE.WebGLRenderer({ canvas, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' });
 renderer.setPixelRatio(PERF_PIXEL_RATIO);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = false;

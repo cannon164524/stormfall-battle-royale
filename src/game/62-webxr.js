@@ -37,6 +37,10 @@
 const VR_CARD_QUERY = /[?&]vr\b/.test(location.search);
 const VR_SNAP = Math.PI / 6;          // 30 degrees a flick
 const VR_HUD_W = 0.56;                // the in-headset panel, in metres across
+/* 'local' (the seated fallback, where the floor is not offered) puts the
+   reference space origin at the head, not at the feet: the rig then sits an
+   eye's height above player.pos, the same height the flat eye uses. */
+const VR_EYE = typeof EYE === 'number' ? EYE : 1.58;
 
 const webxr = {
   present: false,                     // a session is running
@@ -44,6 +48,8 @@ const webxr = {
   supported: null,                    // true / false / null (not asked yet)
   checked: false,
   error: '',
+  lastErr: '',                        // the last frame error, if one was caught
+  floor: true,                        // 'local-floor' granted (false: 'local')
   cardOpen: VR_CARD_QUERY,            // the ?vr=1 card is up
   session: null,
   frame: null,
@@ -113,11 +119,16 @@ function vrEnsureRig() {
 }
 
 /* The rig is the game body: the reference space sits at the player's feet,
-   yawed to the body, so the headset stands in the body's own height. */
+   yawed to the body, so the headset stands in the body's own height — or an
+   eye's height above the feet in the seated 'local' fallback. */
+function vrFloorOff() {
+  return webxr.floor ? 0 : VR_EYE;
+}
+
 function vrRigToBody() {
   const rig = webxr.rig;
   if (!rig) return;
-  rig.position.set(player.pos.x, player.pos.y, player.pos.z);
+  rig.position.set(player.pos.x, player.pos.y + vrFloorOff(), player.pos.z);
   webxr.vQ.setFromEuler(webxr.euler.set(0, webxr.bodyYaw, 0));
   rig.quaternion.copy(webxr.vQ);
   rig.updateMatrixWorld(true);
@@ -585,7 +596,7 @@ function vrRender() {
   }
   const foot = webxr.footFrame;
   if (foot) {
-    rig.position.set(player.pos.x, player.pos.y, player.pos.z);
+    rig.position.set(player.pos.x, player.pos.y + vrFloorOff(), player.pos.z);
     rig.quaternion.setFromEuler(webxr.euler.set(0, webxr.bodyYaw, 0));
   } else {
     rig.position.copy(camera.position);
@@ -625,6 +636,7 @@ function vrSessionStart() {
   webxr.present = true;
   webxr.starting = false;
   webxr.error = '';
+  webxr.lastErr = '';
   webxr.frame = null;
   webxr.prev = {};
   webxr.snapLatch = false;
@@ -659,6 +671,11 @@ function vrSessionStart() {
   clearCombatInput();
   document.body.classList.add('vr-mode');
   fpSyncViewClass(true);
+  try {
+    const n = webxr.session && webxr.session.inputSources ? webxr.session.inputSources.length : 0;
+    console.log('[stormfall] VR session started · space=' + (webxr.floor ? 'local-floor' : 'local') +
+      ' · sources=' + n);
+  } catch (e) { /* console only */ }
   vrRefreshUi();
 }
 
@@ -708,7 +725,25 @@ function vrSessionEnd() {
   scopeAmount = 0;
   applyGraphics();
   if (VR_CARD_QUERY) webxr.cardOpen = true;
+  console.log('[stormfall] VR session ended');
   vrRefreshUi();
+}
+
+/* What went wrong with the session, in words the player can act on. */
+function vrErrorText(err) {
+  const name = err && err.name ? String(err.name) : '';
+  const msg = err && err.message ? String(err.message) : String(err || '');
+  if (name === 'NotSupportedError') {
+    return 'NO HEADSET SESSION — NO OPENXR RUNTIME OR NO HEADSET · ' +
+      'START STEAMVR OR QUEST LINK (SETTINGS → GENERAL → OPENXR RUNTIME → SET META QUEST LINK AS ACTIVE), THEN PRESS ENTER VR';
+  }
+  if (name === 'SecurityError') {
+    return 'VR WAS REFUSED — PRESS ENTER VR AGAIN ON THIS PAGE';
+  }
+  if (name === 'InvalidStateError') {
+    return 'THE HEADSET IS BUSY — CLOSE ANY OTHER VR TAB AND PRESS ENTER VR';
+  }
+  return 'NO HEADSET SESSION — ' + (name ? name + ': ' : '') + msg + ' · PRESS ENTER VR TO TRY AGAIN';
 }
 
 async function vrStart() {
@@ -720,14 +755,28 @@ async function vrStart() {
   }
   webxr.starting = true;
   webxr.error = '';
+  webxr.lastErr = '';
   vrRefreshUi();
+  let session = null;
   try {
     renderer.xr.enabled = true;
-    renderer.xr.setReferenceSpaceType('local-floor');
-    const session = await navigator.xr.requestSession('immersive-vr', {
-      requiredFeatures: ['local-floor'],
-      optionalFeatures: ['bounded-floor'],
-    });
+    try {
+      // the floor at your feet, so the headset stands at its real height
+      session = await navigator.xr.requestSession('immersive-vr', {
+        requiredFeatures: ['local-floor'],
+        optionalFeatures: ['bounded-floor'],
+      });
+      webxr.floor = true;
+      renderer.xr.setReferenceSpaceType('local-floor');
+    } catch (errFloor) {
+      // a seated-only runtime that does not offer the floor space: 'local'
+      // puts the origin at the head, and vrFloorOff() lifts the rig by an eye
+      session = await navigator.xr.requestSession('immersive-vr', {
+        optionalFeatures: ['local-floor', 'bounded-floor'],
+      });
+      webxr.floor = false;
+      renderer.xr.setReferenceSpaceType('local');
+    }
     await renderer.xr.setSession(session);
     webxr.cardOpen = false;
     webxr.starting = false;
@@ -736,9 +785,9 @@ async function vrStart() {
     vrRefreshUi();
   } catch (err) {
     webxr.starting = false;
-    webxr.error = 'NO HEADSET SESSION — ' +
-      String(err && err.message ? err.message : err) +
-      ' · CONNECT A HEADSET AND PRESS ENTER VR';
+    if (session) { try { session.end(); } catch (e) { /* already over */ } }
+    webxr.error = vrErrorText(err);
+    console.warn('[stormfall] VR session failed:', err);
     vrRefreshUi();
   }
 }
@@ -798,6 +847,8 @@ function vrRefreshUi() {
     off = true;
   } else if (webxr.error) {
     msg = webxr.error;
+  } else if (webxr.lastErr) {
+    msg = 'VR STOPPED ON A FRAME ERROR — ' + String(webxr.lastErr).slice(0, 90) + ' · PRESS ENTER VR AGAIN';
   } else if (bridge) {
     msg = 'THE EXE HAS NO OPENXR — THIS OPENS THE PAGE IN CHROME OR EDGE AT ?vr=1';
     label = 'OPEN IN BROWSER';
@@ -806,7 +857,8 @@ function vrRefreshUi() {
   } else if (webxr.supported === null || webxr.supported === undefined) {
     msg = 'LOOKING FOR A HEADSET…';
   } else if (!webxr.supported) {
-    msg = 'NO VR HEADSET FOUND — CONNECT A HEADSET AND START STEAMVR OR META QUEST LINK';
+    msg = 'NO VR HEADSET FOUND — START STEAMVR OR QUEST LINK (QUEST LINK: SETTINGS → GENERAL → ' +
+      'OPENXR RUNTIME → SET META QUEST LINK AS ACTIVE), THEN PRESS ENTER VR';
   } else {
     msg = 'HEADSET READY — PUT IT ON AND PRESS ENTER VR';
   }
@@ -823,6 +875,13 @@ function vrRefreshUi() {
 function vrBoot() {
   if (renderer && renderer.xr) {
     renderer.xr.enabled = true;
+    // the headset's own resolution is a lot of pixels for a Chromebook-class
+    // GPU and far too many for the Quest's own browser: the framebuffer is
+    // drawn a little under the recommended size (foveation stays at its max)
+    try {
+      renderer.xr.setFramebufferScaleFactor(COARSE || PAGE_BUILD ? 0.7 : 0.9);
+      renderer.xr.setFoveation(1);
+    } catch (e) { /* older runtime: the default scale */ }
     renderer.xr.addEventListener('sessionstart', vrSessionStart);
     renderer.xr.addEventListener('sessionend', vrSessionEnd);
   }
@@ -842,6 +901,25 @@ function vrBoot() {
   }
   vrRefreshUi();
   vrCheckSupport();
+}
+
+/* The animation loop (37-boot hands this to renderer.setAnimationLoop). A
+   throw inside the frame callback would otherwise stop three's loop for good
+   — flat and in the headset alike — so the frame is wrapped: the loop keeps
+   running and the error is said once a second, then on the VR card. */
+let vrErrAt = 0;
+function vrLoop(now, frame) {
+  try {
+    animate(now, frame);
+  } catch (err) {
+    const t = performance.now();
+    if (t - vrErrAt > 1000) {
+      vrErrAt = t;
+      webxr.lastErr = String(err && err.message ? err.message : err).slice(0, 120);
+      console.error('[stormfall] frame error:', err);
+      if (!vrPresenting()) vrRefreshUi();
+    }
+  }
 }
 
 /* A hit, and a hit taken, are felt in the hand that holds the gun: the flat
