@@ -2203,7 +2203,8 @@ function respawnBot(b) {
   b.flinchUntil = 0;
   b.flinchYaw = 0;
   b.weapon = b.loadout && b.loadout.length ? b.loadout[0] : b.weapon;
-  b.mag = WEAPONS[b.weapon.type].mag;
+  // the magazine it fills to at the rarity it holds (a Fortnite gun's own row)
+  b.mag = typeof fnGunMag === 'function' ? fnGunMag(b.weapon) : WEAPONS[b.weapon.type].mag;
   b.nextFire = 0;
   b.reloadEnd = 0;
   b.knock = null;

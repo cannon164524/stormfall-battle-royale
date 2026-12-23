@@ -18,6 +18,9 @@ let botNamePool = [];
 let botPhase = 0;
 
 function botWeaponType(level) {
+  // FORTNITE's bots carry Fortnite's own guns only — off its chest bag, never
+  // a chapter gun (61-fortnite.js)
+  if (isFortnite() && typeof fnBotPool === 'function') return pick(fnBotPool());
   if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'scopedar', 'magma']));
   if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   if (isGunGame()) return GUN_ORDER[Math.min(GUN_ORDER.length - 1, level || 0)];
@@ -106,6 +109,11 @@ function roleClassPool(cls) {
    archetype you read on the hit marker is still the archetype you are fighting.
    The roll comes from the seeded stream, so both party screens agree. */
 function roleGunForClass(cls, tier) {
+  // FORTNITE's bots carry Fortnite's guns only: the same class pair, off
+  // Fortnite's own bag and rungs (61-fortnite.js)
+  if (isFortnite() && typeof fnBotGunForClass === 'function') {
+    return fnBotGunForClass(cls, tier, roleSpawnRng);
+  }
   const roll = () => roleSpawnRng();
   const special = 0.04 + (tier || 0) * 0.16;
   if (roll() < special) {
@@ -156,7 +164,15 @@ function spawnBot(i) {
     w = roleGunForClass(pair[0], tier);
     sidearm = roleGunForClass(pair[1], tier);
   } else if (Math.random() < specialChance) {
-    w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+    // FORTNITE's special is its own top rungs — a Legendary or an Infinite off
+    // Fortnite's chest bag, never a chapter mythic or exotic
+    if (isFortnite() && typeof makeFnWeapon === 'function' && typeof fnBotPool === 'function') {
+      w = makeFnWeapon(pick(fnBotPool()), Math.random() < 0.5 ? R_LEGENDARY : R_INFINITE);
+    } else {
+      w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+    }
+  } else if (isFortnite() && typeof makeFnWeapon === 'function') {
+    w = makeFnWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   } else {
     w = makeWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   }
@@ -173,8 +189,14 @@ function spawnBot(i) {
     const fix = { long: ['spray', 'sidearm'], shotgun: ['spray', 'sidearm'],
       spray: ['shotgun', 'long'], sidearm: ['spray', 'shotgun'],
       rifle: ['shotgun', 'spray'], launcher: ['spray'] }[aCls] || ['spray'];
-    const pool = lootPoolForMode().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
-    if (pool.length) sidearm = makeWeapon(pick(pool), rarityRoll(0.05 + tier * 0.1));
+    if (isFortnite() && typeof fnBotPool === 'function' && typeof makeFnWeapon === 'function') {
+      // FORTNITE's second gun is off its own bag too, never the chapter's
+      const fnPool = fnBotPool().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
+      if (fnPool.length) sidearm = makeFnWeapon(pick(fnPool), rarityRoll(0.05 + tier * 0.1));
+    } else {
+      const pool = lootPoolForMode().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
+      if (pool.length) sidearm = makeWeapon(pick(pool), rarityRoll(0.05 + tier * 0.1));
+    }
   }
   // Gun Game and the labs carry no real loadout: the ladder owns the gun, so
   // the loadout stays empty and respawn leaves the ladder's gun alone.
@@ -197,7 +219,7 @@ function spawnBot(i) {
     alive: true, dropping: true,
     team: 1, mate: false, knocked: false, bleed: 0, reviveT: 0, rebootT: 0,
     gunLevel,
-    weapon: w, mag: WEAPONS[w.type].mag, heat: 0, heatLock: 0,
+    weapon: w, mag: w.mag, heat: 0, heatLock: 0,
     loadout, activeSlot: 0, swapUntil: 0, swapCd: 0, comboUntil: 0,
     nextFire: 0, reloadEnd: 0,
     target: null, think: Math.random() * 0.5,
@@ -903,9 +925,21 @@ function updateBot(b, dt) {
           c.beam.material.opacity = 0.03;
           if (Math.random() < 0.65) b.shield = Math.min(100, b.shield + 50);
           if (b.weapon.rarity < R_ASCENDANT) {
-            b.weapon = makeWeapon(b.weapon.type, Math.min(R_LEGENDARY, b.weapon.rarity + 1));
-            b.mag = WEAPONS[b.weapon.type].mag;
-            setRigWeapon(b.rig, b.weapon.type);
+            if (WEAPONS[b.weapon.type].fnWeapon && typeof makeFnWeapon === 'function') {
+              // a Fortnite gun steps one rung up its own ladder, never past
+              // Legendary (61-fortnite.js)
+              const cur = b.weapon.rarity;
+              const nxt = typeof fnNextRung === 'function' ? fnNextRung(b.weapon.type, cur) : cur;
+              if (nxt > cur && nxt <= R_LEGENDARY) {
+                b.weapon = makeFnWeapon(b.weapon.type, nxt);
+                b.mag = b.weapon.mag;
+                setRigWeapon(b.rig, b.weapon.type);
+              }
+            } else {
+              b.weapon = makeWeapon(b.weapon.type, Math.min(R_LEGENDARY, b.weapon.rarity + 1));
+              b.mag = WEAPONS[b.weapon.type].mag;
+              setRigWeapon(b.rig, b.weapon.type);
+            }
           }
         }
       }

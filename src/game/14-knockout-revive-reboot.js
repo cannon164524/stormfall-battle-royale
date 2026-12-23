@@ -521,7 +521,9 @@ function dropBotLoot(b, mine) {
   // A dropped gun arrives loaded: whatever the bot burned through is refilled
   // to the magazine the weapon ships with, so a pickup never lands half empty
   // and forces a reload the moment you take it.
-  if (w && w.kind === 'weapon' && weaponUsesAmmo(w)) w.mag = WEAPONS[w.type].mag;
+  if (w && w.kind === 'weapon' && weaponUsesAmmo(w)) {
+    w.mag = typeof fnGunMag === 'function' ? fnGunMag(w) : WEAPONS[w.type].mag;
+  }
   const items = [w, makeGold(Math.round(50 * anomalyGoldMul()))];
   // the second gun in the loadout drops too, unless the boss (which carries a
   // single mythic by design) — you loot the loadout the bot actually fought with
@@ -529,7 +531,9 @@ function dropBotLoot(b, mine) {
     for (let i = 0; i < b.loadout.length; i++) {
       const alt = b.loadout[i];
       if (alt !== w && alt && alt.kind === 'weapon') {
-        if (weaponUsesAmmo(alt)) alt.mag = WEAPONS[alt.type].mag;
+        if (weaponUsesAmmo(alt)) {
+          alt.mag = typeof fnGunMag === 'function' ? fnGunMag(alt) : WEAPONS[alt.type].mag;
+        }
         items.push(alt);
       }
     }

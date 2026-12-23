@@ -12178,7 +12178,8 @@ function respawnBot(b) {
   b.flinchUntil = 0;
   b.flinchYaw = 0;
   b.weapon = b.loadout && b.loadout.length ? b.loadout[0] : b.weapon;
-  b.mag = WEAPONS[b.weapon.type].mag;
+  // the magazine it fills to at the rarity it holds (a Fortnite gun's own row)
+  b.mag = typeof fnGunMag === 'function' ? fnGunMag(b.weapon) : WEAPONS[b.weapon.type].mag;
   b.nextFire = 0;
   b.reloadEnd = 0;
   b.knock = null;
@@ -12804,7 +12805,9 @@ function dropBotLoot(b, mine) {
   // A dropped gun arrives loaded: whatever the bot burned through is refilled
   // to the magazine the weapon ships with, so a pickup never lands half empty
   // and forces a reload the moment you take it.
-  if (w && w.kind === 'weapon' && weaponUsesAmmo(w)) w.mag = WEAPONS[w.type].mag;
+  if (w && w.kind === 'weapon' && weaponUsesAmmo(w)) {
+    w.mag = typeof fnGunMag === 'function' ? fnGunMag(w) : WEAPONS[w.type].mag;
+  }
   const items = [w, makeGold(Math.round(50 * anomalyGoldMul()))];
   // the second gun in the loadout drops too, unless the boss (which carries a
   // single mythic by design) — you loot the loadout the bot actually fought with
@@ -12812,7 +12815,9 @@ function dropBotLoot(b, mine) {
     for (let i = 0; i < b.loadout.length; i++) {
       const alt = b.loadout[i];
       if (alt !== w && alt && alt.kind === 'weapon') {
-        if (weaponUsesAmmo(alt)) alt.mag = WEAPONS[alt.type].mag;
+        if (weaponUsesAmmo(alt)) {
+          alt.mag = typeof fnGunMag === 'function' ? fnGunMag(alt) : WEAPONS[alt.type].mag;
+        }
         items.push(alt);
       }
     }
@@ -13228,6 +13233,9 @@ let botNamePool = [];
 let botPhase = 0;
 
 function botWeaponType(level) {
+  // FORTNITE's bots carry Fortnite's own guns only — off its chest bag, never
+  // a chapter gun (61-fortnite.js)
+  if (isFortnite() && typeof fnBotPool === 'function') return pick(fnBotPool());
   if (mod('snipers')) return pick(allowedOnly(['magma', 'sporecaster', 'scopedar', 'magma']));
   if (mod('shotguns')) return pick(allowedOnly(['trenchbreaker', 'shotgun', 'doublebarrel', 'doublebarrel']));
   if (isGunGame()) return GUN_ORDER[Math.min(GUN_ORDER.length - 1, level || 0)];
@@ -13316,6 +13324,11 @@ function roleClassPool(cls) {
    archetype you read on the hit marker is still the archetype you are fighting.
    The roll comes from the seeded stream, so both party screens agree. */
 function roleGunForClass(cls, tier) {
+  // FORTNITE's bots carry Fortnite's guns only: the same class pair, off
+  // Fortnite's own bag and rungs (61-fortnite.js)
+  if (isFortnite() && typeof fnBotGunForClass === 'function') {
+    return fnBotGunForClass(cls, tier, roleSpawnRng);
+  }
   const roll = () => roleSpawnRng();
   const special = 0.04 + (tier || 0) * 0.16;
   if (roll() < special) {
@@ -13366,7 +13379,15 @@ function spawnBot(i) {
     w = roleGunForClass(pair[0], tier);
     sidearm = roleGunForClass(pair[1], tier);
   } else if (Math.random() < specialChance) {
-    w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+    // FORTNITE's special is its own top rungs — a Legendary or an Infinite off
+    // Fortnite's chest bag, never a chapter mythic or exotic
+    if (isFortnite() && typeof makeFnWeapon === 'function' && typeof fnBotPool === 'function') {
+      w = makeFnWeapon(pick(fnBotPool()), Math.random() < 0.5 ? R_LEGENDARY : R_INFINITE);
+    } else {
+      w = Math.random() < 0.5 ? makeWeapon(pick(mythicPoolForMode()), R_MYTHIC) : makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
+    }
+  } else if (isFortnite() && typeof makeFnWeapon === 'function') {
+    w = makeFnWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   } else {
     w = makeWeapon(botWeaponType(gunLevel), rarityRoll(0.05 + tier * 0.12));
   }
@@ -13383,8 +13404,14 @@ function spawnBot(i) {
     const fix = { long: ['spray', 'sidearm'], shotgun: ['spray', 'sidearm'],
       spray: ['shotgun', 'long'], sidearm: ['spray', 'shotgun'],
       rifle: ['shotgun', 'spray'], launcher: ['spray'] }[aCls] || ['spray'];
-    const pool = lootPoolForMode().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
-    if (pool.length) sidearm = makeWeapon(pick(pool), rarityRoll(0.05 + tier * 0.1));
+    if (isFortnite() && typeof fnBotPool === 'function' && typeof makeFnWeapon === 'function') {
+      // FORTNITE's second gun is off its own bag too, never the chapter's
+      const fnPool = fnBotPool().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
+      if (fnPool.length) sidearm = makeFnWeapon(pick(fnPool), rarityRoll(0.05 + tier * 0.1));
+    } else {
+      const pool = lootPoolForMode().filter((t) => t !== w.type && fix.indexOf(gunRoleClass(t)) >= 0);
+      if (pool.length) sidearm = makeWeapon(pick(pool), rarityRoll(0.05 + tier * 0.1));
+    }
   }
   // Gun Game and the labs carry no real loadout: the ladder owns the gun, so
   // the loadout stays empty and respawn leaves the ladder's gun alone.
@@ -13407,7 +13434,7 @@ function spawnBot(i) {
     alive: true, dropping: true,
     team: 1, mate: false, knocked: false, bleed: 0, reviveT: 0, rebootT: 0,
     gunLevel,
-    weapon: w, mag: WEAPONS[w.type].mag, heat: 0, heatLock: 0,
+    weapon: w, mag: w.mag, heat: 0, heatLock: 0,
     loadout, activeSlot: 0, swapUntil: 0, swapCd: 0, comboUntil: 0,
     nextFire: 0, reloadEnd: 0,
     target: null, think: Math.random() * 0.5,
@@ -14113,9 +14140,21 @@ function updateBot(b, dt) {
           c.beam.material.opacity = 0.03;
           if (Math.random() < 0.65) b.shield = Math.min(100, b.shield + 50);
           if (b.weapon.rarity < R_ASCENDANT) {
-            b.weapon = makeWeapon(b.weapon.type, Math.min(R_LEGENDARY, b.weapon.rarity + 1));
-            b.mag = WEAPONS[b.weapon.type].mag;
-            setRigWeapon(b.rig, b.weapon.type);
+            if (WEAPONS[b.weapon.type].fnWeapon && typeof makeFnWeapon === 'function') {
+              // a Fortnite gun steps one rung up its own ladder, never past
+              // Legendary (61-fortnite.js)
+              const cur = b.weapon.rarity;
+              const nxt = typeof fnNextRung === 'function' ? fnNextRung(b.weapon.type, cur) : cur;
+              if (nxt > cur && nxt <= R_LEGENDARY) {
+                b.weapon = makeFnWeapon(b.weapon.type, nxt);
+                b.mag = b.weapon.mag;
+                setRigWeapon(b.rig, b.weapon.type);
+              }
+            } else {
+              b.weapon = makeWeapon(b.weapon.type, Math.min(R_LEGENDARY, b.weapon.rarity + 1));
+              b.mag = WEAPONS[b.weapon.type].mag;
+              setRigWeapon(b.rig, b.weapon.type);
+            }
           }
         }
       }
@@ -20242,8 +20281,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 19 };
-const VERSION_PREV = '12.18.0';
+const VERSION = { season: 12, release: 20 };
+const VERSION_PREV = '12.19.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -30485,7 +30524,10 @@ function infiniteMakeBot(b, rnd, rpick) {
   if (!isOG() && !isGunGame()) {
     let w = null;
     if (isFortnite()) {
-      const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+      // Fortnite's guns alone, off the same bag every FORTNITE bot draws from
+      const fnPool = typeof fnBotPool === 'function'
+        ? fnBotPool()
+        : FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
       if (fnPool.length) {
         const type = rpick ? rpick(fnPool) : fnPool[Math.floor(r() * fnPool.length)];
         w = makeFnWeapon(type, R_INFINITE);
@@ -30998,7 +31040,9 @@ function infiniteRarityWeapon() {
   // FORTNITE's Infinite is its own rung: a Fortnite gun off its chest bag at
   // the top of Fortnite's ladder, never the chapter's guns and never the Edge
   if (isFortnite()) {
-    const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+    const fnPool = typeof fnBotPool === 'function'
+      ? fnBotPool()
+      : FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
     if (fnPool.length) return makeFnWeapon(pick(fnPool), R_INFINITE);
     return makeFnWeapon('fn_striker', R_INFINITE);
   }
@@ -38314,6 +38358,65 @@ function fnRunKit() {
     makeFnWeapon(g1, 2), makeFnWeapon(g2, 1),
     makeHeal('fn_smallshield', 2), makeHeal('fn_shieldpotion', 1), makeHeal('fn_medkit', 1),
   ];
+}
+
+/* ---- THE BOTS' GUNS ----
+   A FORTNITE bot carries only Fortnite's own guns: the same chest bag the
+   world drops from, at Fortnite's own rungs, so every gun a bot holds is one
+   the player can find — never a chapter gun, a mythic or an exotic. The melee
+   hammers never go to a bot (a bot only knows how to shoot), so the bag is
+   the guns alone. */
+function fnBotPool() {
+  return FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+}
+
+/* The Fortnite guns of one role class — a rusher's shotguns, a sniper's long
+   guns — read off the same gunRoleClass the chapter's pool is sorted by. */
+function fnBotClassPool(cls) {
+  return fnBotPool().filter((t) => typeof gunRoleClass === 'function' && gunRoleClass(t) === cls);
+}
+
+/* One bot gun of a class at the current tier. The special roll is a Legendary
+   or an Infinite off the same class; the ordinary roll takes the chapter's
+   rarity spread (Common to Legendary) straight onto Fortnite's rungs. Every
+   draw comes from the roll given, so a party's two screens agree on it. */
+function fnBotGunForClass(cls, tier, roll) {
+  const r = roll || Math.random;
+  const special = 0.04 + (tier || 0) * 0.16;
+  if (r() < special) {
+    const top = fnBotClassPool(cls);
+    if (top.length) {
+      const t = top[Math.floor(r() * top.length)];
+      return makeFnWeapon(t, r() < 0.25 ? R_INFINITE : R_LEGENDARY);
+    }
+  }
+  let pool = fnBotClassPool(cls);
+  if (!pool.length) pool = fnBotPool();
+  const t = pool[Math.floor(r() * pool.length)] || pool[0];
+  return makeFnWeapon(t, rarityRoll(0.05 + (tier || 0) * 0.12));
+}
+
+/* The next rung up Fortnite's ladder that this gun is printed in: the rung
+   above the one it holds, or the same one when it is already at its top. */
+function fnNextRung(type, rarity) {
+  const g = FN_WEAPONS[type];
+  if (!g) return rarity;
+  const r = fnRarityIndex(rarity);
+  let best = null;
+  for (const k in g.t) {
+    const n = Number(k);
+    if (n > r && (best === null || n < best)) best = n;
+  }
+  return best === null ? r : best;
+}
+
+/* The magazine a FORTNITE gun fills to at the rarity it holds: its own row's
+   number, never the Common row's. Every other gun fills to its base row. */
+function fnGunMag(it) {
+  if (!it || !WEAPONS[it.type]) return 0;
+  if (!WEAPONS[it.type].fnWeapon || typeof fnStats !== 'function') return WEAPONS[it.type].mag;
+  const s = fnStats(it.type, it.rarity);
+  return s && s.mag !== undefined ? s.mag : WEAPONS[it.type].mag;
 }
 
 /* Build one: the rarity must be a row the gun is printed in — a Wall Warden DMR

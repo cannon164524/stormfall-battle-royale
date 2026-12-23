@@ -300,7 +300,10 @@ function infiniteMakeBot(b, rnd, rpick) {
   if (!isOG() && !isGunGame()) {
     let w = null;
     if (isFortnite()) {
-      const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+      // Fortnite's guns alone, off the same bag every FORTNITE bot draws from
+      const fnPool = typeof fnBotPool === 'function'
+        ? fnBotPool()
+        : FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
       if (fnPool.length) {
         const type = rpick ? rpick(fnPool) : fnPool[Math.floor(r() * fnPool.length)];
         w = makeFnWeapon(type, R_INFINITE);
@@ -813,7 +816,9 @@ function infiniteRarityWeapon() {
   // FORTNITE's Infinite is its own rung: a Fortnite gun off its chest bag at
   // the top of Fortnite's ladder, never the chapter's guns and never the Edge
   if (isFortnite()) {
-    const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+    const fnPool = typeof fnBotPool === 'function'
+      ? fnBotPool()
+      : FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
     if (fnPool.length) return makeFnWeapon(pick(fnPool), R_INFINITE);
     return makeFnWeapon('fn_striker', R_INFINITE);
   }

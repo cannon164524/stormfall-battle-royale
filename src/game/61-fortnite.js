@@ -371,6 +371,65 @@ function fnRunKit() {
   ];
 }
 
+/* ---- THE BOTS' GUNS ----
+   A FORTNITE bot carries only Fortnite's own guns: the same chest bag the
+   world drops from, at Fortnite's own rungs, so every gun a bot holds is one
+   the player can find — never a chapter gun, a mythic or an exotic. The melee
+   hammers never go to a bot (a bot only knows how to shoot), so the bag is
+   the guns alone. */
+function fnBotPool() {
+  return FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+}
+
+/* The Fortnite guns of one role class — a rusher's shotguns, a sniper's long
+   guns — read off the same gunRoleClass the chapter's pool is sorted by. */
+function fnBotClassPool(cls) {
+  return fnBotPool().filter((t) => typeof gunRoleClass === 'function' && gunRoleClass(t) === cls);
+}
+
+/* One bot gun of a class at the current tier. The special roll is a Legendary
+   or an Infinite off the same class; the ordinary roll takes the chapter's
+   rarity spread (Common to Legendary) straight onto Fortnite's rungs. Every
+   draw comes from the roll given, so a party's two screens agree on it. */
+function fnBotGunForClass(cls, tier, roll) {
+  const r = roll || Math.random;
+  const special = 0.04 + (tier || 0) * 0.16;
+  if (r() < special) {
+    const top = fnBotClassPool(cls);
+    if (top.length) {
+      const t = top[Math.floor(r() * top.length)];
+      return makeFnWeapon(t, r() < 0.25 ? R_INFINITE : R_LEGENDARY);
+    }
+  }
+  let pool = fnBotClassPool(cls);
+  if (!pool.length) pool = fnBotPool();
+  const t = pool[Math.floor(r() * pool.length)] || pool[0];
+  return makeFnWeapon(t, rarityRoll(0.05 + (tier || 0) * 0.12));
+}
+
+/* The next rung up Fortnite's ladder that this gun is printed in: the rung
+   above the one it holds, or the same one when it is already at its top. */
+function fnNextRung(type, rarity) {
+  const g = FN_WEAPONS[type];
+  if (!g) return rarity;
+  const r = fnRarityIndex(rarity);
+  let best = null;
+  for (const k in g.t) {
+    const n = Number(k);
+    if (n > r && (best === null || n < best)) best = n;
+  }
+  return best === null ? r : best;
+}
+
+/* The magazine a FORTNITE gun fills to at the rarity it holds: its own row's
+   number, never the Common row's. Every other gun fills to its base row. */
+function fnGunMag(it) {
+  if (!it || !WEAPONS[it.type]) return 0;
+  if (!WEAPONS[it.type].fnWeapon || typeof fnStats !== 'function') return WEAPONS[it.type].mag;
+  const s = fnStats(it.type, it.rarity);
+  return s && s.mag !== undefined ? s.mag : WEAPONS[it.type].mag;
+}
+
 /* Build one: the rarity must be a row the gun is printed in — a Wall Warden DMR
    cannot be Common, an Mjolnir is Infinite only. */
 function makeFnWeapon(type, rarity) {
