@@ -1,9 +1,9 @@
 {
   "name": "Stormfall build manifest",
-  "version": "12.20.0",
+  "version": "12.21.0",
   "note": "SHA-256 of the shipped files, written by tools/make-manifest.mjs. The anti-cheat hashes them back on every start.",
   "files": {
-    "index.html": "14865564051284c7d477eba6a52605fbae50ab23d4bfba3d8c1d82b817af419e",
+    "index.html": "4f8f889f5532006e3236c1f7b1b0943c959cc5db05e2d93059c80b3614d3e4b5",
     "splash.html": "8b80951460d2aab76b2433244ac479d8c1c3bc1a0639c3b4b9c3fae64997a06b",
     "launcher.html": "409bac429cceeeed253e2a58991c00176d59883d86f74c276ecdd07137997943",
     "anticheat.html": "be695c9a533c305f4218f4273af55a69f9eefd307cf52eb6fbfc196bd89ab7dc",
@@ -12,7 +12,7 @@
     "css/launcher.css": "c2cd00e457311d31d8f6c660de7840eee9fd44d83bed80026936e40058b03313",
     "js/boot.js": "25b19bf078402a7fd63202739b8b65c9bac5f9d9a5687fc134a4ee3fdc7849c2",
     "js/desktop.js": "931e4230f3abc7672d8e687dbda4ad22b9d643f8b7c1a87a3aaad1d05e05c11b",
-    "js/game.js": "6f24b248cfa776bd9d607fca449099872a4c2abcc205a2b388e22fc439a1cf58",
+    "js/game.js": "eea61053c087be83ac60198104c5532df377dbe953ff70d0b76cde6120e7841c",
     "js/launcher.js": "0869e5fd727178aaaa4a2a6443040f77b375ceabc3df8ae3b8a20fbb8a30a04b",
     "fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "fonts/archivo-latin-700-normal.woff2": "abada6cd4c92a9a706f6d7ed3189f322ff43dd78b9402c7d1137465b861d2a04",
