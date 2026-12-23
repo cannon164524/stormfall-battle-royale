@@ -596,13 +596,22 @@ function vrGunUpdate(dt) {
   // the ring and the post are built for the flat eye: in the hand they would
   // sit in the wrong plane
   v.sights.visible = false;
+  /* Held up in front of the eye, the gun is a thing being looked at: the hand
+     is not where the sight line is, so the model sits a little left, low and
+     back of the pointing ray — the fore-sight goes along the ray, so the
+     barrel reads as aimed where the ray goes, not into the floor. */
+  if (v.gun) {
+    v.gun.rotation.set(-0.62, Math.PI - 0.18, 0.12);
+    v.gun.position.set(-0.13, -0.16, -0.10);
+  }
   v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right;
 
   const kick = v.kick * v.kick * FP_RECOIL;
   const bloomK = v.bloomT > 0 ? v.bloomT / FP_BLOOM_TIME : 0;
   if (v.gun) {
-    v.gun.rotation.set(kick * 0.45 + v.bloomY * bloomK, Math.PI - v.bloomX * bloomK, 0);
-    v.gun.position.set(0, 0, kick * 0.03);
+    v.gun.rotation.x += kick * 0.45 + v.bloomY * bloomK;
+    v.gun.rotation.y += -v.bloomX * bloomK;
+    v.gun.position.z += kick * 0.03;
   }
   // the same clocks the flat view model keeps (updateFirstPersonView)
   v.kick = Math.max(0, v.kick - dt * 7.5);
@@ -618,8 +627,8 @@ function vrGunUpdate(dt) {
 function vrBuildHud() {
   if (webxr.hud) return;
   const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 128;
+  cv.width = 768;
+  cv.height = 196;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
@@ -628,8 +637,9 @@ function vrBuildHud() {
   const mat = new THREE.MeshBasicMaterial({
     map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_HUD_W, VR_HUD_W * 0.25), mat);
-  mesh.position.set(0, -0.30, -0.95);
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_HUD_W, VR_HUD_W * (196 / 768)), mat);
+  // low in the view, where a HUD sits without covering the world
+  mesh.position.set(0, -0.34, -0.95);
   mesh.renderOrder = 999;
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -663,39 +673,56 @@ function vrPaintHud() {
   const ctx = h.ctx;
   const W = h.cv.width, H = h.cv.height;
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(6,11,18,0.74)';
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(122,200,255,0.28)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, W - 2, H - 2);
+  ctx.textBaseline = 'middle';
 
-  // health and shield, left
+  // the backing plate: a soft rounded panel, not a black slab
+  ctx.fillStyle = 'rgba(5,10,17,0.66)';
+  vrRoundRect(ctx, 0, 0, W, H, 26);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(122,200,255,0.2)';
+  ctx.lineWidth = 2;
+  vrRoundRect(ctx, 1, 1, W - 2, H - 2, 25);
+  ctx.stroke();
+
+  /* ---- health and shield: the left end ---- */
   const hpPct = clamp(player.hp / Math.max(1, player.maxHp), 0, 1);
   const totalSh = (player.shield || 0) + (player.overshield || 0);
   const maxSh = Math.max(1, (player.maxShield || 100) + (player.maxOvershield || 0));
   const shPct = clamp(totalSh / maxSh, 0, 1);
-  vrBar(ctx, 54, 26, 120, 18, hpPct, hpPct <= 0.35 ? '#ff5d5d' : '#7be86a');
-  vrBar(ctx, 54, 58, 120, 18, shPct, '#4fc3ff');
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(210,226,240,0.75)';
-  ctx.font = '800 14px Inter, system-ui, sans-serif';
-  ctx.fillText('HP', 12, 36);
-  ctx.fillText('SH', 12, 68);
+  ctx.fillStyle = 'rgba(196,216,236,0.62)';
+  ctx.font = '800 15px Inter, system-ui, sans-serif';
+  ctx.fillText('HEALTH', 28, 36);
+  ctx.fillText('SHIELD', 28, 82);
+  ctx.fillStyle = hpPct <= 0.35 ? '#ff6a6a' : '#f2f8ff';
+  ctx.font = '900 40px Archivo, Inter, system-ui, sans-serif';
+  ctx.fillText(String(Math.ceil(player.hp)), 28, 62);
   ctx.fillStyle = '#f2f8ff';
-  ctx.font = '800 19px Inter, system-ui, sans-serif';
-  ctx.fillText(String(Math.ceil(player.hp)), 182, 36);
-  ctx.fillText(String(Math.ceil(totalSh)), 182, 68);
+  ctx.fillText(String(Math.ceil(totalSh)), 28, 108);
+  vrBar(ctx, 118, 22, 176, 14, hpPct, hpPct <= 0.35 ? '#ff5d5d' : '#7be86a');
+  vrBar(ctx, 118, 68, 176, 14, shPct, '#4fc3ff');
+  // a wide bar for the number in the corner, and the total beside it
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(170,196,224,0.55)';
+  ctx.font = '700 14px Inter, system-ui, sans-serif';
+  ctx.fillText('/ ' + Math.ceil(player.maxHp), 118, 46);
+  ctx.fillText('/ ' + Math.ceil(maxSh), 118, 92);
 
-  // the gun in hand, middle
+  // a thin divider
+  ctx.fillStyle = 'rgba(122,200,255,0.16)';
+  ctx.fillRect(306, 22, 1, 152);
+
+  /* ---- the gun in hand: the middle ---- */
   const it = currentItem();
-  let mag = '—', res = '', name = 'EMPTY';
+  let mag = '—', res = '', name = 'EMPTY HANDS', kind = 'NOTHING IN HAND';
   if (it && it.kind === 'weapon') {
     const w = gunStats(it) || WEAPONS[it.type];
     name = String((w && w.name) || it.type || 'GUN').toUpperCase();
+    kind = String((w && w.kind) || '').toUpperCase();
     if (weaponUsesAmmo(it)) {
       mag = String(it.mag || 0);
       res = '/ ' + ((w && player.ammo[w.ammo]) || 0);
+      kind = 'AMMO · ' + String((w && w.ammo) || '').toUpperCase();
     } else if (w && w.melee) {
       mag = '∞';
       res = 'BLADE';
@@ -709,60 +736,97 @@ function vrPaintHud() {
   } else if (it && it.kind === 'heal') {
     name = 'HEAL';
     mag = 'x' + (it.count || 0);
+    kind = 'POCKET ITEM';
   } else if (it && it.kind === 'grenade') {
     name = 'GRENADE';
     mag = 'x' + (it.count || 0);
+    kind = 'POCKET ITEM';
   } else if (it) {
-    name = String(it.kind || '').toUpperCase();
+    name = String(itemLabel ? itemLabel(it) : it.kind || '').toUpperCase();
+    kind = 'POCKET ITEM';
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23f';
-  ctx.font = '900 44px Archivo, Inter, system-ui, sans-serif';
-  ctx.fillText(mag, 320, 54);
+  ctx.font = '900 62px Archivo, Inter, system-ui, sans-serif';
+  ctx.fillText(mag, 436, 82);
   if (res) {
-    ctx.fillStyle = 'rgba(210,226,240,0.82)';
-    ctx.font = '800 15px Inter, system-ui, sans-serif';
-    ctx.fillText(res, 320, 88);
-  }
-  ctx.fillStyle = 'rgba(160,190,220,0.72)';
-  ctx.font = '800 10px Inter, system-ui, sans-serif';
-  ctx.fillText(name, 320, 110);
-
-  // who is left and the storm, right
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(210,226,240,0.72)';
-  ctx.font = '800 11px Inter, system-ui, sans-serif';
-  ctx.fillText('ALIVE', 500, 22);
-  ctx.fillStyle = '#f2f8ff';
-  ctx.font = '900 28px Archivo, Inter, system-ui, sans-serif';
-  ctx.fillText(String(vrAliveCount()), 500, 44);
-  ctx.font = '800 12px Inter, system-ui, sans-serif';
-  if (!storm.active) {
-    ctx.fillStyle = 'rgba(210,226,240,0.72)';
-    ctx.fillText('STORM · OPEN', 500, 82);
-  } else if (storm.state === 'waiting') {
     ctx.fillStyle = 'rgba(210,226,240,0.78)';
-    ctx.fillText('STORM IN', 500, 78);
+    ctx.font = '800 20px Inter, system-ui, sans-serif';
+    ctx.fillText(res, 436, 122);
+  }
+  ctx.fillStyle = 'rgba(196,216,236,0.82)';
+  ctx.font = '800 17px Inter, system-ui, sans-serif';
+  ctx.fillText(vrFitText(ctx, name, 260), 436, 50);
+  ctx.fillStyle = 'rgba(150,182,212,0.5)';
+  ctx.font = '700 12px Inter, system-ui, sans-serif';
+  ctx.fillText(kind, 436, 150);
+
+  // the slots along the bottom of the gun column: what is in the bag
+  if (player.inv) {
+    const slots = 5, sw = 38, gap = 8;
+    const x0 = 436 - (slots * sw + (slots - 1) * gap) / 2;
+    for (let s = 0; s < slots; s++) {
+      const it2 = player.inv[s];
+      const on = s === player.slot;
+      ctx.fillStyle = on ? 'rgba(74,157,255,0.82)' : 'rgba(255,255,255,0.07)';
+      vrRoundRect(ctx, x0 + s * (sw + gap), 160, sw, 12, 5);
+      ctx.fill();
+    }
+  }
+
+  ctx.fillStyle = 'rgba(122,200,255,0.16)';
+  ctx.fillRect(566, 22, 1, 152);
+
+  /* ---- who is left and the storm: the right end ---- */
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(196,216,236,0.62)';
+  ctx.font = '800 15px Inter, system-ui, sans-serif';
+  ctx.fillText('ALIVE', W - 28, 34);
+  ctx.fillStyle = '#f2f8ff';
+  ctx.font = '900 52px Archivo, Inter, system-ui, sans-serif';
+  ctx.fillText(String(vrAliveCount()), W - 28, 68);
+  ctx.font = '800 16px Inter, system-ui, sans-serif';
+  if (!storm.active) {
+    ctx.fillStyle = 'rgba(196,216,236,0.62)';
+    ctx.fillText('STORM OPEN', W - 28, 108);
+  } else if (storm.state === 'waiting') {
+    ctx.fillStyle = 'rgba(196,216,236,0.72)';
+    ctx.fillText('STORM IN', W - 28, 104);
     ctx.fillStyle = '#ffd23f';
-    ctx.font = '900 20px Archivo, Inter, system-ui, sans-serif';
-    ctx.fillText(Math.ceil(Math.max(0, storm.timer)) + 's', 500, 100);
+    ctx.font = '900 30px Archivo, Inter, system-ui, sans-serif';
+    ctx.fillText(Math.ceil(Math.max(0, storm.timer)) + 's', W - 28, 128);
   } else if (storm.state === 'closing') {
     ctx.fillStyle = '#ff8a3c';
-    ctx.fillText('SHRINKING', 500, 78);
+    ctx.fillText('SHRINKING', W - 28, 104);
     ctx.fillStyle = '#f2f8ff';
-    ctx.font = '900 20px Archivo, Inter, system-ui, sans-serif';
-    ctx.fillText(fmtTime(storm.timer), 500, 100);
+    ctx.font = '900 30px Archivo, Inter, system-ui, sans-serif';
+    ctx.fillText(fmtTime(storm.timer), W - 28, 128);
   } else {
     ctx.fillStyle = '#ff8a3c';
-    ctx.fillText('FINAL CIRCLE', 500, 82);
+    ctx.fillText('FINAL CIRCLE', W - 28, 108);
+  }
+  // the Kill Leader, when there is one, under the storm
+  if (typeof killLeader !== 'undefined' && killLeader && killLeader.name) {
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = '800 13px Inter, system-ui, sans-serif';
+    ctx.fillText('♛ ' + vrFitText(ctx, killLeader.name, 170), W - 28, 154);
   }
 
-  // the frame the headset is actually getting: a slow session and a dead one
-  // look the same from inside, and they are not the same problem
-  ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(150,182,212,0.55)';
-  ctx.font = '800 10px Inter, system-ui, sans-serif';
-  ctx.fillText(vrPerfText(), 12, 113);
+  // the run: the Infinite Level, on the left edge under the health
+  if (typeof runPlaylist === 'function' && runPlaylist() && typeof infiniteLevelNow === 'function') {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(150,182,212,0.55)';
+    ctx.font = '800 12px Inter, system-ui, sans-serif';
+    ctx.fillText('INFINITE LVL ' + infiniteLevelNow() + ' · BEST ' +
+      (typeof infiniteBest === 'function' ? infiniteBest() : 0), 28, H - 18);
+  } else {
+    // the frame the headset is actually getting: a slow session and a dead one
+    // look the same from inside, and they are not the same problem
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(150,182,212,0.4)';
+    ctx.font = '800 11px Inter, system-ui, sans-serif';
+    ctx.fillText(vrPerfText(), 28, H - 18);
+  }
 }
 
 /* The test panel: the numbers, in the headset, in words. */
@@ -1219,10 +1283,12 @@ async function vrCheckSupport() {
    is the same ray the gun aims along, so what the dot covers is what the
    trigger takes. */
 
-const VR_MENU_CV_W = 768;
-const VR_MENU_CV_H = 470;
-const VR_MENU_W = 1.06;                 // metres across, in the headset
+const VR_MENU_CV_W = 900;
+const VR_MENU_CV_H = 640;
+const VR_MENU_W = 1.24;                 // metres across, in the headset
 const VR_MENU_H = VR_MENU_W * (VR_MENU_CV_H / VR_MENU_CV_W);
+const VR_PAGE_PLAY = 'play';
+const VR_PAGE_MODE = 'mode';
 
 /* The panel is up whenever the headset is in the lobby (or on an end card),
    and nowhere else: in a match the match HUD is the thing on the lenses. */
@@ -1255,33 +1321,74 @@ function vrBuildMenu() {
   webxr.menu = {
     cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh,
     rows: [], hover: -1, t: 0, ray: new THREE.Raycaster(), p: new THREE.Vector2(),
-    hit: new THREE.Vector3(), dirty: true,
+    hit: new THREE.Vector3(), dirty: true, page: VR_PAGE_PLAY,
   };
   return webxr.menu;
 }
 
-/* One pressable band on the panel: the painter records where it drew it, and
-   the ray test reads the same list, so the dot and the box cannot disagree. */
-function vrMenuRow(ctx, rows, id, label, value, x, y, w, h, tone) {
+/* A text run that fits its band: the canvas is a fixed width, and a weapon's
+   name is the one thing on this panel that is not written by us, so a long name
+   is trimmed by the pixel width it takes rather than by a character count. */
+function vrFitText(ctx, text, maxW) {
+  let s = String(text || '');
+  if (ctx.measureText(s).width <= maxW) return s;
+  while (s.length > 1 && ctx.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+  return s + '…';
+}
+
+/* A pressable band: the painter records where it drew it and the text it drew
+   there, and the ray test reads the same list, so the dot and the box cannot
+   disagree and the panel says what pressing it does. */
+function vrMenuRow(ctx, rows, id, label, value, x, y, w, h, tone, sub) {
   rows.push({ id: id, x: x, y: y, w: w, h: h });
   const hot = webxr.menu.hover === id;
-  const bg = hot ? 'rgba(74,157,255,0.92)' : (tone === 'primary' ? 'rgba(47,111,224,0.92)' : 'rgba(255,255,255,0.055)');
-  ctx.fillStyle = bg;
-  ctx.fillRect(x, y, w, h);
-  ctx.strokeStyle = hot ? 'rgba(255,255,255,0.55)' : 'rgba(122,178,255,0.28)';
+  const primary = tone === 'primary';
+  ctx.fillStyle = hot
+    ? (primary ? 'rgba(96,177,255,0.98)' : 'rgba(74,157,255,0.55)')
+    : (primary ? 'rgba(47,111,224,0.92)' : 'rgba(255,255,255,0.055)');
+  vrRoundRect(ctx, x, y, w, h, primary ? 16 : 12);
+  ctx.fill();
+  ctx.strokeStyle = hot ? 'rgba(255,255,255,0.6)' : 'rgba(122,178,255,0.24)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  vrRoundRect(ctx, x + 1, y + 1, w - 2, h - 2, primary ? 15 : 11);
+  ctx.stroke();
+
+  const valueW = value ? 240 : 0;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = tone === 'primary' || hot ? '#ffffff' : 'rgba(210,226,240,0.9)';
-  ctx.font = '800 ' + (tone === 'primary' ? 26 : 21) + 'px Inter, system-ui, sans-serif';
-  ctx.fillText(label, x + 18, y + h / 2 + 1);
+  ctx.fillStyle = primary || hot ? '#ffffff' : 'rgba(214,230,246,0.92)';
+  ctx.font = '800 ' + (primary ? 34 : 24) + 'px Inter, system-ui, sans-serif';
+  ctx.fillText(vrFitText(ctx, label, w - 36 - valueW), x + 20, y + (sub ? h * 0.4 : h / 2) + 1);
+  if (sub) {
+    ctx.fillStyle = 'rgba(176,202,232,0.72)';
+    ctx.font = '700 16px Inter, system-ui, sans-serif';
+    ctx.fillText(vrFitText(ctx, sub, w - 36 - valueW), x + 20, y + h * 0.74);
+  }
   if (value) {
     ctx.textAlign = 'right';
-    ctx.fillStyle = hot ? 'rgba(255,255,255,0.95)' : '#ffd23f';
-    ctx.font = '800 20px Inter, system-ui, sans-serif';
-    ctx.fillText(value, x + w - 18, y + h / 2 + 1);
+    ctx.fillStyle = hot ? '#ffffff' : '#ffd23f';
+    ctx.font = '800 ' + (primary ? 22 : 20) + 'px Inter, system-ui, sans-serif';
+    ctx.fillText(vrFitText(ctx, value, valueW), x + w - 20, y + h / 2 + 1);
   }
+}
+
+function vrRoundRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+/* One line of the mode list: the one queued is lit, and a mode whose pool is
+   not available right now says so in a word instead of being hidden. */
+function vrModeNote(mode) {
+  if (seasonIsClosed && seasonIsClosed()) return 'SEASON CLOSED';
+  if (mode === 'og' && typeof isOG === 'function' && isOG()) return 'OWN ISLAND';
+  return '';
 }
 
 function vrPaintMenu() {
@@ -1290,62 +1397,120 @@ function vrPaintMenu() {
   const ctx = m.ctx;
   const W = VR_MENU_CV_W, H = VR_MENU_CV_H;
   const rows = [];
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(6,11,18,0.93)';
+  ctx.textBaseline = 'middle';
+
+  // the backing plate
+  ctx.fillStyle = 'rgba(5,9,15,0.95)';
   ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(122,200,255,0.32)';
+  ctx.strokeStyle = 'rgba(122,200,255,0.28)';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, W - 2, H - 2);
+  // a soft wash at the top, so the panel reads as a lit surface, not a void
+  const wash = ctx.createLinearGradient(0, 0, 0, 190);
+  wash.addColorStop(0, 'rgba(42,96,180,0.34)');
+  wash.addColorStop(1, 'rgba(42,96,180,0)');
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, W, 190);
 
   // header
-  ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#4fc3ff';
-  ctx.font = '900 15px Inter, system-ui, sans-serif';
-  ctx.fillText('STORMFALL · VR', 24, 30);
+  ctx.fillStyle = '#5fd0ff';
+  ctx.font = '900 18px Inter, system-ui, sans-serif';
+  ctx.fillText('STORMFALL', 28, 34);
+  ctx.fillStyle = 'rgba(160,190,220,0.55)';
+  ctx.font = '700 16px Inter, system-ui, sans-serif';
+  ctx.fillText('CHAPTER ' + (typeof CHAPTER === 'number' ? CHAPTER : 2), 28 + 132, 34);
   ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(160,190,220,0.62)';
-  ctx.font = '800 13px Inter, system-ui, sans-serif';
-  ctx.fillText('v' + versionString(), W - 24, 30);
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#f2f8ff';
-  ctx.font = '900 34px Archivo, Inter, system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(160,190,220,0.6)';
+  ctx.fillText('v' + versionString(), W - 28, 34);
+
   const ending = state.phase === 'over';
-  ctx.fillText(ending ? 'MATCH OVER' : 'READY TO DROP', 24, 74);
-  ctx.fillStyle = 'rgba(160,190,220,0.72)';
-  ctx.font = '800 14px Inter, system-ui, sans-serif';
-  ctx.fillText(String(modeDef().name || 'BATTLE ROYALE'), 24, 104);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f5faff';
+  ctx.font = '900 46px Archivo, Inter, system-ui, sans-serif';
+  ctx.fillText(ending ? 'MATCH OVER' : 'READY TO DROP', 28, 84);
 
-  const x = 24, w = W - 48;
-  let y = 126;
-  const rowH = 52, gap = 10;
-  vrMenuRow(ctx, rows, 0, ending ? 'PLAY AGAIN' : 'DEPLOY', '', x, y, w, 62, 'primary');
-  y += 62 + gap;
-  vrMenuRow(ctx, rows, 1, 'MODE', String(modeDef().short || state.mode).toUpperCase(), x, y, w, rowH);
-  y += rowH + gap;
-  vrMenuRow(ctx, rows, 2, 'LOBBY SIZE', String(state.botsWanted) + ' BOTS', x, y, w, rowH);
-  y += rowH + gap;
-  vrMenuRow(ctx, rows, 3, ending ? 'LOBBY' : 'EXIT VR', '', x, y, w, rowH);
-  y += rowH + 16;
+  // the one status line: which page this is, and what the run will do
+  ctx.fillStyle = 'rgba(176,202,232,0.72)';
+  ctx.font = '700 17px Inter, system-ui, sans-serif';
+  const runNow = typeof runPlaylist === 'function' && runPlaylist() && typeof onARun === 'function' && onARun();
+  const line = m.page === VR_PAGE_MODE
+    ? 'PICK A MODE — THE ONE LIT IS WHAT DEPLOY DROPS YOU INTO'
+    : (runNow ? 'ON A RUN — DEPLOY INVADES A LIVE MATCH WITH THE LOADOUT YOU WON'
+      : (ending ? 'THE NEXT DEPLOY OPENS A FRESH LOBBY' : 'DEPLOY DROPS YOU INTO THE MATCH'));
+  ctx.fillText(vrFitText(ctx, line, W - 56), 28, 116);
 
-  ctx.fillStyle = 'rgba(150,182,212,0.6)';
-  ctx.font = '800 12px Inter, system-ui, sans-serif';
-  ctx.fillText('POINT WITH THE RIGHT HAND · TRIGGER TO PRESS · RIGHT STICK TURNS', 24, y);
+  ctx.fillStyle = 'rgba(122,200,255,0.3)';
+  ctx.fillRect(28, 140, W - 56, 1);
+
+  const x = 28, w = W - 56;
+  let y = 158;
+  if (m.page === VR_PAGE_MODE) {
+    // the mode list, two columns of four, from the game's own MODE_DEFS
+    const keys = MODE_KEYS.filter((k) => k !== 'fortnite' || typeof isFortnite === 'function');
+    const cols = 2, colW = (w - 14) / cols, rowH = 84, gap = 12;
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      const def = typeof modeDef === 'function' && state.mode === key ? modeDef() : MODE_DEFS[key];
+      const cx = x + (i % cols) * (colW + 14);
+      const cy = y + Math.floor(i / cols) * (rowH + gap);
+      const on = state.mode === key;
+      vrMenuRow(ctx, rows, 100 + i, vrFitText(ctx, def.name, colW - 40),
+        on ? 'LIT' : '', cx, cy, colW, rowH, on ? 'primary' : '', def.kicker || def.queue ? (def.queue ? def.queue(1) : '') : '');
+    }
+    const rowsN = Math.ceil(keys.length / cols);
+    y += rowsN * (rowH + gap) + 6;
+    vrMenuRow(ctx, rows, 2, 'BACK', '', x, Math.max(y, H - 190), w, 70);
+    vrMenuRow(ctx, rows, 3, 'DEPLOY', '', x, Math.max(y + 82, H - 92), w, 70, 'primary');
+  } else {
+    if (ending) {
+      vrMenuRow(ctx, rows, 0, 'PLAY AGAIN', '', x, y, w, 92, 'primary');
+      y += 92 + 12;
+    } else {
+      vrMenuRow(ctx, rows, 0, 'DEPLOY', '', x, y, w, 92, 'primary');
+      y += 92 + 22;
+    }
+    // the line the run is on: the run card's own words, or a fresh lobby
+    const note = ending && typeof canContinueRun === 'function' && canContinueRun()
+      ? 'CONTINUE RUN — ' + (typeof infiniteBest === 'function' ? 'BEST #' + infiniteBest() + ' · ' : '') +
+        'DROPS YOU INTO A LIVE MATCH'
+      : '';
+    vrMenuRow(ctx, rows, 1, 'MODE', String(modeDef().short || state.mode).toUpperCase(), x, y, w, 74, '', note);
+    y += 74 + 12;
+    vrMenuRow(ctx, rows, 2, 'LOBBY SIZE', String(state.botsWanted) + ' BOTS', x, y, w, 74);
+    y += 74 + 12;
+    vrMenuRow(ctx, rows, 3, ending ? 'LOBBY' : 'EXIT VR', '', x, y, w, 74);
+    y += 74 + 14;
+
+    if (ending && typeof canContinueRun === 'function' && canContinueRun() &&
+        !(typeof isOG === 'function' && isOG())) {
+      vrMenuRow(ctx, rows, 4, 'CONTINUE RUN', '', x, y, w, 78, 'primary');
+      y += 78 + 12;
+    }
+  }
+
+  // footer: how the panel is driven, and what the headset is getting
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(150,182,212,0.55)';
+  ctx.font = '800 15px Inter, system-ui, sans-serif';
+  ctx.fillText('RIGHT HAND POINTS · TRIGGER PRESSES · RIGHT STICK TURNS · LEFT STICK MOVES', 28, H - 26);
   if (webxr.frameMs > 0) {
-    ctx.fillStyle = 'rgba(150,182,212,0.42)';
-    ctx.fillText(vrPerfText(), 24, y + 20);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,182,212,0.4)';
+    ctx.fillText(vrPerfText(), W - 28, H - 26);
   }
 
   // the pointer: a dot where the right hand's ray meets the panel
   if (m.hover >= 0 || m.pointing) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(m.px, m.py, 5, 0, Math.PI * 2);
+    ctx.arc(m.px, m.py, 7, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(m.px, m.py, 11, 0, Math.PI * 2);
+    ctx.arc(m.px, m.py, 15, 0, Math.PI * 2);
     ctx.stroke();
   }
   m.rows = rows;
@@ -1378,6 +1543,8 @@ function vrMenuPoint() {
 
 const VR_MODE_CYCLE = ['br', 'duos', 'fortnite', 'ranked', 'reload', 'rumble', 'og'];
 function vrMenuPress(id) {
+  const m = webxr.menu;
+  if (!m) return;
   if (id === 0) {
     // the drop: the lobby's own DEPLOY, minus the first/third person card —
     // the headset is the eye, so there is nothing to ask
@@ -1395,6 +1562,7 @@ function vrMenuPress(id) {
     return;
   }
   if (id === 2) {
+    if (m.page === VR_PAGE_MODE) { m.page = VR_PAGE_PLAY; m.dirty = true; sfx('switch'); return; }
     const steps = [10, 20, 30, 40];
     const at = steps.indexOf(state.botsWanted);
     setBotCount(steps[(at + 1) % steps.length]);
@@ -1402,11 +1570,50 @@ function vrMenuPress(id) {
     return;
   }
   if (id === 3) {
+    if (m.page === VR_PAGE_MODE) {
+      m.page = VR_PAGE_PLAY;
+      // the page that was just picked is the one DEPLOY drops you into
+      sfx('click');
+      startMatch();
+      return;
+    }
     if (state.phase === 'over') { backToMenu(); sfx('click'); return; }
     sfx('switch');
     const s = webxr.session || (renderer.xr.getSession ? renderer.xr.getSession() : null);
     if (s) { try { s.end(); } catch (e) { /* already over */ } }
+    return;
   }
+  if (id === 4) {
+    // the run: the same thing the run card's own CONTINUE RUN does
+    if (typeof canContinueRun === 'function' && canContinueRun() &&
+        !(typeof isOG === 'function' && isOG())) {
+      sfx('click');
+      if (typeof continueInfiniteRun === 'function') continueInfiniteRun();
+    }
+    return;
+  }
+  if (id >= 100) {
+    // a mode in the list
+    const keys = MODE_KEYS.filter((k) => k !== 'fortnite' || typeof isFortnite === 'function');
+    const key = keys[id - 100];
+    if (!key) return;
+    setMode(key);
+    m.page = VR_PAGE_PLAY;
+    m.dirty = true;
+    sfx('switch');
+  }
+}
+
+/* The mode list is opened by the right stick press on the play page, and any
+   press leaves it: the list is a page of the same panel, so the dot that
+   hovers it is the dot that leaves it. */
+function vrMenuTogglePage() {
+  const m = webxr.menu;
+  if (!m) return;
+  m.page = m.page === VR_PAGE_MODE ? VR_PAGE_PLAY : VR_PAGE_MODE;
+  m.hover = -1;
+  m.dirty = true;
+  sfx('switch');
 }
 
 /* Once a frame, while the panel is up: point, press, repaint when it changed. */
@@ -1420,6 +1627,9 @@ function vrMenuFrame(dt) {
   const press = vrBtn(rg, 0);
   if (press && !webxr.menuLatch && m.hover >= 0) vrMenuPress(m.hover);
   webxr.menuLatch = press;
+  // the right stick press flips the play page to the mode list, as the lobby's
+  // own left/right press does in a match
+  if (vrEdge('menuPage', vrBtn(rg, 3))) vrMenuTogglePage();
   m.t += dt;
   if (m.dirty || m.t > 0.5) {
     m.t = 0;
