@@ -28,7 +28,13 @@ function botWeaponType(level) {
   return pick(lootPoolForMode().filter((t) => !WEAPONS[t].melee));
 }
 
-function botDmgMul() { return 0.42 + state.botTier * 0.3; }
+function botDmgMul() {
+  const m = 0.42 + state.botTier * 0.3;
+  // a FORTNITE bot hits softer than the chapter's: the Mini BR is a quarter
+  // the island with the same lobby on it, so bots meet you far more often and
+  // one life is the whole match (01-config.js, FN_BOT_DMG_MUL)
+  return isFortnite() ? m * FN_BOT_DMG_MUL : m;
+}
 
 /* Bots on the big island hit each other more gently, so the lobby thins at a
    steady pace instead of collapsing in the first minutes. The bigger the
@@ -140,7 +146,11 @@ function spawnBot(i) {
   const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
   const y = 160 + Math.random() * 90;
   const tier = state.botTier || 0;
-  const skill = clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
+  // FORTNITE's bots aim looser than the chapter's: the Mini BR is a quarter the
+  // island with the whole lobby on it, and one life is the whole match
+  const skill = isFortnite()
+    ? clamp(FN_BOT_SKILL + tier * FN_BOT_SKILL_TIER + (Math.random() - 0.5) * 0.14, 0.2, FN_BOT_SKILL_MAX)
+    : clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
 
   const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'bot' + bots.length);
   rig.group.position.set(x, y, z);

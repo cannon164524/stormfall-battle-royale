@@ -348,6 +348,14 @@ const minecart = {
 const FN_HARVEST_PER_SWING = 6;         // materials a pickaxe swing takes from a prop
 const FN_MAT_START = 0;                  // materials a body drops in with
 const FN_BUILD_COST = 10;                // materials one piece costs
+/* The bots on the Mini BR: a quarter the island with the whole lobby on it,
+   one life the match, and the invasion on top — so its bots hit softer than
+   the chapter's, aim looser, and only a few of them turn Infinite. */
+const FN_BOT_DMG_MUL = 0.55;             // a FORTNITE bot's damage, against the chapter's
+const FN_BOT_SKILL = 0.26;               // a FORTNITE bot's aim floor (the chapter's 0.36)
+const FN_BOT_SKILL_TIER = 0.32;          // ... and how far the lobby tier raises it (0.58)
+const FN_BOT_SKILL_MAX = 0.84;           // ... and the sharpest a FORTNITE bot aims
+const FN_BOT_INFINITES = 3;              // Infinites an invasion turns on the Mini BR
 const fortnite = {
   pox: 0,                 // the map's own stream, so both screens agree
 };

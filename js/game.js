@@ -363,6 +363,14 @@ const minecart = {
 const FN_HARVEST_PER_SWING = 6;         // materials a pickaxe swing takes from a prop
 const FN_MAT_START = 0;                  // materials a body drops in with
 const FN_BUILD_COST = 10;                // materials one piece costs
+/* The bots on the Mini BR: a quarter the island with the whole lobby on it,
+   one life the match, and the invasion on top — so its bots hit softer than
+   the chapter's, aim looser, and only a few of them turn Infinite. */
+const FN_BOT_DMG_MUL = 0.55;             // a FORTNITE bot's damage, against the chapter's
+const FN_BOT_SKILL = 0.26;               // a FORTNITE bot's aim floor (the chapter's 0.36)
+const FN_BOT_SKILL_TIER = 0.32;          // ... and how far the lobby tier raises it (0.58)
+const FN_BOT_SKILL_MAX = 0.84;           // ... and the sharpest a FORTNITE bot aims
+const FN_BOT_INFINITES = 3;              // Infinites an invasion turns on the Mini BR
 const fortnite = {
   pox: 0,                 // the map's own stream, so both screens agree
 };
@@ -13243,7 +13251,13 @@ function botWeaponType(level) {
   return pick(lootPoolForMode().filter((t) => !WEAPONS[t].melee));
 }
 
-function botDmgMul() { return 0.42 + state.botTier * 0.3; }
+function botDmgMul() {
+  const m = 0.42 + state.botTier * 0.3;
+  // a FORTNITE bot hits softer than the chapter's: the Mini BR is a quarter
+  // the island with the same lobby on it, so bots meet you far more often and
+  // one life is the whole match (01-config.js, FN_BOT_DMG_MUL)
+  return isFortnite() ? m * FN_BOT_DMG_MUL : m;
+}
 
 /* Bots on the big island hit each other more gently, so the lobby thins at a
    steady pace instead of collapsing in the first minutes. The bigger the
@@ -13355,7 +13369,11 @@ function spawnBot(i) {
   const x = Math.cos(ang) * rad, z = Math.sin(ang) * rad;
   const y = 160 + Math.random() * 90;
   const tier = state.botTier || 0;
-  const skill = clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
+  // FORTNITE's bots aim looser than the chapter's: the Mini BR is a quarter the
+  // island with the whole lobby on it, and one life is the whole match
+  const skill = isFortnite()
+    ? clamp(FN_BOT_SKILL + tier * FN_BOT_SKILL_TIER + (Math.random() - 0.5) * 0.14, 0.2, FN_BOT_SKILL_MAX)
+    : clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
 
   const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'bot' + bots.length);
   rig.group.position.set(x, y, z);
@@ -20281,8 +20299,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 20 };
-const VERSION_PREV = '12.19.0';
+const VERSION = { season: 12, release: 21 };
+const VERSION_PREV = '12.20.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -30322,7 +30340,10 @@ function infiniteLeft() {
    climbing a little with every level the Run holds. */
 function infiniteShowdownChance(level) {
   const lvl = level === undefined ? infiniteLevelNow() : level;
-  return clamp(0.08 + 0.03 * Math.max(0, lvl - 1), 0.08, 0.45);
+  const p = clamp(0.08 + 0.03 * Math.max(0, lvl - 1), 0.08, 0.45);
+  // the Mini BR is a quarter the island with the whole lobby on it: a Showdown,
+  // which turns every survivor Infinite, is rarer there
+  return isFortnite() ? p * 0.5 : p;
 }
 
 /* ---------------- the Infinite Royale track ---------------- */
@@ -30518,7 +30539,8 @@ function infiniteMakeBot(b, rnd, rpick) {
   b.shield = 100;
   b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl));
   // an Infinite is the best fighter on the island: no other bot aims sharper
-  b.skill = 0.99;
+  // (and on the Mini BR a little less sharp than on the chapter's island)
+  b.skill = isFortnite() ? 0.86 : 0.99;
   // an Infinite Rarity gun: the top tier of the season, out of the live pool —
   // FORTNITE's own Infinites carry its own guns at its own Infinite rung
   if (!isOG() && !isGunGame()) {
@@ -30607,10 +30629,14 @@ function infiniteInvasionJoin(ax, az, rr) {
   const survivor = {};
   for (let i = 0; i < keep; i++) survivor[order[i]] = true;
   // the Infinites: a Showdown has no cap — every survivor is one; an invasion
-  // brings at most twelve into the match, the invader among them
+  // brings at most twelve into the match, the invader among them — and on the
+  // Mini BR only a few, so the island is not wall to wall with them
   let infCount = 0;
   if (invMatch.showdown) infCount = keep;
-  else infCount = Math.min(INF_MAX_INVADERS - 1, keep, Math.max(1, Math.round(keep * (0.2 + rnd() * 0.35))));
+  else {
+    const cap = isFortnite() ? FN_BOT_INFINITES : INF_MAX_INVADERS - 1;
+    infCount = Math.min(cap, keep, Math.max(1, Math.round(keep * (0.2 + rnd() * 0.35))));
+  }
   const isInf = {};
   for (let i = 0; i < infCount; i++) isInf[order[i]] = true;
   invMatch.bots = infCount;
@@ -30934,8 +30960,11 @@ function infiniteMidInvasion() {
     const j = Math.floor(rnd() * (i + 1));
     const t = order[i]; order[i] = order[j]; order[j] = t;
   }
+  // a Showdown turns every survivor Infinite; an invasion at most twelve, and
+  // on the Mini BR only a few (FN_BOT_INFINITES) so the island stays playable
+  const cap = showdown ? order.length : (isFortnite() ? FN_BOT_INFINITES : INF_MAX_INVADERS);
   const count = showdown ? order.length
-    : Math.max(1, Math.min(order.length, INF_MAX_INVADERS,
+    : Math.max(1, Math.min(order.length, cap,
       Math.round(order.length * (0.25 + rnd() * 0.2))));
 
   invMatch.active = true;

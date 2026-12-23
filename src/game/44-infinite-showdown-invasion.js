@@ -98,7 +98,10 @@ function infiniteLeft() {
    climbing a little with every level the Run holds. */
 function infiniteShowdownChance(level) {
   const lvl = level === undefined ? infiniteLevelNow() : level;
-  return clamp(0.08 + 0.03 * Math.max(0, lvl - 1), 0.08, 0.45);
+  const p = clamp(0.08 + 0.03 * Math.max(0, lvl - 1), 0.08, 0.45);
+  // the Mini BR is a quarter the island with the whole lobby on it: a Showdown,
+  // which turns every survivor Infinite, is rarer there
+  return isFortnite() ? p * 0.5 : p;
 }
 
 /* ---------------- the Infinite Royale track ---------------- */
@@ -294,7 +297,8 @@ function infiniteMakeBot(b, rnd, rpick) {
   b.shield = 100;
   b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl));
   // an Infinite is the best fighter on the island: no other bot aims sharper
-  b.skill = 0.99;
+  // (and on the Mini BR a little less sharp than on the chapter's island)
+  b.skill = isFortnite() ? 0.86 : 0.99;
   // an Infinite Rarity gun: the top tier of the season, out of the live pool —
   // FORTNITE's own Infinites carry its own guns at its own Infinite rung
   if (!isOG() && !isGunGame()) {
@@ -383,10 +387,14 @@ function infiniteInvasionJoin(ax, az, rr) {
   const survivor = {};
   for (let i = 0; i < keep; i++) survivor[order[i]] = true;
   // the Infinites: a Showdown has no cap — every survivor is one; an invasion
-  // brings at most twelve into the match, the invader among them
+  // brings at most twelve into the match, the invader among them — and on the
+  // Mini BR only a few, so the island is not wall to wall with them
   let infCount = 0;
   if (invMatch.showdown) infCount = keep;
-  else infCount = Math.min(INF_MAX_INVADERS - 1, keep, Math.max(1, Math.round(keep * (0.2 + rnd() * 0.35))));
+  else {
+    const cap = isFortnite() ? FN_BOT_INFINITES : INF_MAX_INVADERS - 1;
+    infCount = Math.min(cap, keep, Math.max(1, Math.round(keep * (0.2 + rnd() * 0.35))));
+  }
   const isInf = {};
   for (let i = 0; i < infCount; i++) isInf[order[i]] = true;
   invMatch.bots = infCount;
@@ -710,8 +718,11 @@ function infiniteMidInvasion() {
     const j = Math.floor(rnd() * (i + 1));
     const t = order[i]; order[i] = order[j]; order[j] = t;
   }
+  // a Showdown turns every survivor Infinite; an invasion at most twelve, and
+  // on the Mini BR only a few (FN_BOT_INFINITES) so the island stays playable
+  const cap = showdown ? order.length : (isFortnite() ? FN_BOT_INFINITES : INF_MAX_INVADERS);
   const count = showdown ? order.length
-    : Math.max(1, Math.min(order.length, INF_MAX_INVADERS,
+    : Math.max(1, Math.min(order.length, cap,
       Math.round(order.length * (0.25 + rnd() * 0.2))));
 
   invMatch.active = true;
