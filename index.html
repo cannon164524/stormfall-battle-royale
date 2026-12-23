@@ -1630,15 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.9.0</b>
+        <b id="wnVersion">v12.10.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.8.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.9.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>VR STARTS CLEANLY — AND SAYS WHAT IS MISSING</b> — the WebGL context now asks to be XR compatible when it is made, so pressing ENTER VR no longer makes three switch GPUs and lose the context (the "page not responding" stall on Windows). The headset renders a little under its full resolution, the page's DOM HUD (nameplates, last-foe markers, crosshair, damage numbers, minimap) is skipped while VR presents so the frame belongs to the eye, and a frame error no longer stops the loop — it is logged and shown on the VR card. No headset is now told apart from no OpenXR runtime: start SteamVR or Quest Link (Quest Link: Settings → General → OpenXR Runtime → Set Meta Quest Link as active) and press ENTER VR; a seated-only runtime falls back to a head-height space. The Quest 3 layout from 12.8 is unchanged: right trigger fires, right grip steadies the aim, left stick moves, right stick snap-turns, A jumps, B reloads, X interacts, Y heals.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — VR with motion controls on the Quest 3 layout (12.8), the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone with no caldera bosses on the Mini BR and a marked player hunted by a capped handful of bots (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
+      <li><span class="wnTag">01</span><div><b>A LATE BOOT TAKES "CANNOT CONNECT" DOWN</b> — on a slow first load (the Quest's browser, a thin laptop) the module can arrive after the nine-second watchdog has already shown CANNOT CONNECT: the boot now clears the card, so a working game is not left wearing an error. The VR start-up fixes from 12.9 stay: an XR-compatible context (no GPU switch at ENTER VR), lighter headset frames, the frame loop kept alive on an error, and the OpenXR runtime named when no headset is found.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM THE LAST BUILD</b> — VR starts cleanly and says what is missing (12.9), VR with motion controls on the Quest 3 layout (12.8), the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
