@@ -9824,10 +9824,12 @@ body.gulag-black > :not(canvas):not(#gulagVeil):not(#gulagCap) {
 }
 #gulagCap.hide { display:none; }
 #gulagCap b { display:block; font-size:.72em; letter-spacing:.14em; color:#ff8a96; margin-bottom:3px; }
-#spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet { display:none; }
+/* The ascent is the 3D show with nothing over it: the word and the run card
+   wait, and only the run card comes up once the climb is done. */
+#spaceCine .scStars, #spaceCine .scWarp, #spaceCine .scPlanet, #spaceCine .scCleared { display:none; }
 #spaceCine .scRun { pointer-events:auto; }
-/* The win's word effect: it sits over the top of the ascent, and it leaves as
-   soon as the run menu takes the screen. */
+/* The win's word effect: kept for the stylesheet's record, not drawn over the
+   ascent any more (the UI waits for the run card). */
 .scCleared {
   position:absolute; left:50%; top:5.5%; transform:translateX(-50%);
   font-family:var(--display); font-style:italic; font-weight:800;
@@ -17043,14 +17045,10 @@ body.perf #adminMid { animation: none; }
     radial-gradient(80% 46% at 50% 104%, rgba(255, 47, 208, .5), transparent 62%),
     linear-gradient(180deg, rgba(3, 2, 12, .5) 0%, transparent 34%, transparent 66%, rgba(3, 2, 12, .55) 100%);
 }
-#irCine[data-stage="banner"] .irBanner,
-#irCine[data-stage="results"] .irResults,
-#irCine[data-stage="dive"] .irDive { display: block; }
-/* the banner's type and the dive's badge leave just before their beat does:
-   the exit's delay is IR_CINE's own clock, set on the block from JS */
-#irCine[data-stage="banner"] .irBanner { animation: irStageOut .34s ease var(--ir-banner-exit) forwards; }
-#irCine[data-stage="dive"] .irDive { animation: irStageOut .34s ease var(--ir-dive-exit) forwards; }
-@keyframes irStageOut { to { opacity: 0; } }
+/* The type lands after the win's animation is done: the banner beat, the lift
+   and the dive are the 3D show with nothing over them, and the results screen
+   (with CONTINUE RUN on it) is what comes up when the climb has finished. */
+#irCine[data-stage="results"] .irResults { display: block; }
 
 /* The illustrations the earlier DOM version drew are off: the 3D scene
    draws the wave, the streaks, the rings, the stars, the clouds, the portal,

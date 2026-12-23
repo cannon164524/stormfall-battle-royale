@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.23.0. It used to be one `index.html` file with
+A third-person battle royale, v12.24.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.23.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.24.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.23.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.24.0.exe` — the portable one, no install, just play.
 
-The `12.23.0` is the version in `package.json`; every build names its exes,
+The `12.24.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.24.0` follows `12.23.0`);
+every change and runs past nine inside one season (`12.25.0` follows `12.24.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.23.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.24.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -180,24 +180,26 @@ is hidden under the portal's white flash (`irCamFollow(..., snap)`). Reduce
 motion snaps every beat to its resting state. `irHoldsBody()` keeps the match's
 own camera and player update off the body until the impact.
 
-**The world is soft light; the words are crisp DOM.** Every effect in the
+**The world is soft light; the words are crisp DOM — and they wait for the
+animation.** Every effect in the
 scene is an additive sprite on one of four blurred canvas textures
 (`irGlowTex`, `irStreakTex`, `irRingTex`, `irStarTex`) — a glow, a streak, a
 ring and a star — so nothing in the sequence is a box or a cylinder. The type
 is the DOM in `#irCine` (`index.html`, styled in `css/game.css`), shown by the
-overlay's `data-stage`: the banner (`#1`, the `INFINITE ROYALE` plate, the
-level badge counting up, `RUN CONTINUED!`), the results (`#1` and the mode's
-name top centre, the level badge top right, the squad in a party, and the two
-buttons with the run's line) and the dive's `∞` badge and aim line. Every
-colour it uses and
+overlay's `data-stage`, and only one stage draws words: the **results** screen
+(`#1` and the mode's name top centre, the level badge top right, the squad in a
+party, and the two buttons with the run's line). The banner beat, the lift and
+the dive are the 3D show with no UI over them at all; the results land when the
+climb is done, and pressing CONTINUE RUN takes them off again before the fall
+starts, so the portal and the dive play clean. Every colour it uses and
 every word it says is set from `IR_CINE` through the block's custom properties
-and its text nodes (`irBindDom`), and the cue for the type to leave is
-`IR_CINE`'s beat clock too (`--ir-banner-exit`, `--ir-dive-exit`).
+and its text nodes (`irBindDom`). In a headset the panel's own end card waits
+the same way (`vrMenuUp`).
 
 1. **banner** (1.7 s) — over the live island, under the player's real rig: a
    magenta wave rolls out flat along the ground, embers lift off and burn
    out, a pink point light burns the silhouette while the storm's dark swings
-   over to daylight, and the DOM banner slams in over it.
+   over to daylight. No type over it.
 2. **lift** (4.6 s) — the body leaves the island on a smoothstep and rises
    `climb` (420 m) on a column of soft light that fades as the island drops
    out of sight; streaks slip down past the lens, rings of light swell and
@@ -214,7 +216,8 @@ and its text nodes (`irBindDom`), and the cue for the type to leave is
    ahead of the body, a comet is driven into its middle, and the lens pushes
    in as the whole frame goes white.
 5. **dive** (5 s) — the flash clears into the plunge and the body is a
-   fireball now: a white-hot core inside a shell of cyan, blue, magenta and
+   fireball now (no UI over the fall: the results screen left when CONTINUE RUN
+   was pressed): a white-hot core inside a shell of cyan, blue, magenta and
    violet (`fireSize`), ribbons of colour turning round it (`fireSwirl`,
    `fireSpin`), embers shed off it (`fireEmbers`) and a tail of light
    streaming up behind it (`fireTail`). The rig is hidden for the whole fall
@@ -483,7 +486,7 @@ layout (xr-standard: `buttons[0]` trigger, `[1]` grip, `[3]` thumbstick press,
 | Controller | Input | In Stormfall VR |
 | --- | --- | --- |
 | Right | Trigger | Fire — hold for autos, tap for semi |
-| Right | Grip (squeeze) | Steady aim (tighter spread, walk slows to 3.6 m/s) — with a scoped gun, brings up its scope |
+| Right | Grip (squeeze) | Steady aim (tighter spread, walk slows to 3.6 m/s) — the scope is not a button: bring the sight to your eye |
 | Right | Thumbstick ← → | Snap turn 30° |
 | Right | Thumbstick press | Next weapon slot — or wall/floor/ramp while build mode is on |
 | Right | A | Jump / mantle |
@@ -495,11 +498,13 @@ layout (xr-standard: `buttons[0]` trigger, `[1]` grip, `[3]` thumbstick press,
 | Left | Y | Quick heal |
 | Left | Thumbstick press | Toggle build mode |
 
-`aimOrigin`/`aimDir` return the right hand's pointing ray while VR is
-presenting and the lens otherwise, so every round, grenade, pocket item, melee
-swing and grapple leaves along the controller (`13-combat.js`, `15-grenades.js`,
-`24-camera…js`), and the weapon model (`fpView.root`) hangs on the right hand's
-ray space with the flat eye's sight ring hidden. The body is hidden as in first
+`aimOrigin`/`aimDir` return the gun's sight line while VR is
+presenting — the right hand's pointing ray, lifted `VR_SIGHT_UP` (6 cm) to the
+barrel line the model's own sight is put on — and the lens otherwise, so every
+round, grenade, pocket item, melee swing and grapple leaves along the sight
+(`13-combat.js`, `15-grenades.js`, `24-camera…js`), and the weapon model
+(`fpView.root`) hangs on the right hand's ray space with the flat eye's sight
+ring hidden. The body is hidden as in first
 person, the head's yaw moves the player (left stick is head-relative), and a
 small canvas HUD (`CanvasTexture` on a quad 0.95 m ahead) shows health, shield,
 ammo, who is left and the storm — the page's own HUD is hidden by `body.vr-mode`
@@ -514,7 +519,12 @@ with a header, **DEPLOY**, the mode (the right stick opens the full mode list,
 two columns of eight, from the game's own `MODE_DEFS`), the party (see below),
 the lobby size and **EXIT VR**; on the end card it offers **CONTINUE RUN**
 beside PLAY AGAIN, so an Infinite Royale carries on from the headset as it does
-on screen, and the run's record and the Kill Leader ride it too. A weapon's name
+on screen, and the run's record and the Kill Leader ride it too. The panel
+waits for a win's animation: it stays down while the win plays out (and for the
+beat before it starts), comes up only once the sequence is done and the run is
+asking for CONTINUE RUN, and pressing CONTINUE RUN puts it away again before
+the fall to the next match starts — and in a party the row says which side is
+ready (`vrMenuUp`). A weapon's name
 is trimmed to its pixel width (`vrFitText`) rather than by a character count.
 The panel is hung 1.12 m in front of the eye on a `CanvasTexture`,
 pointed at with the right hand's ray and pressed with its trigger — the pointer
@@ -560,22 +570,42 @@ that faces the eyes (`vrDamageAdd`, `vrDamageTick`, 62-webxr.js), stacking on
 the same target, blue for shield, gold for a headshot, keeping its size on the
 eye, and fading after a second — the Damage Numbers switch turns both off.
 
-The aim is drawn in the headset as well as read from it. A reticle billboard
-sits in the world on the point the round would land — the right hand's ray
-through the same `hitTest` the shot runs (`vrReticleUpdate`, `vrBuildReticle`),
-so it rests on the ground, a wall or a body exactly where the round goes; it
-keeps its size on the eye at any range, turns red over an enemy (`hitTest`'s
-`bot` or `host`), fades past three quarters of the gun's range, and is put away
-while the scope is up. Holding the right grip with a scoped gun brings the flat
-game's scope into the headset (`vrScopeUpdate`, `vrPaintScope`, `vrScopeZoom`):
-a head-locked canvas draws what the DOM overlay draws — the black tube and lens
-ring of a sniper or marksman, the duplex crosshair, mil ticks and dot, the red
-dot's ring, and the zoom label — the held gun model is put away, and the eyes'
-view zooms the way the flat camera's fov does: each XR eye's projection is
-scaled by the gun's `scopedFov` just before the frame draws, with the overlay
-and the HUD counter-scaled so they stay put on the eye. While the scope is past
-halfway up, `aimOrigin`/`aimDir` are the eyes rather than the hand, so the
-round goes straight down the middle of the lens.
+The optics in the headset are real things on the gun, the way **Population:
+One** does them, not a button. Every gun carries its own sight on the barrel
+line above the hand (`vrSightModel`): a ring and a post on an iron-sighted gun,
+a holographic window with a red dot or a chevron in it on a red dot, or a scope
+tube with an eyepiece behind and an objective in front on a sniper or a
+marksman. Aiming is physical (`vrSightUpdate`, `vrSightAlign`): bring the sight
+up to your eye, put your eye behind it — either eye counts — and look along
+the barrel. Each sight has its own window: the eye has to be within its box of
+the barrel's line and its eye relief, with the head looking along the gun; a
+wider set of windows holds a sight up once it is up, so a shaky hand does not
+drop a scope every other frame.
+
+- **Hip.** The floating reticle — a billboard in the world on the point the
+  round would land, the sight line through the same `hitTest` the shot runs
+  (`vrReticleUpdate`, `vrBuildReticle`), the same size on the eye at any
+  range, red over an enemy (`hitTest`'s `bot` or `host`), faded past three
+  quarters of the gun's range — is the hip crosshair. It goes the moment the
+  sight is up.
+- **Holo (red dot, chevron).** The reticle is a hologram: it hangs along the
+  barrel's own line from the eye, at 2 m (`vrBuildHolo`, `vrPaintHolo`), for as
+  long as the window is being looked through. Zero parallax: what it covers is
+  what the round hits, and the window moves around it as your head does.
+  Nothing is magnified.
+- **Iron.** The ring and the post, now on the gun itself: line the eye up and
+  the hip crosshair goes; there is no reticle but the posts.
+- **Scope (sniper, marksman).** Only while the eye is actually at the eyepiece
+  does the flat game's scope take over (`vrScopeUpdate`, `vrPaintScope`,
+  `vrScopeZoom`): a head-locked canvas draws the black tube and lens ring, the
+  duplex crosshair, mil ticks, dot and zoom label, the held gun model is put
+  away, and the eyes' view zooms the way the flat camera's fov does — each XR
+  eye's projection is scaled by the gun's `scopedFov` just before the frame
+  draws, with the overlay and the HUD counter-scaled so they stay put on the
+  eye. While the scope is past halfway up, `aimOrigin`/`aimDir` are the eyes
+  rather than the gun, so the round goes straight down the middle of the lens
+  and you aim with your head, the way the scope reads. Take your head away and
+  it is a tube on a gun again.
 
 VR is on foot only in every
 mode (the gulag included); the bus, cars, kill cam, space room and menu keep
@@ -1422,12 +1452,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.23.0` today) with
+publishes the release for the version in `package.json` (`v12.24.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.23.0 → 12.24.0): "version" in package.json,
+# bump the release by one (12.24.0 → 12.25.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1445,7 +1475,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.23.0 && git push origin v12.23.0`), through `release.yml`. The version and
+v12.24.0 && git push origin v12.24.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

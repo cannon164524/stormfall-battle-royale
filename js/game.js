@@ -20299,8 +20299,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 23 };
-const VERSION_PREV = '12.22.0';
+const VERSION = { season: 12, release: 24 };
+const VERSION_PREV = '12.23.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38785,12 +38785,18 @@ function fnPickaxeSwing() {
    other screen every beat (vrNetPose), which poses that body's arms on the
    flat rig (vrPoseRig): the flat player sees the controllers move.
 
-   The aim is drawn in the headset as well as read from it: a small reticle sits
-   in the world on the point the round would land (the same hitTest the shot
-   runs, red over an enemy), and holding the right grip with a scoped gun brings
-   up the flat game's scope — the eyes' view zoomed by the gun's scoped fov,
-   with the tube mask, reticle and zoom label on a head-locked canvas in front
-   of them, and the round going through the middle of the lens.
+   The optics are real things on the gun, the way Population: One does them, not
+   a button: each gun carries its own sight on the barrel line above the hand —
+   an iron ring and post, a holographic window with a red dot or a chevron in
+   it, or a scope tube. Aiming is physical. Bring the sight up to your eye, put
+   your eye behind it and look along the barrel: the floating hip reticle — the
+   same point in the world the shot would land on, through hitTest — goes away,
+   the holo reticle hangs along the barrel's own line from your eye (zero
+   parallax: what it covers is what the round hits), and a sniper's or
+   marksman's scope blacks out the world around the lens and magnifies it (the
+   eyes' own projections scaled by the gun's scoped fov) for as long as the eye
+   is actually at the eyepiece. Take your head away and it is a tube on a gun
+   again.
 
    Touch Plus layout (xr-standard): buttons[0] trigger, [1] grip, [3]
    thumbstick press, [4] A / X, [5] B / Y; the stick is axes[2] / axes[3].
@@ -38909,6 +38915,14 @@ const webxr = {
   reticle: null,
   scope: null,
   scopeAmt: 0,
+  // the optic on the gun and the eye behind it (vrSightUpdate): which sight
+  // is on the gun, whether the eye is lined up through it, and how far up it
+  // is — plus the holographic reticle that floats along the barrel
+  sight: null,
+  sightKind: '',
+  sightOn: false,
+  aimAmt: 0,
+  holo: null,
   menu: null,                         // the lobby panel in the headset (vrBuildMenu)
   menuLatch: false,
   note: '',                           // a line the panel says for a moment (vrSay)
@@ -39241,8 +39255,11 @@ function vrUpdatePose() {
     webxr.right.visible = true;
     webxr.vP.setFromMatrixPosition(handM);
     webxr.vQ.setFromRotationMatrix(handM);
-    webxr.aim.origin.copy(webxr.vP);
     webxr.aim.dir.set(0, 0, -1).applyQuaternion(webxr.vQ);
+    // the round leaves along the gun's sight line, not the hand: the optic sits
+    // VR_SIGHT_UP over the controller, where the model's sight is put
+    webxr.aim.origin.copy(webxr.vP)
+      .addScaledVector(vrSight.up.set(0, 1, 0).applyQuaternion(webxr.vQ), VR_SIGHT_UP);
     webxr.aim.active = true;
     webxr.rightPos.copy(webxr.vP);
     webxr.rightQuat.copy(webxr.vQ);
@@ -39537,8 +39554,16 @@ function vrGunUpdate(dt) {
   const type = player.using ? 'heal' : (holding ? (holding.kind === 'weapon' ? holding.type : holding.kind) : null);
   if (type !== v.type) fpSetType(type);
   // the ring and the post are built for the flat eye: in the hand they would
-  // sit in the wrong plane
+  // sit in the wrong plane (the headset's own iron ring, holo frame and scope
+  // tube are on the gun instead — vrSightUpdate)
   v.sights.visible = false;
+  // the gun rides on the hand with the sight line on the aim line: fpSetType
+  // places the model for the flat eye, so it is lifted here until the optic is
+  // exactly VR_SIGHT_UP above the controller and the muzzle is the model's own
+  if (v.gun && v.gun.children.length) {
+    v.gun.children[0].position.y = VR_SIGHT_UP - v.sight;
+  }
+  if (v.flash) v.flash.position.set(0, VR_SIGHT_UP - v.sight + 0.01, -v.tip * FP_SCALE);
   // the gun sits on the controller that holds it: the aim ray starts there, so
   // the barrel is the aim line, not a model held off to one side of it
   const kick = v.kick * v.kick * FP_RECOIL;
@@ -39702,24 +39727,59 @@ function vrDamageTick() {
   }
 }
 
-/* ---------------- the crosshair in the world, and the scope lens ----------------
+/* ---------------- the sights on the gun, and the crosshair in the world ----------------
    A headset has neither the page's screen nor its fixed pixels, so the DOM
-   crosshair and the DOM scope overlay are drawn into the world instead.
+   crosshair and the DOM scope overlay cannot be used. Instead the optic is a
+   real thing on the gun — Population: One's way of doing it — and aiming is
+   done with the head and the hand:
 
-   The crosshair is a small billboard on the point the shot would land: the aim
-   ray through the same hitTest the round runs (13-combat), so it sits on the
-   ground, a wall or a body exactly where the round goes. It keeps its size on
-   the eye at any range, turns red over an enemy, and is put away while the
-   scope is up, since the lens has a crosshair of its own.
+   every gun carries its own sight on the barrel line VR_SIGHT_UP above the
+   controller: a ring and a post on an iron-sighted gun, a holographic window
+   with a red dot or a chevron in it, or a scope tube with an eyepiece behind
+   and an objective in front (vrSightModel). Bringing the sight up to the eye
+   and putting the eye behind it, looking along the barrel, is what sights it
+   (vrSightAlign): the sight's eye-side point is anchored on the gun, and the
+   eye — either eye, or between them — has to be within the sight's box of the
+   barrel's line, within its eye relief, with the head looking along the gun.
+   A wider set of windows holds a sight up once it is up, so a shaky hand does
+   not drop the scope every other frame.
 
-   A scoped gun held to the eye (the right grip, as the flat game's steady aim)
-   brings the flat game's scope into the headset: a head-locked canvas with the
-   same tube mask, duplex reticle, mil ticks, dot and zoom label as the DOM
-   overlay, and the eyes' view zoomed by scaling each XR eye's own projection
-   before the frame draws. The overlay is counter-scaled by the same amount so
-   it stays put on the eye while the world inside the lens grows, the way round
-   the flat page has it. The lens centre is the centre of the eye, so the round
-   leaves down the middle of it (aimOrigin / aimDir). */
+   With the sight up, the floating hip reticle — the billboard in the world on
+   the point the round would land, through the same hitTest the shot runs
+   (13-combat), red over an enemy, the same size on the eye at any range — is
+   put away. A holo sight hangs its reticle along the barrel's own line from the
+   eye (zero parallax: what it covers is what the round hits) for as long as the
+   window is being looked through. A scope blacks out the world around its lens
+   and magnifies it — the flat game's own scope, a head-locked canvas with the
+   tube mask, duplex reticle, mil ticks, dot and zoom label, and the eyes' view
+   zoomed by scaling each XR eye's own projection — for as long as the eye is
+   actually at the eyepiece. The overlay is counter-scaled by the same amount so
+   it stays put on the eye while the world inside the lens grows. The lens
+   centre is the centre of the eye, so the round leaves down the middle of it
+   (aimOrigin / aimDir). */
+const VR_SIGHT_UP = 0.06;             // the sight line sits this far above the hand
+/* The eye windows, in metres. anchor: how far in front of the controller the
+   eye-side of the sight is; box: how far off the barrel's line the eye may be;
+   relief: how far behind the sight the eye may be; look: cos of the angle
+   between the head and the barrel. holdX: the wider windows a sight that is
+   already up stays up inside. */
+const VR_SIGHT_SPEC = {
+  iron: {
+    anchor: 0.05, relief: [0.02, 0.36], box: 0.026, look: 0.965,
+    holdBox: 0.05, holdRelief: [0.0, 0.5], holdLook: 0.8,
+  },
+  holo: {
+    anchor: 0.07, relief: [0.015, 0.42], box: 0.046, look: 0.94,
+    holdBox: 0.08, holdRelief: [0.0, 0.55], holdLook: 0.72,
+  },
+  scope: {
+    anchor: 0.05, relief: [0.012, 0.24], box: 0.028, look: 0.975,
+    holdBox: 0.085, holdRelief: [0.0, 0.42], holdLook: 0.45,
+  },
+};
+const VR_HOLO_VIEW = { anchor: 0.07, relief: [-0.02, 0.65], box: 0.115, look: 0.5 };
+const VR_HOLO_L = 2.0;                // metres: the holo reticle's own distance
+const VR_HOLO_SIZE = 0.10;            // the plane spans this share of its distance
 const VR_SCOPE_CV = 1024;
 const VR_SCOPE_Z = 0.55;              // metres in front of the eye
 const VR_SCOPE_SIZE = 2.0;            // metres across at that depth: wider than
@@ -39727,7 +39787,6 @@ const VR_SCOPE_SIZE = 2.0;            // metres across at that depth: wider than
                                       // black tube also covers the corners
 const VR_SCOPE_R_SNIPER = 172;        // lens radius in canvas px, on that plane
 const VR_SCOPE_R_MARKSMAN = 100;
-const VR_SCOPE_R_DOT = 22;
 const VR_RET_CV = 128;
 const VR_RET_HIT_COL = 0xff5f4f;      // over an enemy
 const VR_RET_WORLD_COL = 0xd8f2ff;    // on anything else
@@ -39735,6 +39794,242 @@ const VR_RET_NEAR = 0.02;
 const VR_RET_FAR = 14;
 const vrRetO = new THREE.Vector3();
 const vrRetD = new THREE.Vector3();
+const vrSight = {
+  up: new THREE.Vector3(), f: new THREE.Vector3(), hf: new THREE.Vector3(),
+  anchor: new THREE.Vector3(), eye: new THREE.Vector3(), right: new THREE.Vector3(),
+  v: new THREE.Vector3(),
+};
+
+/* Which optic is on this gun: iron by default, a holo window for the red dot
+   and the chevron, a scope for the sniper and the marksman. */
+function vrSightKind(w) {
+  if (!w || w.melee) return '';
+  if (!w.scoped) return 'iron';
+  if (w.scope === 'reddot' || w.scope === 'chevron') return 'holo';
+  return 'scope';
+}
+
+/* The sight itself, in the gun's own frame: the controller's -Z is down the
+   barrel. It sits on the gun root at (0, VR_SIGHT_UP, 0), so every point here
+   is metres from the eye line. */
+function vrSightModel(kind) {
+  const g = new THREE.Group();
+  const dark = mat(0x0e1319, true);
+  const steel = mat(0x2a323c, true);
+  const bar = (w, h, d, x, y, z, m) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m || dark);
+    mesh.position.set(x, y, z);
+    g.add(mesh);
+    return mesh;
+  };
+  if (kind === 'scope') {
+    // a tube: eyepiece behind, objective in front, glass between them
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.24, 12), dark);
+    tube.rotation.x = Math.PI / 2;
+    tube.position.set(0, 0, -0.17);
+    g.add(tube);
+    const obj = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.03, 0.035, 12), steel);
+    obj.rotation.x = Math.PI / 2;
+    obj.position.set(0, 0, -0.29);
+    g.add(obj);
+    const eyeRing = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 12), steel);
+    eyeRing.rotation.x = Math.PI / 2;
+    eyeRing.position.set(0, 0, -0.055);
+    g.add(eyeRing);
+    bar(0.03, 0.05, 0.03, 0, -0.035, -0.11);
+    bar(0.03, 0.05, 0.03, 0, -0.035, -0.23);
+  } else if (kind === 'holo') {
+    // an open window: a frame and a clear pane, the hologram floats in it
+    const w = 0.046, h = 0.034, t = 0.005;
+    bar(w + t, t, 0.012, 0, h / 2, -0.07);
+    bar(w + t, t, 0.012, 0, -h / 2, -0.07);
+    bar(t, h, 0.012, -w / 2, 0, -0.07);
+    bar(t, h, 0.012, w / 2, 0, -0.07);
+    bar(0.018, 0.016, 0.012, 0, -h / 2 - 0.008, -0.07);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false }));
+    pane.position.set(0, 0, -0.07);
+    g.add(pane);
+  } else {
+    // iron: the flat game's rear ring and front post, now on the gun itself
+    const R = 0.02, T = 0.005;
+    bar(R * 2, T, 0.008, 0, R - T / 2, -0.05);
+    bar(R * 2, T, 0.008, 0, -R + T / 2, -0.05);
+    bar(T, R * 2, 0.008, -R + T / 2, 0, -0.05);
+    bar(T, R * 2, 0.008, R - T / 2, 0, -0.05);
+    bar(0.016, 0.014, 0.01, 0, -R - 0.009, -0.05);
+    bar(0.005, 0.026, 0.01, 0, -0.013, -0.34);
+    bar(0.02, 0.008, 0.014, 0, -0.03, -0.34);
+    const bead = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.008), new THREE.MeshBasicMaterial({ color: 0xffc844 }));
+    bead.position.set(0, -0.003, -0.34);
+    g.add(bead);
+  }
+  g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+  return g;
+}
+
+/* Put the right kind of sight on the gun (rebuilt only when the kind changes). */
+function vrSightSet(kind) {
+  if (webxr.sightKind === kind && (webxr.sight || !kind)) return;
+  webxr.sightKind = kind;
+  const root = fpView.root;
+  if (!root) return;
+  if (webxr.sight) {
+    if (webxr.sight.parent) webxr.sight.parent.remove(webxr.sight);
+    if (typeof disposeTree === 'function') disposeTree(webxr.sight);
+    webxr.sight = null;
+  }
+  if (!kind) return;
+  const g = vrSightModel(kind);
+  g.position.set(0, VR_SIGHT_UP, 0);
+  g.visible = false;
+  root.add(g);
+  webxr.sight = g;
+}
+
+/* Is the eye behind this sight and looking along the gun? Either eye counts —
+   you close one and put the other behind a scope — and between them, for a holo
+   window you look at with both open. `hold` is the wider window used to keep a
+   sight that is already up. */
+function vrSightAlign(spec, hold) {
+  if (!webxr.rightActive) return false;
+  const s = vrSight;
+  const rp = webxr.rightPos, rq = webxr.rightQuat;
+  const hp = webxr.headPos, hq = webxr.headQuat;
+  s.f.set(0, 0, -1).applyQuaternion(rq);           // down the barrel
+  s.up.set(0, 1, 0).applyQuaternion(rq);
+  s.hf.set(0, 0, -1).applyQuaternion(hq);          // where the head is looking
+  const lookMin = hold && spec.holdLook !== undefined ? spec.holdLook : spec.look;
+  if (s.hf.dot(s.f) < lookMin) return false;
+  s.anchor.copy(rp)
+    .addScaledVector(s.up, VR_SIGHT_UP)
+    .addScaledVector(s.f, spec.anchor);            // the eye-side of the sight
+  s.right.set(1, 0, 0).applyQuaternion(hq);
+  const box = hold && spec.holdBox !== undefined ? spec.holdBox : spec.box;
+  const relief = hold && spec.holdRelief !== undefined ? spec.holdRelief : spec.relief;
+  for (let i = -1; i <= 1; i++) {
+    s.eye.copy(hp).addScaledVector(s.right, i * 0.032);
+    s.v.copy(s.eye).sub(s.anchor);
+    const ax = s.v.dot(s.f);
+    const ahead = -ax;
+    if (ahead <= relief[0] || ahead >= relief[1]) continue;
+    s.v.addScaledVector(s.f, -ax);
+    if (s.v.length() < box) return true;
+  }
+  return false;
+}
+
+/* The holographic reticle: a red dot in its ring for a red dot, a chevron for
+   the chevron optic. It is drawn in the world, not on the gun, because a
+   hologram sits at infinity: it is hung along the barrel's own line from the
+   eye, so it stays on the target while the window moves around it. */
+function vrBuildHolo() {
+  if (webxr.holo) return webxr.holo;
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 128;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 994;
+  scene.add(mesh);
+  webxr.holo = { cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh, shape: '' };
+  return webxr.holo;
+}
+
+function vrPaintHolo(shape) {
+  const h = webxr.holo;
+  if (h.shape === shape) return;
+  h.shape = shape;
+  const c = h.ctx;
+  const m = 64;
+  c.clearRect(0, 0, 128, 128);
+  c.lineCap = 'round';
+  c.lineJoin = 'miter';
+  if (shape === 'chevron') {
+    c.strokeStyle = '#7fe3ff';
+    c.shadowColor = 'rgba(120,220,255,0.95)';
+    c.shadowBlur = 12;
+    c.lineWidth = 7;
+    c.beginPath();
+    c.moveTo(m - 26, m + 16);
+    c.lineTo(m, m - 18);
+    c.lineTo(m + 26, m + 16);
+    c.stroke();
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(m - 11, m + 6);
+    c.lineTo(m, m - 6);
+    c.lineTo(m + 11, m + 6);
+    c.stroke();
+    h.tex.needsUpdate = true;
+    return;
+  }
+  // a ring round the dot, the way a holo sight reads
+  c.strokeStyle = 'rgba(255,96,96,0.8)';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(m, m, 34, 0, Math.PI * 2);
+  c.stroke();
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(m, m - 48); c.lineTo(m, m - 30);
+  c.moveTo(m, m + 30); c.lineTo(m, m + 48);
+  c.moveTo(m - 48, m); c.lineTo(m - 30, m);
+  c.moveTo(m + 30, m); c.lineTo(m + 48, m);
+  c.stroke();
+  c.shadowColor = 'rgba(255,60,60,0.95)';
+  c.shadowBlur = 16;
+  c.fillStyle = '#ff4040';
+  c.beginPath();
+  c.arc(m, m, 7, 0, Math.PI * 2);
+  c.fill();
+  c.shadowBlur = 0;
+  h.tex.needsUpdate = true;
+}
+
+/* Once a frame on foot: which sight is on the gun, whether the eye is behind
+   it, the reticle that hangs in the world for a holo sight, and the eased
+   amount of sight-up everything else reads. */
+function vrSightUpdate(dt) {
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
+  const kind = vrOnFoot() && !player.using ? vrSightKind(w) : '';
+  vrSightSet(kind);
+  if (webxr.sight) webxr.sight.visible = !!kind && webxr.rightActive;
+  let on = false;
+  const h = kind === 'holo' ? vrBuildHolo() : webxr.holo;
+  if (kind && webxr.rightActive && w) {
+    const spec = VR_SIGHT_SPEC[kind];
+    on = (webxr.sightOn && vrSightAlign(spec, true)) || vrSightAlign(spec, false);
+    // the holo reticle is there while the window is being looked through, with
+    // a wider cone than the aim itself so it does not blink out as you settle
+    const viewing = kind === 'holo' && (on || vrSightAlign(VR_HOLO_VIEW, false));
+    if (h) {
+      h.mesh.visible = viewing;
+      if (viewing) {
+        vrPaintHolo(w.scope === 'chevron' ? 'chevron' : 'dot');
+        vrSight.f.set(0, 0, -1).applyQuaternion(webxr.rightQuat);
+        h.mesh.position.copy(webxr.headPos).addScaledVector(vrSight.f, VR_HOLO_L);
+        h.mesh.quaternion.copy(camera.quaternion);
+        h.mesh.scale.setScalar(VR_HOLO_L * VR_HOLO_SIZE);
+      }
+    }
+  } else if (h) {
+    h.mesh.visible = false;
+  }
+  webxr.sightOn = on;
+  webxr.aimAmt = lerp(webxr.aimAmt, on ? 1 : 0, 1 - Math.exp(-18 * dt));
+  if (!on && webxr.aimAmt < 0.01) webxr.aimAmt = 0;
+}
 
 function vrBuildReticle() {
   if (webxr.reticle) return webxr.reticle;
@@ -39790,7 +40085,7 @@ function vrReticleUpdate() {
   const r = webxr.reticle || vrBuildReticle();
   const it = currentItem();
   const w = it && it.kind === 'weapon' ? gunStats(it) : null;
-  if (!vrOnFoot() || webxr.scopeAmt > 0.35 || player.using || !w || w.melee) {
+  if (!vrOnFoot() || webxr.scopeAmt > 0.35 || webxr.aimAmt > 0.35 || player.using || !w || w.melee) {
     r.mesh.visible = false;
     return;
   }
@@ -39849,24 +40144,6 @@ function vrPaintScope(style, label) {
     ctx.fillText(label, c, y);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   };
-  if (style === 'dot') {
-    // an open sight: a small ring and one bright dot, the whole view left alone
-    ctx.strokeStyle = 'rgba(255,86,86,0.6)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(c, c, VR_SCOPE_R_DOT, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowColor = 'rgba(255,70,70,0.95)';
-    ctx.shadowBlur = 14;
-    ctx.fillStyle = '#ff3b3b';
-    ctx.beginPath();
-    ctx.arc(c, c, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    caption(c + VR_SCOPE_R_DOT + 56, 'rgba(255,150,150,0.72)', '6px');
-    s.tex.needsUpdate = true;
-    return;
-  }
   const R = style === 'sniper' ? VR_SCOPE_R_SNIPER : VR_SCOPE_R_MARKSMAN;
   // the black tube: everything outside the lens is black, as the flat
   // .lensMask blacks the page out around its circle
@@ -39923,20 +40200,21 @@ function vrPaintScope(style, label) {
 /* Once a frame on foot, before the gun and the frame: how far the scope is up
    (the flat game's own 14-per-second ease), the tube painted for the gun in
    hand, and the scale that keeps the overlay and the HUD where they were while
-   vrScopeZoom magnifies the world through them. */
+   vrScopeZoom magnifies the world through them. The scope is up only while the
+   eye is actually behind its eyepiece (vrSightUpdate's sightOn), not on a
+   button: a tube on a gun you are not looking through is just a tube. */
 function vrScopeUpdate(dt) {
   const s = webxr.scope || vrBuildScope();
   const it = currentItem();
   const w = it && it.kind === 'weapon' ? gunStats(it) : null;
-  const want = !!(vrOnFoot() && w && w.scoped && aimDown && !player.dropping && !player.using);
+  const want = !!(vrOnFoot() && w && vrSightKind(w) === 'scope' && webxr.sightOn &&
+    !player.dropping && !player.using);
   webxr.scopeAmt = lerp(webxr.scopeAmt, want ? 1 : 0, 1 - Math.exp(-14 * dt));
   if (!want && webxr.scopeAmt < 0.01) webxr.scopeAmt = 0;
   if (want) {
-    const style = w.scope === 'reddot' ? 'dot' : (w.scope === 'sniper' ? 'sniper' : 'marksman');
-    const label = w.scope === 'reddot' ? 'RED DOT · ' + (w.zoom || '2X')
-      : w.scope === 'chevron' ? (w.zoom || '2X') + ' CHEVRON'
-        : w.scope === 'marksman' ? (w.zoom || '4X') + ' MARKSMAN'
-          : (w.zoom || '8X') + ' SCOPE';
+    const style = w.scope === 'sniper' ? 'sniper' : 'marksman';
+    const label = w.scope === 'marksman' ? (w.zoom || '4X') + ' MARKSMAN'
+      : (w.zoom || '8X') + ' SCOPE';
     const key = style + '|' + label;
     if (key !== s.key) {
       s.key = key;
@@ -39984,12 +40262,16 @@ function vrScopeZoom() {
 }
 
 /* Off the feet — the lobby, the bus, a car, death — there is no gun in the hand
-   and nothing to aim: the reticle and the lens go, and the HUD goes back to the
-   size and place it was built at. */
+   and nothing to aim: the reticle, the sight and the lens go, and the HUD goes
+   back to the size and place it was built at. */
 function vrAimUiHide() {
   webxr.scopeAmt = 0;
+  webxr.sightOn = false;
+  webxr.aimAmt = 0;
   if (webxr.scope) webxr.scope.mesh.visible = false;
   if (webxr.reticle) webxr.reticle.mesh.visible = false;
+  if (webxr.holo) webxr.holo.mesh.visible = false;
+  if (webxr.sight) webxr.sight.visible = false;
   const h = webxr.hud;
   if (h && h.mesh) {
     h.mesh.scale.setScalar(1);
@@ -40370,6 +40652,7 @@ function updateVrCamera(dt) {
   vrUpdatePose();
   camera.position.copy(webxr.headPos);
   camera.quaternion.copy(webxr.headQuat);
+  vrSightUpdate(dt);
   vrScopeUpdate(dt);
   vrReticleUpdate();
   fpSyncViewClass(true);
@@ -40491,11 +40774,15 @@ function vrSessionStart() {
   vrBuildReticle();
   vrBuildScope();
   webxr.scopeAmt = 0;
+  webxr.sightOn = false;
+  webxr.aimAmt = 0;
   if (webxr.scope) {
     webxr.scope.key = '';
     webxr.scope.k = 1;
     webxr.scope.mesh.visible = false;
   }
+  if (webxr.holo) webxr.holo.mesh.visible = false;
+  if (webxr.sight) webxr.sight.visible = false;
 
   if (document.pointerLockElement) {
     try { document.exitPointerLock(); } catch (e) { /* ignore */ }
@@ -40550,7 +40837,17 @@ function vrSessionEnd() {
   if (fpView.gun) {
     fpView.gun.rotation.set(0, Math.PI, 0);
     fpView.gun.position.set(0, 0, 0);
+    // the model goes back under the flat eye's sight line (vrGunUpdate lifts it
+    // to the hand's own line while the headset is in)
+    if (fpView.gun.children.length) {
+      fpView.gun.children[0].position.y = -(fpView.sight + FP_GUN_DROP);
+    }
   }
+  if (fpView.flash) fpView.flash.position.set(0, -FP_GUN_DROP + 0.01, -fpView.tip * FP_SCALE);
+  webxr.sightOn = false;
+  webxr.aimAmt = 0;
+  if (webxr.holo) webxr.holo.mesh.visible = false;
+  if (webxr.sight) webxr.sight.visible = false;
   if (webxr.right && webxr.right.parent) webxr.right.parent.remove(webxr.right);
   if (webxr.rig && webxr.rig.parent) webxr.rig.parent.remove(webxr.rig);
   scene.add(webxr.rig);
@@ -40715,11 +41012,30 @@ const VR_PAGE_PARTY = 'party';
 const VR_PAGE_JOIN = 'join';
 
 /* The panel is up whenever the headset is in the lobby (or on an end card),
-   and nowhere else: in a match the match HUD is the thing on the lenses. */
+   and nowhere else: in a match the match HUD is the thing on the lenses. A
+   win is the exception: the win's own animation has the lenses to itself, and
+   the panel comes up only after it is done, when the run is asking for
+   CONTINUE RUN — then pressing CONTINUE RUN puts the panel away before the
+   fall to the next match starts, so the dive plays clean in the headset too. */
 function vrMenuUp() {
   if (!vrPresenting() || webxr.test) return false;
-  if (state.phase === 'menu' || state.phase === 'over') return true;
-  return false;
+  if (state.phase === 'menu') return true;
+  if (state.phase !== 'over') return false;
+  // the Infinite Royale transition's beats: banner, lift, results, portal, dive,
+  // impact — the panel is only up while the results wait for CONTINUE RUN
+  if (typeof irCine !== 'undefined' && irCine.active) {
+    return typeof irOnResults === 'function' && irOnResults();
+  }
+  // the older ascent: but the climb and the slam, up again only when the run
+  // card's own beat arrives
+  if (typeof spaceWorld !== 'undefined' && spaceWorld.active) {
+    const menu = document.getElementById('runMenu');
+    return !!(menu && !menu.classList.contains('hide'));
+  }
+  // a win waits a beat before its sequence starts, and the next match starts
+  // under the landing: the panel stays down for both
+  if (player.alive && !player.out && !(typeof isOG === 'function' && isOG())) return false;
+  return true;
 }
 
 function vrBuildMenu() {
@@ -41054,7 +41370,19 @@ function vrPaintMenu() {
     y += 58 + 8;
     if (ending && typeof canContinueRun === 'function' && canContinueRun() &&
         !(typeof isOG === 'function' && isOG())) {
-      vrMenuRow(ctx, rows, 4, 'CONTINUE RUN', '', x, y, w, 58, 'primary');
+      // in a party both screens have to press it, so the row says which side is
+      // ready — the same switch the flat results screen's button is
+      let cRow = 'CONTINUE RUN', cSub = '';
+      if (inParty) {
+        const iAmHost = !!(net && net.isHost);
+        const ready = typeof runReady !== 'undefined' ? runReady : null;
+        const mine = !!(ready && (iAmHost ? ready.host : ready.guest));
+        const theirs = !!(ready && (iAmHost ? ready.guest : ready.host));
+        cRow = mine ? 'CANCEL READY' : 'CONTINUE RUN';
+        cSub = mine ? (theirs ? 'BOTH READY' : (iAmHost ? 'READY · WAITING FOR FRIEND' : 'READY · THE HOST STARTS'))
+          : 'BOTH PLAYERS PRESS IT';
+      }
+      vrMenuRow(ctx, rows, 4, cRow, '', x, y, w, 58, 'primary', cSub);
       y += 58 + 8;
     }
   }
@@ -41094,8 +41422,14 @@ function vrMenuPoint() {
   if (!webxr.aim.active) { m.hover = -1; return -1; }
   m.mesh.updateMatrixWorld(true);
   const ray = m.ray.ray;
-  ray.origin.copy(webxr.aim.origin);
-  ray.direction.copy(webxr.aim.dir).normalize();
+  // the pointer is the hand's own ray (the shot's sight line sits above it)
+  if (webxr.rightActive) {
+    ray.origin.copy(webxr.rightPos);
+    ray.direction.set(0, 0, -1).applyQuaternion(webxr.rightQuat).normalize();
+  } else {
+    ray.origin.copy(webxr.aim.origin);
+    ray.direction.copy(webxr.aim.dir).normalize();
+  }
   const hits = m.ray.intersectObject(m.mesh, false);
   if (!hits.length || !hits[0].uv) { m.hover = -1; return -1; }
   const uv = hits[0].uv;
