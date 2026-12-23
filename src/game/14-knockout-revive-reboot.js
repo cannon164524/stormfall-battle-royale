@@ -113,6 +113,12 @@ function knockBot(b, attackerName) {
   addFeed(attackerName || 'Storm', b.name, attackerName === 'You');
   if (attackerName === 'You') {
     player.kills++;
+    // a knock goes on the Knock Tally's tally as well, so a downed enemy is a
+    // kill the tally counts too (61-fortnite.js)
+    if (typeof fnTallyCredit === 'function') {
+      const held = typeof currentItem === 'function' ? currentItem() : null;
+      fnTallyCredit(held && held.type);
+    }
     hitmarker(true);
     showResultCard('knock', b.name.toUpperCase());
     killPulse();

@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.18.0. It used to be one `index.html` file with
+A third-person battle royale, v12.19.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.18.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.19.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.18.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.19.0.exe` — the portable one, no install, just play.
 
-The `12.18.0` is the version in `package.json`; every build names its exes,
+The `12.19.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.19.0` follows `12.18.0`);
+every change and runs past nine inside one season (`12.20.0` follows `12.19.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.18.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.19.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -286,14 +286,22 @@ The Run, the Invasion, the midway invasion and the track, copied from
 `src/game/45-infinite-announcer.js`, with the constants and the match's own
 state in `src/game/01-config.js`.
 
-- **The Run.** Win a Battle Royale or Duos match and you become an Infinite:
-  the Infinite Royale card climbs the Run one Infinite Level, records the
-  personal best and keeps the loadout the win was taken with. CONTINUE RUN
+- **The Run.** Win a Battle Royale, Duos or FORTNITE match and you become an
+  Infinite: the Infinite Royale card climbs the Run one Infinite Level, records
+  the personal best and keeps the loadout the win was taken with. CONTINUE RUN
   slams you into a live match with that loadout; TAKE A BREAK parks the Run in
   the lobby, where the Play button becomes CONTINUE RUN and shows the level and
   the record. The Run is only lost by being eliminated (an Infinite Anchor
   saves it and burns itself) or by END RUN in the lobby's Infinite Royale
   panel. Ranked, Reload, the labs and a tournament never touch the Run.
+  FORTNITE is a Run playlist the way Battle Royale and Duos are (`runPlaylist`):
+  the same Run, the same Infinite Royale transition (48-…), the same
+  invasions — and its own loot throughout (61-fortnite.js): its Infinites carry
+  Fortnite guns at the Infinite rung, Infinite Chests roll off Fortnite's chest
+  bag, the World Level tilts Fortnite's rarity roll (`fnWeaponRoll`), a run
+  carried in with no loadout on file gets Fortnite's own kit (`fnRunKit`), its
+  lobby CONTINUE RUN lands 10 to 65 m from the middle of the Mini BR, and the
+  invasion's storm circle starts at the island's own first ring.
 - **The Run's card at the end of a match** (`#infEnd`, `showInfiniteEnd`). It
   is over the death card, the victory card and the ascent at z 295, and it is
   self-timing: a win in a Run playlist rolls the Infinite Level up one — the
@@ -318,13 +326,17 @@ state in `src/game/01-config.js`.
   guns). Every invasion the Run has made pays **+5 Shield**, carried as
   overshield. The HUD badge names the World Level and how many Infinites are
   left; the minimap and the full map mark each Infinite with a gold circle and
-  print the count under the storm's clock.
-- **The midway invasion.** A normal full Battle Royale or Duos match (not a
-  tournament, not a Run's own invasion) is invaded around halfway through the
-  storm's clock: half the sum of every `STORM_PHASES` wait and shrink at this
-  match's `stormScale()`. At that moment a seeded draw turns a share of the
-  bots still standing into Infinites (a quarter to near half, at most twelve,
-  or every survivor in a Showdown). They are the best fighters on the island:
+  print the count under the storm's clock. In FORTNITE the Infinites carry
+  Fortnite guns at its own Infinite rung, the Infinite Chests roll off Fortnite's
+  chest bag, a Run with no loadout on file gets Fortnite's own kit, and the
+  invasion's circle starts at the Mini BR's own first ring.
+- **The midway invasion.** A normal full Battle Royale, Duos or FORTNITE match
+  (not a tournament, not a Run's own invasion) is invaded around halfway
+  through the storm's clock: half the sum of every `STORM_PHASES` wait and
+  shrink at this match's `stormScale()`. At that moment a seeded draw turns a
+  share of the bots still standing into Infinites (a quarter to near half, at
+  most twelve, or every survivor in a Showdown). They are the best fighters on
+  the island:
   `skill` 0.99, Infinite Rarity guns, a full shield and the World Level's
   overshield, and they come down from the sky in a gold column and land in a
   gold ring, shockwave and sparks (`infiniteArrivalFX`). A gold ring lands
@@ -1010,11 +1022,15 @@ other town.
 **FORTNITE** (`src/game/61-fortnite.js`, mode key `fortnite`) is not a mode of
 the chapter's battle royale: it is Fortnite's own, in its own loot pool, at its
 own numbers, on its own island. The chapter's systems stay out — no Cinder set,
-no medallions, no gulag, no Run, no rift gates, no caldera, no wildlife, no
-launch pads, no henchmen or vaults, and none of the caldera's bosses (so no
-Warden's medallion can mark you on the Mini BR, where every bot is inside the
-mark's reach; a marked player is likewise hunted by a handful of the nearest
-bots, capped, never the whole lobby).
+no medallions, no gulag, no rift gates, no caldera, no wildlife, no launch pads,
+no henchmen or vaults, and none of the caldera's bosses (so no Warden's medallion
+can mark you on the Mini BR, where every bot is inside the mark's reach; a marked
+player is likewise hunted by a handful of the nearest bots, capped, never the
+whole lobby). The Infinite Royale is its own the way Battle Royale's is: FORTNITE
+is a Run playlist (`runPlaylist`), so a win climbs the Run and plays the modern
+Infinite Royale transition — no old space ascent —, CONTINUE RUN drops into a
+live FORTNITE match, and an ordinary FORTNITE match is invaded at half its
+storm's clock.
 
 ### The loot pool, at Fortnite's numbers
 
@@ -1051,10 +1067,23 @@ scaled by a rarity multiplier; a Fortnite gun at Rare is the Rare row, exactly.
 
 - **Spawn rates** are the page's own chest and floor percentages, kept relative
   in `FN_CHEST_BAG` / `FN_FLOOR_BAG`: Striker AR 6.4% chest / 0.92% floor,
-  Thunder 7.5 / 1.2, Veiled Precision 2.4 / 0.27, Wall Warden 2.8 / 0.41.
+  Thunder 7.5 / 1.2, Veiled Precision 2.4 / 0.27, Wall Warden 2.8 / 0.41. The
+  melee guns are in the paired bags at their own rates too: Chomping Treelights
+  2.8% chest / 0.14% floor, Stormbreaker 1.7 / 0.1, and Mjolnir — a map pickup
+  and nothing else — is a floor find only, never in a chest.
+- **The Knock Tally Shotgun** is fully automatic and every pellet lands for
+  twice the page's buck (`dmgMul: 2`). Every elimination it takes goes on its
+  tally: two more shells in its magazine, with no cap (`FN_TALLY_STEP`;
+  `gunStats` adds `fnTallyBonus`, and `fnTallyCredit` takes the elimination
+  from `killBot`/`knockBot`). The tally rides the gun itself, so the Run's
+  winning loadout keeps it and an invasion arrives with the magazine it had
+  won (`snapshotLoadout`/`itemFromSnapshot`); a Run that ends takes the tally
+  with it.
 - **Rarity** comes from `fnRarityRoll`: Common the body of the floor, Legendary
   a find, Infinite almost never — and a gun that is not printed at the rung that
   rolled falls to the nearest rung it is printed at (the DMR has no Common row).
+  The World Level tilts the roll the way it does the chapter's
+  (`infiniteLootBonus`).
 - **Shotguns** keep the page's per-shot total and split it across the buck
   (Thunder is 94.6 over ten pellets at Uncommon), so the cone works and the
   per-shot damage and DPS are still the page's.
@@ -1199,7 +1228,7 @@ no error — the game stays on Supabase, as it does in a tab.
 | `src/game/58-sandbox-director.js` | the Sandbox Director: F8 playtest panel, match seed box, POI teleport, give-gun and the performance readout |
 | `src/game/59-riftkeeper.js` | the Riftkeeper: the fourth caldera boss's ground at THE RIFTMOUTH and its standing tears |
 | `src/game/60-rift-gear.js` | the Rift Age kit: the steam grenade, the ember mine, the thermal flask, the rift lantern, the Tearblade, the Rift Shard and the minecart |
-| `src/game/61-fortnite.js` | FORTNITE: Fortnite's loot pool at its own per-rarity numbers, its consumables and utility, wood/brick/metal building and the pickaxe |
+| `src/game/61-fortnite.js` | FORTNITE: Fortnite's loot pool at its own per-rarity numbers, its consumables and utility, wood/brick/metal building, the pickaxe, the Knock Tally's tally, and FORTNITE on the Run's Infinite Royale |
 | `js/game.js` | the one module the shell loads, joined from `src/game/` by every build |
 | `js/boot.js` | the boot watchdog |
 | `js/desktop.js` | the desktop shell on the page's side: the fullscreen buttons, the UI sounds, the lobby backdrop |
@@ -1339,12 +1368,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.18.0` today) with
+publishes the release for the version in `package.json` (`v12.19.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.18.0 → 12.19.0): "version" in package.json,
+# bump the release by one (12.19.0 → 12.20.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1362,7 +1391,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.18.0 && git push origin v12.18.0`), through `release.yml`. The version and
+v12.19.0 && git push origin v12.19.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

@@ -1901,6 +1901,9 @@ function killBot(b, killerName, weaponType) {
   }
   if (killerName === 'You') {
     player.kills++;
+    // the Knock Tally's tally: an elimination the gun takes puts two more
+    // shells in its magazine, with no cap (61-fortnite.js)
+    if (typeof fnTallyCredit === 'function') fnTallyCredit(weaponType);
     // the medals of this elimination ride the kill feed under it
     medalsKill(b, weaponType, byHead);
     hitmarker(true);

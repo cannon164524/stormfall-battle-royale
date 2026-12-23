@@ -523,9 +523,11 @@ function botFire(b, target) {
           return;
         }
       }
-      b.weapon.mag = w.mag;
-      b.mag = w.mag;
-      b.reloadEnd = state.time + (w.reload || 2);
+      // the gun reloads to the magazine it holds at this rarity, and takes this
+      // rarity's reload: a Fortnite gun's page prints both (fnBase)
+      b.weapon.mag = fnBase ? fnBase.mag : w.mag;
+      b.mag = b.weapon.mag;
+      b.reloadEnd = state.time + (fnBase ? fnBase.reload : (w.reload || 2));
       return;
     }
     b.weapon.mag = Math.max(0, (b.weapon.mag || 0) - 1);
@@ -534,7 +536,7 @@ function botFire(b, target) {
     b.heat = (b.heat || 0) + heatPerShot(def) * (def.burst || 1);
     if (b.heat >= 1) { b.heat = 0.5; b.heatLock = state.time + 1.8; }
   }
-  b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
+  b.nextFire = state.time + (60 / (fnBase ? fnBase.rpm : def.rpm)) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
   /* The room's opponent never gets a burst, and never fires faster than about
      one shot a second: at that cadence a duel is decided by who lands what
      rather than by who is holding the fastest spray. */

@@ -76,9 +76,13 @@ const FN_WEAPONS = {
   },
 
   /* ---- Shotguns ---- */
+  /* The Knock Tally: fully automatic, and every pellet lands for twice the
+     page's buck. Every elimination the gun takes goes on its tally: two more
+     shells in the magazine, with no cap — and a Run that carries the gun on
+     into the next match carries the tally with it. */
   fn_knocktally: {
-    name: 'Knock Tally Shotgun', ammo: 'shells', auto: false, sfx: 'shotgun',
-    pellets: 10, spread: 0.040, ads: 0.030, range: 70, knockTally: true,
+    name: 'Knock Tally Shotgun', ammo: 'shells', auto: true, sfx: 'shotgun',
+    pellets: 10, spread: 0.040, ads: 0.030, range: 70, knockTally: true, dmgMul: 2,
     t: {
       0: [28.8, 43.2, 6.0, 12, 2.86, 20.7],
       1: [29.7, 44.6, 6.0, 12, 2.73, 21.6],
@@ -220,7 +224,7 @@ Object.assign(WEAPONS, {
   fn_crownholder: { name: 'Crown Holder AR', ammo: 'medium', dmg: 32, rpm: 240, mag: 27, reload: 2.53, spread: 0.026, ads: 0.0002, pellets: 1, hs: 1.75, range: 300, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'marksman', fnWeapon: true },
   fn_shieldbreaker: { name: 'Shield Breaker AR', ammo: 'medium', dmg: 12, rpm: 735, mag: 33, reload: 3.41, spread: 0.030, ads: 0.012, pellets: 1, hs: 1.5, range: 240, auto: true, sfx: 'ar', fnWeapon: true },
   fn_striker: { name: 'Striker AR', ammo: 'medium', dmg: 19, rpm: 474, mag: 25, reload: 3.19, spread: 0.028, ads: 0.012, pellets: 1, hs: 1.5, range: 245, auto: true, sfx: 'ar', fnWeapon: true },
-  fn_knocktally: { name: 'Knock Tally Shotgun', ammo: 'shells', dmg: 2.88, rpm: 360, mag: 12, reload: 2.86, spread: 0.040, ads: 0.030, pellets: 10, hs: 1.5, range: 70, auto: false, sfx: 'shotgun', fnWeapon: true },
+  fn_knocktally: { name: 'Knock Tally Shotgun', ammo: 'shells', dmg: 5.76, rpm: 360, mag: 12, reload: 2.86, spread: 0.040, ads: 0.030, pellets: 10, hs: 1.5, range: 70, auto: true, sfx: 'shotgun', fnWeapon: true },
   fn_shatterpoint: { name: 'Shatterpoint Shotgun', ammo: 'shells', dmg: 79, rpm: 57.6, mag: 5, reload: 4.84, spread: 0.018, ads: 0.008, pellets: 1, hs: 1.6, range: 190, auto: false, sfx: 'shotgun', bulletSpeed: 260, fnWeapon: true },
   fn_thunder: { name: 'Thunder Shotgun', ammo: 'shells', dmg: 8.91, rpm: 45.6, mag: 8, reload: 6.83, spread: 0.052, ads: 0.038, pellets: 10, hs: 1.8, range: 62, auto: false, sfx: 'doublebarrel', fnWeapon: true },
   fn_stampede: { name: 'Stampede SMG', ammo: 'light', dmg: 13, rpm: 840, mag: 40, reload: 1.49, spread: 0.046, ads: 0.024, pellets: 1, hs: 1.65, range: 130, auto: true, sfx: 'smg', fnWeapon: true },
@@ -290,11 +294,14 @@ function fnStats(type, rarity) {
   const hsTotal = row[1];
   // the engine's own rarity factor, taken back out of the page's number
   const rm = (RARITY[r] && RARITY[r].mult) || 1;
+  // the gun's own quirk on its buck: the Knock Tally's pellet lands for twice
+  // the page's number
+  const buck = g.dmgMul || 1;
   return {
     name: g.name,
     ammo: g.ammo,
     // damage per round: a shotgun's per-shot total split across its buck
-    dmg: perShot / pellets / rm,
+    dmg: (perShot / pellets / rm) * buck,
     pellets,
     // the page's own rate, as rounds a minute
     rpm: row[2] * 60,
@@ -332,6 +339,38 @@ function fnStats(type, rarity) {
   };
 }
 
+/* ---- THE KNOCK TALLY'S TALLY ----
+   Every elimination the Knock Tally takes goes on its tally: two more shells in
+   its magazine, with no cap. The tally rides the gun itself, so a Run that
+   carries the gun on into the next match carries its tally with it, and a Run
+   that ends takes the tally with it. */
+const FN_TALLY_STEP = 2;         // shells the tally adds to the magazine a kill
+function fnTallyBonus(it) { return FN_TALLY_STEP * Math.max(0, Math.floor(it.tally || 0)); }
+
+/* One elimination with the gun in hand: the tally climbs one and the magazine
+   it holds grows by the two shells it just earned. */
+function fnTallyCredit(weaponType) {
+  if (weaponType !== 'fn_knocktally') return false;
+  const it = typeof currentItem === 'function' ? currentItem() : null;
+  if (!it || it.kind !== 'weapon' || it.type !== 'fn_knocktally') return false;
+  it.tally = Math.max(0, Math.floor(it.tally || 0)) + 1;
+  it.mag = (it.mag || 0) + FN_TALLY_STEP;
+  toast('KNOCK TALLY · ' + (it.mag || 0) + ' IN THE MAG · +' + FN_TALLY_STEP + ' A KILL', 'sub');
+  if (typeof refreshHotbar === 'function') refreshHotbar();
+  return true;
+}
+
+/* A FORTNITE kit for a Run carried in with no loadout on file: two of Fortnite's
+   own guns off its chest bag, and its own heals in the other three slots. */
+function fnRunKit() {
+  const g1 = fnPickFromBag(FN_CHEST_BAG);
+  const g2 = fnPickFromBag(FN_CHEST_BAG);
+  return [
+    makeFnWeapon(g1, 2), makeFnWeapon(g2, 1),
+    makeHeal('fn_smallshield', 2), makeHeal('fn_shieldpotion', 1), makeHeal('fn_medkit', 1),
+  ];
+}
+
 /* Build one: the rarity must be a row the gun is printed in — a Wall Warden DMR
    cannot be Common, an Mjolnir is Infinite only. */
 function makeFnWeapon(type, rarity) {
@@ -365,6 +404,9 @@ const FN_CHEST_BAG = [
   ['fn_lastgasp', 7.5],
   ['fn_lancehead', 5.6],
   ['fn_wallwarden', 2.8],
+  // the melee guns are in Fortnite's pool too: the page's own chest rates
+  ['fn_treelights', 2.8],
+  ['fn_stormbreaker', 1.7],
 ];
 
 const FN_FLOOR_BAG = [
@@ -380,6 +422,11 @@ const FN_FLOOR_BAG = [
   ['fn_lastgasp', 1.2],
   ['fn_lancehead', 0.93],
   ['fn_wallwarden', 0.41],
+  ['fn_treelights', 0.14],
+  ['fn_stormbreaker', 0.1],
+  // Mjolnir is a map pickup and nothing else: never in a chest, and on the
+  // floor it is a find of its own
+  ['fn_mjolnir', 0.04],
 ];
 
 function fnPickFromBag(bag) {
@@ -406,12 +453,15 @@ function fnRarityRoll(good) {
 }
 
 /* A gun the map hands out: the bag decides which, the spread decides the rung,
-   and a gun that has no such rung falls to the nearest one it does have. */
+   and a gun that has no such rung falls to the nearest one it does have. The
+   World Level tilts the roll the way it does the chapter's (infiniteLootBonus),
+   so a high-level invasion's chests lean up the ladder. */
 function fnWeaponRoll(where) {
   const bag = where === 'chest' ? FN_CHEST_BAG : FN_FLOOR_BAG;
   const type = fnPickFromBag(bag);
   const g = FN_WEAPONS[type];
-  let r = fnRarityRoll(where === 'chest' ? 0.12 : 0.04);
+  let r = fnRarityRoll((where === 'chest' ? 0.12 : 0.04) +
+    (typeof infiniteLootBonus === 'function' ? infiniteLootBonus() : 0));
   if (!g.t[r]) {
     // step down to the nearest rung this gun is printed in
     const want = r;

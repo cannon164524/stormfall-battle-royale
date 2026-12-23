@@ -5438,7 +5438,12 @@ function gunStats(it) {
   if (!w) return null;
   if (w.fnWeapon && typeof fnStats === 'function') {
     const fn = fnStats(it.type, it.rarity);
-    if (fn) return fn;
+    if (fn) {
+      // the Knock Tally's tally: every elimination it has taken has added two
+      // shells to its magazine since the page's number (61-fortnite.js)
+      if (fn.knockTally && it.tally && typeof fnTallyBonus === 'function') fn.mag += fnTallyBonus(it);
+      return fn;
+    }
   }
   if (!it.attach || !it.attach.length || w.noMods) return w;
   let out = null;
@@ -9791,11 +9796,12 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
-  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
-  if (isFortnite()) return fnWeaponRoll('chest');
   // an Infinite Chest: in an invasion the World Level rolls the gun up to the
   // top tier of the season — Infinite Rarity, which no ordinary chest holds
+  // (in FORTNITE that is Fortnite's own Infinite rung, off its chest bag)
   if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
+  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
+  if (isFortnite()) return fnWeaponRoll('chest');
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // a chest in fifty holds the minigun; it is a find, not a guarantee
@@ -11870,6 +11876,9 @@ function killBot(b, killerName, weaponType) {
   }
   if (killerName === 'You') {
     player.kills++;
+    // the Knock Tally's tally: an elimination the gun takes puts two more
+    // shells in its magazine, with no cap (61-fortnite.js)
+    if (typeof fnTallyCredit === 'function') fnTallyCredit(weaponType);
     // the medals of this elimination ride the kill feed under it
     medalsKill(b, weaponType, byHead);
     hitmarker(true);
@@ -12387,6 +12396,12 @@ function knockBot(b, attackerName) {
   addFeed(attackerName || 'Storm', b.name, attackerName === 'You');
   if (attackerName === 'You') {
     player.kills++;
+    // a knock goes on the Knock Tally's tally as well, so a downed enemy is a
+    // kill the tally counts too (61-fortnite.js)
+    if (typeof fnTallyCredit === 'function') {
+      const held = typeof currentItem === 'function' ? currentItem() : null;
+      fnTallyCredit(held && held.type);
+    }
     hitmarker(true);
     showResultCard('knock', b.name.toUpperCase());
     killPulse();
@@ -13718,9 +13733,11 @@ function botFire(b, target) {
           return;
         }
       }
-      b.weapon.mag = w.mag;
-      b.mag = w.mag;
-      b.reloadEnd = state.time + (w.reload || 2);
+      // the gun reloads to the magazine it holds at this rarity, and takes this
+      // rarity's reload: a Fortnite gun's page prints both (fnBase)
+      b.weapon.mag = fnBase ? fnBase.mag : w.mag;
+      b.mag = b.weapon.mag;
+      b.reloadEnd = state.time + (fnBase ? fnBase.reload : (w.reload || 2));
       return;
     }
     b.weapon.mag = Math.max(0, (b.weapon.mag || 0) - 1);
@@ -13729,7 +13746,7 @@ function botFire(b, target) {
     b.heat = (b.heat || 0) + heatPerShot(def) * (def.burst || 1);
     if (b.heat >= 1) { b.heat = 0.5; b.heatLock = state.time + 1.8; }
   }
-  b.nextFire = state.time + (60 / def.rpm) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
+  b.nextFire = state.time + (60 / (fnBase ? fnBase.rpm : def.rpm)) * (1 + rand(0, 0.35)) * (roomFoe ? 1.45 : 1);
   /* The room's opponent never gets a burst, and never fires faster than about
      one shot a second: at that cadence a duel is decided by who lands what
      rather than by who is holding the fastest spray. */
@@ -20225,8 +20242,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 18 };
-const VERSION_PREV = '12.17.0';
+const VERSION = { season: 12, release: 19 };
+const VERSION_PREV = '12.18.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -30237,12 +30254,13 @@ function invMatchReset() {
   infiniteAnnounceReset();
 }
 
-/* Battle Royale and Duos are the Infinite Royale playlists: a Run lives there
-   and nowhere else. Ranked, Reload, the labs and a tournament keep their own
-   queues. */
+/* Battle Royale, Duos and FORTNITE are the Infinite Royale playlists: a Run
+   lives there and nowhere else — the same Run, the same Infinite Royale
+   transition and the same invasions. Ranked, Reload, the labs and a tournament
+   keep their own queues. */
 function runPlaylist(mode) {
   const m = mode || state.mode;
-  return !state.tourneyId && (m === 'br' || m === 'duos');
+  return !state.tourneyId && (m === 'br' || m === 'duos' || m === 'fortnite');
 }
 function onARun() { return Math.floor(profile.infiniteLevel || 0) > 0; }
 function infiniteLevelNow() { return Math.max(1, Math.floor(profile.infiniteLevel || 1)); }
@@ -30331,6 +30349,8 @@ function snapshotLoadout(inv) {
     if (it.spriteId !== undefined) rec.spriteId = it.spriteId;
     if (it.town !== undefined) rec.town = it.town;
     if (it.attach && it.attach.length) rec.attach = it.attach.slice();
+    // the Knock Tally's tally rides its gun into the next match of the Run
+    if (it.tally) rec.tally = Math.max(0, Math.floor(it.tally));
     out.push(rec);
   }
   return out;
@@ -30340,7 +30360,20 @@ function itemFromSnapshot(rec) {
   if (!rec || !rec.kind) return null;
   if (rec.kind === 'weapon') {
     if (!WEAPONS[rec.type]) return null;
-    const it = makeWeapon(rec.type, rec.rarity === undefined ? 0 : rec.rarity);
+    const rar = rec.rarity === undefined ? 0 : rec.rarity;
+    const w = WEAPONS[rec.type];
+    // a FORTNITE gun arrives as itself, at the rarity it won with
+    // (61-fortnite.js); every other gun is made the way it always was
+    const it = (w.fnWeapon && typeof makeFnWeapon === 'function')
+      ? makeFnWeapon(rec.type, rar)
+      : makeWeapon(rec.type, rar);
+    // the Knock Tally arrives with its tally, and the magazine it had won is
+    // the magazine it arrives with
+    if (rec.tally) {
+      it.tally = Math.max(0, Math.floor(rec.tally));
+      const s = typeof gunStats === 'function' ? gunStats(it) : null;
+      if (s) it.mag = s.mag;
+    }
     if (rec.attach) it.attach = rec.attach.slice();
     return it;
   }
@@ -30447,14 +30480,26 @@ function infiniteMakeBot(b, rnd, rpick) {
   b.overshield = Math.min(300, 50 + INF_SHIELD_STEP * Math.max(0, lvl));
   // an Infinite is the best fighter on the island: no other bot aims sharper
   b.skill = 0.99;
-  // an Infinite Rarity gun: the top tier of the season, out of the live pool
+  // an Infinite Rarity gun: the top tier of the season, out of the live pool —
+  // FORTNITE's own Infinites carry its own guns at its own Infinite rung
   if (!isOG() && !isGunGame()) {
-    const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
-    if (pool.length) {
-      const type = rpick ? rpick(pool) : pool[Math.floor(r() * pool.length)];
-      const w = makeWeapon(type, R_INFINITE);
+    let w = null;
+    if (isFortnite()) {
+      const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+      if (fnPool.length) {
+        const type = rpick ? rpick(fnPool) : fnPool[Math.floor(r() * fnPool.length)];
+        w = makeFnWeapon(type, R_INFINITE);
+      }
+    } else {
+      const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
+      if (pool.length) {
+        const type = rpick ? rpick(pool) : pool[Math.floor(r() * pool.length)];
+        w = makeWeapon(type, R_INFINITE);
+      }
+    }
+    if (w) {
       b.weapon = w;
-      b.mag = WEAPONS[w.type].mag;
+      b.mag = w.mag;
       b.loadout = [w];
       b.activeSlot = 0;
       if (b.rig && !state.remoteJoin) setRigWeapon(b.rig, w.type);
@@ -30478,7 +30523,9 @@ function infiniteInvasionJoin(ax, az, rr) {
   // the storm has already moved: two rings in when half are still in it,
   // three as it gets down toward thirty
   const phase = share > 0.42 ? 2 : 3;
-  let sr = 300;
+  // the circle starts where this island's storm starts: the Mini BR's first
+  // ring is its own size
+  let sr = mapTheme() === 'mini' ? MINI_R + 60 : 300;
   for (let i = 0; i < phase; i++) sr *= STORM_PHASES[i].radius;
 
   invMatch.active = true;
@@ -30598,6 +30645,23 @@ function infiniteInvasionJoin(ax, az, rr) {
       player.ammo[am] = Math.max(player.ammo[am] || 0, 150);
     }
     if (player.rig) setRigWeapon(player.rig, held);
+  } else if (isFortnite()) {
+    // FORTNITE's own kit for a Run carried in without a loadout on file:
+    // Fortnite's guns and its own heals (61-fortnite.js)
+    const fnKit = typeof fnRunKit === 'function' ? fnRunKit() : null;
+    if (fnKit && fnKit[0]) {
+      player.inv = fnKit;
+      player.slot = 0;
+      const held = fnKit[0].type;
+      player.ammo = ammoKit(held);
+      for (let i = 0; i < fnKit.length; i++) {
+        const it = fnKit[i];
+        if (!it || it.kind !== 'weapon') continue;
+        const am = WEAPONS[it.type].ammo;
+        player.ammo[am] = Math.max(player.ammo[am] || 0, 150);
+      }
+      if (player.rig) setRigWeapon(player.rig, held);
+    }
   } else {
     // a Run carried in from an older build has no loadout on file: a workable
     // kit, the same two guns and heals every run dropped with
@@ -30646,13 +30710,14 @@ function infiniteInvasionJoin(ax, az, rr) {
 }
 
 /* ---------------- the invasion halfway through a normal match ---------------- */
-/* Every normal full Battle Royale or Duos match is invaded halfway through the
-   storm's own clock: the clock is the whole of STORM_PHASES at this match's
-   scale, so the invasion lands at half of it whichever modifier is on. */
+/* Every normal full Battle Royale, Duos or FORTNITE match is invaded halfway
+   through the storm's own clock: the clock is the whole of STORM_PHASES at
+   this match's scale, so the invasion lands at half of it whichever modifier
+   is on. */
 function infinitePlanMidInvasion() {
   if (invMatch.active) return;
   if (!runPlaylist() || noStorm()) return;
-  if (state.mode !== 'br' && state.mode !== 'duos') return;
+  if (state.mode !== 'br' && state.mode !== 'duos' && state.mode !== 'fortnite') return;
   let total = 0;
   for (let i = 0; i < STORM_PHASES.length; i++) total += STORM_PHASES[i].wait + STORM_PHASES[i].shrink;
   total *= stormScale();
@@ -30877,6 +30942,13 @@ function infiniteMidInvasion() {
   renderInfinitePanel();
 }
 
+/* Where a lobby CONTINUE RUN lands: on the chapter's island 70 to 180 m out,
+   and on the Mini BR 10 to 65 m out, so the slam is always on the island. */
+function runLandingRadius(rr) {
+  const s = Math.sqrt(rr());
+  return isFortnite() ? 10 + s * 55 : 70 + s * 110;
+}
+
 /* The lobby's CONTINUE RUN: the same slam the Infinite Royale card makes,
    only without the climb into space. Where it lands comes from the match seed,
    so a party's two screens land on the same spot. */
@@ -30887,7 +30959,7 @@ function startLobbyRun() {
     : ((Math.random() * 0x7fffffff) | 0);
   const rr = mulberry32(seed ^ 0x6d2b79f5);
   const a = rr() * TAU;
-  const r = 70 + Math.sqrt(rr()) * 110;
+  const r = runLandingRadius(rr);
   startInfiniteRunMatch(Math.cos(a) * r, Math.sin(a) * r);
 }
 
@@ -30898,7 +30970,7 @@ function deployLobbyRun() {
       const seed = (Math.random() * 0x7fffffff) | 0;
       const rr = mulberry32(seed ^ 0x6d2b79f5);
       const a = rr() * TAU;
-      const r = 70 + Math.sqrt(rr()) * 110;
+      const r = runLandingRadius(rr);
       pendingRunLanding = { x: Math.cos(a) * r, z: Math.sin(a) * r };
       showLoading();
       return;
@@ -30923,6 +30995,13 @@ function startPendingMatch() {
 /* An Infinite Rarity gun: the top tier of the season, which no ordinary roll
    and no ordinary chest can hand over. */
 function infiniteRarityWeapon() {
+  // FORTNITE's Infinite is its own rung: a Fortnite gun off its chest bag at
+  // the top of Fortnite's ladder, never the chapter's guns and never the Edge
+  if (isFortnite()) {
+    const fnPool = FN_CHEST_BAG.filter((e) => !WEAPONS[e[0]].melee).map((e) => e[0]);
+    if (fnPool.length) return makeFnWeapon(pick(fnPool), R_INFINITE);
+    return makeFnWeapon('fn_striker', R_INFINITE);
+  }
   // a gun that pins its own rarity (the Minigun) can never come out Infinite,
   // so the roll skips those, and a melee gun is never an Infinite weapon
   const pool = lootPoolForMode().filter((t) => !WEAPONS[t].melee && WEAPONS[t].fixedRarity === undefined);
@@ -37942,9 +38021,13 @@ const FN_WEAPONS = {
   },
 
   /* ---- Shotguns ---- */
+  /* The Knock Tally: fully automatic, and every pellet lands for twice the
+     page's buck. Every elimination the gun takes goes on its tally: two more
+     shells in the magazine, with no cap — and a Run that carries the gun on
+     into the next match carries the tally with it. */
   fn_knocktally: {
-    name: 'Knock Tally Shotgun', ammo: 'shells', auto: false, sfx: 'shotgun',
-    pellets: 10, spread: 0.040, ads: 0.030, range: 70, knockTally: true,
+    name: 'Knock Tally Shotgun', ammo: 'shells', auto: true, sfx: 'shotgun',
+    pellets: 10, spread: 0.040, ads: 0.030, range: 70, knockTally: true, dmgMul: 2,
     t: {
       0: [28.8, 43.2, 6.0, 12, 2.86, 20.7],
       1: [29.7, 44.6, 6.0, 12, 2.73, 21.6],
@@ -38086,7 +38169,7 @@ Object.assign(WEAPONS, {
   fn_crownholder: { name: 'Crown Holder AR', ammo: 'medium', dmg: 32, rpm: 240, mag: 27, reload: 2.53, spread: 0.026, ads: 0.0002, pellets: 1, hs: 1.75, range: 300, auto: true, sfx: 'ar', scoped: true, zoom: '2X', scopedFov: 42, scope: 'marksman', fnWeapon: true },
   fn_shieldbreaker: { name: 'Shield Breaker AR', ammo: 'medium', dmg: 12, rpm: 735, mag: 33, reload: 3.41, spread: 0.030, ads: 0.012, pellets: 1, hs: 1.5, range: 240, auto: true, sfx: 'ar', fnWeapon: true },
   fn_striker: { name: 'Striker AR', ammo: 'medium', dmg: 19, rpm: 474, mag: 25, reload: 3.19, spread: 0.028, ads: 0.012, pellets: 1, hs: 1.5, range: 245, auto: true, sfx: 'ar', fnWeapon: true },
-  fn_knocktally: { name: 'Knock Tally Shotgun', ammo: 'shells', dmg: 2.88, rpm: 360, mag: 12, reload: 2.86, spread: 0.040, ads: 0.030, pellets: 10, hs: 1.5, range: 70, auto: false, sfx: 'shotgun', fnWeapon: true },
+  fn_knocktally: { name: 'Knock Tally Shotgun', ammo: 'shells', dmg: 5.76, rpm: 360, mag: 12, reload: 2.86, spread: 0.040, ads: 0.030, pellets: 10, hs: 1.5, range: 70, auto: true, sfx: 'shotgun', fnWeapon: true },
   fn_shatterpoint: { name: 'Shatterpoint Shotgun', ammo: 'shells', dmg: 79, rpm: 57.6, mag: 5, reload: 4.84, spread: 0.018, ads: 0.008, pellets: 1, hs: 1.6, range: 190, auto: false, sfx: 'shotgun', bulletSpeed: 260, fnWeapon: true },
   fn_thunder: { name: 'Thunder Shotgun', ammo: 'shells', dmg: 8.91, rpm: 45.6, mag: 8, reload: 6.83, spread: 0.052, ads: 0.038, pellets: 10, hs: 1.8, range: 62, auto: false, sfx: 'doublebarrel', fnWeapon: true },
   fn_stampede: { name: 'Stampede SMG', ammo: 'light', dmg: 13, rpm: 840, mag: 40, reload: 1.49, spread: 0.046, ads: 0.024, pellets: 1, hs: 1.65, range: 130, auto: true, sfx: 'smg', fnWeapon: true },
@@ -38156,11 +38239,14 @@ function fnStats(type, rarity) {
   const hsTotal = row[1];
   // the engine's own rarity factor, taken back out of the page's number
   const rm = (RARITY[r] && RARITY[r].mult) || 1;
+  // the gun's own quirk on its buck: the Knock Tally's pellet lands for twice
+  // the page's number
+  const buck = g.dmgMul || 1;
   return {
     name: g.name,
     ammo: g.ammo,
     // damage per round: a shotgun's per-shot total split across its buck
-    dmg: perShot / pellets / rm,
+    dmg: (perShot / pellets / rm) * buck,
     pellets,
     // the page's own rate, as rounds a minute
     rpm: row[2] * 60,
@@ -38198,6 +38284,38 @@ function fnStats(type, rarity) {
   };
 }
 
+/* ---- THE KNOCK TALLY'S TALLY ----
+   Every elimination the Knock Tally takes goes on its tally: two more shells in
+   its magazine, with no cap. The tally rides the gun itself, so a Run that
+   carries the gun on into the next match carries its tally with it, and a Run
+   that ends takes the tally with it. */
+const FN_TALLY_STEP = 2;         // shells the tally adds to the magazine a kill
+function fnTallyBonus(it) { return FN_TALLY_STEP * Math.max(0, Math.floor(it.tally || 0)); }
+
+/* One elimination with the gun in hand: the tally climbs one and the magazine
+   it holds grows by the two shells it just earned. */
+function fnTallyCredit(weaponType) {
+  if (weaponType !== 'fn_knocktally') return false;
+  const it = typeof currentItem === 'function' ? currentItem() : null;
+  if (!it || it.kind !== 'weapon' || it.type !== 'fn_knocktally') return false;
+  it.tally = Math.max(0, Math.floor(it.tally || 0)) + 1;
+  it.mag = (it.mag || 0) + FN_TALLY_STEP;
+  toast('KNOCK TALLY · ' + (it.mag || 0) + ' IN THE MAG · +' + FN_TALLY_STEP + ' A KILL', 'sub');
+  if (typeof refreshHotbar === 'function') refreshHotbar();
+  return true;
+}
+
+/* A FORTNITE kit for a Run carried in with no loadout on file: two of Fortnite's
+   own guns off its chest bag, and its own heals in the other three slots. */
+function fnRunKit() {
+  const g1 = fnPickFromBag(FN_CHEST_BAG);
+  const g2 = fnPickFromBag(FN_CHEST_BAG);
+  return [
+    makeFnWeapon(g1, 2), makeFnWeapon(g2, 1),
+    makeHeal('fn_smallshield', 2), makeHeal('fn_shieldpotion', 1), makeHeal('fn_medkit', 1),
+  ];
+}
+
 /* Build one: the rarity must be a row the gun is printed in — a Wall Warden DMR
    cannot be Common, an Mjolnir is Infinite only. */
 function makeFnWeapon(type, rarity) {
@@ -38231,6 +38349,9 @@ const FN_CHEST_BAG = [
   ['fn_lastgasp', 7.5],
   ['fn_lancehead', 5.6],
   ['fn_wallwarden', 2.8],
+  // the melee guns are in Fortnite's pool too: the page's own chest rates
+  ['fn_treelights', 2.8],
+  ['fn_stormbreaker', 1.7],
 ];
 
 const FN_FLOOR_BAG = [
@@ -38246,6 +38367,11 @@ const FN_FLOOR_BAG = [
   ['fn_lastgasp', 1.2],
   ['fn_lancehead', 0.93],
   ['fn_wallwarden', 0.41],
+  ['fn_treelights', 0.14],
+  ['fn_stormbreaker', 0.1],
+  // Mjolnir is a map pickup and nothing else: never in a chest, and on the
+  // floor it is a find of its own
+  ['fn_mjolnir', 0.04],
 ];
 
 function fnPickFromBag(bag) {
@@ -38272,12 +38398,15 @@ function fnRarityRoll(good) {
 }
 
 /* A gun the map hands out: the bag decides which, the spread decides the rung,
-   and a gun that has no such rung falls to the nearest one it does have. */
+   and a gun that has no such rung falls to the nearest one it does have. The
+   World Level tilts the roll the way it does the chapter's (infiniteLootBonus),
+   so a high-level invasion's chests lean up the ladder. */
 function fnWeaponRoll(where) {
   const bag = where === 'chest' ? FN_CHEST_BAG : FN_FLOOR_BAG;
   const type = fnPickFromBag(bag);
   const g = FN_WEAPONS[type];
-  let r = fnRarityRoll(where === 'chest' ? 0.12 : 0.04);
+  let r = fnRarityRoll((where === 'chest' ? 0.12 : 0.04) +
+    (typeof infiniteLootBonus === 'function' ? infiniteLootBonus() : 0));
   if (!g.t[r]) {
     // step down to the nearest rung this gun is printed in
     const want = r;

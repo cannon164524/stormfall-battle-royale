@@ -606,7 +606,12 @@ function gunStats(it) {
   if (!w) return null;
   if (w.fnWeapon && typeof fnStats === 'function') {
     const fn = fnStats(it.type, it.rarity);
-    if (fn) return fn;
+    if (fn) {
+      // the Knock Tally's tally: every elimination it has taken has added two
+      // shells to its magazine since the page's number (61-fortnite.js)
+      if (fn.knockTally && it.tally && typeof fnTallyBonus === 'function') fn.mag += fnTallyBonus(it);
+      return fn;
+    }
   }
   if (!it.attach || !it.attach.length || w.noMods) return w;
   let out = null;

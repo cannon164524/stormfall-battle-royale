@@ -729,11 +729,12 @@ function pickupLoot(l) {
 
 // A chest always holds a gun, so this rolls a weapon and never a utility item.
 function rollChestWeapon() {
-  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
-  if (isFortnite()) return fnWeaponRoll('chest');
   // an Infinite Chest: in an invasion the World Level rolls the gun up to the
   // top tier of the season — Infinite Rarity, which no ordinary chest holds
+  // (in FORTNITE that is Fortnite's own Infinite rung, off its chest bag)
   if (infiniteChestChance() > 0 && Math.random() < infiniteChestChance()) return infiniteRarityWeapon();
+  // FORTNITE's chests roll Fortnite's pool (61-fortnite.js)
+  if (isFortnite()) return fnWeaponRoll('chest');
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(mythicPoolForMode()), R_MYTHIC);
   if (!isOG() && Math.random() < 0.03) return makeWeapon(pick(exoticPoolForMode()), R_EXOTIC);
   // a chest in fifty holds the minigun; it is a find, not a guarantee
