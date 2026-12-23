@@ -31,11 +31,18 @@ let qualityDrops = 0;
    without it, and on Windows that can switch the GPU and lose the context —
    a long stall (or a black headset) at the exact moment ENTER VR is pressed.
    A browser that refuses the attribute still gets its plain context below. */
+/* A headset draws the frame twice per eye, and three puts 4x MSAA on the XR
+   framebuffer — colour and depth, per eye — when the context was created with
+   antialias. That is the one thing a mobile GPU (the Quest's own browser)
+   stalls on, so a device that is a headset gets a plain context: the runtime
+   filters the image itself. */
+const XR_DEVICE = /OculusBrowser|Quest/i.test(navigator.userAgent || '');
+const MSAA_OK = !COARSE && !PAGE_BUILD && !XR_DEVICE;
 const GL_ATTRS = {
   alpha: true,
   depth: true,
   stencil: true,
-  antialias: !COARSE && !PAGE_BUILD,
+  antialias: MSAA_OK,
   premultipliedAlpha: true,
   preserveDrawingBuffer: false,
   powerPreference: 'high-performance',
@@ -45,8 +52,8 @@ const GL_ATTRS = {
 let glXr = null;
 try { glXr = canvas.getContext('webgl2', GL_ATTRS); } catch (e) { glXr = null; }
 const renderer = glXr
-  ? new THREE.WebGLRenderer({ canvas, context: glXr, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' })
-  : new THREE.WebGLRenderer({ canvas, antialias: !COARSE && !PAGE_BUILD, powerPreference: 'high-performance' });
+  ? new THREE.WebGLRenderer({ canvas, context: glXr, antialias: MSAA_OK, powerPreference: 'high-performance' })
+  : new THREE.WebGLRenderer({ canvas, antialias: MSAA_OK, powerPreference: 'high-performance' });
 renderer.setPixelRatio(PERF_PIXEL_RATIO);
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.shadowMap.enabled = false;

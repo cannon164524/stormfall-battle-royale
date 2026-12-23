@@ -10,10 +10,14 @@ let rdAccum = 0;
 function updateRenderDistance(dt) {
   const menu = state.phase === 'menu';
   const center = menu ? camera.position : player.pos;
-  // VR draws every frame twice, one per eye, at the headset's own resolution:
-  // the match keeps a little less of the island in view there (62-webxr.js)
+  /* VR draws every frame twice, one per eye, at the headset's own resolution,
+     so the headset keeps less of the island in view than a monitor does — and
+     the lobby, whose camera looks at the whole 520 m island, keeps far less
+     (62-webxr.js owns both numbers: vrDrawScale widens as frames land). */
   const headset = typeof vrPresenting === 'function' && vrPresenting();
-  const R = menu ? 520 : (headset ? RENDER_DIST * 0.8 : RENDER_DIST);
+  const R = menu
+    ? (typeof vrMenuDistance === 'function' ? vrMenuDistance() : 520)
+    : (headset ? RENDER_DIST * vrDrawScale() : RENDER_DIST);
 
   scene.fog.near = menu ? 300 : (mapTheme() === 'future' ? R * 0.62 : R * 4);
   scene.fog.far = menu ? 950 : (mapTheme() === 'future' ? R * 1.12 : R * 9);
@@ -31,8 +35,8 @@ function updateRenderDistance(dt) {
 
   // A bot is a rig of a few dozen meshes: the page build draws them closer in
   // (62% of its draw distance) so a screen full of fighters does not turn into
-  // a thousand draw calls.
-  const botR = R * (PAGE_BUILD ? 0.62 : 0.85);
+  // a thousand draw calls. A headset pulls them in the same way.
+  const botR = R * (PAGE_BUILD ? 0.62 : (headset ? 0.72 : 0.85));
   for (let i = 0; i < bots.length; i++) {
     const b = bots[i];
     if (!b.rig) continue;
@@ -40,7 +44,7 @@ function updateRenderDistance(dt) {
     b.rig.group.visible = b.alive && (dx * dx + dz * dz) <= botR * botR;
   }
 
-  const lootR = R * 0.6;
+  const lootR = R * (headset ? 0.52 : 0.6);
   for (let i = 0; i < loot.length; i++) {
     const l = loot[i];
     if (l.dead) continue;

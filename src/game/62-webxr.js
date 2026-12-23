@@ -32,11 +32,46 @@
    camera goes back into the scene with the head's world pose right after.
    Everything else in the game (the eye for first person, the body hidden,
    the gun muzzle for a tracer) reads the camera and fpView exactly as the
-   flat first person did. */
+   flat first person did.
+
+   A headset is not a monitor. It draws the frame twice, once per eye, at its
+   own resolution, and the browser counts the page as hung when frames stop
+   coming — "this page isn't responding" while the room sits behind the lens.
+   Two things follow, and both live here:
+
+   - the frame cost is the session's, not the match's (vrPerfTick): the
+     headset opens on a short draw distance and widens it only while frames
+     arrive fast (drawScale, read by 32-render-distance). The lobby's own
+     camera looks at the whole island, 520 m of props, twice per eye — the
+     heaviest view in the game — and vrMenuDistance() cuts it down to a
+     backdrop while the headset is in.
+   - every step is written to localStorage before it is taken (vrLog), so an
+     attempt that stops — a session granted but no frames, a frame error, a
+     dead loop — is readable afterwards on the monitor, where the page can be
+     seen. ?vrtest=1 swaps the island for a grid and a cube: if the cube draws
+     and the island does not, the runtime is fine and the world is what is too
+     heavy, which is the one thing worth knowing from here. */
 
 const VR_CARD_QUERY = /[?&]vr\b/.test(location.search);
+/* ?vrtest=1, or the flag the card's button leaves in storage — a host can drop
+   a query string on the way to the page (the preview does), and the test has to
+   survive that. */
+const VR_TEST_KEY = 'stormfall.vr.test';
+const VR_TEST_QUERY = /[?&]vrtest\b/.test(location.search) || vrTestFlag();
+function vrTestFlag() {
+  try { return localStorage.getItem(VR_TEST_KEY) === '1'; } catch (e) { return false; }
+}
+/* The Quest's own browser has no desktop card behind it: it opens smaller.
+   (03-renderer names the same device to keep 4x MSAA off the XR framebuffer.) */
+const VR_STANDALONE = XR_DEVICE;
 const VR_SNAP = Math.PI / 6;          // 30 degrees a flick
 const VR_HUD_W = 0.56;                // the in-headset panel, in metres across
+/* How much of the island the headset draws: a share of RENDER_DIST, from the
+   smallest the profile will ever go on its own (VR_DRAW_MIN, ~40 m) to nearly
+   the flat game's (VR_DRAW_MAX). It opens low and climbs (vrPerfTick). */
+const VR_DRAW_MIN = 0.28;
+const VR_DRAW_MAX = 0.85;
+const VR_LOG_KEY = 'stormfall.vr.log';
 /* 'local' (the seated fallback, where the floor is not offered) puts the
    reference space origin at the head, not at the feet: the rig then sits an
    eye's height above player.pos, the same height the flat eye uses. */
@@ -74,6 +109,18 @@ const webxr = {
   euler: new THREE.Euler(0, 0, 0, 'YXZ'),
   hud: null,
   hudT: 0,
+  // the headset's own budget: how much of the island it draws, how long the
+  // last frames took, and whether the last second was so slow the world had to
+  // be taken in hard (vrPerfTick)
+  drawScale: VR_DRAW_MAX,
+  frameMs: 0,
+  frames: 0,
+  probe: 0,
+  logT: 0,
+  heavy: false,
+  lastFrameAt: 0,
+  test: VR_TEST_QUERY,                // ?vrtest=1: a grid and a cube, not the island
+  diag: '',                           // the stage the session is in, in words
 };
 
 /* A session is presenting, on this page, in this frame. */
@@ -108,6 +155,150 @@ function aimOrigin(out) {
 function aimDir(out) {
   if (vrPresenting() && webxr.aim.active) return out.copy(webxr.aim.dir);
   return camera.getWorldDirection(out);
+}
+
+/* ---------------- the headset's budget ----------------
+   A page in a headset is judged by whether it keeps producing frames, and
+   this one draws a battle royale twice per eye. So the session opens small
+   and earns the island back: the draw distance is a share of RENDER_DIST
+   (32-render-distance reads it), it climbs while frames come in fast and
+   falls the moment they do not. A frame over a fifth of a second is not a
+   frame rate — it is the browser deciding the page is gone — so that takes
+   the world in all the way to VR_DRAW_MIN until it recovers. */
+
+function vrDrawScale() {
+  if (!vrPresenting()) return 1;
+  return webxr.drawScale;
+}
+
+/* The lobby camera orbits the island at 245 m looking at the middle of it, and
+   the flat game draws 520 m of props for that view. Twice per eye, with every
+   prop, bot and loot box on the map, that is the heaviest frame the game ever
+   asks for — and it is the frame ENTER VR is usually pressed on. In a headset
+   the lobby is a backdrop, not a postcard: a few hundred metres of island. */
+function vrMenuDistance() {
+  if (!vrPresenting()) return 520;
+  return 90 + webxr.drawScale * 130;
+}
+
+function vrPerfText() {
+  const ms = webxr.frameMs;
+  const fps = ms > 0 ? Math.round(1000 / ms) : 0;
+  return fps + ' FPS · DRAW ' + webxr.drawScale.toFixed(2) + ' · ' + webxr.frames + ' FRAMES';
+}
+
+function vrPerfTick(dt) {
+  if (!vrPresenting()) return;
+  webxr.frames++;
+  webxr.lastFrameAt = performance.now();
+  const ms = dt * 1000;
+  if (ms > 0 && ms < 2000) webxr.frameMs = webxr.frameMs ? webxr.frameMs * 0.9 + ms * 0.1 : ms;
+  webxr.probe += dt;
+  if (webxr.probe < 1.2) return;
+  webxr.probe = 0;
+  const avg = webxr.frameMs;
+  let next = webxr.drawScale;
+  if (avg > 90) {
+    // a fifth of a second a frame: the compositor is already calling the page
+    // hung — take everything but what is in front of the player
+    next = VR_DRAW_MIN;
+    webxr.heavy = true;
+  } else if (avg > 34) {
+    next = webxr.drawScale - 0.16;          // under 30 fps
+  } else if (avg > 22) {
+    next = webxr.drawScale - 0.07;          // under 45 fps
+  } else if (avg < 14) {
+    next = webxr.drawScale + 0.05;          // 70 fps and up: widen
+  }
+  if (webxr.heavy && avg < 20) webxr.heavy = false;
+  next = clamp(next, VR_DRAW_MIN, VR_DRAW_MAX);
+  const changed = Math.abs(next - webxr.drawScale) > 0.004;
+  if (changed) {
+    webxr.drawScale = next;
+    rdAccum = 1;                            // re-cull on the next frame
+  }
+  // a steady session is written down now and then rather than every second:
+  // localStorage is synchronous, and this runs inside the headset's frame budget
+  webxr.logT += 1.2;
+  if (changed || webxr.logT >= 6) {
+    webxr.logT = 0;
+    vrLog('running', vrPerfText());
+  }
+}
+
+/* ---------------- what happened last time ----------------
+   A headset session that stops cannot be read from inside the headset, and
+   the page's console is on a monitor nobody is looking at. So each step is
+   written down before it is taken: the card then says where the last attempt
+   stopped, on the screen, in words. */
+function vrLog(stage, extra) {
+  webxr.diag = extra ? stage + ' · ' + extra : stage;
+  try {
+    // the session ending is not news: a stall or a refusal that came before it
+    // is what the next start needs to know
+    if (stage === 'ended') {
+      const prev = vrLogRead();
+      if (prev && (prev.stage === 'stalled' || prev.stage === 'failed')) return;
+    }
+    localStorage.setItem(VR_LOG_KEY, JSON.stringify({
+      stage: stage, extra: extra || '', at: Date.now(), v: versionString(),
+      frames: webxr.frames, ms: Math.round(webxr.frameMs || 0),
+      draw: +webxr.drawScale.toFixed(2), test: !!webxr.test,
+    }));
+  } catch (e) { /* a browser with no storage: the card still has the stage */ }
+}
+
+function vrLogRead() {
+  try {
+    const raw = localStorage.getItem(VR_LOG_KEY);
+    const rec = raw ? JSON.parse(raw) : null;
+    return rec && typeof rec === 'object' ? rec : null;
+  } catch (e) { return null; }
+}
+
+/* The last attempt, in one line. A run that reached 'running' worked; one that
+   stopped at a step names the step; 'stalled' means the session was granted and
+   the frames stopped. */
+function vrLogText() {
+  const rec = vrLogRead();
+  if (!rec || !rec.stage) return '';
+  const ago = rec.at ? Math.max(1, Math.round((Date.now() - rec.at) / 60000)) : 0;
+  const when = ago ? ago + ' MIN AGO' : 'JUST NOW';
+  if (rec.stage === 'running' || rec.stage === 'ended') {
+    return 'LAST ATTEMPT WORKED' + (rec.ms ? ' · ' + rec.ms + ' MS' : '') + ' · DRAW ' + rec.draw +
+      (rec.test ? ' · TEST' : '') + ' · ' + when;
+  }
+  if (rec.stage === 'stalled') {
+    return 'LAST ATTEMPT STOPPED: NO FRAMES AFTER ' + (rec.extra || 'THE SESSION STARTED') +
+      ' · ' + when + ' — USE VR TEST (BELOW)';
+  }
+  if (rec.stage === 'failed') {
+    return 'LAST ATTEMPT REFUSED — ' + (rec.extra || 'NO REASON GIVEN') + ' · ' + when;
+  }
+  return 'LAST ATTEMPT STOPPED AT: ' + String(rec.stage || '').toUpperCase() +
+    (rec.extra ? ' · ' + rec.extra : '') + ' · ' + when;
+}
+
+/* A session can be granted and then deliver nothing — the loop dies inside the
+   runtime, or a frame blocks. Timers still run between frames, so this says so
+   while the page is alive to write it down. */
+let vrWatchTimer = 0;
+function vrWatchStart() {
+  vrWatchStop();
+  vrWatchTimer = setInterval(() => {
+    if (!vrPresenting()) { vrWatchStop(); return; }
+    const idle = performance.now() - (webxr.lastFrameAt || performance.now());
+    if (idle > 3500) {
+      vrLog('stalled', Math.round(idle) + 'MS IDLE AFTER ' + webxr.frames + ' FRAME' +
+        (webxr.frames === 1 ? '' : 'S'));
+      vrWatchStop();
+      vrRefreshUi();
+    }
+  }, 800);
+}
+
+function vrWatchStop() {
+  if (vrWatchTimer) { clearInterval(vrWatchTimer); vrWatchTimer = 0; }
 }
 
 /* ---------------- the rig and the hands ---------------- */
@@ -516,6 +707,46 @@ function vrPaintHud() {
     ctx.fillStyle = '#ff8a3c';
     ctx.fillText('FINAL CIRCLE', 500, 82);
   }
+
+  // the frame the headset is actually getting: a slow session and a dead one
+  // look the same from inside, and they are not the same problem
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(150,182,212,0.55)';
+  ctx.font = '800 10px Inter, system-ui, sans-serif';
+  ctx.fillText(vrPerfText(), 12, 113);
+}
+
+/* The test panel: the numbers, in the headset, in words. */
+function vrPaintTest() {
+  const h = webxr.hud;
+  if (!h) return;
+  const ctx = h.ctx;
+  const W = h.cv.width, H = h.cv.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(6,11,18,0.88)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(122,200,255,0.34)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+  const line = (text, x, y, size, col, align) => {
+    ctx.textAlign = align || 'left';
+    ctx.fillStyle = col;
+    ctx.font = '800 ' + size + 'px Inter, system-ui, sans-serif';
+    ctx.fillText(text, x, y);
+  };
+  line('VR TEST', 12, 24, 15, '#4fc3ff');
+  line(webxr.test && webxr.frames ? 'DRAWING · THE RUNTIME IS FINE' : 'WAITING FOR A FRAME', 12, 44, 11,
+    webxr.frames ? '#7be86a' : '#ffd23f');
+  line(vrPerfText(), 12, 66, 13, '#f2f8ff');
+  const hands = (webxr.leftSrc ? 'L' : '-') + (webxr.rightSrc ? 'R' : '-');
+  line('SPACE ' + (webxr.floor ? 'FLOOR' : 'SEATED') + ' · HANDS ' + hands, 12, 88, 11,
+    'rgba(210,226,240,0.8)');
+  line(String(webxr.diag || '').slice(0, 60), 12, 108, 10, 'rgba(160,190,220,0.72)');
+  const rec = vrLogRead();
+  if (rec && rec.stage) {
+    line('LAST: ' + String(rec.stage).toUpperCase() + (rec.extra ? ' ' + rec.extra : ''), 12, 122, 9,
+      'rgba(160,190,220,0.55)');
+  }
 }
 
 function vrHudUpdate(dt) {
@@ -525,8 +756,46 @@ function vrHudUpdate(dt) {
   webxr.hudT += dt;
   if (webxr.hudT < 0.25) return;
   webxr.hudT = 0;
-  vrPaintHud();
+  if (webxr.test) vrPaintTest();
+  else vrPaintHud();
   h.tex.needsUpdate = true;
+}
+
+/* ---------------- ?vrtest=1: is it the headset, or is it the island? ----------------
+   The same session, the same loop, the same rig and hands — but a grid, six
+   posts and a cube instead of the world. If this draws in the headset and the
+   game does not, the runtime and the browser are fine and the cost of the
+   island is what the headset cannot pay; this panel says the numbers so it can
+   be read from inside. */
+let vrTestScene = null;
+let vrTestCube = null;
+function vrBuildTestScene() {
+  if (vrTestScene) return vrTestScene;
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0x0a1622);
+  const grid = new THREE.GridHelper(16, 32, 0x2f7fd0, 0x17455f);
+  grid.position.y = 0.02;
+  s.add(grid);
+  const floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 16),
+    new THREE.MeshBasicMaterial({ color: 0x0d2130 })
+  );
+  floor.rotation.x = -Math.PI / 2;
+  s.add(floor);
+  const cubeMat = new THREE.MeshBasicMaterial({ color: 0x4fc3ff });
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), cubeMat);
+  cube.position.set(0, 1.35, -2.2);
+  s.add(cube);
+  const postMat = new THREE.MeshBasicMaterial({ color: 0x2b6f9c });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.22), postMat);
+    post.position.set(Math.sin(a) * 4, 0.75, -Math.cos(a) * 4);
+    s.add(post);
+  }
+  vrTestScene = s;
+  vrTestCube = cube;
+  return s;
 }
 
 /* ---------------- the frame ---------------- */
@@ -538,6 +807,7 @@ function vrBeforeFrame(dt, frame) {
   webxr.footFrame = false;
   if (!vrPresenting()) return;
   webxr.frame = frame || null;
+  vrPerfTick(dt);
   vrFindSources();
   const foot = vrOnFoot();
   if (foot) {
@@ -563,6 +833,12 @@ function vrBeforeFrame(dt, frame) {
     webxr.wasFoot = false;
     vrUpdatePose();
     vrReadHands();
+  }
+  // the test panel is the only thing in ?vrtest=1, and the match's camera is
+  // not the one that runs there
+  if (webxr.test) {
+    if (vrTestCube && webxr.frames) vrTestCube.rotation.y += dt * 0.7;
+    vrHudUpdate(dt);
   }
 }
 
@@ -590,12 +866,18 @@ function updateVrCamera(dt) {
    the render the camera goes back into the scene at the head's world pose. */
 function vrRender() {
   const rig = webxr.rig;
+  const world = (webxr.test && vrTestScene) ? vrTestScene : scene;
   if (!rig) {
-    renderer.render(scene, camera);
+    renderer.render(world, camera);
     return;
   }
   const foot = webxr.footFrame;
-  if (foot) {
+  if (webxr.test) {
+    // the test room stands at the headset's own origin, so the cube is in front
+    // of the player whatever the lobby camera is doing
+    rig.position.set(0, 0, 0);
+    rig.quaternion.identity();
+  } else if (foot) {
     rig.position.set(player.pos.x, player.pos.y + vrFloorOff(), player.pos.z);
     rig.quaternion.setFromEuler(webxr.euler.set(0, webxr.bodyYaw, 0));
   } else {
@@ -606,8 +888,8 @@ function vrRender() {
   rig.add(camera);
   camera.position.set(0, 0, 0);
   camera.quaternion.identity();
-  if (webxr.hud && !foot) webxr.hud.mesh.visible = false;
-  renderer.render(scene, camera);
+  if (webxr.hud && !foot && !webxr.test) webxr.hud.mesh.visible = false;
+  renderer.render(world, camera);
 
   const xrCam = renderer.xr.getCamera();
   webxr.vP.setFromMatrixPosition(xrCam.matrixWorld);
@@ -645,10 +927,23 @@ function vrSessionStart() {
   webxr.wasGulag = false;
   webxr.bodyYaw = player.yaw;
   webxr.hudT = 0;
+  webxr.frames = 0;
+  webxr.frameMs = 0;
+  webxr.probe = 0;
+  webxr.logT = 0;
+  webxr.heavy = false;
+  webxr.lastFrameAt = performance.now();
+  webxr.drawScale = VR_DRAW_MIN + 0.12;      // small first, widened as frames land
   scopeAmount = 0;
 
   vrEnsureRig();
-  scene.add(webxr.rig);
+  if (webxr.test) {
+    vrBuildTestScene();
+    vrTestScene.add(webxr.rig);
+    if (vrTestScene !== scene) rdAccum = 1;
+  } else {
+    scene.add(webxr.rig);
+  }
   const right = vrEnsureRight();
   scene.add(right);
   right.visible = false;
@@ -674,8 +969,11 @@ function vrSessionStart() {
   try {
     const n = webxr.session && webxr.session.inputSources ? webxr.session.inputSources.length : 0;
     console.log('[stormfall] VR session started · space=' + (webxr.floor ? 'local-floor' : 'local') +
-      ' · sources=' + n);
+      ' · sources=' + n + ' · test=' + !!webxr.test);
   } catch (e) { /* console only */ }
+  // the session is up; if frames never arrive, the watchdog writes that down
+  vrLog('sessionstart', webxr.test ? 'VR TEST' : (webxr.floor ? 'local-floor' : 'local'));
+  vrWatchStart();
   vrRefreshUi();
 }
 
@@ -708,11 +1006,13 @@ function vrSessionEnd() {
   }
   if (webxr.right && webxr.right.parent) webxr.right.parent.remove(webxr.right);
   if (webxr.rig && webxr.rig.parent) webxr.rig.parent.remove(webxr.rig);
+  scene.add(webxr.rig);
   scene.add(camera);
   camera.position.copy(webxr.headPos);
   camera.quaternion.copy(webxr.headQuat);
   camera.updateMatrixWorld(true);
 
+  vrWatchStop();
   aimDown = false;
   input.fire = false;
   input.fireJust = false;
@@ -726,6 +1026,7 @@ function vrSessionEnd() {
   applyGraphics();
   if (VR_CARD_QUERY) webxr.cardOpen = true;
   console.log('[stormfall] VR session ended');
+  vrLog('ended', vrPerfText());
   vrRefreshUi();
 }
 
@@ -756,10 +1057,21 @@ async function vrStart() {
   webxr.starting = true;
   webxr.error = '';
   webxr.lastErr = '';
+  webxr.frames = 0;
+  webxr.frameMs = 0;
+  webxr.lastFrameAt = performance.now();
+  vrLog('request');
   vrRefreshUi();
   let session = null;
   try {
     renderer.xr.enabled = true;
+    /* The framebuffer is the headset's own resolution times this, and it can
+       only be set before the session exists. A standalone headset pays for
+       every pixel itself, so it opens smaller than a PC driving a headset. */
+    try {
+      renderer.xr.setFramebufferScaleFactor(VR_STANDALONE ? 0.6 : 0.85);
+      renderer.xr.setFoveation(1);
+    } catch (e) { /* older runtime: the default scale */ }
     try {
       // the floor at your feet, so the headset stands at its real height
       session = await navigator.xr.requestSession('immersive-vr', {
@@ -769,14 +1081,17 @@ async function vrStart() {
       webxr.floor = true;
       renderer.xr.setReferenceSpaceType('local-floor');
     } catch (errFloor) {
-      // a seated-only runtime that does not offer the floor space: 'local'
-      // puts the origin at the head, and vrFloorOff() lifts the rig by an eye
+      /* Only a runtime that does not offer the floor is retried seated. A
+         refusal — the headset busy, the player saying no — is handed straight
+         back as it is, so the browser is not asked to prompt twice. */
+      if (!errFloor || errFloor.name !== 'NotSupportedError') throw errFloor;
       session = await navigator.xr.requestSession('immersive-vr', {
         optionalFeatures: ['local-floor', 'bounded-floor'],
       });
       webxr.floor = false;
       renderer.xr.setReferenceSpaceType('local');
     }
+    vrLog('granted', webxr.floor ? 'local-floor' : 'local');
     await renderer.xr.setSession(session);
     webxr.cardOpen = false;
     webxr.starting = false;
@@ -787,6 +1102,7 @@ async function vrStart() {
     webxr.starting = false;
     if (session) { try { session.end(); } catch (e) { /* already over */ } }
     webxr.error = vrErrorText(err);
+    vrLog('failed', (err && err.name ? err.name : 'ERROR') + '');
     console.warn('[stormfall] VR session failed:', err);
     vrRefreshUi();
   }
@@ -830,11 +1146,15 @@ function vrRefreshUi() {
   const enterBtn = document.getElementById('vrEnterBtn');
   const goBtn = document.getElementById('vrGo');
   const card = document.getElementById('vrCard');
+  const diagEl = document.getElementById('vrDiag');
+  const testBtn = document.getElementById('vrTest');
   let msg = '';
   let label = 'ENTER VR';
   let off = false;
   if (vrPresenting()) {
-    msg = 'VR RUNNING — THE HEADSET IS IN THE MATCH';
+    msg = webxr.test
+      ? 'VR TEST RUNNING — ' + vrPerfText()
+      : 'VR RUNNING — THE HEADSET IS IN THE MATCH · ' + vrPerfText();
     label = 'VR RUNNING';
     off = true;
   } else if (webxr.starting) {
@@ -864,12 +1184,40 @@ function vrRefreshUi() {
   }
   if (setState) setState.textContent = msg;
   if (cardState) cardState.textContent = msg;
+  if (diagEl) {
+    // what the last attempt did, on the screen, after the fact
+    const parts = [];
+    const line = vrLogText();
+    if (line) parts.push(line);
+    if (webxr.test) parts.push('TEST MODE — A GRID AND A CUBE, NOT THE ISLAND');
+    diagEl.textContent = parts.join(' · ');
+    diagEl.style.display = parts.length ? '' : 'none';
+  }
+  if (testBtn) {
+    testBtn.textContent = webxr.test ? 'BACK TO THE GAME' : 'VR TEST';
+    testBtn.disabled = webxr.starting;
+  }
   if (enterBtn) { enterBtn.textContent = label; enterBtn.disabled = off; }
   if (goBtn) {
     goBtn.textContent = bridge ? 'OPEN IN BROWSER' : 'ENTER VR';
     goBtn.disabled = off;
   }
   if (card) card.classList.toggle('hide', !webxr.cardOpen || vrPresenting());
+}
+
+/* VR TEST: the same session and the same hands, over a grid and a cube instead
+   of the island (see vrBuildTestScene). The page is reloaded rather than
+   swapped underneath a live match, because the world it would leave behind is
+   exactly the thing being ruled out — and the flag goes into storage as well
+   as the address, so a host that drops the query cannot lose it. */
+function vrTestToggle() {
+  const on = !webxr.test;
+  try { localStorage.setItem(VR_TEST_KEY, on ? '1' : '0'); } catch (e) { /* no storage */ }
+  const url = new URL(location.href);
+  url.searchParams.set('vr', '1');
+  if (on) url.searchParams.set('vrtest', '1');
+  else url.searchParams.delete('vrtest');
+  location.href = url.toString();
 }
 
 function vrBoot() {
@@ -891,6 +1239,8 @@ function vrBoot() {
   if (enter) enter.addEventListener('click', vrGoClicked);
   const close = document.getElementById('vrClose');
   if (close) close.addEventListener('click', () => { webxr.cardOpen = false; vrRefreshUi(); });
+  const test = document.getElementById('vrTest');
+  if (test) test.addEventListener('click', vrTestToggle);
   if (navigator.xr && typeof navigator.xr.addEventListener === 'function') {
     navigator.xr.addEventListener('devicechange', () => {
       webxr.checked = false;
@@ -909,6 +1259,11 @@ function vrBoot() {
    running and the error is said once a second, then on the VR card. */
 let vrErrAt = 0;
 function vrLoop(now, frame) {
+  /* A session presents on its own frames. A window frame arriving while it
+     does — a second loop left running by a boot that finished under a live
+     session — has no XR frame to hand three, and three's camera update on a
+     frame-less call is what a frozen headset looks like. */
+  if (vrPresenting() && !frame) return;
   try {
     animate(now, frame);
   } catch (err) {
