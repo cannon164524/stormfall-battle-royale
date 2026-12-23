@@ -20219,8 +20219,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 13 };
-const VERSION_PREV = '12.12.0';
+const VERSION = { season: 12, release: 14 };
+const VERSION_PREV = '12.13.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38517,6 +38517,15 @@ const VR_HUD_W = 0.56;                // the in-headset panel, in metres across
 const VR_DRAW_MIN = 0.28;
 const VR_DRAW_MAX = 0.85;
 const VR_LOG_KEY = 'stormfall.vr.log';
+/* Set when a session has gone quiet, so the next press asks the runtime for
+   the older XR path instead of the one that just died (vrUseBaseLayer). */
+const VR_LEGACY_KEY = 'stormfall.vr.legacy';
+function vrLegacyWanted() {
+  try { return localStorage.getItem(VR_LEGACY_KEY) === '1'; } catch (e) { return false; }
+}
+function vrLegacySet(on) {
+  try { localStorage.setItem(VR_LEGACY_KEY, on ? '1' : '0'); } catch (e) { /* no storage */ }
+}
 /* 'local' (the seated fallback, where the floor is not offered) puts the
    reference space origin at the head, not at the feet: the rig then sits an
    eye's height above player.pos, the same height the flat eye uses. */
@@ -38567,6 +38576,7 @@ const webxr = {
   test: VR_TEST_QUERY,                // ?vrtest=1: a grid and a cube, not the island
   diag: '',                           // the stage the session is in, in words
   layers: '',                         // 'projection' or 'gl-layer': which XR path three took
+  legacy: false,                      // the older XRWebGLLayer path was asked for, and granted
   lost: false,                        // the GPU context was lost out from under the session
 };
 
@@ -38756,6 +38766,8 @@ function vrWatchStart() {
         (webxr.layers ? ' · ' + webxr.layers.toUpperCase() : '') +
         (lost ? ' · THE GPU CONTEXT IS GONE' : ''));
     vrWatchStop();
+    // the next press asks for the older XR path rather than the one that died
+    vrLegacySet(true);
     vrRefreshUi();
     const s = webxr.session || (renderer.xr.getSession ? renderer.xr.getSession() : null);
     if (s) { try { s.end(); } catch (e) { /* already over */ } }
@@ -39402,6 +39414,7 @@ function vrSessionStart() {
   webxr.lost = false;
   webxr.layers = (webxr.session && webxr.session.renderState &&
     webxr.session.renderState.layers !== undefined) ? 'projection' : 'gl-layer';
+  if (webxr.legacy) webxr.layers += ' (asked for)';
   scopeAmount = 0;
 
   vrEnsureRig();
@@ -39566,7 +39579,10 @@ async function vrStart() {
       webxr.floor = false;
       renderer.xr.setReferenceSpaceType('local');
     }
-    vrLog('granted', webxr.floor ? 'local-floor' : 'local');
+    // the previous session on the newer path went quiet: take the older one
+    webxr.legacy = vrLegacyWanted() ? vrUseBaseLayer(session) : false;
+    if (webxr.legacy) console.log('[stormfall] VR: the older XRWebGLLayer path was asked for');
+    vrLog('granted', (webxr.floor ? 'local-floor' : 'local') + (vrLegacyWanted() ? ' · old xr path' : ''));
     vrArmSession(session);
     await renderer.xr.setSession(session);
     webxr.cardOpen = false;
@@ -39666,6 +39682,7 @@ function vrRefreshUi() {
     const line = vrLogText();
     if (line) parts.push(line);
     if (webxr.test) parts.push('TEST MODE — A GRID AND A CUBE, NOT THE ISLAND');
+    if (!vrPresenting() && vrLegacyWanted()) parts.push('THE NEXT PRESS USES THE OLDER XR PATH');
     diagEl.textContent = parts.join(' · ');
     diagEl.style.display = parts.length ? '' : 'none';
   }
@@ -39738,6 +39755,22 @@ function vrArmSession(session) {
     };
     session.__sfArmed = true;
   } catch (e) { /* the runtime kept its method: the loop is three's to keep */ }
+}
+
+/* The newer XR path — a projection layer, one texture per eye — is what three
+   takes when the runtime offers it, and a session on it is what has been dying
+   in a headset: a handful of frames, then nothing. The older path (one
+   XRWebGLLayer with both eyes in one framebuffer) is still in every runtime,
+   and three takes it when renderState.layers is not offered. Shadowing it makes
+   three take that path; a session that went quiet sets the flag, so the next
+   press tries the older path rather than the same one again. */
+function vrUseBaseLayer(session) {
+  try {
+    const rs = session && session.renderState;
+    if (!rs || rs.layers === undefined) return false;
+    Object.defineProperty(rs, 'layers', { value: undefined, configurable: true });
+    return true;
+  } catch (e) { return false; }
 }
 
 function vrContextLost(ev) {

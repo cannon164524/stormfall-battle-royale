@@ -540,7 +540,12 @@ a frozen room:
   silence, records how long it was quiet, the frame count, the frame time and
   the XR path, and **ends the session** — a loop that has stopped is not going
   to start again, and a session left up is what the browser reports as a hung
-  page. Pressing ENTER VR starts a fresh one.
+  page. Pressing ENTER VR starts a fresh one, and because the stall sets
+  `stormfall.vr.legacy`, that fresh one is asked for on the **older XR path**:
+  three takes a per-eye projection layer when the runtime offers one, and
+  `vrUseBaseLayer` shadows `renderState.layers` so it falls back to a single
+  `XRWebGLLayer` with both eyes side by side. The card says which attempt is
+  which, and `webxr.layers` in the log records the path three actually used.
 
 The stencil buffer is off (`03-renderer…js`): nothing in the game writes one,
 and without it the XR layer is attached as a plain depth buffer instead of a

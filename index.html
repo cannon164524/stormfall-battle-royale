@@ -1630,16 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.13.0</b>
+        <b id="wnVersion">v12.14.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.12.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.13.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A SESSION THAT STOPS NOW SAYS WHY</b> — a headset run was getting a handful of frames and then nothing, with the room left on the lenses. Three things can do that and all three are now caught: a throw inside three's own frame callback (its loop only re-arms itself if the callback returns, so one throw ends the session — the session's frame request is wrapped now, the throw is written down and the loop carries on), a lost GPU context (the canvas reports it, and it is named on the card), and a runtime that simply stops sending frames (a watchdog records how long it was quiet, the frame time and which XR path was in use). A session that has gone quiet is ended rather than left frozen, so pressing ENTER VR again is all it takes.</div></li>
-      <li><span class="wnTag">02</span><div><b>LESS ON THE XR FRAMEBUFFER</b> — no stencil buffer any more (nothing in the game writes one), so the XR layer is attached as a plain depth buffer instead of a depth-stencil texture per eye, and a standalone headset opens at half the runtime's recommended framebuffer size. The card's last-attempt line carries the frame count, the frame time and the XR path.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE</b> — the headset's own frame budget and the VR TEST room (12.11), the island culled before the first headset frame (12.12), the last-attempt line on the card, no 4× MSAA on a headset's framebuffer, a refusal not prompting twice, VR naming what is missing (12.9), motion controls on the Quest 3 layout (12.8).</div></li>
+      <li><span class="wnTag">01</span><div><b>THE NEXT PRESS TRIES THE OTHER XR PATH</b> — a session that goes quiet now leaves a flag, so the next ENTER VR asks the runtime for the older path (one XRWebGLLayer with both eyes in one framebuffer) instead of the per-eye projection layer three takes when a runtime offers it. The card says which attempt is which, and the log records the path with the frame count. Nothing else about the game changes: the same rig, hands and HUD ride either path.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM 12.13.0</b> — a throw inside three's frame callback is caught and the loop carries on, a lost GPU context is named on the card, and a session whose frames stop is ended with the idle time, the frame time and the path written down. No stencil buffer, no 4× MSAA on a headset's framebuffer, half-size framebuffer on a standalone headset, the headset's own draw distance and the VR TEST room.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
