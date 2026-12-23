@@ -39774,6 +39774,7 @@ function vrUseBaseLayer(session) {
 }
 
 function vrContextLost(ev) {
+
   if (!vrPresenting() && !webxr.starting) return;
   webxr.lost = true;
   // without preventDefault the browser will not even try to give the context back
