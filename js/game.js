@@ -20210,8 +20210,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 9 };
-const VERSION_PREV = '12.8.0';
+const VERSION = { season: 12, release: 10 };
+const VERSION_PREV = '12.9.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -27092,6 +27092,12 @@ const TEST_QUICK_START = /[?&]test\b/.test(location.search);
 
 function boot() {
   window.__sfBooted = true;
+  // The watchdog (js/boot.js) says CANNOT CONNECT after nine seconds without
+  // a boot. On a slow first load — the Quest's browser, a thin laptop — the
+  // module can arrive after that and boot fine: the late boot takes the error
+  // down again instead of leaving it over a working game.
+  const bootErrEl = document.getElementById('bootError');
+  if (bootErrEl) bootErrEl.classList.add('hide');
   wireAccountUI();
   // No sign-in, no items: guests get the default outfit only. A saved login
   // keeps everything on screen until the sign-in settles.
