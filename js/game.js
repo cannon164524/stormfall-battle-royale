@@ -39192,7 +39192,7 @@ function vrPaintHud() {
     mag = 'x' + (it.count || 0);
     kind = 'POCKET ITEM';
   } else if (it) {
-    name = String(typeof itemLabel === 'function' ? itemLabel(it) : (it.kind || '')).toUpperCase();
+    name = String(itemLabel ? itemLabel(it) : it.kind || '').toUpperCase();
     kind = 'POCKET ITEM';
   }
   ctx.textAlign = 'center';
@@ -39216,6 +39216,7 @@ function vrPaintHud() {
     const slots = 5, sw = 38, gap = 8;
     const x0 = 436 - (slots * sw + (slots - 1) * gap) / 2;
     for (let s = 0; s < slots; s++) {
+      const it2 = player.inv[s];
       const on = s === player.slot;
       ctx.fillStyle = on ? 'rgba(74,157,255,0.82)' : 'rgba(255,255,255,0.07)';
       vrRoundRect(ctx, x0 + s * (sw + gap), 160, sw, 12, 5);
