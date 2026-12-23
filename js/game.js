@@ -20217,8 +20217,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 10 };
-const VERSION_PREV = '12.9.0';
+const VERSION = { season: 12, release: 11 };
+const VERSION_PREV = '12.10.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
