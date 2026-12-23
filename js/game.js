@@ -20219,8 +20219,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 14 };
-const VERSION_PREV = '12.13.0';
+const VERSION = { season: 12, release: 15 };
+const VERSION_PREV = '12.14.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38578,6 +38578,7 @@ const webxr = {
   layers: '',                         // 'projection' or 'gl-layer': which XR path three took
   legacy: false,                      // the older XRWebGLLayer path was asked for, and granted
   lost: false,                        // the GPU context was lost out from under the session
+  revived: false,                     // one more frame was asked for after the frames stopped
 };
 
 /* A session is presenting, on this page, in this frame. */
@@ -38759,11 +38760,25 @@ function vrWatchStart() {
     const gl = renderer && renderer.getContext ? renderer.getContext() : null;
     const lost = gl && typeof gl.isContextLost === 'function' ? gl.isContextLost() : false;
     webxr.lost = !!lost;
+    /* Before the session is written off: the page is alive and the session is
+       still presenting, so ask for one more frame with three's own callback.
+       A loop that died (rather than a runtime that went away) comes back. */
+    if (!lost && !webxr.revived && webxr.session && typeof webxr.session.__sfArm === 'function') {
+      webxr.revived = true;
+      try {
+        if (webxr.session.__sfArm()) {
+          webxr.lastFrameAt = performance.now();
+          vrLog('revive', 'ASKED FOR ONE MORE FRAME AFTER ' + webxr.frames + ' · ' + webxr.layers);
+          return;
+        }
+      } catch (e) { /* the session is over */ }
+    }
     vrLog(lost ? 'contextlost' : 'stalled',
       'NO FRAMES FOR ' + (idle / 1000).toFixed(1) + 'S AFTER ' + webxr.frames + ' FRAME' +
         (webxr.frames === 1 ? '' : 'S') +
-        (webxr.frameMs ? ' · ' + Math.round(webxr.frameMs) + 'MS/FRAME' : '') +
+        (webxr.frameMs ? ' · ' + webxr.frameMs.toFixed(1) + 'MS/FRAME' : '') +
         (webxr.layers ? ' · ' + webxr.layers.toUpperCase() : '') +
+        (document.hidden ? ' · THE PAGE WAS HIDDEN' : '') +
         (lost ? ' · THE GPU CONTEXT IS GONE' : ''));
     vrWatchStop();
     // the next press asks for the older XR path rather than the one that died
@@ -39412,6 +39427,7 @@ function vrSessionStart() {
   webxr.lastFrameAt = performance.now();
   webxr.drawScale = VR_DRAW_MIN + 0.12;      // small first, widened as frames land
   webxr.lost = false;
+  webxr.revived = false;
   webxr.layers = (webxr.session && webxr.session.renderState &&
     webxr.session.renderState.layers !== undefined) ? 'projection' : 'gl-layer';
   if (webxr.legacy) webxr.layers += ' (asked for)';
@@ -39739,19 +39755,39 @@ function vrUncaught(what, detail) {
 /* three's WebGLAnimation re-arms the session's frame request only after its
    callback returns, so one throw inside three's own XR bookkeeping — a runtime
    call refusing a frame, a sub-image that is not ready — stops the headset's
-   loop for good and leaves the last frame on the lenses. The session's
-   requestAnimationFrame is wrapped here: the throw is written down and the
-   loop goes on. */
+   loop for good. The session's requestAnimationFrame is wrapped here: a throw
+   is written down and the next frame is asked for in its place, and the wrapper
+   is kept so a session that has gone quiet can be asked for one more frame
+   before it is given up. */
 function vrArmSession(session) {
   if (!session || typeof session.requestAnimationFrame !== 'function') return;
   if (session.__sfArmed) return;
   try {
     const raw = session.requestAnimationFrame.bind(session);
+    const step = function (cb) {
+      return function (time, frame) {
+        let ok = true;
+        try {
+          cb(time, frame);
+        } catch (err) {
+          ok = false;
+          vrUncaught('xr frame', (err && err.message) || err);
+        }
+        if (!ok && session.__sfStep) {
+          try { raw(session.__sfStep); } catch (e) { /* the session is over */ }
+        }
+      };
+    };
     session.requestAnimationFrame = function (cb) {
-      return raw(function (time, frame) {
-        try { cb(time, frame); }
-        catch (err) { vrUncaught('xr frame', (err && err.message) || err); }
-      });
+      session.__sfStep = step(cb);
+      return raw(session.__sfStep);
+    };
+    // one more frame, with three's own callback: a session whose loop stopped
+    // is not necessarily a runtime that has gone away
+    session.__sfArm = function () {
+      if (!session.__sfStep) return false;
+      raw(session.__sfStep);
+      return true;
     };
     session.__sfArmed = true;
   } catch (e) { /* the runtime kept its method: the loop is three's to keep */ }
@@ -39812,6 +39848,16 @@ function vrBoot() {
   if (close) close.addEventListener('click', () => { webxr.cardOpen = false; vrRefreshUi(); });
   const test = document.getElementById('vrTest');
   if (test) test.addEventListener('click', vrTestToggle);
+  /* A session stops delivering frames while the page is hidden — Chrome pauses
+     an XR session's loop for a hidden tab, and a headset that has gone to sleep
+     behind Quest Link looks the same from here. Written down so a stall can be
+     read for what it is. */
+  document.addEventListener('visibilitychange', () => {
+    if (!vrPresenting()) return;
+    vrLog('visibility', document.hidden
+      ? 'THE PAGE WENT HIDDEN — A SESSION STOPS FRAMES WHILE IT IS'
+      : 'THE PAGE CAME BACK');
+  });
   if (navigator.xr && typeof navigator.xr.addEventListener === 'function') {
     navigator.xr.addEventListener('devicechange', () => {
       webxr.checked = false;

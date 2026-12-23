@@ -1630,15 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.14.0</b>
+        <b id="wnVersion">v12.15.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.13.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.14.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE NEXT PRESS TRIES THE OTHER XR PATH</b> — a session that goes quiet now leaves a flag, so the next ENTER VR asks the runtime for the older path (one XRWebGLLayer with both eyes in one framebuffer) instead of the per-eye projection layer three takes when a runtime offers it. The card says which attempt is which, and the log records the path with the frame count. Nothing else about the game changes: the same rig, hands and HUD ride either path.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE FROM 12.13.0</b> — a throw inside three's frame callback is caught and the loop carries on, a lost GPU context is named on the card, and a session whose frames stop is ended with the idle time, the frame time and the path written down. No stencil buffer, no 4× MSAA on a headset's framebuffer, half-size framebuffer on a standalone headset, the headset's own draw distance and the VR TEST room.</div></li>
+      <li><span class="wnTag">01</span><div><b>A SESSION THAT STOPS IS ASKED FOR ONE MORE FRAME</b> — the card from a headset run read <b>6 frames, 0.4 ms apart, then nothing</b> on the per-eye layer path, with no frame error: the page was alive and the runtime had simply stopped servicing the session. Before a session is written off it is now asked for one more frame with three's own callback, and if frames come back it carries on. A throw inside three's frame callback re-arms the next frame in its place instead of ending the loop, and the page's own hidden/visible transitions are recorded, because a hidden tab pauses an XR session's frames. The stall line carries the frame time, the path and whether the page was hidden.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE</b> — the older XR path on the press after a stall (12.14), no stencil buffer on the XR layer, a lost GPU context named on the card, the headset's own draw distance and the VR TEST room (12.11–12.13).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>
