@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.15.0. It used to be one `index.html` file with
+A third-person battle royale, v12.16.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.15.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.16.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.15.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.16.0.exe` — the portable one, no install, just play.
 
-The `12.15.0` is the version in `package.json`; every build names its exes,
+The `12.16.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.16.0` follows `12.15.0`);
+every change and runs past nine inside one season (`12.17.0` follows `12.16.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.15.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.16.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -494,8 +494,18 @@ ammo, who is left and the storm — the page's own HUD is hidden by `body.vr-mod
 while VR presents. Haptics pulse on a shot, on a hit and on damage.
 
 The lobby, mode cards, DEPLOY, the first/third card, What's New and the end
-cards are **not drawn in a headset**: the DOM stays on the monitor and is
-clicked there, and the screen mirrors the headset. VR is on foot only in every
+cards are **not drawn in a headset**: on a PC the DOM stays on the monitor and is
+clicked there, and the screen mirrors the headset. A standalone headset has no
+monitor at all, so it gets a panel of its own instead (`vrBuildMenu`,
+`vrPaintMenu`, 62-webxr.js): **DEPLOY**, the mode, the lobby size and **EXIT VR**
+(or PLAY AGAIN and LOBBY on the end card), hung 1.12 m in front of the eye on a
+`CanvasTexture`, pointed at with the right hand's ray and pressed with its
+trigger — the pointer is the same ray `aimOrigin`/`aimDir` send rounds along, so
+the dot and the band it lights up cannot disagree. The lobby camera stops
+orbiting while VR presents, because in a headset that camera is the view and an
+orbit under your eyes is unplayable.
+
+VR is on foot only in every
 mode (the gulag included); the bus, cars, kill cam, space room and menu keep
 their flat cameras and the headset rides them. There is no magnified scope lens
 in the headset yet (steady aim uses the gun's own spread numbers), photo mode
@@ -1306,12 +1316,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.15.0` today) with
+publishes the release for the version in `package.json` (`v12.16.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.15.0 → 12.16.0): "version" in package.json,
+# bump the release by one (12.16.0 → 12.17.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1329,7 +1339,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.15.0 && git push origin v12.15.0`), through `release.yml`. The version and
+v12.16.0 && git push origin v12.16.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

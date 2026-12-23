@@ -1630,15 +1630,16 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.15.0</b>
+        <b id="wnVersion">v12.16.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.14.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.15.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>A SESSION THAT STOPS IS ASKED FOR ONE MORE FRAME</b> — the card from a headset run read <b>6 frames, 0.4 ms apart, then nothing</b> on the per-eye layer path, with no frame error: the page was alive and the runtime had simply stopped servicing the session. Before a session is written off it is now asked for one more frame with three's own callback, and if frames come back it carries on. A throw inside three's frame callback re-arms the next frame in its place instead of ending the loop, and the page's own hidden/visible transitions are recorded, because a hidden tab pauses an XR session's frames. The stall line carries the frame time, the path and whether the page was hidden.</div></li>
-      <li><span class="wnTag">02</span><div><b>STILL HERE</b> — the older XR path on the press after a stall (12.14), no stencil buffer on the XR layer, a lost GPU context named on the card, the headset's own draw distance and the VR TEST room (12.11–12.13).</div></li>
+      <li><span class="wnTag">01</span><div><b>THE LOBBY, IN THE HEADSET</b> — a standalone headset has no monitor to click the lobby on, so VR was left looking at the island's own camera with nothing to press. A panel now hangs in front of the eye with <b>DEPLOY</b>, the mode, the lobby size and <b>EXIT VR</b>: point the right hand at it and pull the trigger — the pointer is the same ray the gun aims along, so the dot and the button cannot disagree. On the end card the panel offers PLAY AGAIN and LOBBY instead.</div></li>
+      <li><span class="wnTag">02</span><div><b>THE ISLAND HOLDS STILL</b> — in a headset the lobby camera is your view, not a backdrop, and an orbit under your eyes is the one thing guaranteed to make you put the controllers down. It freezes while VR presents; on a monitor it orbits exactly as before.</div></li>
+      <li><span class="wnTag">03</span><div><b>STILL HERE</b> — a stalled session asked for one more frame and told what stopped it (12.15), the older XR path after a stall (12.14), no stencil or 4× MSAA on the XR framebuffer, the headset's own draw distance, the VR test room and the last-attempt line.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

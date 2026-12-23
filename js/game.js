@@ -20219,8 +20219,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 15 };
-const VERSION_PREV = '12.14.0';
+const VERSION = { season: 12, release: 16 };
+const VERSION_PREV = '12.15.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -23095,7 +23095,12 @@ function updateMenuCamera(dt) {
   // The match's camera is what puts the view model away, and it does not run
   // here: without this the gun stayed drawn over the lobby after every match.
   fpSyncViewClass(false);
-  menuT += dt * 0.05;
+  /* In a headset the lobby camera is the player's view, not a backdrop: an
+     orbit under your eyes is the one thing guaranteed to make someone put the
+     controllers down. The island holds still while VR presents (62-webxr.js
+     draws the lobby panel itself). */
+  const held = typeof vrPresenting === 'function' && vrPresenting();
+  if (!held) menuT += dt * 0.05;
   const r = 245;
   camera.position.set(Math.cos(menuT) * r, 105 + Math.sin(menuT * 0.8) * 16, Math.sin(menuT) * r);
   camera.lookAt(0, 16, 0);
@@ -38563,6 +38568,8 @@ const webxr = {
   euler: new THREE.Euler(0, 0, 0, 'YXZ'),
   hud: null,
   hudT: 0,
+  menu: null,                         // the lobby panel in the headset (vrBuildMenu)
+  menuLatch: false,
   // the headset's own budget: how much of the island it draws, how long the
   // last frames took, and whether the last second was so slow the world had to
   // be taken in hard (vrPerfTick)
@@ -39331,6 +39338,9 @@ function vrBeforeFrame(dt, frame) {
   if (webxr.test) {
     if (vrTestCube && webxr.frames) vrTestCube.rotation.y += dt * 0.7;
     vrHudUpdate(dt);
+  } else {
+    // the lobby's own panel: mode, size, DEPLOY, EXIT VR (vrMenuFrame)
+    vrMenuFrame(dt);
   }
 }
 
@@ -39489,6 +39499,8 @@ function vrSessionEnd() {
   webxr.wasFoot = false;
   webxr.wasGulag = false;
   webxr.aim.active = false;
+  webxr.menuLatch = false;
+  if (webxr.menu && webxr.menu.mesh) webxr.menu.mesh.visible = false;
   document.body.classList.remove('vr-mode');
   if (webxr.hud) webxr.hud.mesh.visible = false;
 
@@ -39645,6 +39657,226 @@ async function vrCheckSupport() {
   webxr.checked = true;
   vrRefreshUi();
   return webxr.supported;
+}
+
+/* ---------------- the lobby, in the headset ----------------
+   On a PC the lobby is the page's own DOM, clicked on the monitor. A standalone
+   headset has no monitor: the DOM is not drawn, and without this the player is
+   left looking at the island's own camera with nothing to press, which is
+   exactly what a first Quest run reported ("no UI, all I see is spinning
+   island"). So VR gets a panel of its own — mode, lobby size, DEPLOY, EXIT VR —
+   hung in front of the eye and clicked with the right hand's ray: the pointer
+   is the same ray the gun aims along, so what the dot covers is what the
+   trigger takes. */
+
+const VR_MENU_CV_W = 768;
+const VR_MENU_CV_H = 470;
+const VR_MENU_W = 1.06;                 // metres across, in the headset
+const VR_MENU_H = VR_MENU_W * (VR_MENU_CV_H / VR_MENU_CV_W);
+
+/* The panel is up whenever the headset is in the lobby (or on an end card),
+   and nowhere else: in a match the match HUD is the thing on the lenses. */
+function vrMenuUp() {
+  if (!vrPresenting() || webxr.test) return false;
+  if (state.phase === 'menu' || state.phase === 'over') return true;
+  return false;
+}
+
+function vrBuildMenu() {
+  if (webxr.menu && webxr.menu.mesh) return webxr.menu;
+  const cv = document.createElement('canvas');
+  cv.width = VR_MENU_CV_W;
+  cv.height = VR_MENU_CV_H;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_MENU_W, VR_MENU_H), mat);
+  // in front of the eye, a shade below the horizon like a held sign
+  mesh.position.set(0, -0.04, -1.12);
+  mesh.renderOrder = 998;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  camera.add(mesh);
+  webxr.menu = {
+    cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh,
+    rows: [], hover: -1, t: 0, ray: new THREE.Raycaster(), p: new THREE.Vector2(),
+    hit: new THREE.Vector3(), dirty: true,
+  };
+  return webxr.menu;
+}
+
+/* One pressable band on the panel: the painter records where it drew it, and
+   the ray test reads the same list, so the dot and the box cannot disagree. */
+function vrMenuRow(ctx, rows, id, label, value, x, y, w, h, tone) {
+  rows.push({ id: id, x: x, y: y, w: w, h: h });
+  const hot = webxr.menu.hover === id;
+  const bg = hot ? 'rgba(74,157,255,0.92)' : (tone === 'primary' ? 'rgba(47,111,224,0.92)' : 'rgba(255,255,255,0.055)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = hot ? 'rgba(255,255,255,0.55)' : 'rgba(122,178,255,0.28)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = tone === 'primary' || hot ? '#ffffff' : 'rgba(210,226,240,0.9)';
+  ctx.font = '800 ' + (tone === 'primary' ? 26 : 21) + 'px Inter, system-ui, sans-serif';
+  ctx.fillText(label, x + 18, y + h / 2 + 1);
+  if (value) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = hot ? 'rgba(255,255,255,0.95)' : '#ffd23f';
+    ctx.font = '800 20px Inter, system-ui, sans-serif';
+    ctx.fillText(value, x + w - 18, y + h / 2 + 1);
+  }
+}
+
+function vrPaintMenu() {
+  const m = webxr.menu;
+  if (!m) return;
+  const ctx = m.ctx;
+  const W = VR_MENU_CV_W, H = VR_MENU_CV_H;
+  const rows = [];
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(6,11,18,0.93)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(122,200,255,0.32)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, W - 2, H - 2);
+
+  // header
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#4fc3ff';
+  ctx.font = '900 15px Inter, system-ui, sans-serif';
+  ctx.fillText('STORMFALL · VR', 24, 30);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(160,190,220,0.62)';
+  ctx.font = '800 13px Inter, system-ui, sans-serif';
+  ctx.fillText('v' + versionString(), W - 24, 30);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#f2f8ff';
+  ctx.font = '900 34px Archivo, Inter, system-ui, sans-serif';
+  const ending = state.phase === 'over';
+  ctx.fillText(ending ? 'MATCH OVER' : 'READY TO DROP', 24, 74);
+  ctx.fillStyle = 'rgba(160,190,220,0.72)';
+  ctx.font = '800 14px Inter, system-ui, sans-serif';
+  ctx.fillText(String(modeDef().name || 'BATTLE ROYALE'), 24, 104);
+
+  const x = 24, w = W - 48;
+  let y = 126;
+  const rowH = 52, gap = 10;
+  vrMenuRow(ctx, rows, 0, ending ? 'PLAY AGAIN' : 'DEPLOY', '', x, y, w, 62, 'primary');
+  y += 62 + gap;
+  vrMenuRow(ctx, rows, 1, 'MODE', String(modeDef().short || state.mode).toUpperCase(), x, y, w, rowH);
+  y += rowH + gap;
+  vrMenuRow(ctx, rows, 2, 'LOBBY SIZE', String(state.botsWanted) + ' BOTS', x, y, w, rowH);
+  y += rowH + gap;
+  vrMenuRow(ctx, rows, 3, ending ? 'LOBBY' : 'EXIT VR', '', x, y, w, rowH);
+  y += rowH + 16;
+
+  ctx.fillStyle = 'rgba(150,182,212,0.6)';
+  ctx.font = '800 12px Inter, system-ui, sans-serif';
+  ctx.fillText('POINT WITH THE RIGHT HAND · TRIGGER TO PRESS · RIGHT STICK TURNS', 24, y);
+  if (webxr.frameMs > 0) {
+    ctx.fillStyle = 'rgba(150,182,212,0.42)';
+    ctx.fillText(vrPerfText(), 24, y + 20);
+  }
+
+  // the pointer: a dot where the right hand's ray meets the panel
+  if (m.hover >= 0 || m.pointing) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(m.px, m.py, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(m.px, m.py, 11, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  m.rows = rows;
+}
+
+/* Where the right hand is pointing, on the panel, in canvas pixels. */
+function vrMenuPoint() {
+  const m = webxr.menu;
+  if (!m) return -1;
+  m.pointing = false;
+  if (!webxr.aim.active) { m.hover = -1; return -1; }
+  m.mesh.updateMatrixWorld(true);
+  const ray = m.ray.ray;
+  ray.origin.copy(webxr.aim.origin);
+  ray.direction.copy(webxr.aim.dir).normalize();
+  const hits = m.ray.intersectObject(m.mesh, false);
+  if (!hits.length || !hits[0].uv) { m.hover = -1; return -1; }
+  const uv = hits[0].uv;
+  m.pointing = true;
+  m.px = uv.x * VR_MENU_CV_W;
+  m.py = (1 - uv.y) * VR_MENU_CV_H;
+  let found = -1;
+  for (let i = 0; i < m.rows.length; i++) {
+    const r = m.rows[i];
+    if (m.px >= r.x && m.px <= r.x + r.w && m.py >= r.y && m.py <= r.y + r.h) { found = r.id; break; }
+  }
+  if (found !== m.hover) { m.hover = found; m.dirty = true; }
+  return found;
+}
+
+const VR_MODE_CYCLE = ['br', 'duos', 'fortnite', 'ranked', 'reload', 'rumble', 'og'];
+function vrMenuPress(id) {
+  if (id === 0) {
+    // the drop: the lobby's own DEPLOY, minus the first/third person card —
+    // the headset is the eye, so there is nothing to ask
+    sfx('click');
+    if (state.phase === 'over') { backToMenu(); }
+    else if (seasonIsClosed && seasonIsClosed()) { showSeasonClosed(); }
+    else { startMatch(); }
+    return;
+  }
+  if (id === 1) {
+    const at = VR_MODE_CYCLE.indexOf(state.mode);
+    const next = VR_MODE_CYCLE[(at + 1) % VR_MODE_CYCLE.length];
+    if (MODE_KEYS.indexOf(next) >= 0) setMode(next);
+    sfx('switch');
+    return;
+  }
+  if (id === 2) {
+    const steps = [10, 20, 30, 40];
+    const at = steps.indexOf(state.botsWanted);
+    setBotCount(steps[(at + 1) % steps.length]);
+    sfx('switch');
+    return;
+  }
+  if (id === 3) {
+    if (state.phase === 'over') { backToMenu(); sfx('click'); return; }
+    sfx('switch');
+    const s = webxr.session || (renderer.xr.getSession ? renderer.xr.getSession() : null);
+    if (s) { try { s.end(); } catch (e) { /* already over */ } }
+  }
+}
+
+/* Once a frame, while the panel is up: point, press, repaint when it changed. */
+function vrMenuFrame(dt) {
+  const m = vrBuildMenu();
+  const up = vrMenuUp();
+  m.mesh.visible = up;
+  if (!up) return;
+  vrMenuPoint();
+  const rg = webxr.rightSrc && webxr.rightSrc.gamepad;
+  const press = vrBtn(rg, 0);
+  if (press && !webxr.menuLatch && m.hover >= 0) vrMenuPress(m.hover);
+  webxr.menuLatch = press;
+  m.t += dt;
+  if (m.dirty || m.t > 0.5) {
+    m.t = 0;
+    m.dirty = false;
+    vrPaintMenu();
+    m.tex.needsUpdate = true;
+  }
 }
 
 function vrRefreshUi() {

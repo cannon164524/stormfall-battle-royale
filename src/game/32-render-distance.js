@@ -157,7 +157,12 @@ function updateMenuCamera(dt) {
   // The match's camera is what puts the view model away, and it does not run
   // here: without this the gun stayed drawn over the lobby after every match.
   fpSyncViewClass(false);
-  menuT += dt * 0.05;
+  /* In a headset the lobby camera is the player's view, not a backdrop: an
+     orbit under your eyes is the one thing guaranteed to make someone put the
+     controllers down. The island holds still while VR presents (62-webxr.js
+     draws the lobby panel itself). */
+  const held = typeof vrPresenting === 'function' && vrPresenting();
+  if (!held) menuT += dt * 0.05;
   const r = 245;
   camera.position.set(Math.cos(menuT) * r, 105 + Math.sin(menuT * 0.8) * 16, Math.sin(menuT) * r);
   camera.lookAt(0, 16, 0);
