@@ -1630,16 +1630,15 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.11.0</b>
+        <b id="wnVersion">v12.12.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.10.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.11.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE HEADSET GETS ITS OWN FRAME BUDGET</b> — a session no longer opens on the heavy view: the lobby draws the whole 520 m island twice per eye, which is the frame ENTER VR is pressed on, so in a headset it is a backdrop now (~150 m) and the match starts small too (40 m of island) and widens only while frames land, stepping back the moment they do not — with a frame over a fifth of a second taking it all the way in. The framebuffer opens smaller on a standalone headset than on a PC driving one.</div></li>
-      <li><span class="wnTag">02</span><div><b>WHAT THE LAST ATTEMPT DID, AND A VR TEST</b> — each step of a session is written down before it is taken, so a run that stops says where on the card (refused · no frames after the session started · worked, with the frame time and draw distance), even after the page has to be reloaded. The card carries a new <b>VR TEST</b> button: the same session and the same hands over a grid and a cube instead of the island — if the cube draws and the game does not, the headset is fine and the island is too heavy. A refusal (headset busy, no answer) is no longer retried with a second prompt, and the frame number, FPS and draw distance sit on the in-headset panel.</div></li>
-      <li><span class="wnTag">03</span><div><b>STILL HERE FROM THE LAST BUILD</b> — a late boot taking CANNOT CONNECT down (12.10), VR starting cleanly and naming what is missing (12.9), VR with motion controls on the Quest 3 layout (12.8), the blade and hammer inventory art (12.7), every gun's own art in the inventory and the hotbar (12.6), FORTNITE standing alone (12.6), every match starting again (12.5), the loading screen coming back down (12.4), FORTNITE as its own game (12.3), the Riftkeeper and the Cinder set (12.2), the Sandbox Director (12.1), the Rift Age with RIFT RUSH (12.0).</div></li>
+      <li><span class="wnTag">01</span><div><b>THE HEADSET CULLS BEFORE ITS FIRST FRAME</b> — ENTER VR starts the session's own draw distance on the same frame the session starts, rather than one cull later: the lobby's 520 m list of props is not what the headset's first frame is handed. The card's <b>VR TEST</b> flag also rides in storage, so a host that drops the query string on the way to the page cannot lose it.</div></li>
+      <li><span class="wnTag">02</span><div><b>STILL HERE FROM 12.11.0</b> — the headset's own frame budget (the lobby and the match open short and widen only while frames land), the last-attempt line on the VR card and the VR TEST room over a grid and a cube, a refusal no longer prompting twice, and no 4x MSAA on a headset's framebuffer. Before that: a late boot taking CANNOT CONNECT down (12.10), VR naming what is missing (12.9), motion controls on the Quest 3 layout (12.8), every gun's own inventory art (12.6/12.7).</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

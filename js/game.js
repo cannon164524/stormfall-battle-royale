@@ -39383,10 +39383,12 @@ function vrSessionStart() {
   if (webxr.test) {
     vrBuildTestScene();
     vrTestScene.add(webxr.rig);
-    if (vrTestScene !== scene) rdAccum = 1;
   } else {
     scene.add(webxr.rig);
   }
+  // the headset's own draw distance is applied before the first frame it draws:
+  // the flat view's cull list is not what the headset can afford
+  rdAccum = 1;
   const right = vrEnsureRight();
   scene.add(right);
   right.visible = false;
