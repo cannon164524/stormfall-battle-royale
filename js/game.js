@@ -20299,8 +20299,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 22 };
-const VERSION_PREV = '12.21.0';
+const VERSION = { season: 12, release: 23 };
+const VERSION_PREV = '12.22.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38785,6 +38785,13 @@ function fnPickaxeSwing() {
    other screen every beat (vrNetPose), which poses that body's arms on the
    flat rig (vrPoseRig): the flat player sees the controllers move.
 
+   The aim is drawn in the headset as well as read from it: a small reticle sits
+   in the world on the point the round would land (the same hitTest the shot
+   runs, red over an enemy), and holding the right grip with a scoped gun brings
+   up the flat game's scope — the eyes' view zoomed by the gun's scoped fov,
+   with the tube mask, reticle and zoom label on a head-locked canvas in front
+   of them, and the round going through the middle of the lens.
+
    Touch Plus layout (xr-standard): buttons[0] trigger, [1] grip, [3]
    thumbstick press, [4] A / X, [5] B / Y; the stick is axes[2] / axes[3].
    Right trigger fires, right grip is steady aim, right A jumps, right B
@@ -38833,6 +38840,8 @@ function vrTestFlag() {
 const VR_STANDALONE = XR_DEVICE;
 const VR_SNAP = Math.PI / 6;          // 30 degrees a flick
 const VR_HUD_W = 0.56;                // the in-headset panel, in metres across
+const VR_HUD_Y = -0.36;               // where that panel sits in front of the eye
+const VR_HUD_Z = -0.95;
 const VR_PROMPT_BAND = 56;             // the top of the HUD: what X will do
 /* How much of the island the headset draws: a share of RENDER_DIST, from the
    smallest the profile will ever go on its own (VR_DRAW_MIN, ~40 m) to nearly
@@ -38894,6 +38903,12 @@ const webxr = {
   euler: new THREE.Euler(0, 0, 0, 'YXZ'),
   hud: null,
   hudT: 0,
+  // the crosshair in the world where the shot will land, and the scope lens
+  // that covers the eyes while aiming down a scoped gun (vrReticleUpdate,
+  // vrScopeUpdate)
+  reticle: null,
+  scope: null,
+  scopeAmt: 0,
   menu: null,                         // the lobby panel in the headset (vrBuildMenu)
   menuLatch: false,
   note: '',                           // a line the panel says for a moment (vrSay)
@@ -38942,11 +38957,15 @@ function vrOnFoot() {
    is presenting, the lens otherwise — the flat game reads exactly what it
    always did. */
 function aimOrigin(out) {
+  if (vrPresenting() && webxr.scopeAmt > 0.5) return out.copy(webxr.headPos);
   if (vrPresenting() && webxr.aim.active) return out.copy(webxr.aim.origin);
   return out.copy(camera.position);
 }
 
 function aimDir(out) {
+  // through a scope the eyes are the sight: the round goes straight down the
+  // middle of the lens (the scope overlay's crosshair), as in the flat game
+  if (vrPresenting() && webxr.scopeAmt > 0.5) return out.set(0, 0, -1).applyQuaternion(webxr.headQuat);
   if (vrPresenting() && webxr.aim.active) return out.copy(webxr.aim.dir);
   return camera.getWorldDirection(out);
 }
@@ -39528,7 +39547,7 @@ function vrGunUpdate(dt) {
     v.gun.rotation.set(kick * 0.45 + v.bloomY * bloomK, Math.PI - v.bloomX * bloomK, 0);
     v.gun.position.set(0, 0, kick * 0.03);
   }
-  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right;
+  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right && webxr.scopeAmt < 0.35;
 
   // the same clocks the flat view model keeps (updateFirstPersonView)
   v.kick = Math.max(0, v.kick - dt * 7.5);
@@ -39683,6 +39702,301 @@ function vrDamageTick() {
   }
 }
 
+/* ---------------- the crosshair in the world, and the scope lens ----------------
+   A headset has neither the page's screen nor its fixed pixels, so the DOM
+   crosshair and the DOM scope overlay are drawn into the world instead.
+
+   The crosshair is a small billboard on the point the shot would land: the aim
+   ray through the same hitTest the round runs (13-combat), so it sits on the
+   ground, a wall or a body exactly where the round goes. It keeps its size on
+   the eye at any range, turns red over an enemy, and is put away while the
+   scope is up, since the lens has a crosshair of its own.
+
+   A scoped gun held to the eye (the right grip, as the flat game's steady aim)
+   brings the flat game's scope into the headset: a head-locked canvas with the
+   same tube mask, duplex reticle, mil ticks, dot and zoom label as the DOM
+   overlay, and the eyes' view zoomed by scaling each XR eye's own projection
+   before the frame draws. The overlay is counter-scaled by the same amount so
+   it stays put on the eye while the world inside the lens grows, the way round
+   the flat page has it. The lens centre is the centre of the eye, so the round
+   leaves down the middle of it (aimOrigin / aimDir). */
+const VR_SCOPE_CV = 1024;
+const VR_SCOPE_Z = 0.55;              // metres in front of the eye
+const VR_SCOPE_SIZE = 2.0;            // metres across at that depth: wider than
+                                      // any headset's field of view, so the
+                                      // black tube also covers the corners
+const VR_SCOPE_R_SNIPER = 172;        // lens radius in canvas px, on that plane
+const VR_SCOPE_R_MARKSMAN = 100;
+const VR_SCOPE_R_DOT = 22;
+const VR_RET_CV = 128;
+const VR_RET_HIT_COL = 0xff5f4f;      // over an enemy
+const VR_RET_WORLD_COL = 0xd8f2ff;    // on anything else
+const VR_RET_NEAR = 0.02;
+const VR_RET_FAR = 14;
+const vrRetO = new THREE.Vector3();
+const vrRetD = new THREE.Vector3();
+
+function vrBuildReticle() {
+  if (webxr.reticle) return webxr.reticle;
+  const cv = document.createElement('canvas');
+  cv.width = VR_RET_CV;
+  cv.height = VR_RET_CV;
+  const ctx = cv.getContext('2d');
+  // the flat #crosshair's four arms and centre dot, drawn in white (the
+  // material's colour is the tint) with a dark edge so it reads on snow and
+  // on sky alike
+  const h = VR_RET_CV / 2;
+  const gap = 12, len = 30;
+  const arms = [[h - gap, h, h - gap - len, h], [h + gap, h, h + gap + len, h],
+    [h, h - gap, h, h - gap - len], [h, h + gap, h, h + gap + len]];
+  const stroke = (w, col) => {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w;
+    for (let i = 0; i < arms.length; i++) {
+      ctx.beginPath();
+      ctx.moveTo(arms[i][0], arms[i][1]);
+      ctx.lineTo(arms[i][2], arms[i][3]);
+      ctx.stroke();
+    }
+  };
+  stroke(9, 'rgba(4,8,14,0.6)');
+  stroke(5, 'rgba(255,255,255,0.95)');
+  ctx.fillStyle = 'rgba(4,8,14,0.6)';
+  ctx.beginPath();
+  ctx.arc(h, h, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.beginPath();
+  ctx.arc(h, h, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, color: VR_RET_WORLD_COL,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 992;
+  scene.add(mesh);
+  webxr.reticle = { cv: cv, ctx: ctx, tex: tex, mesh: mesh };
+  return webxr.reticle;
+}
+
+function vrReticleUpdate() {
+  const r = webxr.reticle || vrBuildReticle();
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
+  if (!vrOnFoot() || webxr.scopeAmt > 0.35 || player.using || !w || w.melee) {
+    r.mesh.visible = false;
+    return;
+  }
+  aimOrigin(vrRetO);
+  aimDir(vrRetD);
+  const range = w.range || 200;
+  const hit = hitTest(vrRetO, vrRetD, range, null, player.team);
+  const dist = Math.max(0.2, hit.dist);
+  r.mesh.material.color.setHex(hit.kind === 'bot' || hit.kind === 'host' ? VR_RET_HIT_COL : VR_RET_WORLD_COL);
+  // a point near the end of the gun's reach is a hint, not a hit
+  r.mesh.material.opacity = dist > range * 0.75 ? 0.5 : 0.92;
+  r.mesh.position.copy(vrRetO).addScaledVector(vrRetD, dist);
+  // the same size on the eye at any range, within the two ends that are safe
+  // to draw in front of the eye
+  r.mesh.scale.setScalar(clamp(dist * 0.045, VR_RET_NEAR, VR_RET_FAR));
+  r.mesh.quaternion.copy(camera.quaternion);
+  r.mesh.visible = true;
+}
+
+function vrBuildScope() {
+  if (webxr.scope) return webxr.scope;
+  const cv = document.createElement('canvas');
+  cv.width = VR_SCOPE_CV;
+  cv.height = VR_SCOPE_CV;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_SCOPE_SIZE, VR_SCOPE_SIZE), mat);
+  // a child of the camera, like the HUD: it covers the eyes wherever they look
+  mesh.position.set(0, 0, -VR_SCOPE_Z);
+  mesh.renderOrder = 997;
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  camera.add(mesh);
+  webxr.scope = { cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh, key: '', k: 1 };
+  return webxr.scope;
+}
+
+function vrPaintScope(style, label) {
+  const s = webxr.scope;
+  const ctx = s.ctx;
+  const C = VR_SCOPE_CV;
+  const c = C / 2;
+  ctx.clearRect(0, 0, C, C);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const caption = (y, col, gap) => {
+    ctx.fillStyle = col;
+    ctx.font = '700 26px Inter, system-ui, sans-serif';
+    if ('letterSpacing' in ctx) ctx.letterSpacing = gap;
+    ctx.fillText(label, c, y);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  };
+  if (style === 'dot') {
+    // an open sight: a small ring and one bright dot, the whole view left alone
+    ctx.strokeStyle = 'rgba(255,86,86,0.6)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(c, c, VR_SCOPE_R_DOT, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowColor = 'rgba(255,70,70,0.95)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ff3b3b';
+    ctx.beginPath();
+    ctx.arc(c, c, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    caption(c + VR_SCOPE_R_DOT + 56, 'rgba(255,150,150,0.72)', '6px');
+    s.tex.needsUpdate = true;
+    return;
+  }
+  const R = style === 'sniper' ? VR_SCOPE_R_SNIPER : VR_SCOPE_R_MARKSMAN;
+  // the black tube: everything outside the lens is black, as the flat
+  // .lensMask blacks the page out around its circle
+  ctx.beginPath();
+  ctx.rect(0, 0, C, C);
+  ctx.moveTo(c + R, c);
+  ctx.arc(c, c, R, 0, Math.PI * 2, true);
+  ctx.fillStyle = '#000';
+  ctx.fill('evenodd');
+  // the glass shadow at the rim, and the rim itself
+  const vg = ctx.createRadialGradient(c, c, R * 0.66, c, c, R);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, style === 'sniper' ? 'rgba(0,0,0,0.6)' : 'rgba(0,0,0,0.42)');
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, Math.PI * 2);
+  ctx.fillStyle = vg;
+  ctx.fill();
+  ctx.strokeStyle = style === 'sniper' ? 'rgba(170,205,235,0.2)' : 'rgba(150,200,240,0.26)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(c, c, R - 3, 0, Math.PI * 2);
+  ctx.stroke();
+  // the duplex crosshair, with the mil ticks down the vertical
+  const ink = style === 'sniper' ? 'rgba(4,6,8,0.94)' : 'rgba(5,8,10,0.86)';
+  ctx.strokeStyle = ink;
+  ctx.fillStyle = ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(c - R + 6, c);
+  ctx.lineTo(c + R - 6, c);
+  ctx.moveTo(c, c - R + 6);
+  ctx.lineTo(c, c + R - 6);
+  ctx.stroke();
+  const tick = style === 'sniper' ? 16 : 11;
+  const mils = style === 'sniper' ? [0.24, 0.08] : [0.08];
+  for (let i = 0; i < mils.length; i++) {
+    for (let sg = -1; sg <= 1; sg += 2) {
+      ctx.fillRect(c - tick, c + sg * R * mils[i] - 1, tick * 2, 2);
+    }
+  }
+  // the dot at the middle: red through a sniper, ice blue through a marksman
+  ctx.shadowColor = style === 'sniper' ? 'rgba(255,60,60,0.85)' : 'rgba(120,220,255,0.85)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = style === 'sniper' ? '#ff3b3b' : '#7fe3ff';
+  ctx.beginPath();
+  ctx.arc(c, c, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  // the zoom, under the tube where the flat overlay puts it
+  caption(c + R + 54, 'rgba(200,230,255,0.6)', '7px');
+  s.tex.needsUpdate = true;
+}
+
+/* Once a frame on foot, before the gun and the frame: how far the scope is up
+   (the flat game's own 14-per-second ease), the tube painted for the gun in
+   hand, and the scale that keeps the overlay and the HUD where they were while
+   vrScopeZoom magnifies the world through them. */
+function vrScopeUpdate(dt) {
+  const s = webxr.scope || vrBuildScope();
+  const it = currentItem();
+  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
+  const want = !!(vrOnFoot() && w && w.scoped && aimDown && !player.dropping && !player.using);
+  webxr.scopeAmt = lerp(webxr.scopeAmt, want ? 1 : 0, 1 - Math.exp(-14 * dt));
+  if (!want && webxr.scopeAmt < 0.01) webxr.scopeAmt = 0;
+  if (want) {
+    const style = w.scope === 'reddot' ? 'dot' : (w.scope === 'sniper' ? 'sniper' : 'marksman');
+    const label = w.scope === 'reddot' ? 'RED DOT · ' + (w.zoom || '2X')
+      : w.scope === 'chevron' ? (w.zoom || '2X') + ' CHEVRON'
+        : w.scope === 'marksman' ? (w.zoom || '4X') + ' MARKSMAN'
+          : (w.zoom || '8X') + ' SCOPE';
+    const key = style + '|' + label;
+    if (key !== s.key) {
+      s.key = key;
+      vrPaintScope(style, label);
+    }
+    // the narrowing the flat camera takes for this gun's glass, kept to a
+    // range the lens can hold
+    const fov = w.scopedFov || 40;
+    s.k = clamp(Math.tan((35 * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360), 1, 4.5);
+  }
+  const k = 1 + (s.k - 1) * webxr.scopeAmt;
+  s.mesh.visible = webxr.scopeAmt > 0.02;
+  s.mesh.material.opacity = clamp(webxr.scopeAmt, 0, 1);
+  s.mesh.scale.setScalar(1 / k);
+  const h = webxr.hud;
+  if (h && h.mesh) {
+    h.mesh.scale.setScalar(1 / k);
+    h.mesh.position.set(0, VR_HUD_Y / k, VR_HUD_Z);
+  }
+}
+
+/* The zoom itself: the XR eyes' own projections, the way the flat camera's fov
+   narrows through a scope. Three writes each eye's projection from the XR view
+   at the top of the frame and does not touch it again before drawing it
+   (vendor/three.module.js, WebXRManager), so scaling them here — after the
+   match has stepped, just before the render — holds for this frame's two eyes
+   and is replaced by the runtime's next one. */
+function vrScopeZoom() {
+  const amt = webxr.scopeAmt;
+  if (amt <= 0.01) return;
+  const s = webxr.scope;
+  if (!s) return;
+  const k = 1 + (s.k - 1) * amt;
+  if (k <= 1.002) return;
+  const xrCam = renderer.xr.getCamera ? renderer.xr.getCamera() : null;
+  const cams = xrCam && xrCam.cameras;
+  if (!cams) return;
+  for (let i = 0; i < cams.length; i++) {
+    const cam = cams[i];
+    if (!cam || !cam.projectionMatrix) continue;
+    cam.projectionMatrix.elements[0] *= k;
+    cam.projectionMatrix.elements[5] *= k;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+}
+
+/* Off the feet — the lobby, the bus, a car, death — there is no gun in the hand
+   and nothing to aim: the reticle and the lens go, and the HUD goes back to the
+   size and place it was built at. */
+function vrAimUiHide() {
+  webxr.scopeAmt = 0;
+  if (webxr.scope) webxr.scope.mesh.visible = false;
+  if (webxr.reticle) webxr.reticle.mesh.visible = false;
+  const h = webxr.hud;
+  if (h && h.mesh) {
+    h.mesh.scale.setScalar(1);
+    h.mesh.position.set(0, VR_HUD_Y, VR_HUD_Z);
+  }
+}
+
 /* ---------------- the HUD in the headset ---------------- */
 
 function vrBuildHud() {
@@ -39701,7 +40015,7 @@ function vrBuildHud() {
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(VR_HUD_W, VR_HUD_W * ((196 + VR_PROMPT_BAND) / 768)), mat);
   // low in the view, where a HUD sits without covering the world
-  mesh.position.set(0, -0.36, -0.95);
+  mesh.position.set(0, VR_HUD_Y, VR_HUD_Z);
   mesh.renderOrder = 999;
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -40033,6 +40347,7 @@ function vrBeforeFrame(dt, frame) {
     webxr.wasFoot = false;
     vrUpdatePose();
     vrReadHands();
+    vrAimUiHide();
   }
   // the test panel is the only thing in ?vrtest=1, and the match's camera is
   // not the one that runs there
@@ -40055,6 +40370,8 @@ function updateVrCamera(dt) {
   vrUpdatePose();
   camera.position.copy(webxr.headPos);
   camera.quaternion.copy(webxr.headQuat);
+  vrScopeUpdate(dt);
+  vrReticleUpdate();
   fpSyncViewClass(true);
   vrGunUpdate(dt);
   vrDamageTick();
@@ -40093,6 +40410,7 @@ function vrRender() {
   camera.position.set(0, 0, 0);
   camera.quaternion.identity();
   if (webxr.hud && !foot && !webxr.test) webxr.hud.mesh.visible = false;
+  vrScopeZoom();
   renderer.render(world, camera);
 
   const xrCam = renderer.xr.getCamera();
@@ -40170,6 +40488,14 @@ function vrSessionStart() {
   }
   vrBuildHud();
   if (webxr.hud) webxr.hud.mesh.visible = false;
+  vrBuildReticle();
+  vrBuildScope();
+  webxr.scopeAmt = 0;
+  if (webxr.scope) {
+    webxr.scope.key = '';
+    webxr.scope.k = 1;
+    webxr.scope.mesh.visible = false;
+  }
 
   if (document.pointerLockElement) {
     try { document.exitPointerLock(); } catch (e) { /* ignore */ }
@@ -40244,6 +40570,7 @@ function vrSessionEnd() {
   updateMoveFromKeys();
   camRig.ready = false;
   scopeAmount = 0;
+  vrAimUiHide();
   applyGraphics();
   if (VR_CARD_QUERY) webxr.cardOpen = true;
   console.log('[stormfall] VR session ended');
