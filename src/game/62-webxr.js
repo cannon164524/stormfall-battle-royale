@@ -16,7 +16,13 @@
    The left stick moves, relative to where you look; the right stick snaps the
    view 30 degrees at a time. The lobby, DEPLOY, the first/third card, What's
    New and the end cards are not drawn in a headset: they stay on the monitor
-   and are clicked there, and the screen mirrors the headset.
+   and are clicked there, and the screen mirrors the headset. The lobby panel
+   in the headset has a party page of its own: create a room (a 6-digit code a
+   flat friend types in on the MULTIPLAYER panel), join one on the code pad,
+   ready up and start — the same relay and the same party rules as the flat
+   page. A headset player in a match sends both hands and their gun to the
+   other screen every beat (vrNetPose), which poses that body's arms on the
+   flat rig (vrPoseRig): the flat player sees the controllers move.
 
    Touch Plus layout (xr-standard): buttons[0] trigger, [1] grip, [3]
    thumbstick press, [4] A / X, [5] B / Y; the stick is axes[2] / axes[3].
@@ -110,6 +116,14 @@ const webxr = {
   bodyYaw: 0,                         // the rig's yaw: snap turn turns this
   headPos: new THREE.Vector3(),
   headQuat: new THREE.Quaternion(),
+  // both hands in the world, as this frame put them: the other screen draws
+  // this body's arms from these (vrNetPose, vrPoseRig)
+  rightPos: new THREE.Vector3(),
+  rightQuat: new THREE.Quaternion(),
+  rightActive: false,
+  leftPos: new THREE.Vector3(),
+  leftQuat: new THREE.Quaternion(),
+  leftActive: false,
   aim: { active: false, origin: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1) },
   mA: new THREE.Matrix4(),
   mB: new THREE.Matrix4(),
@@ -121,6 +135,9 @@ const webxr = {
   hudT: 0,
   menu: null,                         // the lobby panel in the headset (vrBuildMenu)
   menuLatch: false,
+  note: '',                           // a line the panel says for a moment (vrSay)
+  noteUntil: 0,
+  joinCode: '',                       // the six digits being typed on the join page
   // the headset's own budget: how much of the island it draws, how long the
   // last frames took, and whether the last second was so slow the world had to
   // be taken in hard (vrPerfTick)
@@ -436,6 +453,7 @@ function vrUpdatePose() {
     } catch (e) { handM = null; }
   }
 
+  webxr.rightActive = false;
   if (handM && webxr.right) {
     webxr.right.matrixAutoUpdate = false;
     webxr.right.matrix.copy(handM);
@@ -446,6 +464,9 @@ function vrUpdatePose() {
     webxr.aim.origin.copy(webxr.vP);
     webxr.aim.dir.set(0, 0, -1).applyQuaternion(webxr.vQ);
     webxr.aim.active = true;
+    webxr.rightPos.copy(webxr.vP);
+    webxr.rightQuat.copy(webxr.vQ);
+    webxr.rightActive = true;
   } else {
     // no tracked hand (a lone headset, or the hand is out of the headset):
     // the eyes are the aim, straight ahead
@@ -453,6 +474,23 @@ function vrUpdatePose() {
     webxr.aim.dir.set(0, 0, -1).applyQuaternion(webxr.headQuat);
     webxr.aim.active = true;
     if (webxr.right) webxr.right.visible = false;
+  }
+
+  // the left hand: no ray hangs on it, but the other screen is shown both hands
+  // of anyone in a headset, so its pose is kept beside the right one
+  webxr.leftActive = false;
+  const lsrc = webxr.leftSrc;
+  if (lsrc && lsrc.targetRaySpace && webxr.frame && space) {
+    try {
+      const lpose = webxr.frame.getPose(lsrc.targetRaySpace, space);
+      if (lpose) {
+        webxr.mB.fromArray(lpose.transform.matrix);
+        webxr.mC.multiplyMatrices(rig.matrixWorld, webxr.mB);
+        webxr.leftPos.setFromMatrixPosition(webxr.mC);
+        webxr.leftQuat.setFromRotationMatrix(webxr.mC);
+        webxr.leftActive = true;
+      }
+    } catch (e) { /* no left hand this frame */ }
   }
 }
 
@@ -584,6 +622,130 @@ function vrReadHands() {
       vrNextSlot();
     }
   }
+}
+
+/* ---------------- the pose the other screen is shown ---------------- */
+
+/* What the headset is doing with its hands, for the flat screen on the other
+   end: where each hand is in the world and which way it points, so the body
+   that screen draws for this player moves its arms with the controllers it
+   cannot see. Null when this screen is not in a headset. */
+function vrNetPose() {
+  if (!vrPresenting()) return null;
+  // on your own feet in a match: the bus, a car and the lobby are the flat
+  // cameras, and the rig's frame is not the body's there
+  if (typeof vrOnFoot === 'function' && !vrOnFoot()) return null;
+  const out = {};
+  if (webxr.rightActive) {
+    out.r = [
+      +webxr.rightPos.x.toFixed(2), +webxr.rightPos.y.toFixed(2), +webxr.rightPos.z.toFixed(2),
+      +webxr.rightQuat.x.toFixed(3), +webxr.rightQuat.y.toFixed(3), +webxr.rightQuat.z.toFixed(3),
+      +webxr.rightQuat.w.toFixed(3),
+    ];
+  }
+  if (webxr.leftActive) {
+    out.l = [
+      +webxr.leftPos.x.toFixed(2), +webxr.leftPos.y.toFixed(2), +webxr.leftPos.z.toFixed(2),
+      +webxr.leftQuat.x.toFixed(3), +webxr.leftQuat.y.toFixed(3), +webxr.leftQuat.z.toFixed(3),
+      +webxr.leftQuat.w.toFixed(3),
+    ];
+  }
+  return (out.r || out.l) ? out : null;
+}
+
+/* The gun the other screen should draw in this body's hands: the one the
+   headset is holding, or '' for empty hands. */
+function vrNetWeapon() {
+  if (!vrPresenting()) return '';
+  if (typeof vrOnFoot === 'function' && !vrOnFoot()) return '';
+  const it = typeof currentItem === 'function' ? currentItem() : null;
+  return it && it.kind === 'weapon' ? it.type : '';
+}
+
+/* A line the lobby panel says for a moment — the flat page's toasts are DOM,
+   and a headset never sees them. */
+function vrSay(text, ms) {
+  webxr.note = String(text || '');
+  webxr.noteUntil = performance.now() + (ms || 2800);
+  if (webxr.menu) webxr.menu.dirty = true;
+}
+
+/* ---------------- a headset player, drawn on a flat screen ----------------
+   The other screen already has this body in the world, walking and breathing
+   like every other body; the hands are what the flat player cannot see. Each
+   arm is reached from its shoulder to where that hand was in the headset — a
+   two-bone reach in world space, the elbow bending down the way an arm does —
+   and the gun in the right hand is turned to where the controller pointed. */
+const VR_REST_DOWN = new THREE.Vector3(0, -1, 0);
+const vrIk = {
+  s: new THREE.Vector3(), to: new THREE.Vector3(), dir: new THREE.Vector3(),
+  axis: new THREE.Vector3(), u: new THREE.Vector3(), u2: new THREE.Vector3(),
+  e: new THREE.Vector3(), f: new THREE.Vector3(), loc: new THREE.Vector3(),
+  hand: new THREE.Vector3(), want: new THREE.Quaternion(), hq: new THREE.Quaternion(),
+  flip: new THREE.Quaternion(), pq: new THREE.Quaternion(), iq: new THREE.Quaternion(),
+  eq: new THREE.Quaternion(), le: new THREE.Quaternion(), q: new THREE.Quaternion(),
+  axisY: new THREE.Vector3(0, 1, 0),
+};
+vrIk.flip.setFromAxisAngle(vrIk.axisY, Math.PI);
+
+function vrArmReach(rig, arm, elbow, hand) {
+  const S = arm.getWorldPosition(vrIk.s);
+  const to = vrIk.to.copy(hand).sub(S);
+  const dist = to.length();
+  if (dist < 0.001) return;
+  const dir = vrIk.dir.copy(to).divideScalar(dist);
+  const reach = ARM_UPPER + ARM_LOWER + 0.04;
+  const d = clamp(dist, 0.14, reach - 0.02);
+  // the upper arm: rotated off the shoulder-to-hand line so the elbow sits
+  // below it, the way a bent arm hangs
+  const axis = vrIk.axis.crossVectors(dir, VR_REST_DOWN);
+  if (axis.lengthSq() < 1e-5) axis.set(1, 0, 0).applyQuaternion(rig.group.getWorldQuaternion(vrIk.pq));
+  axis.normalize();
+  const bend = Math.acos(clamp((ARM_UPPER * ARM_UPPER + d * d - reach * reach) / (2 * ARM_UPPER * d), -1, 1));
+  const u = vrIk.u.copy(dir).applyQuaternion(vrIk.q.setFromAxisAngle(axis, bend));
+  const u2 = vrIk.u2.copy(dir).applyQuaternion(vrIk.q.setFromAxisAngle(axis, -bend));
+  if (u2.y < u.y) u.copy(u2);
+  const elbowAt = vrIk.e.copy(S).addScaledVector(u, ARM_UPPER);
+  const fore = vrIk.f.copy(hand).sub(elbowAt).normalize();
+  // the shoulder: the arm hangs along its own -Y, turned onto the upper arm
+  const pq = arm.parent.getWorldQuaternion(vrIk.pq);
+  vrIk.loc.copy(u).applyQuaternion(vrIk.iq.copy(pq).invert());
+  arm.quaternion.setFromUnitVectors(VR_REST_DOWN, vrIk.loc);
+  arm.updateWorldMatrix(true, false);
+  // the elbow bends onto the forearm, in the turned arm's own frame
+  const eq = elbow.parent.getWorldQuaternion(vrIk.eq);
+  vrIk.loc.copy(fore).applyQuaternion(vrIk.le.copy(eq).invert());
+  elbow.quaternion.setFromUnitVectors(VR_REST_DOWN, vrIk.loc);
+  elbow.updateWorldMatrix(false, true);
+}
+
+/* Pose a remote rig from a headset pose (r / l: world position and rotation of
+   each hand, from vrNetPose) and the weapon it holds. Falls back to the flat
+   walk when no hand came through. Returns true when the pose was applied. */
+function vrPoseRig(rig, pose, weapon, speed, t) {
+  if (!rig || !pose) return false;
+  const r = pose.r, l = pose.l;
+  if (!r && !l) return false;
+  animateRig(rig, speed === undefined ? 2 : speed, t);
+  rig.group.updateMatrixWorld(true);
+  if (typeof weapon === 'string' && typeof setRigWeapon === 'function') {
+    setRigWeapon(rig, weapon || null);
+  }
+  if (r) {
+    vrArmReach(rig, rig.armGun, rig.elbowGun, vrIk.hand.set(r[0], r[1], r[2]));
+    if (r.length >= 7) {
+      // the gun's bore (+Z on the mount) points where the controller's ray (-Z) does
+      vrIk.hq.set(r[3], r[4], r[5], r[6]);
+      vrIk.want.copy(vrIk.hq).multiply(vrIk.flip);
+      rig.mount.parent.getWorldQuaternion(vrIk.pq);
+      rig.mount.quaternion.copy(vrIk.pq.invert()).multiply(vrIk.want);
+      rig.mount.updateWorldMatrix(false, true);
+    }
+  }
+  if (l) {
+    vrArmReach(rig, rig.armOff, rig.elbowOff, vrIk.hand.set(l[0], l[1], l[2]));
+  }
+  return true;
 }
 
 /* ---------------- the weapon in the right hand ---------------- */
@@ -1461,6 +1623,8 @@ const VR_MENU_W = 1.24;                 // metres across, in the headset
 const VR_MENU_H = VR_MENU_W * (VR_MENU_CV_H / VR_MENU_CV_W);
 const VR_PAGE_PLAY = 'play';
 const VR_PAGE_MODE = 'mode';
+const VR_PAGE_PARTY = 'party';
+const VR_PAGE_JOIN = 'join';
 
 /* The panel is up whenever the headset is in the lobby (or on an end card),
    and nowhere else: in a match the match HUD is the thing on the lenses. */
@@ -1515,6 +1679,7 @@ function vrMenuRow(ctx, rows, id, label, value, x, y, w, h, tone, sub) {
   rows.push({ id: id, x: x, y: y, w: w, h: h });
   const hot = webxr.menu.hover === id;
   const primary = tone === 'primary';
+  const key = tone === 'key';
   ctx.fillStyle = hot
     ? (primary ? 'rgba(96,177,255,0.98)' : 'rgba(74,157,255,0.55)')
     : (primary ? 'rgba(47,111,224,0.92)' : 'rgba(255,255,255,0.055)');
@@ -1527,10 +1692,10 @@ function vrMenuRow(ctx, rows, id, label, value, x, y, w, h, tone, sub) {
 
   const valueW = value ? 240 : 0;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
+  ctx.textAlign = key ? 'center' : 'left';
   ctx.fillStyle = primary || hot ? '#ffffff' : 'rgba(214,230,246,0.92)';
-  ctx.font = '800 ' + (primary ? 34 : 24) + 'px Inter, system-ui, sans-serif';
-  ctx.fillText(vrFitText(ctx, label, w - 36 - valueW), x + 20, y + (sub ? h * 0.4 : h / 2) + 1);
+  ctx.font = '800 ' + (primary ? 34 : (key ? 32 : 24)) + 'px Inter, system-ui, sans-serif';
+  ctx.fillText(vrFitText(ctx, label, w - 36 - valueW), key ? x + w / 2 : x + 20, y + (sub ? h * 0.4 : h / 2) + 1);
   if (sub) {
     ctx.fillStyle = 'rgba(176,202,232,0.72)';
     ctx.font = '700 16px Inter, system-ui, sans-serif';
@@ -1556,12 +1721,131 @@ function vrRoundRect(ctx, x, y, w, h, r) {
 }
 
 /* One line of the mode list: the one queued is lit, and a mode whose pool is
-   not available right now says so in a word instead of being hidden. */
+   not available right now — or that a party cannot run — says so in a word
+   instead of being hidden. */
 function vrModeNote(mode) {
   if (seasonIsClosed && seasonIsClosed()) return 'SEASON CLOSED';
+  if (typeof partyInParty === 'function' && partyInParty()) {
+    if (!net.isHost) return 'HOST PICKS';
+    if (typeof partyModeOk === 'function' && !partyModeOk(mode)) return 'SOLO ONLY';
+  }
   if (mode === 'og' && typeof isOG === 'function' && isOG()) return 'OWN ISLAND';
   return '';
 }
+
+/* ---------------- the party pages ----------------
+   The flat page's MULTIPLAYER panel is DOM, so a headset never sees it: the
+   party gets pages of its own on the same panel, speaking to the same relay
+   and carrying the same six-digit room code — a host in a headset and a guest
+   on a monitor (or the other way round) end up in one match. */
+
+function vrPartyLine() {
+  if (typeof partyInParty === 'function' && partyInParty()) {
+    return net.isHost
+      ? 'HOSTING · FRIEND CONNECTED · PRESS READY, THEN START MATCH'
+      : 'IN A PARTY · PRESS READY AND WAIT FOR THE HOST';
+  }
+  if (net.conn || net.code) {
+    return net.isHost ? 'ROOM ' + (net.code || '—') + ' IS OPEN · WAITING FOR A FRIEND'
+      : (net.status || 'CONNECTING TO THE ROOM…');
+  }
+  const s = String(net.status || '');
+  if (s && !/^NOT CONNECTED$/i.test(s)) return s;
+  return 'CREATE A ROOM OR JOIN ONE WITH A 6-DIGIT CODE';
+}
+
+function vrPaintParty(ctx, rows, x, w, y) {
+  const inParty = typeof partyInParty === 'function' && partyInParty();
+  const inRoom = !!(net.conn || net.code);
+  const hosting = inRoom && !!net.isHost;
+  if (hosting && net.code) {
+    // the code the friend types in, big enough to read across the room
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = '900 64px Archivo, Inter, system-ui, sans-serif';
+    ctx.fillText(String(net.code), x + w / 2, y + 40);
+    ctx.fillStyle = 'rgba(176,202,232,0.72)';
+    ctx.font = '700 16px Inter, system-ui, sans-serif';
+    ctx.fillText('ROOM CODE · GIVE IT TO YOUR FRIEND', x + w / 2, y + 86);
+    ctx.textAlign = 'left';
+    y += 110;
+  }
+  if (inParty) {
+    const iAmHost = !!net.isHost;
+    const mine = iAmHost ? party.hostReady : party.guestReady;
+    const theirs = iAmHost ? party.guestReady : party.hostReady;
+    vrMenuRow(ctx, rows, 12, mine ? 'CANCEL READY' : 'READY UP', mine ? 'READY' : 'NOT READY',
+      x, y, w, 78, mine ? 'primary' : '',
+      iAmHost
+        ? 'YOU ' + (mine ? 'READY' : 'NOT READY') + ' · FRIEND ' + (theirs ? 'READY' : 'NOT READY')
+        : 'YOU ' + (mine ? 'READY' : 'NOT READY') + ' · WAITING FOR THE HOST');
+    y += 78 + 10;
+    if (iAmHost) {
+      const both = party.hostReady && party.guestReady;
+      vrMenuRow(ctx, rows, 15, 'START MATCH', both ? 'GO' : '', x, y, w, 78, both ? 'primary' : '',
+        (both ? 'BOTH READY · ' : 'BOTH PLAYERS MUST PRESS READY · ') + partyModeName(state.mode));
+      y += 78 + 10;
+    } else {
+      vrMenuRow(ctx, rows, 16, 'MODE', partyModeName(state.mode), x, y, w, 62, '', 'THE HOST PICKS IT');
+      y += 62 + 10;
+    }
+    vrMenuRow(ctx, rows, 13, 'LEAVE PARTY', '', x, y, w, 62);
+    y += 62 + 10;
+    vrMenuRow(ctx, rows, 14, 'BACK', '', x, y, w, 62);
+    return y;
+  }
+  if (inRoom) {
+    // a room that is open with no friend in it yet, or one being joined
+    vrMenuRow(ctx, rows, 13, hosting ? 'CLOSE ROOM' : 'CANCEL', '', x, y, w, 70);
+    y += 70 + 10;
+    vrMenuRow(ctx, rows, 14, 'BACK', '', x, y, w, 62);
+    return y;
+  }
+  vrMenuRow(ctx, rows, 10, 'CREATE ROOM', 'HOST', x, y, w, 84, 'primary', 'OPENS A 6-DIGIT ROOM · SHARE THE CODE');
+  y += 84 + 12;
+  vrMenuRow(ctx, rows, 11, 'JOIN A ROOM', '', x, y, w, 84, '', "TYPE YOUR FRIEND'S 6-DIGIT CODE");
+  y += 84 + 12;
+  vrMenuRow(ctx, rows, 14, 'BACK', '', x, y, w, 70);
+  return y + 70;
+}
+
+/* The join page: the six digits on a pad — there is no keyboard in a headset. */
+function vrPaintJoin(ctx, rows, x, w, y) {
+  const code = String(webxr.joinCode || '');
+  ctx.textAlign = 'center';
+  const slot = 74, sgap = 14;
+  const sx = x + (w - (slot * 6 + sgap * 5)) / 2;
+  for (let i = 0; i < 6; i++) {
+    const cx = sx + i * (slot + sgap);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    vrRoundRect(ctx, cx, y, slot, 70, 12);
+    ctx.fill();
+    ctx.strokeStyle = i === code.length ? 'rgba(255,210,63,0.8)' : 'rgba(122,178,255,0.24)';
+    ctx.lineWidth = 2;
+    vrRoundRect(ctx, cx + 1, y + 1, slot - 2, 68, 11);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 40px Archivo, Inter, system-ui, sans-serif';
+    ctx.fillText(i < code.length ? code.charAt(i) : '·', cx + slot / 2, y + 37);
+  }
+  ctx.textAlign = 'left';
+  y += 70 + 14;
+  // the pad: 1-9, then DEL, 0, JOIN
+  const cols = 3, cw = (w - 24) / cols, ch = 60, g = 10;
+  for (let d = 1; d <= 9; d++) {
+    const i = d - 1;
+    vrMenuRow(ctx, rows, 20 + d, String(d), '', x + (i % cols) * (cw + g), y + Math.floor(i / cols) * (ch + g), cw, ch, 'key');
+  }
+  y += 3 * (ch + g);
+  vrMenuRow(ctx, rows, 30, 'DEL', '', x, y, cw, ch, 'key');
+  vrMenuRow(ctx, rows, 20, '0', '', x + cw + g, y, cw, ch, 'key');
+  vrMenuRow(ctx, rows, 31, 'JOIN', code.length === 6 ? 'GO' : '', x + 2 * (cw + g), y, cw, ch,
+    code.length === 6 ? 'primary' : 'key');
+  y += ch + 10;
+  vrMenuRow(ctx, rows, 32, 'BACK', '', x, y, w, 60);
+  return y + 60;
+}
+
 
 function vrPaintMenu() {
   const m = webxr.menu;
@@ -1597,19 +1881,33 @@ function vrPaintMenu() {
   ctx.fillText('v' + versionString(), W - 28, 34);
 
   const ending = state.phase === 'over';
+  const inParty = typeof partyInParty === 'function' && partyInParty();
+  const pageTitle = m.page === VR_PAGE_MODE ? 'PICK A MODE'
+    : m.page === VR_PAGE_PARTY ? 'PARTY'
+    : m.page === VR_PAGE_JOIN ? 'JOIN A ROOM'
+    : (ending ? 'MATCH OVER' : 'READY TO DROP');
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f5faff';
   ctx.font = '900 46px Archivo, Inter, system-ui, sans-serif';
-  ctx.fillText(ending ? 'MATCH OVER' : 'READY TO DROP', 28, 84);
+  ctx.fillText(pageTitle, 28, 84);
 
-  // the one status line: which page this is, and what the run will do
-  ctx.fillStyle = 'rgba(176,202,232,0.72)';
-  ctx.font = '700 17px Inter, system-ui, sans-serif';
+  // the one status line: which page this is, what the party is and what the
+  // run will do — or a moment's note from vrSay when a press was refused
   const runNow = typeof runPlaylist === 'function' && runPlaylist() && typeof onARun === 'function' && onARun();
-  const line = m.page === VR_PAGE_MODE
-    ? 'PICK A MODE — THE ONE LIT IS WHAT DEPLOY DROPS YOU INTO'
-    : (runNow ? 'ON A RUN — DEPLOY INVADES A LIVE MATCH WITH THE LOADOUT YOU WON'
-      : (ending ? 'THE NEXT DEPLOY OPENS A FRESH LOBBY' : 'DEPLOY DROPS YOU INTO THE MATCH'));
+  const noted = !!webxr.note && performance.now() < webxr.noteUntil;
+  let line;
+  if (noted) line = webxr.note;
+  else if (m.page === VR_PAGE_MODE) line = 'PICK A MODE — THE ONE LIT IS WHAT DEPLOY DROPS YOU INTO';
+  else if (m.page === VR_PAGE_PARTY) line = vrPartyLine();
+  else if (m.page === VR_PAGE_JOIN) line = 'TYPE THE 6-DIGIT CODE YOUR FRIEND IS HOSTING';
+  else if (inParty) {
+    line = net.isHost
+      ? 'IN A PARTY · CODE ' + (net.code || '—') + ' · DEPLOY STARTS WHEN BOTH ARE READY'
+      : 'IN A PARTY · THE HOST STARTS THE MATCH';
+  } else if (runNow) line = 'ON A RUN — DEPLOY INVADES A LIVE MATCH WITH THE LOADOUT YOU WON';
+  else line = ending ? 'THE NEXT DEPLOY OPENS A FRESH LOBBY' : 'DEPLOY DROPS YOU INTO THE MATCH';
+  ctx.fillStyle = noted ? '#ffd23f' : 'rgba(176,202,232,0.72)';
+  ctx.font = '700 17px Inter, system-ui, sans-serif';
   ctx.fillText(vrFitText(ctx, line, W - 56), 28, 116);
 
   ctx.fillStyle = 'rgba(122,200,255,0.3)';
@@ -1628,36 +1926,48 @@ function vrPaintMenu() {
       const cy = y + Math.floor(i / cols) * (rowH + gap);
       const on = state.mode === key;
       vrMenuRow(ctx, rows, 100 + i, vrFitText(ctx, def.name, colW - 40),
-        on ? 'LIT' : '', cx, cy, colW, rowH, on ? 'primary' : '', def.kicker || def.queue ? (def.queue ? def.queue(1) : '') : '');
+        on ? 'LIT' : '', cx, cy, colW, rowH, on ? 'primary' : '',
+        vrModeNote(key) || (def.queue ? def.queue(1) : (def.kicker || '')));
     }
     const rowsN = Math.ceil(keys.length / cols);
     y += rowsN * (rowH + gap) + 6;
     vrMenuRow(ctx, rows, 2, 'BACK', '', x, Math.max(y, H - 190), w, 70);
     vrMenuRow(ctx, rows, 3, 'DEPLOY', '', x, Math.max(y + 82, H - 92), w, 70, 'primary');
+  } else if (m.page === VR_PAGE_PARTY) {
+    y = vrPaintParty(ctx, rows, x, w, y);
+  } else if (m.page === VR_PAGE_JOIN) {
+    y = vrPaintJoin(ctx, rows, x, w, y);
   } else {
     if (ending) {
-      vrMenuRow(ctx, rows, 0, 'PLAY AGAIN', '', x, y, w, 92, 'primary');
-      y += 92 + 12;
+      vrMenuRow(ctx, rows, 0, 'PLAY AGAIN', '', x, y, w, 74, 'primary');
+      y += 74 + 12;
     } else {
-      vrMenuRow(ctx, rows, 0, 'DEPLOY', '', x, y, w, 92, 'primary');
-      y += 92 + 22;
+      vrMenuRow(ctx, rows, 0, 'DEPLOY', '', x, y, w, 74, 'primary');
+      y += 74 + 12;
     }
     // the line the run is on: the run card's own words, or a fresh lobby
     const note = ending && typeof canContinueRun === 'function' && canContinueRun()
       ? 'CONTINUE RUN — ' + (typeof infiniteBest === 'function' ? 'BEST #' + infiniteBest() + ' · ' : '') +
         'DROPS YOU INTO A LIVE MATCH'
       : '';
-    vrMenuRow(ctx, rows, 1, 'MODE', String(modeDef().short || state.mode).toUpperCase(), x, y, w, 74, '', note);
-    y += 74 + 12;
-    vrMenuRow(ctx, rows, 2, 'LOBBY SIZE', String(state.botsWanted) + ' BOTS', x, y, w, 74);
-    y += 74 + 12;
-    vrMenuRow(ctx, rows, 3, ending ? 'LOBBY' : 'EXIT VR', '', x, y, w, 74);
-    y += 74 + 14;
-
+    vrMenuRow(ctx, rows, 1, 'MODE', String(modeDef().short || state.mode).toUpperCase(), x, y, w, 58, '', note);
+    y += 58 + 8;
+    // the party: the room code while hosting, or where the connection is
+    const pv = inParty ? (net.isHost ? 'CODE ' + (net.code || '—') : 'JOINED')
+      : ((net.conn || net.code) ? (net.isHost ? 'ROOM OPEN' : 'CONNECTING') : 'SOLO');
+    const psub = inParty ? (net.isHost ? 'FRIEND CONNECTED' : 'WITH THE HOST')
+      : ((net.conn || net.code) ? (net.isHost ? 'WAITING FOR A FRIEND' : 'JOINING THE ROOM…')
+        : 'PLAY WITH A FRIEND · VR OR FLAT SCREEN');
+    vrMenuRow(ctx, rows, 5, 'PARTY', pv, x, y, w, 58, '', psub);
+    y += 58 + 8;
+    vrMenuRow(ctx, rows, 2, 'LOBBY SIZE', String(state.botsWanted) + ' BOTS', x, y, w, 58);
+    y += 58 + 8;
+    vrMenuRow(ctx, rows, 3, ending ? 'LOBBY' : 'EXIT VR', '', x, y, w, 58);
+    y += 58 + 8;
     if (ending && typeof canContinueRun === 'function' && canContinueRun() &&
         !(typeof isOG === 'function' && isOG())) {
-      vrMenuRow(ctx, rows, 4, 'CONTINUE RUN', '', x, y, w, 78, 'primary');
-      y += 78 + 12;
+      vrMenuRow(ctx, rows, 4, 'CONTINUE RUN', '', x, y, w, 58, 'primary');
+      y += 58 + 8;
     }
   }
 
@@ -1713,6 +2023,26 @@ function vrMenuPoint() {
   return found;
 }
 
+/* DEPLOY on the panel: the flat page's own button, with the party's rules — a
+   guest waits for the host, and the host drops the party in once both have
+   pressed ready. A refused press says so on the panel (vrSay), because the
+   flat page's toasts are DOM and a headset never sees them. */
+function vrDeploy() {
+  const m = webxr.menu;
+  sfx('click');
+  if (typeof partyInParty === 'function' && partyInParty()) {
+    if (!net.isHost) { vrSay('THE HOST STARTS THE MATCH'); sfx('reload'); return; }
+    if (!party.hostReady || !party.guestReady) { vrSay('BOTH PLAYERS MUST PRESS READY'); sfx('reload'); return; }
+  }
+  if (m) m.page = VR_PAGE_PLAY;
+  if (state.phase === 'over') { if (typeof backToMenu === 'function') backToMenu(); return; }
+  if (typeof seasonIsClosed === 'function' && seasonIsClosed()) {
+    if (typeof showSeasonClosed === 'function') showSeasonClosed();
+    return;
+  }
+  startMatch();
+}
+
 const VR_MODE_CYCLE = ['br', 'duos', 'fortnite', 'ranked', 'reload', 'rumble', 'og'];
 function vrMenuPress(id) {
   const m = webxr.menu;
@@ -1720,15 +2050,20 @@ function vrMenuPress(id) {
   if (id === 0) {
     // the drop: the lobby's own DEPLOY, minus the first/third person card —
     // the headset is the eye, so there is nothing to ask
-    sfx('click');
-    if (state.phase === 'over') { backToMenu(); }
-    else if (seasonIsClosed && seasonIsClosed()) { showSeasonClosed(); }
-    else { startMatch(); }
+    vrDeploy();
     return;
   }
   if (id === 1) {
-    const at = VR_MODE_CYCLE.indexOf(state.mode);
-    const next = VR_MODE_CYCLE[(at + 1) % VR_MODE_CYCLE.length];
+    // a party host leaves out the playlists a party cannot run
+    if (typeof partyInParty === 'function' && partyInParty() && !net.isHost) {
+      vrSay('THE HOST PICKS THE MODE');
+      sfx('reload');
+      return;
+    }
+    const cycle = VR_MODE_CYCLE.filter((k) => !(typeof partyInParty === 'function' && partyInParty()) ||
+      (typeof partyModeOk === 'function' && partyModeOk(k)));
+    const at = cycle.indexOf(state.mode);
+    const next = cycle[(at + 1) % cycle.length];
     if (MODE_KEYS.indexOf(next) >= 0) setMode(next);
     sfx('switch');
     return;
@@ -1745,8 +2080,7 @@ function vrMenuPress(id) {
     if (m.page === VR_PAGE_MODE) {
       m.page = VR_PAGE_PLAY;
       // the page that was just picked is the one DEPLOY drops you into
-      sfx('click');
-      startMatch();
+      vrDeploy();
       return;
     }
     if (state.phase === 'over') { backToMenu(); sfx('click'); return; }
@@ -1764,11 +2098,89 @@ function vrMenuPress(id) {
     }
     return;
   }
+  if (id === 5) {
+    // the party page: host or join a room, the same relay the flat panel uses
+    m.page = VR_PAGE_PARTY;
+    m.dirty = true;
+    sfx('switch');
+    return;
+  }
+  if (id === 10) {
+    // create a room: it opens and its code is shown on this page
+    if (typeof mpCreateRoom === 'function') mpCreateRoom();
+    sfx('click');
+    m.dirty = true;
+    return;
+  }
+  if (id === 11) {
+    webxr.joinCode = '';
+    m.page = VR_PAGE_JOIN;
+    m.dirty = true;
+    sfx('switch');
+    return;
+  }
+  if (id === 12) {
+    // ready up / cancel: the same switch the flat page's READY UP button is
+    if (typeof partyToggleReady === 'function') partyToggleReady();
+    m.dirty = true;
+    return;
+  }
+  if (id === 13) {
+    // leave the party, close the room, or stop joining one
+    if (typeof mpDisconnect === 'function') mpDisconnect();
+    sfx('reload');
+    m.dirty = true;
+    return;
+  }
+  if (id === 14) {
+    m.page = VR_PAGE_PLAY;
+    m.dirty = true;
+    sfx('switch');
+    return;
+  }
+  if (id === 15) { vrDeploy(); return; }
+  if (id === 16) { vrSay('THE HOST PICKS THE MODE'); sfx('reload'); return; }
+  if (id >= 20 && id <= 29) {
+    // a digit on the join pad
+    const d = id - 20;
+    if (webxr.joinCode.length < 6) webxr.joinCode += String(d);
+    m.dirty = true;
+    sfx('click');
+    return;
+  }
+  if (id === 30) {
+    webxr.joinCode = webxr.joinCode.slice(0, -1);
+    m.dirty = true;
+    sfx('switch');
+    return;
+  }
+  if (id === 31) {
+    if (webxr.joinCode.length !== 6) { vrSay('TYPE ALL SIX DIGITS'); sfx('reload'); return; }
+    if (typeof mpJoinRoom === 'function') mpJoinRoom(webxr.joinCode);
+    m.page = VR_PAGE_PARTY;
+    m.dirty = true;
+    sfx('click');
+    return;
+  }
+  if (id === 32) {
+    m.page = VR_PAGE_PARTY;
+    m.dirty = true;
+    sfx('switch');
+    return;
+  }
   if (id >= 100) {
     // a mode in the list
     const keys = MODE_KEYS.filter((k) => k !== 'fortnite' || typeof isFortnite === 'function');
     const key = keys[id - 100];
     if (!key) return;
+    if (typeof partyInParty === 'function' && partyInParty()) {
+      if (!net.isHost) { vrSay('THE HOST PICKS THE MODE'); sfx('reload'); return; }
+      if (typeof partyModeOk === 'function' && !partyModeOk(key)) {
+        vrSay('SOLO ONLY · THAT MODE BREAKS CO-OP');
+        sfx('reload');
+        return;
+      }
+    }
     setMode(key);
     m.page = VR_PAGE_PLAY;
     m.dirty = true;
@@ -1782,7 +2194,7 @@ function vrMenuPress(id) {
 function vrMenuTogglePage() {
   const m = webxr.menu;
   if (!m) return;
-  m.page = m.page === VR_PAGE_MODE ? VR_PAGE_PLAY : VR_PAGE_MODE;
+  m.page = m.page === VR_PAGE_PLAY ? VR_PAGE_MODE : VR_PAGE_PLAY;
   m.hover = -1;
   m.dirty = true;
   sfx('switch');

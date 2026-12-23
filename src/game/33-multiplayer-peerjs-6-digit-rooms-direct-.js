@@ -27,6 +27,7 @@ const net = {
   lastSnapAt: 0,      // the host's clock on the last snapshot, for lag comp
   guestAt: 0,         // when the friend's own screen last sent its state
   snapArrivedAt: 0,    // when the last snapshot arrived here, on this clock
+  status: '',          // the last thing the party link said, for the VR panel
 };
 
 function netSend(obj) {
@@ -38,6 +39,7 @@ function netSend(obj) {
 }
 
 function mpStatus(t) {
+  net.status = String(t || '');
   const el = document.getElementById('mpStatus');
   if (el) el.textContent = t;
 }
@@ -320,11 +322,17 @@ function netEnsureRemoteRig() {
   return rig;
 }
 
-function netUpdateRemoteRig(pos, yaw) {
+/* The other player's character. `pose` is the headset's own hands when that
+   player is in VR (vrNetPose: world position and rotation of each hand), and
+   `weapon` the gun they hold: the flat screen then sees that body move its
+   arms with the controllers instead of only walking it (vrPoseRig, 62-webxr). */
+function netUpdateRemoteRig(pos, yaw, pose, weapon) {
   const rig = netEnsureRemoteRig();
   rig.group.visible = true;
   rig.group.position.copy(pos);
   rig.group.rotation.y = yaw;
+  if (pose && typeof vrPoseRig === 'function' && vrPoseRig(rig, pose, weapon, 1, state.time)) return;
+  if (typeof weapon === 'string' && typeof setRigWeapon === 'function') setRigWeapon(rig, weapon || null);
   animateRig(rig, 1, state.time);
 }
 
@@ -490,7 +498,7 @@ function netApplySnapshot(msg) {
   if (msg.host) {
     net.hostPos.set(msg.host[0], msg.host[1], msg.host[2]);
     net.hostYaw = msg.host[3] || 0;
-    netUpdateRemoteRig(net.hostPos, msg.host[3]);
+    netUpdateRemoteRig(net.hostPos, msg.host[3], msg.vr || null, msg.w);
   }
   // the host's own state, so the friend knows who can pick them up and when
   // the party is over
@@ -530,7 +538,15 @@ function netDriveMate(msg) {
     m.rig.group.position.copy(m.pos);
     m.rig.group.rotation.y = m.yaw;
     m.rig.group.rotation.x = m.knocked ? 1.25 : 0;
-    if (m.alive && !m.knocked) animateRig(m.rig, 2, state.time);
+    if (m.alive && !m.knocked) {
+      // a friend in a headset: the body's arms follow the controllers it holds
+      const posed = msg.vr && typeof vrPoseRig === 'function' &&
+        vrPoseRig(m.rig, msg.vr, msg.w, 2, state.time);
+      if (!posed) {
+        if (typeof msg.w === 'string' && typeof setRigWeapon === 'function') setRigWeapon(m.rig, msg.w || null);
+        animateRig(m.rig, 2, state.time);
+      }
+    }
   }
 }
 
@@ -636,7 +652,7 @@ function updateNet(dt) {
         b.track.push([now, +b.pos.x.toFixed(1), +b.pos.y.toFixed(1), +b.pos.z.toFixed(1)]);
         while (b.track.length > 24) b.track.shift();
       }
-      netSend({
+      const snap = {
         t: 'snap',
         at: now,
         bots: arr,
@@ -653,14 +669,24 @@ function updateNet(dt) {
         hostKnocked: player.knocked ? 1 : 0,
         hostHp: Math.max(0, Math.round(player.hp)),
         hostShield: Math.max(0, Math.round(player.shield + player.overshield)),
-      });
+      };
+      // a host in a headset: the friend's screen moves this body's arms with
+      // the controllers (vrNetPose, 62-webxr)
+      const vrPose = typeof vrNetPose === 'function' ? vrNetPose() : null;
+      if (vrPose) {
+        snap.vr = vrPose;
+        snap.w = typeof vrNetWeapon === 'function' ? vrNetWeapon() : '';
+      }
+      netSend(snap);
     }
     if (net.guest && state.partyDuo) {
       // the friend is a real body on the team: their own input drives the
       // mate slot, so no floating copy of them is drawn as well
       netDriveMate(net.guest);
     } else if (net.guest) {
-      netUpdateRemoteRig(new THREE.Vector3(net.guest.x, net.guest.y, net.guest.z), net.guest.yaw || 0);
+      netUpdateRemoteRig(
+        new THREE.Vector3(net.guest.x, net.guest.y, net.guest.z),
+        net.guest.yaw || 0, net.guest.vr || null, net.guest.w);
     }
   } else {
     net.lastInput += dt;
@@ -668,7 +694,10 @@ function updateNet(dt) {
       const li = net.lastIn;
       const hp = Math.max(0, Math.round(player.hp));
       const shield = Math.max(0, Math.round(player.shield));
-      const changed = !li
+      // a guest in a headset sends every beat too: the arms are moving even
+      // when the body is standing still
+      const vrPose = typeof vrNetPose === 'function' ? vrNetPose() : null;
+      const changed = !!vrPose || !li
         || Math.abs(li.x - player.pos.x) > 0.04
         || Math.abs(li.y - player.pos.y) > 0.04
         || Math.abs(li.z - player.pos.z) > 0.04
@@ -686,7 +715,7 @@ function updateNet(dt) {
           alive: player.alive, hp: hp, shield: shield,
           knocked: !!player.knocked, out: !!player.out,
         };
-        netSend({
+        const inMsg = {
           t: 'in',
           x: +player.pos.x.toFixed(1),
           y: +player.pos.y.toFixed(1),
@@ -697,7 +726,14 @@ function updateNet(dt) {
           shield: shield,
           knocked: !!player.knocked,
           out: !!player.out,
-        });
+        };
+        // a guest in a headset: the host's screen moves this body's arms with
+        // the controllers (vrNetPose, 62-webxr)
+        if (vrPose) {
+          inMsg.vr = vrPose;
+          inMsg.w = typeof vrNetWeapon === 'function' ? vrNetWeapon() : '';
+        }
+        netSend(inMsg);
       }
     }
     storm.active = false;
@@ -1204,9 +1240,17 @@ async function mpCreateRoom() {
   relay.connect();
 }
 
-async function mpJoinRoom() {
-  const input = document.getElementById('mpCodeInput');
-  const code = (input ? input.value : '').replace(/\D/g, '').slice(0, 6);
+async function mpJoinRoom(codeArg) {
+  // the code comes from the flat page's input, a room-list tap, or — from a
+  // headset — the code pad on the VR panel (mpJoinRoom('123456'))
+  let code = '';
+  if (typeof codeArg === 'string' && codeArg) {
+    code = codeArg;
+  } else {
+    const input = document.getElementById('mpCodeInput');
+    code = input ? input.value : '';
+  }
+  code = code.replace(/\D/g, '').slice(0, 6);
   if (code.length !== 6) { mpStatus('ENTER A 6-DIGIT CODE'); return; }
   if (net.conn || net.connected) { mpStatus('ALREADY CONNECTED · DISCONNECT FIRST'); return; }
   net.isHost = false;
