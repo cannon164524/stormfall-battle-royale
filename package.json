@@ -10,7 +10,7 @@
     "split": "node tools/split-legacy.mjs",
     "modules": "node tools/split-modules.mjs",
     "assets": "node tools/make-assets.mjs",
-    "build": "node tools/build-game.mjs && node tools/make-assets.mjs",
+    "build": "node tools/build-game.mjs && node tools/make-assets.mjs && node tools/build-single-file.mjs && node -e \"require('node:fs').copyFileSync('dist/stormfall.html','dist/index.html')\"",
     "dist:html": "node tools/build-game.mjs && node tools/build-single-file.mjs",
     "manifest": "node tools/make-manifest.mjs",
     "icon": "node tools/make-icon.mjs",
