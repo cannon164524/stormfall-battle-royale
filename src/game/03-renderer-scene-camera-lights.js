@@ -35,13 +35,15 @@ let qualityDrops = 0;
    framebuffer — colour and depth, per eye — when the context was created with
    antialias. That is the one thing a mobile GPU (the Quest's own browser)
    stalls on, so a device that is a headset gets a plain context: the runtime
-   filters the image itself. */
+   filters the image itself. The stencil buffer goes too: nothing in the game
+   writes one, and without it the XR layer is attached as DEPTH_COMPONENT24
+   instead of a depth-stencil texture per eye. */
 const XR_DEVICE = /OculusBrowser|Quest/i.test(navigator.userAgent || '');
 const MSAA_OK = !COARSE && !PAGE_BUILD && !XR_DEVICE;
 const GL_ATTRS = {
   alpha: true,
   depth: true,
-  stencil: true,
+  stencil: false,
   antialias: MSAA_OK,
   premultipliedAlpha: true,
   preserveDrawingBuffer: false,

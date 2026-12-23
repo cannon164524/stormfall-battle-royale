@@ -1235,13 +1235,15 @@ let qualityDrops = 0;
    framebuffer — colour and depth, per eye — when the context was created with
    antialias. That is the one thing a mobile GPU (the Quest's own browser)
    stalls on, so a device that is a headset gets a plain context: the runtime
-   filters the image itself. */
+   filters the image itself. The stencil buffer goes too: nothing in the game
+   writes one, and without it the XR layer is attached as DEPTH_COMPONENT24
+   instead of a depth-stencil texture per eye. */
 const XR_DEVICE = /OculusBrowser|Quest/i.test(navigator.userAgent || '');
 const MSAA_OK = !COARSE && !PAGE_BUILD && !XR_DEVICE;
 const GL_ATTRS = {
   alpha: true,
   depth: true,
-  stencil: true,
+  stencil: false,
   antialias: MSAA_OK,
   premultipliedAlpha: true,
   preserveDrawingBuffer: false,
@@ -20217,8 +20219,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 12 };
-const VERSION_PREV = '12.11.0';
+const VERSION = { season: 12, release: 13 };
+const VERSION_PREV = '12.12.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38564,6 +38566,8 @@ const webxr = {
   lastFrameAt: 0,
   test: VR_TEST_QUERY,                // ?vrtest=1: a grid and a cube, not the island
   diag: '',                           // the stage the session is in, in words
+  layers: '',                         // 'projection' or 'gl-layer': which XR path three took
+  lost: false,                        // the GPU context was lost out from under the session
 };
 
 /* A session is presenting, on this page, in this frame. */
@@ -38677,16 +38681,18 @@ function vrPerfTick(dt) {
 function vrLog(stage, extra) {
   webxr.diag = extra ? stage + ' · ' + extra : stage;
   try {
-    // the session ending is not news: a stall or a refusal that came before it
-    // is what the next start needs to know
+    // the session ending is not news: a stall, a loss or a refusal that came
+    // before it is what the next start needs to know
     if (stage === 'ended') {
       const prev = vrLogRead();
-      if (prev && (prev.stage === 'stalled' || prev.stage === 'failed')) return;
+      if (prev && (prev.stage === 'stalled' || prev.stage === 'failed' || prev.stage === 'error' ||
+          prev.stage === 'contextlost')) return;
     }
     localStorage.setItem(VR_LOG_KEY, JSON.stringify({
       stage: stage, extra: extra || '', at: Date.now(), v: versionString(),
       frames: webxr.frames, ms: Math.round(webxr.frameMs || 0),
       draw: +webxr.drawScale.toFixed(2), test: !!webxr.test,
+      layers: webxr.layers, lost: !!webxr.lost,
     }));
   } catch (e) { /* a browser with no storage: the card still has the stage */ }
 }
@@ -38712,8 +38718,14 @@ function vrLogText() {
       (rec.test ? ' · TEST' : '') + ' · ' + when;
   }
   if (rec.stage === 'stalled') {
-    return 'LAST ATTEMPT STOPPED: NO FRAMES AFTER ' + (rec.extra || 'THE SESSION STARTED') +
-      ' · ' + when + ' — USE VR TEST (BELOW)';
+    return 'LAST ATTEMPT STOPPED — ' + (rec.extra || 'NO FRAMES') + ' · ' + when +
+      ' — PRESS ENTER VR TO TRY AGAIN';
+  }
+  if (rec.stage === 'error') {
+    return 'LAST ATTEMPT DIED MID-FRAME — ' + (rec.extra || 'NO MESSAGE') + ' · ' + when;
+  }
+  if (rec.stage === 'contextlost') {
+    return 'LAST ATTEMPT LOST THE GPU CONTEXT' + (rec.extra ? ' — ' + rec.extra : '') + ' · ' + when;
   }
   if (rec.stage === 'failed') {
     return 'LAST ATTEMPT REFUSED — ' + (rec.extra || 'NO REASON GIVEN') + ' · ' + when;
@@ -38723,20 +38735,30 @@ function vrLogText() {
 }
 
 /* A session can be granted and then deliver nothing — the loop dies inside the
-   runtime, or a frame blocks. Timers still run between frames, so this says so
-   while the page is alive to write it down. */
+   runtime, the GPU context goes away, or a frame blocks. Timers still run
+   between frames, so this says so while the page is alive to write it down, and
+   gives the headset back: a session whose frames have stopped is not going to
+   start again, and leaving it up is what the browser reports as a hung page. */
 let vrWatchTimer = 0;
 function vrWatchStart() {
   vrWatchStop();
   vrWatchTimer = setInterval(() => {
     if (!vrPresenting()) { vrWatchStop(); return; }
     const idle = performance.now() - (webxr.lastFrameAt || performance.now());
-    if (idle > 3500) {
-      vrLog('stalled', Math.round(idle) + 'MS IDLE AFTER ' + webxr.frames + ' FRAME' +
-        (webxr.frames === 1 ? '' : 'S'));
-      vrWatchStop();
-      vrRefreshUi();
-    }
+    if (idle <= 3500) return;
+    const gl = renderer && renderer.getContext ? renderer.getContext() : null;
+    const lost = gl && typeof gl.isContextLost === 'function' ? gl.isContextLost() : false;
+    webxr.lost = !!lost;
+    vrLog(lost ? 'contextlost' : 'stalled',
+      'NO FRAMES FOR ' + (idle / 1000).toFixed(1) + 'S AFTER ' + webxr.frames + ' FRAME' +
+        (webxr.frames === 1 ? '' : 'S') +
+        (webxr.frameMs ? ' · ' + Math.round(webxr.frameMs) + 'MS/FRAME' : '') +
+        (webxr.layers ? ' · ' + webxr.layers.toUpperCase() : '') +
+        (lost ? ' · THE GPU CONTEXT IS GONE' : ''));
+    vrWatchStop();
+    vrRefreshUi();
+    const s = webxr.session || (renderer.xr.getSession ? renderer.xr.getSession() : null);
+    if (s) { try { s.end(); } catch (e) { /* already over */ } }
   }, 800);
 }
 
@@ -39377,6 +39399,9 @@ function vrSessionStart() {
   webxr.heavy = false;
   webxr.lastFrameAt = performance.now();
   webxr.drawScale = VR_DRAW_MIN + 0.12;      // small first, widened as frames land
+  webxr.lost = false;
+  webxr.layers = (webxr.session && webxr.session.renderState &&
+    webxr.session.renderState.layers !== undefined) ? 'projection' : 'gl-layer';
   scopeAmount = 0;
 
   vrEnsureRig();
@@ -39417,7 +39442,8 @@ function vrSessionStart() {
       ' · sources=' + n + ' · test=' + !!webxr.test);
   } catch (e) { /* console only */ }
   // the session is up; if frames never arrive, the watchdog writes that down
-  vrLog('sessionstart', webxr.test ? 'VR TEST' : (webxr.floor ? 'local-floor' : 'local'));
+  vrLog('sessionstart', (webxr.test ? 'VR TEST' : (webxr.floor ? 'local-floor' : 'local')) +
+    ' · ' + webxr.layers + ' path');
   vrWatchStart();
   vrRefreshUi();
 }
@@ -39502,6 +39528,9 @@ async function vrStart() {
   webxr.starting = true;
   webxr.error = '';
   webxr.lastErr = '';
+  webxr.lost = false;
+  webxr.layers = '';
+  vrUncaughtMsg = '';
   webxr.frames = 0;
   webxr.frameMs = 0;
   webxr.lastFrameAt = performance.now();
@@ -39512,9 +39541,10 @@ async function vrStart() {
     renderer.xr.enabled = true;
     /* The framebuffer is the headset's own resolution times this, and it can
        only be set before the session exists. A standalone headset pays for
-       every pixel itself, so it opens smaller than a PC driving a headset. */
+       every pixel itself — twice per eye — so it opens smaller than a PC
+       driving a headset: the draw distance widens again as frames land. */
     try {
-      renderer.xr.setFramebufferScaleFactor(VR_STANDALONE ? 0.6 : 0.85);
+      renderer.xr.setFramebufferScaleFactor(VR_STANDALONE ? 0.5 : 0.8);
       renderer.xr.setFoveation(1);
     } catch (e) { /* older runtime: the default scale */ }
     try {
@@ -39537,6 +39567,7 @@ async function vrStart() {
       renderer.xr.setReferenceSpaceType('local');
     }
     vrLog('granted', webxr.floor ? 'local-floor' : 'local');
+    vrArmSession(session);
     await renderer.xr.setSession(session);
     webxr.cardOpen = false;
     webxr.starting = false;
@@ -39665,6 +39696,59 @@ function vrTestToggle() {
   location.href = url.toString();
 }
 
+/* Two things can end a session's frames without ever reaching a catch of ours:
+   an exception thrown inside three's own frame callback — three's loop
+   re-registers itself only after the callback returns, so one throw stops it
+   for good — and the GPU context going away. Neither is visible from inside a
+   headset, so both are written down where the card can show them. */
+let vrUncaughtAt = 0;
+let vrUncaughtMsg = '';
+function vrUncaught(what, detail) {
+  if (!vrPresenting() && !webxr.starting) return;
+  const msg = String(detail || what || 'ERROR').slice(0, 110);
+  webxr.lastErr = msg;
+  // a throw on every frame (a runtime call that keeps refusing) is written
+  // down once a second, not once a frame
+  const now = performance.now();
+  if (msg !== vrUncaughtMsg || now - vrUncaughtAt > 1000) {
+    vrUncaughtMsg = msg;
+    vrUncaughtAt = now;
+    vrLog('error', what + ': ' + msg);
+    try { console.error('[stormfall] VR ' + what + ':', detail); } catch (e) { /* console only */ }
+    vrRefreshUi();
+  }
+}
+
+/* three's WebGLAnimation re-arms the session's frame request only after its
+   callback returns, so one throw inside three's own XR bookkeeping — a runtime
+   call refusing a frame, a sub-image that is not ready — stops the headset's
+   loop for good and leaves the last frame on the lenses. The session's
+   requestAnimationFrame is wrapped here: the throw is written down and the
+   loop goes on. */
+function vrArmSession(session) {
+  if (!session || typeof session.requestAnimationFrame !== 'function') return;
+  if (session.__sfArmed) return;
+  try {
+    const raw = session.requestAnimationFrame.bind(session);
+    session.requestAnimationFrame = function (cb) {
+      return raw(function (time, frame) {
+        try { cb(time, frame); }
+        catch (err) { vrUncaught('xr frame', (err && err.message) || err); }
+      });
+    };
+    session.__sfArmed = true;
+  } catch (e) { /* the runtime kept its method: the loop is three's to keep */ }
+}
+
+function vrContextLost(ev) {
+  if (!vrPresenting() && !webxr.starting) return;
+  webxr.lost = true;
+  // without preventDefault the browser will not even try to give the context back
+  if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+  vrLog('contextlost', 'THE GPU CONTEXT WAS LOST' + (ev && ev.statusMessage ? ' — ' + ev.statusMessage : ''));
+  vrRefreshUi();
+}
+
 function vrBoot() {
   if (renderer && renderer.xr) {
     renderer.xr.enabled = true;
@@ -39678,6 +39762,14 @@ function vrBoot() {
     renderer.xr.addEventListener('sessionstart', vrSessionStart);
     renderer.xr.addEventListener('sessionend', vrSessionEnd);
   }
+  if (canvas) canvas.addEventListener('webglcontextlost', vrContextLost, false);
+  window.addEventListener('error', (ev) => {
+    vrUncaught('frame error', (ev && ev.message) || 'SCRIPT ERROR');
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    const r = ev && ev.reason;
+    vrUncaught('promise', (r && r.message) || r || 'REJECTED');
+  });
   const go = document.getElementById('vrGo');
   if (go) go.addEventListener('click', vrGoClicked);
   const enter = document.getElementById('vrEnterBtn');

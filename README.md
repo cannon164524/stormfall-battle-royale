@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.11.0. It used to be one `index.html` file with
+A third-person battle royale, v12.13.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.11.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.13.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.11.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.13.0.exe` — the portable one, no install, just play.
 
-The `12.11.0` is the version in `package.json`; every build names its exes,
+The `12.13.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.12.0` follows `12.11.0`);
+every change and runs past nine inside one season (`12.14.0` follows `12.13.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.11.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.13.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -515,17 +515,36 @@ moment a frame passes a fifth of a second — the point at which the compositor
 is already giving up (`vrPerfTick`, once every 1.2 s). The lobby's own camera
 looks at the whole island, 520 m of props, bots and loot twice per eye: the
 heaviest frame the game ever asks for, and the one ENTER VR is usually pressed
-on, so `vrMenuDistance()` cuts it to a backdrop. The framebuffer is drawn at 0.6
+on, so `vrMenuDistance()` cuts it to a backdrop. The framebuffer is drawn at half
 of the runtime's recommended size on a standalone headset (the Quest's own
-browser pays for every pixel), 0.85 on a PC driving one, and `setFramebufferScaleFactor`
+browser pays for every pixel), 0.8 on a PC driving one, and `setFramebufferScaleFactor`
 is set before the session because it cannot change while presenting.
 
 What a session did is written down before it is done: `stormfall.vr.log` in
 `localStorage` holds the stage (`request`, `granted`, `sessionstart`, `running`,
-`stalled`, `ended`, `failed`), the frame count, the frame time and the draw
-distance, and the VR card shows it back as *last attempt…* even after the page
-has been reloaded. A watchdog (`vrWatchStart`) notices a granted session that
-stops delivering frames for 3.5 s and writes `stalled` with the frame count.
+`stalled`, `error`, `contextlost`, `ended`, `failed`), the frame count, the
+frame time, the draw distance and which XR path three took, and the VR card
+shows it back as *last attempt…* even after the page has been reloaded.
+
+Three things can end a session's frames, and each is caught rather than left as
+a frozen room:
+
+- **a throw inside three's frame callback.** `WebGLAnimation` re-arms the
+  session's frame request only after the callback returns, so one throw ends the
+  loop for good. `vrArmSession` wraps `session.requestAnimationFrame`, writes
+  the throw down and lets the loop go on; `window.error` and
+  `unhandledrejection` are caught as well (`vrUncaught`).
+- **a lost GPU context.** `webglcontextlost` on the canvas is recorded as
+  `contextlost` with the driver's own message.
+- **a runtime that stops sending frames.** `vrWatchStart` fires after 3.5 s of
+  silence, records how long it was quiet, the frame count, the frame time and
+  the XR path, and **ends the session** — a loop that has stopped is not going
+  to start again, and a session left up is what the browser reports as a hung
+  page. Pressing ENTER VR starts a fresh one.
+
+The stencil buffer is off (`03-renderer…js`): nothing in the game writes one,
+and without it the XR layer is attached as a plain depth buffer instead of a
+depth-stencil texture per eye.
 
 `?vrtest=1` — the card's **VR TEST** button — runs the same session, rig, hands
 and loop over a grid, six posts and a cube instead of the island. If the cube
@@ -1273,12 +1292,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.11.0` today) with
+publishes the release for the version in `package.json` (`v12.13.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.11.0 → 12.12.0): "version" in package.json,
+# bump the release by one (12.13.0 → 12.14.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1296,7 +1315,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.11.0 && git push origin v12.11.0`), through `release.yml`. The version and
+v12.13.0 && git push origin v12.13.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
