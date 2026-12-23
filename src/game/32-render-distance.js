@@ -44,7 +44,7 @@ function updateRenderDistance(dt) {
     b.rig.group.visible = b.alive && (dx * dx + dz * dz) <= botR * botR;
   }
 
-  const lootR = R * (headset ? 0.52 : 0.6);
+  const lootR = R * (headset ? 0.85 : 0.6);
   for (let i = 0; i < loot.length; i++) {
     const l = loot[i];
     if (l.dead) continue;

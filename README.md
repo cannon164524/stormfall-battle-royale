@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.17.0. It used to be one `index.html` file with
+A third-person battle royale, v12.18.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.17.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.18.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.17.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.18.0.exe` — the portable one, no install, just play.
 
-The `12.17.0` is the version in `package.json`; every build names its exes,
+The `12.18.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.18.0` follows `12.17.0`);
+every change and runs past nine inside one season (`12.19.0` follows `12.18.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.17.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.18.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -511,12 +511,22 @@ it lights up cannot disagree. The lobby camera stops
 orbiting while VR presents, because in a headset that camera is the view and an
 orbit under your eyes is unplayable.
 
-The HUD in the headset (`vrPaintHud`) is 768 px wide over the same quad: HEALTH
-and SHIELD at the left, the name, ammo, kind and five slots of the gun in the
-middle, ALIVE and the storm at the right, and the run's Infinite Level along
-the bottom. The weapon model in the right hand (`vrGunUpdate`) is raised out of
-the pointing ray and turned back so the barrel reads as aimed where the ray goes
-rather than into the floor.
+The HUD in the headset (`vrPaintHud`) is 768 px wide over the same quad: a
+prompt band at its top, then HEALTH and SHIELD at the left, the name, ammo,
+kind and five slots of the gun in the middle, ALIVE and the storm at the right,
+and the run's Infinite Level along the bottom. The prompt band says what the
+left X will do in the on-screen prompt's own words — **X PICK UP [RARE
+ASSAULT RIFLE]** over loot (the rarity name above it, tinted by rarity), OPEN
+CHEST, HOLD X DEEP CHEST, STEP INTO THE RIFT, FINISH a knocked enemy, and the
+bus, glider and vehicle lines — so the thing on the ground reads before it is
+picked up. Loot is drawn to 0.85 of the VR draw distance so the ground stays
+readable. The weapon model in the right hand sits on the controller it is held
+in (no offset; the aim ray starts there), and the recoil kick and muzzle flash
+ride on top of that. The on-screen damage numbers are DOM and so invisible in a
+headset: the same figure floats in the world where the hit landed on a billboard
+that faces the eyes (`vrDamageAdd`, `vrDamageTick`, 62-webxr.js), stacking on
+the same target, blue for shield, gold for a headshot, keeping its size on the
+eye, and fading after a second — the Damage Numbers switch turns both off.
 
 VR is on foot only in every
 mode (the gulag included); the bus, cars, kill cam, space room and menu keep
@@ -1329,12 +1339,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.17.0` today) with
+publishes the release for the version in `package.json` (`v12.18.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.17.0 → 12.18.0): "version" in package.json,
+# bump the release by one (12.18.0 → 12.19.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1352,7 +1362,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.17.0 && git push origin v12.17.0`), through `release.yml`. The version and
+v12.18.0 && git push origin v12.18.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

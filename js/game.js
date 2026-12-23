@@ -15847,6 +15847,12 @@ function damageNumber(worldPos, amount, opts) {
   }
   a.el.className = 'dmg' + (a.shield ? ' shield' : '') + (a.head && !a.shield ? ' head' : '');
   a.el.firstChild.nodeValue = Math.round(a.amount);
+  /* VR: the DOM number is not drawn in a headset, so the same number floats
+     in the world on a plane that faces the eyes instead (62-webxr.js). The
+     Damage Numbers switch above turns both off together. */
+  if (typeof vrDamageAdd === 'function' && typeof vrPresenting === 'function' && vrPresenting()) {
+    vrDamageAdd(a.pos, a.amount, a.shield, a.head);
+  }
   a.el.classList.remove('pop');
   void a.el.offsetWidth;
   a.el.classList.add('pop');
@@ -20219,8 +20225,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 17 };
-const VERSION_PREV = '12.16.0';
+const VERSION = { season: 12, release: 18 };
+const VERSION_PREV = '12.17.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -22982,7 +22988,7 @@ function updateRenderDistance(dt) {
     b.rig.group.visible = b.alive && (dx * dx + dz * dz) <= botR * botR;
   }
 
-  const lootR = R * (headset ? 0.52 : 0.6);
+  const lootR = R * (headset ? 0.85 : 0.6);
   for (let i = 0; i < loot.length; i++) {
     const l = loot[i];
     if (l.dead) continue;
@@ -38516,6 +38522,7 @@ function vrTestFlag() {
 const VR_STANDALONE = XR_DEVICE;
 const VR_SNAP = Math.PI / 6;          // 30 degrees a flick
 const VR_HUD_W = 0.56;                // the in-headset panel, in metres across
+const VR_PROMPT_BAND = 56;             // the top of the HUD: what X will do
 /* How much of the island the headset draws: a share of RENDER_DIST, from the
    smallest the profile will ever go on its own (VR_DRAW_MIN, ~40 m) to nearly
    the flat game's (VR_DRAW_MAX). It opens low and climbs (vrPerfTick). */
@@ -39046,23 +39053,16 @@ function vrGunUpdate(dt) {
   // the ring and the post are built for the flat eye: in the hand they would
   // sit in the wrong plane
   v.sights.visible = false;
-  /* Held up in front of the eye, the gun is a thing being looked at: the hand
-     is not where the sight line is, so the model sits a little left, low and
-     back of the pointing ray — the fore-sight goes along the ray, so the
-     barrel reads as aimed where the ray goes, not into the floor. */
-  if (v.gun) {
-    v.gun.rotation.set(-0.62, Math.PI - 0.18, 0.12);
-    v.gun.position.set(-0.13, -0.16, -0.10);
-  }
-  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right;
-
+  // the gun sits on the controller that holds it: the aim ray starts there, so
+  // the barrel is the aim line, not a model held off to one side of it
   const kick = v.kick * v.kick * FP_RECOIL;
   const bloomK = v.bloomT > 0 ? v.bloomT / FP_BLOOM_TIME : 0;
   if (v.gun) {
-    v.gun.rotation.x += kick * 0.45 + v.bloomY * bloomK;
-    v.gun.rotation.y += -v.bloomX * bloomK;
-    v.gun.position.z += kick * 0.03;
+    v.gun.rotation.set(kick * 0.45 + v.bloomY * bloomK, Math.PI - v.bloomX * bloomK, 0);
+    v.gun.position.set(0, 0, kick * 0.03);
   }
+  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right;
+
   // the same clocks the flat view model keeps (updateFirstPersonView)
   v.kick = Math.max(0, v.kick - dt * 7.5);
   v.bloomT = Math.max(0, v.bloomT - dt);
@@ -39072,13 +39072,157 @@ function vrGunUpdate(dt) {
   }
 }
 
+/* ---------------- what the left X will do ---------------- */
+
+/* The prompt the on-screen HUD writes, in the words it uses, with the key it
+   actually is on the controller: X picks up the gun on the ground in front of
+   you, and the name it gives is the one the on-screen prompt gives. */
+function vrPrompt() {
+  if (state.phase === 'menu' || state.phase === 'over') return null;
+  if (!player.alive || player.out) return null;
+  if (state.phase === 'staging') {
+    return { text: 'BUS IN ' + Math.max(0, Math.ceil((state.stageEnd || 0) - state.time)) + 's', tag: '' };
+  }
+  if (player.inBus) {
+    return { text: (bus && state.time < bus.lockEnd)
+      ? 'HOLD ON · DOORS IN ' + Math.max(0, Math.ceil(bus.lockEnd - state.time)) + 's'
+      : 'A JUMP', tag: '' };
+  }
+  if (player.dropping) {
+    const alt = Math.max(0, Math.round(player.pos.y - terrainHeight(player.pos.x, player.pos.z)));
+    return { text: (player.glider ? 'A CUT GLIDER' : 'A PULL GLIDER') + ' · ' + alt + ' M', tag: '' };
+  }
+  if (player.driving) {
+    return { text: Math.round(Math.abs(player.driving.speed || 0) * 1.94) + ' KM/H · X GET OUT', tag: '' };
+  }
+  if (player.knocked) return { text: 'X CRAWL TO YOUR MATE', tag: '' };
+  const it = interactTarget;
+  if (!it) return null;
+  if (it.type === 'loot') {
+    const li = it.obj && it.obj.item;
+    if (!li) return null;
+    const nm = li.kind === 'weapon'
+      ? RARITY[li.rarity].name + ' ' + WEAPONS[li.type].name
+      : itemLabel(li);
+    return {
+      text: 'X PICK UP [' + nm.toUpperCase() + ']',
+      tag: li.kind === 'weapon' ? RARITY[li.rarity].name : '',
+      colour: itemColor(li),
+    };
+  }
+  const labels = {
+    chest: 'X OPEN CHEST', deep: 'HOLD X DEEP CHEST', vehicle: 'X BOARD',
+    ride: 'X RIDE ALONG · HANDS FREE', gate: 'X STEP INTO THE RIFT',
+    relicbank: 'X BANK THE RELIC', extract: 'X EXTRACT SPRITE', van: 'X REBOOT MATES',
+    bench: 'WORK THE BENCH', levee: 'X RAISE LEVEE', vending: 'X BROWSE GUNS',
+    dig: 'X DIG FOR A SPRITE',
+  };
+  if (it.type === 'finish') {
+    return { text: 'X FINISH ' + String((it.obj && it.obj.name) || '').toUpperCase(), tag: 'DENY THE REVIVE' };
+  }
+  if (it.type === 'vault') {
+    return { text: 'HOLD X OPEN ' + String((it.obj && it.obj.name) || 'VAULT').toUpperCase() + ' VAULT', tag: '' };
+  }
+  const text = labels[it.type];
+  return text ? { text: text, tag: '' } : null;
+}
+
+/* ---------------- damage numbers, in the world ---------------- */
+
+/* The on-screen damage number is DOM, so a headset never sees it: the same
+   figure floats where the hit landed, on a plane that faces the eyes, stacking
+   on the same target and fading after a second exactly as the DOM one does.
+   The Damage Numbers switch turns both off together. */
+const VR_DMG_POOL = 8;
+const VR_DMG_CV_W = 256;
+const VR_DMG_CV_H = 112;
+const VR_DMG_W = 0.6;                  // metres across at its own distance
+
+function vrDamageAdd(pos, amount, shield, head) {
+  if (!webxr.dmgNums) {
+    webxr.dmgNums = [];
+    for (let i = 0; i < VR_DMG_POOL; i++) {
+      const cv = document.createElement('canvas');
+      cv.width = VR_DMG_CV_W;
+      cv.height = VR_DMG_CV_H;
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_DMG_W, VR_DMG_W * (VR_DMG_CV_H / VR_DMG_CV_W)), mat);
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 990;
+      scene.add(mesh);
+      webxr.dmgNums.push({ cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh, pos: new THREE.Vector3(), amount: 0, shield: false, head: false, t: -99, used: false });
+    }
+  }
+  let pick = null;
+  for (let i = 0; i < webxr.dmgNums.length; i++) {
+    const dn = webxr.dmgNums[i];
+    if (dn.used && dn.pos.distanceToSquared(pos) < 0.01 && state.time - dn.t < 1.1) { pick = dn; break; }
+    if (!dn.used && !pick) pick = dn;
+  }
+  if (!pick) return;   // the pool is full of fresh numbers: the next hit takes one
+  const fresh = !pick.used || pick.pos.distanceToSquared(pos) >= 0.01 || state.time - pick.t >= 1.1;
+  if (fresh) {
+    pick.pos.copy(pos);
+    pick.amount = 0;
+    pick.shield = !!shield;
+    pick.head = !!head;
+  } else {
+    if (!shield) pick.shield = false;
+    if (head) pick.head = true;
+  }
+  pick.amount += Math.round(amount);
+  pick.t = state.time;
+  pick.used = true;
+  const c = pick.ctx;
+  c.clearRect(0, 0, VR_DMG_CV_W, VR_DMG_CV_H);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = pick.shield ? '#7fd0ff' : (pick.head ? '#ffd23f' : '#ffffff');
+  c.font = '900 78px Archivo, Inter, system-ui, sans-serif';
+  c.strokeStyle = 'rgba(4,8,14,0.85)';
+  c.lineWidth = 10;
+  c.strokeText(String(pick.amount), VR_DMG_CV_W / 2, VR_DMG_CV_H / 2);
+  c.fillText(String(pick.amount), VR_DMG_CV_W / 2, VR_DMG_CV_H / 2);
+  pick.tex.needsUpdate = true;
+}
+
+function vrDamageTick() {
+  const list = webxr.dmgNums;
+  if (!list) return;
+  const on = vrOnFoot();
+  for (let i = 0; i < list.length; i++) {
+    const dn = list[i];
+    if (!dn.used) continue;
+    const age = state.time - dn.t;
+    if (!on || age > 1.15) { dn.mesh.visible = false; dn.used = false; continue; }
+    dn.mesh.visible = true;
+    // above the point the hit landed, like the on-screen number
+    dn.mesh.position.set(dn.pos.x, dn.pos.y + 0.3, dn.pos.z);
+    // the number keeps its size on the eye like the on-screen one does, not
+    // its size in the world: a far hit stays readable
+    const d = camera.position.distanceTo(dn.pos);
+    dn.mesh.scale.setScalar(clamp(d * 0.085, 0.6, 3.4));
+    dn.mesh.quaternion.copy(camera.quaternion);
+    const fade = age > 0.8 ? Math.max(0, 1 - (age - 0.8) / 0.35) : 1;
+    dn.mesh.material.opacity = fade;
+  }
+}
+
 /* ---------------- the HUD in the headset ---------------- */
 
 function vrBuildHud() {
   if (webxr.hud) return;
   const cv = document.createElement('canvas');
   cv.width = 768;
-  cv.height = 196;
+  cv.height = 196 + VR_PROMPT_BAND;
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
@@ -39087,9 +39231,10 @@ function vrBuildHud() {
   const mat = new THREE.MeshBasicMaterial({
     map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_HUD_W, VR_HUD_W * (196 / 768)), mat);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(VR_HUD_W, VR_HUD_W * ((196 + VR_PROMPT_BAND) / 768)), mat);
   // low in the view, where a HUD sits without covering the world
-  mesh.position.set(0, -0.34, -0.95);
+  mesh.position.set(0, -0.36, -0.95);
   mesh.renderOrder = 999;
   mesh.frustumCulled = false;
   mesh.visible = false;
@@ -39122,12 +39267,36 @@ function vrPaintHud() {
   if (!h) return;
   const ctx = h.ctx;
   const W = h.cv.width, H = h.cv.height;
+  const PH = H - VR_PROMPT_BAND;         // the panel under the prompt band
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = 'middle';
 
+  // the prompt band: what the left X will do, in the on-screen prompt's words
+  const pr = vrPrompt();
+  if (pr) {
+    ctx.fillStyle = 'rgba(8,14,22,0.9)';
+    vrRoundRect(ctx, 0, 0, W, 52, 18);
+    ctx.fill();
+    ctx.strokeStyle = pr.colour || 'rgba(122,200,255,0.55)';
+    ctx.lineWidth = 2;
+    vrRoundRect(ctx, 1, 1, W - 2, 50, 17);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pr.colour || '#ffffff';
+    ctx.font = '900 28px Archivo, Inter, system-ui, sans-serif';
+    ctx.fillText(vrFitText(ctx, pr.text, W - 44), W / 2, pr.tag ? 21 : 27);
+    if (pr.tag) {
+      ctx.fillStyle = 'rgba(196,216,236,0.72)';
+      ctx.font = '800 13px Inter, system-ui, sans-serif';
+      ctx.fillText(vrFitText(ctx, pr.tag, W - 44), W / 2, 41);
+    }
+  }
+  ctx.save();
+  ctx.translate(0, VR_PROMPT_BAND);
+
   // the backing plate: a soft rounded panel, not a black slab
   ctx.fillStyle = 'rgba(5,10,17,0.66)';
-  vrRoundRect(ctx, 0, 0, W, H, 26);
+  vrRoundRect(ctx, 0, 0, W, PH, 26);
   ctx.fill();
   ctx.strokeStyle = 'rgba(122,200,255,0.2)';
   ctx.lineWidth = 2;
@@ -39268,15 +39437,16 @@ function vrPaintHud() {
     ctx.fillStyle = 'rgba(150,182,212,0.55)';
     ctx.font = '800 12px Inter, system-ui, sans-serif';
     ctx.fillText('INFINITE LVL ' + infiniteLevelNow() + ' · BEST ' +
-      (typeof infiniteBest === 'function' ? infiniteBest() : 0), 28, H - 18);
+      (typeof infiniteBest === 'function' ? infiniteBest() : 0), 28, PH - 18);
   } else {
     // the frame the headset is actually getting: a slow session and a dead one
     // look the same from inside, and they are not the same problem
     ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(150,182,212,0.4)';
     ctx.font = '800 11px Inter, system-ui, sans-serif';
-    ctx.fillText(vrPerfText(), 28, H - 18);
+    ctx.fillText(vrPerfText(), 28, PH - 18);
   }
+  ctx.restore();
 }
 
 /* The test panel: the numbers, in the headset, in words. */
@@ -39420,6 +39590,7 @@ function updateVrCamera(dt) {
   camera.quaternion.copy(webxr.headQuat);
   fpSyncViewClass(true);
   vrGunUpdate(dt);
+  vrDamageTick();
   vrHudUpdate(dt);
   camRig.recoil *= Math.exp(-8 * dt);
   if (Math.abs(camRig.recoil) < 0.0003) camRig.recoil = 0;
@@ -39567,6 +39738,13 @@ function vrSessionEnd() {
   if (webxr.menu && webxr.menu.mesh) webxr.menu.mesh.visible = false;
   document.body.classList.remove('vr-mode');
   if (webxr.hud) webxr.hud.mesh.visible = false;
+  // the floating numbers are the headset's: the on-screen ones take over again
+  if (webxr.dmgNums) {
+    for (let i = 0; i < webxr.dmgNums.length; i++) {
+      webxr.dmgNums[i].mesh.visible = false;
+      webxr.dmgNums[i].used = false;
+    }
+  }
 
   // the gun goes back to the eye for the flat first person
   if (fpView.root) {

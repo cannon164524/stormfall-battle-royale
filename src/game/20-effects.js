@@ -260,6 +260,12 @@ function damageNumber(worldPos, amount, opts) {
   }
   a.el.className = 'dmg' + (a.shield ? ' shield' : '') + (a.head && !a.shield ? ' head' : '');
   a.el.firstChild.nodeValue = Math.round(a.amount);
+  /* VR: the DOM number is not drawn in a headset, so the same number floats
+     in the world on a plane that faces the eyes instead (62-webxr.js). The
+     Damage Numbers switch above turns both off together. */
+  if (typeof vrDamageAdd === 'function' && typeof vrPresenting === 'function' && vrPresenting()) {
+    vrDamageAdd(a.pos, a.amount, a.shield, a.head);
+  }
   a.el.classList.remove('pop');
   void a.el.offsetWidth;
   a.el.classList.add('pop');
