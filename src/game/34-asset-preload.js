@@ -509,6 +509,10 @@ function applyTextures() {
     m.map = sheet;
     m.needsUpdate = true;
   });
+  // the Windows build's renderer upgrades materials once the sheets arrive
+  (function () {
+    if (typeof winGfxRefresh === 'function') winGfxRefresh();
+  })();
 }
 
 /* A texture that never calls back (a decoder that stalls, a data URL the web

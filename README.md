@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.26.0. It used to be one `index.html` file with
+A third-person battle royale, v12.27.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.26.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.27.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.26.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.27.0.exe` — the portable one, no install, just play.
 
-The `12.26.0` is the version in `package.json`; every build names its exes,
+The `12.27.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.27.0` follows `12.26.0`);
+every change and runs past nine inside one season (`12.28.0` follows `12.27.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.26.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.27.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -81,6 +81,29 @@ stream still runs to the end on both builds, so a mixed exe-and-page party
 builds the same island. The exe keeps every number it had. Everything else
 heavy lives in the exe: the pack, the real photographs and the match HUD's own
 transitions.
+
+**The Windows build's rendering layer** (`src/game/36-windows-gfx.js`, active only
+in the Electron shell when `html.desktop` is set; the page build never touches
+it) adds eleven effects on top of the core three renderer, with no add-ons:
+procedural tileable noise sheets (`wgBuildNoise`) feed a world-space/triplanar
+normal map, a roughness map and procedural ambient-occlusion shading on the PBR
+materials, while terrain gets a baked slope/crevice AO term; a procedurally
+generated sky/sun environment map gives the roughness and Fresnel responses
+something to reflect. Soft directional shadows run `PCFSoftShadowMap` from the
+sun with a texel-snapped orthographic box that follows the camera (2048 map,
+1024 in Performance mode). Subsurface scattering is a wrap/back-light term on
+foliage, warm materials and the Emberwing's wings; Fresnel rim light is added at
+grazing angles on terrain, water, metal and characters. The sea gets a planar
+reflection pass (mirrored camera about the water plane into a half-resolution
+target, sampled with ripple-distorted screen coordinates and Fresnel weighting)
+and animated world-space water caustics projected on everything below the
+waterline. The Emberwing carries a raymarched ember/smoke volumetric fog volume
+built from the 3D noise of the shared sheet. A full-screen post chain renders
+the scene into a render target with depth, adds depth-based SSAO, extracts and
+blurs bright pixels for **emissive bloom** (lava, fire, tracers, rifts, storm,
+Emberwing) and composites to the screen. Everything scales down or falls back
+with Performance mode and WebGL capabilities; VR keeps the upgraded materials,
+shadows and world effects but skips the post chain and planar reflection.
 
 The app opens **Stormfall Launcher**, not the game: a full copy of the Epic
 Games Launcher's layout and palette (rail with Home · Store · Library, search,
@@ -1460,12 +1483,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.26.0` today) with
+publishes the release for the version in `package.json` (`v12.27.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.26.0 → 12.27.0): "version" in package.json,
+# bump the release by one (12.27.0 → 12.28.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1483,7 +1506,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.26.0 && git push origin v12.26.0`), through `release.yml`. The version and
+v12.27.0 && git push origin v12.27.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 

@@ -106,11 +106,14 @@ function updateViewCull() {
 /* Every frame is drawn through here: the page build culls the view first, the
    exe goes straight to the renderer. */
 function renderView() {
+  if (typeof winGfxEnsure === 'function') winGfxEnsure();
+  if (typeof winGfxBeforeRender === 'function') winGfxBeforeRender();
   if (PAGE_BUILD) updateViewCull();
   if (typeof vrPresenting === 'function' && vrPresenting() &&
       typeof vrRender === 'function') {
     vrRender();
     return;
   }
+  if (typeof winGfxRenderFlat === 'function' && winGfxRenderFlat()) return;
   renderer.render(scene, camera);
 }

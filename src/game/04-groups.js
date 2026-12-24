@@ -13,6 +13,6 @@ const _matCache = {};
 function mat(color, flat) {
   const k = color + '|' + (flat ? 1 : 0);
   if (!_matCache[k]) _matCache[k] = new THREE.MeshLambertMaterial({ color, flatShading: !!flat, side: THREE.DoubleSide });
-  return _matCache[k];
+  return (typeof winGfxMat === 'function') ? winGfxMat(_matCache[k]) : _matCache[k];
 }
 
