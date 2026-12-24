@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.25.0. It used to be one `index.html` file with
+A third-person battle royale, v12.26.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.25.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.26.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.25.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.26.0.exe` — the portable one, no install, just play.
 
-The `12.25.0` is the version in `package.json`; every build names its exes,
+The `12.26.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.26.0` follows `12.25.0`);
+every change and runs past nine inside one season (`12.27.0` follows `12.26.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.25.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.26.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -471,7 +471,7 @@ coarse pointer (foveation 1), the match keeps 80% of its draw distance while
 VR presents (`updateRenderDistance`), and the page's DOM HUD passes —
 nameplates, the last-foe markers, the crosshair, damage numbers, the minimap
 canvas — are skipped while the headset is up, with `updateHUD` repainted six
-times a second (the HUD in the eye is the canvas panel). The frame callback
+times a second (the HUD in the eye is the head-locked canvas widgets). The frame callback
 is wrapped (`vrLoop`), so one throw no longer stops three's animation loop:
 the error is logged once a second and shown on the VR card's status line. The
 boot watchdog's CANNOT CONNECT card is taken down again by a late boot
@@ -506,34 +506,43 @@ round, grenade, pocket item, melee swing and grapple leaves along the sight
 (`fpView.root`) hangs on the right hand's ray space with the flat eye's sight
 ring hidden. The body is hidden as in first
 person, the head's yaw moves the player (left stick is head-relative), and a
-small canvas HUD (`CanvasTexture` on a quad 0.95 m ahead) shows health, shield,
-ammo, who is left and the storm — the page's own HUD is hidden by `body.vr-mode`
-while VR presents. Haptics pulse on a shot, on a hit and on damage.
+match HUD is a set of small head-locked `CanvasTexture` widgets at the edges of
+the view, in the flat UI 14 style (`vrBuildHud`): vitals bottom-left, the weapon
+and slot cluster bottom-right, alive/storm/kill-leader status top-right, a
+compass strip along the top and the prompt bottom-centre — the page's own HUD is
+hidden by `body.vr-mode` while VR presents. Haptics pulse on a shot, on a hit and
+on damage.
 
 The lobby, mode cards, DEPLOY, the first/third card, What's New and the end
 cards are **not drawn in a headset**: on a PC the DOM stays on the monitor and is
 clicked there, and the screen mirrors the headset. A standalone headset has no
 monitor at all, so it gets a panel of its own instead (`vrBuildMenu`,
-`vrPaintMenu`, 62-webxr.js), drawn as a real one: a rounded plate 1.24 m across
-with a header, **DEPLOY**, the mode (the right stick opens the full mode list,
-two columns of eight, from the game's own `MODE_DEFS`), the party (see below),
-the lobby size and **EXIT VR**; on the end card it offers **CONTINUE RUN**
-beside PLAY AGAIN, so an Infinite Royale carries on from the headset as it does
-on screen, and the run's record and the Kill Leader ride it too. The panel
-waits for a win's animation: it stays down while the win plays out (and for the
-beat before it starts), comes up only once the sequence is done and the run is
-asking for CONTINUE RUN, and pressing CONTINUE RUN puts it away again before
-the fall to the next match starts — and in a party the row says which side is
-ready (`vrMenuUp`). A weapon's name
-is trimmed to its pixel width (`vrFitText`) rather than by a character count.
-The panel is hung 1.12 m in front of the eye on a `CanvasTexture`,
-pointed at with the right hand's ray and pressed with its trigger — the pointer
-is the same ray `aimOrigin`/`aimDir` send rounds along, so the dot and the band
-it lights up cannot disagree. The lobby camera stops
+`vrPaintMenu`, 62-webxr.js), rebuilt in the flat game's **UI 14** look: a
+1280×900 canvas 1.24 m across wearing the same violet nebula, plum cards, rose
+chips, lilac pills, neon-yellow primary buttons and Anton / Barlow Condensed
+type as the flat lobby (`VR_UI`, `vrMenuRow`). The top row carries the brand,
+the wallet and the tab row — PLAY · LOCKER · SPRITES · ITEM SHOP · BATTLE PASS ·
+COMPETITIVE · MULTIPLAYER · SETTINGS — with the current tab in the lilac pill.
+The pages match the flat panel's own: PLAY is the mode card (mode, lobby size
+and party chips), the neon-yellow DEPLOY / CONTINUE RUN / PLAY AGAIN button, the
+Infinite Level orb card and the daily crate card (`openDailyCrate`); MODE is the
+four-column list from `MODE_DEFS`; LOCKER pages through every outfit with
+`vrMini` figures and `equipSkin`; SPRITES shows the eight cards with pips and
+equips `profile.sprite`; ITEM SHOP draws today's `shopLine` with the 12:55
+countdown and `buySkin`; BATTLE PASS shows the ten tiers, `buyBattlePass` and
+`claimBpTiers`; COMPETITIVE draws the rank card, the cash exchange and the
+tournament cards (`startTournament`, `playTournamentGame`, withdraw); SETTINGS
+carries the flat switches (`setSetting`) and the look-sensitivity stepper.
+Purchases that need an account say so on the panel (`vrSay`), since sign-in is a
+flat-screen step. The panel waits for a win's animation (`vrMenuUp`), and in a
+party the rows say which side is ready. The panel is hung 1.12 m in front of the
+eye on a `CanvasTexture`, pointed at with the right hand's ray and pressed with
+its trigger — the pointer is the same ray `aimOrigin`/`aimDir` send rounds along,
+so the dot and the band it lights up cannot disagree. The lobby camera stops
 orbiting while VR presents, because in a headset that camera is the view and an
 orbit under your eyes is unplayable.
 
-**VR multiplayer.** The panel's **PARTY** row opens a party page of its own
+**VR multiplayer.** The **MULTIPLAYER** tab opens a party page of its own
 (`VR_PAGE_PARTY`, `VR_PAGE_JOIN`), on the same relay and the same six-digit room
 code as the flat page's MULTIPLAYER panel: CREATE ROOM opens a room and prints
 its code on the panel for a flat friend to type in on the MULTIPLAYER panel,
@@ -553,22 +562,28 @@ where the controller's ray points, and the body already turns with the head's
 yaw — so a flat player sees a VR friend's arms, gun and aim move. A player not
 in VR sends no pose, and the body goes back to the ordinary walk animation.
 
-The HUD in the headset (`vrPaintHud`) is 768 px wide over the same quad: a
-prompt band at its top, then HEALTH and SHIELD at the left, the name, ammo,
-kind and five slots of the gun in the middle, ALIVE and the storm at the right,
-and the run's Infinite Level along the bottom. The prompt band says what the
-left X will do in the on-screen prompt's own words — **X PICK UP [RARE
-ASSAULT RIFLE]** over loot (the rarity name above it, tinted by rarity), OPEN
-CHEST, HOLD X DEEP CHEST, STEP INTO THE RIFT, FINISH a knocked enemy, and the
-bus, glider and vehicle lines — so the thing on the ground reads before it is
-picked up. Loot is drawn to 0.85 of the VR draw distance so the ground stays
-readable. The weapon model in the right hand sits on the controller it is held
-in (no offset; the aim ray starts there), and the recoil kick and muzzle flash
-ride on top of that. The on-screen damage numbers are DOM and so invisible in a
-headset: the same figure floats in the world where the hit landed on a billboard
-that faces the eyes (`vrDamageAdd`, `vrDamageTick`, 62-webxr.js), stacking on
-the same target, blue for shield, gold for a headshot, keeping its size on the
-eye, and fading after a second — the Damage Numbers switch turns both off.
+The match HUD in the headset is not one slab: it is the flat HUD's own widgets,
+each a small transparent head-locked canvas at the edge of the view
+(`vrBuildHud`, `vrHudUpdate`): vitals bottom-left with the shield and health
+bars and their numbers (`vrPaintVitals`), the weapon and slot cluster
+bottom-right with the magazine, the five slots, the pocket item, the build
+pieces and the materials (`vrPaintWeapons`), alive, eliminations, the storm
+plate and the Kill Leader top-right (`vrPaintStatus`), a compass strip along the
+top with the storm marker (`vrPaintCompass`), and the interaction prompt
+bottom-centre (`vrPaintPrompt`) in the on-screen prompt's own words — **X PICK
+UP [RARE ASSAULT RIFLE]** over loot (the key in neon yellow, the item name
+tinted by rarity), OPEN CHEST, HOLD X DEEP CHEST, STEP INTO THE RIFT, FINISH a
+knocked enemy, and the bus, glider and vehicle lines — plus the hold/use bar.
+Loot is drawn to 0.85 of the VR draw distance so the ground stays readable, and
+`?vrtest=1`'s diagnostic panel wears the same look — the page's own HUD is
+hidden by `body.vr-mode` while VR presents. The weapon model in the right hand
+sits on the controller it is held in (no offset; the aim ray starts there), and
+the recoil kick and muzzle flash ride on top of that. The on-screen damage
+numbers are DOM and so invisible in a headset: the same figure floats in the
+world where the hit landed on a billboard that faces the eyes (`vrDamageAdd`,
+`vrDamageTick`, 62-webxr.js), stacking on the same target, blue for shield, gold
+for a headshot, keeping its size on the eye, and fading after a second — the
+Damage Numbers switch turns both off.
 
 The optics in the headset are real things on the gun, the way **Population:
 One** does them, not a button. Every gun carries its own sight on the barrel
@@ -1445,12 +1460,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.25.0` today) with
+publishes the release for the version in `package.json` (`v12.26.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.25.0 → 12.26.0): "version" in package.json,
+# bump the release by one (12.26.0 → 12.27.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1468,7 +1483,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.25.0 && git push origin v12.25.0`), through `release.yml`. The version and
+v12.26.0 && git push origin v12.26.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
