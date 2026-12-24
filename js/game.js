@@ -41065,7 +41065,7 @@ function vrRender() {
   rig.add(camera);
   camera.position.set(0, 0, 0);
   camera.quaternion.identity();
-  if (webxr.hud) vrHudAllVisible(false, false);
+  if (!foot && !webxr.test) vrHudAllVisible(false, false);
   vrScopeZoom();
   renderer.render(world, camera);
 
