@@ -20299,8 +20299,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 24 };
-const VERSION_PREV = '12.23.0';
+const VERSION = { season: 12, release: 25 };
+const VERSION_PREV = '12.24.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -38793,10 +38793,8 @@ function fnPickaxeSwing() {
    same point in the world the shot would land on, through hitTest — goes away,
    the holo reticle hangs along the barrel's own line from your eye (zero
    parallax: what it covers is what the round hits), and a sniper's or
-   marksman's scope blacks out the world around the lens and magnifies it (the
-   eyes' own projections scaled by the gun's scoped fov) for as long as the eye
-   is actually at the eyepiece. Take your head away and it is a tube on a gun
-   again.
+   marksman's scope magnifies only the rear glass. Move off axis and a shadow
+   creeps across the lens. The shot always follows the controller.
 
    Touch Plus layout (xr-standard): buttons[0] trigger, [1] grip, [3]
    thumbstick press, [4] A / X, [5] B / Y; the stick is axes[2] / axes[3].
@@ -38971,15 +38969,11 @@ function vrOnFoot() {
    is presenting, the lens otherwise — the flat game reads exactly what it
    always did. */
 function aimOrigin(out) {
-  if (vrPresenting() && webxr.scopeAmt > 0.5) return out.copy(webxr.headPos);
   if (vrPresenting() && webxr.aim.active) return out.copy(webxr.aim.origin);
   return out.copy(camera.position);
 }
 
 function aimDir(out) {
-  // through a scope the eyes are the sight: the round goes straight down the
-  // middle of the lens (the scope overlay's crosshair), as in the flat game
-  if (vrPresenting() && webxr.scopeAmt > 0.5) return out.set(0, 0, -1).applyQuaternion(webxr.headQuat);
   if (vrPresenting() && webxr.aim.active) return out.copy(webxr.aim.dir);
   return camera.getWorldDirection(out);
 }
@@ -39392,7 +39386,7 @@ function vrReadHands() {
   input.fire = fireDown;
 
   // the right grip: steady aim (tighter spread, a slower walk)
-  aimDown = vrBtn(rg, 1);
+  aimDown = vrBtn(rg, 1) || (webxr.rightActive && webxr.sightOn);
 
   // right A jumps (and mantles), right B reloads
   const jumpDown = vrBtn(rg, 4);
@@ -39572,7 +39566,7 @@ function vrGunUpdate(dt) {
     v.gun.rotation.set(kick * 0.45 + v.bloomY * bloomK, Math.PI - v.bloomX * bloomK, 0);
     v.gun.position.set(0, 0, kick * 0.03);
   }
-  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right && webxr.scopeAmt < 0.35;
+  v.root.visible = vrOnFoot() && !!type && v.root.parent === webxr.right;
 
   // the same clocks the flat view model keeps (updateFirstPersonView)
   v.kick = Math.max(0, v.kick - dt * 7.5);
@@ -39749,14 +39743,8 @@ function vrDamageTick() {
    (13-combat), red over an enemy, the same size on the eye at any range — is
    put away. A holo sight hangs its reticle along the barrel's own line from the
    eye (zero parallax: what it covers is what the round hits) for as long as the
-   window is being looked through. A scope blacks out the world around its lens
-   and magnifies it — the flat game's own scope, a head-locked canvas with the
-   tube mask, duplex reticle, mil ticks, dot and zoom label, and the eyes' view
-   zoomed by scaling each XR eye's own projection — for as long as the eye is
-   actually at the eyepiece. The overlay is counter-scaled by the same amount so
-   it stays put on the eye while the world inside the lens grows. The lens
-   centre is the centre of the eye, so the round leaves down the middle of it
-   (aimOrigin / aimDir). */
+   window is being looked through. The scope samples a separate barrel camera
+   through a per-eye aperture, leaving peripheral vision at normal scale. */
 const VR_SIGHT_UP = 0.06;             // the sight line sits this far above the hand
 /* The eye windows, in metres. anchor: how far in front of the controller the
    eye-side of the sight is; box: how far off the barrel's line the eye may be;
@@ -39769,12 +39757,12 @@ const VR_SIGHT_SPEC = {
     holdBox: 0.05, holdRelief: [0.0, 0.5], holdLook: 0.8,
   },
   holo: {
-    anchor: 0.07, relief: [0.015, 0.42], box: 0.046, look: 0.94,
-    holdBox: 0.08, holdRelief: [0.0, 0.55], holdLook: 0.72,
+    anchor: 0.07, relief: [0.04, 0.6], box: 0.019, look: 0.91,
+    holdBox: 0.023, holdRelief: [0.035, 0.65], holdLook: 0.86,
   },
   scope: {
-    anchor: 0.05, relief: [0.012, 0.24], box: 0.028, look: 0.975,
-    holdBox: 0.085, holdRelief: [0.0, 0.42], holdLook: 0.45,
+    anchor: 0.039, relief: [0.045, 0.32], box: 0.022, look: 0.95,
+    holdBox: 0.029, holdRelief: [0.035, 0.36], holdLook: 0.91,
   },
 };
 const VR_HOLO_VIEW = { anchor: 0.07, relief: [-0.02, 0.65], box: 0.115, look: 0.5 };
@@ -39871,6 +39859,10 @@ function vrSightModel(kind) {
 /* Put the right kind of sight on the gun (rebuilt only when the kind changes). */
 function vrSightSet(kind) {
   if (webxr.sightKind === kind && (webxr.sight || !kind)) return;
+  // Keep the reusable glass out of the disposable sight housing.
+  if (webxr.scope) webxr.scope.mesh.removeFromParent();
+  if (webxr.holo) webxr.holo.mesh.removeFromParent();
+  webxr.sightOn = false;
   webxr.sightKind = kind;
   const root = fpView.root;
   if (!root) return;
@@ -39907,8 +39899,11 @@ function vrSightAlign(spec, hold) {
   s.right.set(1, 0, 0).applyQuaternion(hq);
   const box = hold && spec.holdBox !== undefined ? spec.holdBox : spec.box;
   const relief = hold && spec.holdRelief !== undefined ? spec.holdRelief : spec.relief;
-  for (let i = -1; i <= 1; i++) {
-    s.eye.copy(hp).addScaledVector(s.right, i * 0.032);
+  for (let i = -1; i <= 1; i += 2) {
+    const cameras = renderer.xr.getCamera().cameras;
+    const eyeCam = cameras[i < 0 ? 0 : 1];
+    if (eyeCam) s.eye.setFromMatrixPosition(eyeCam.matrix).applyMatrix4(webxr.rig.matrixWorld);
+    else s.eye.copy(hp).addScaledVector(s.right, i * 0.032);
     s.v.copy(s.eye).sub(s.anchor);
     const ax = s.v.dot(s.f);
     const ahead = -ax;
@@ -39933,14 +39928,11 @@ function vrBuildHolo() {
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
-  const mat = new THREE.MeshBasicMaterial({
-    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  const mesh = vrGlass(tex, null);
+  mesh.position.z = -0.069;
   mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = 994;
-  scene.add(mesh);
   webxr.holo = { cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh, shape: '' };
   return webxr.holo;
 }
@@ -40017,10 +40009,7 @@ function vrSightUpdate(dt) {
       h.mesh.visible = viewing;
       if (viewing) {
         vrPaintHolo(w.scope === 'chevron' ? 'chevron' : 'dot');
-        vrSight.f.set(0, 0, -1).applyQuaternion(webxr.rightQuat);
-        h.mesh.position.copy(webxr.headPos).addScaledVector(vrSight.f, VR_HOLO_L);
-        h.mesh.quaternion.copy(camera.quaternion);
-        h.mesh.scale.setScalar(VR_HOLO_L * VR_HOLO_SIZE);
+        if (h.mesh.parent !== webxr.sight) webxr.sight.add(h.mesh);
       }
     }
   } else if (h) {
@@ -40105,6 +40094,41 @@ function vrReticleUpdate() {
   r.mesh.visible = true;
 }
 
+// The XR subcamera supplies a different modelViewMatrix to each eye. Project
+// the parallel sight line onto the glass, never outside its physical aperture.
+function vrGlass(mark, target) {
+  const geometry = target ? new THREE.CircleGeometry(0.026, 48) : new THREE.PlaneGeometry(0.041, 0.029);
+  const material = new THREE.ShaderMaterial({
+    transparent: !target, depthWrite: !!target,
+    uniforms: { mark: { value: mark }, image: { value: target ? target.texture : null },
+      lightIn: { value: 0 }, radius: { value: 0.168 } },
+    vertexShader: `varying vec3 eye;
+      varying vec2 point;
+      void main(){
+        eye = -modelViewMatrix[3].xyz * mat3(modelViewMatrix);
+        point = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `varying vec3 eye;
+      varying vec2 point;
+      uniform sampler2D mark, image;
+      uniform float lightIn, radius;
+      void main(){
+        ${target ? `vec2 p = point / .026;
+          float pupil = 1. - smoothstep(.74,1.06,length(p + eye.xy / .014));
+          float relief = smoothstep(.035,.08,eye.z)*(1.-smoothstep(.26,.36,eye.z));
+          vec4 ink = texture2D(mark, .5 + p*radius);
+          vec3 viewColor = texture2D(image, .5 + p*.5).rgb;
+          gl_FragColor = vec4(mix(vec3(.003,.009,.015), mix(viewColor,ink.rgb,ink.a),lightIn*pupil*relief),1.);`
+        : `vec2 p = (point-eye.xy)/max(.002,eye.z*.068);
+          if(eye.z < .03 || max(abs(p.x),abs(p.y)) > .5) discard;
+          gl_FragColor = texture2D(mark,.5+p);`}
+        #include <colorspace_fragment>
+      }`,
+  });
+  return new THREE.Mesh(geometry, material);
+}
+
 function vrBuildScope() {
   if (webxr.scope) return webxr.scope;
   const cv = document.createElement('canvas');
@@ -40115,17 +40139,14 @@ function vrBuildScope() {
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
-  const mat = new THREE.MeshBasicMaterial({
-    map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(VR_SCOPE_SIZE, VR_SCOPE_SIZE), mat);
-  // a child of the camera, like the HUD: it covers the eyes wherever they look
-  mesh.position.set(0, 0, -VR_SCOPE_Z);
-  mesh.renderOrder = 997;
+  const size = VR_STANDALONE ? 320 : 512;
+  const target = new THREE.WebGLRenderTarget(size, size);
+  const lens = new THREE.PerspectiveCamera(3, 1, 0.03, camera.far);
+  const mesh = vrGlass(tex, target);
+  mesh.position.z = -0.039;
   mesh.frustumCulled = false;
   mesh.visible = false;
-  camera.add(mesh);
-  webxr.scope = { cv: cv, ctx: cv.getContext('2d'), tex: tex, mesh: mesh, key: '', k: 1 };
+  webxr.scope = { cv, ctx: cv.getContext('2d'), tex, mesh, lens, target, key: '' };
   return webxr.scope;
 }
 
@@ -40197,67 +40218,49 @@ function vrPaintScope(style, label) {
   s.tex.needsUpdate = true;
 }
 
-/* Once a frame on foot, before the gun and the frame: how far the scope is up
-   (the flat game's own 14-per-second ease), the tube painted for the gun in
-   hand, and the scale that keeps the overlay and the HUD where they were while
-   vrScopeZoom magnifies the world through them. The scope is up only while the
-   eye is actually behind its eyepiece (vrSightUpdate's sightOn), not on a
-   button: a tube on a gun you are not looking through is just a tube. */
+/* A second, narrow camera feeds only the glass. Never change XR projections. */
 function vrScopeUpdate(dt) {
-  const s = webxr.scope || vrBuildScope();
-  const it = currentItem();
-  const w = it && it.kind === 'weapon' ? gunStats(it) : null;
-  const want = !!(vrOnFoot() && w && vrSightKind(w) === 'scope' && webxr.sightOn &&
-    !player.dropping && !player.using);
-  webxr.scopeAmt = lerp(webxr.scopeAmt, want ? 1 : 0, 1 - Math.exp(-14 * dt));
-  if (!want && webxr.scopeAmt < 0.01) webxr.scopeAmt = 0;
-  if (want) {
-    const style = w.scope === 'sniper' ? 'sniper' : 'marksman';
-    const label = w.scope === 'marksman' ? (w.zoom || '4X') + ' MARKSMAN'
-      : (w.zoom || '8X') + ' SCOPE';
-    const key = style + '|' + label;
-    if (key !== s.key) {
-      s.key = key;
-      vrPaintScope(style, label);
-    }
-    // the narrowing the flat camera takes for this gun's glass, kept to a
-    // range the lens can hold
-    const fov = w.scopedFov || 40;
-    s.k = clamp(Math.tan((35 * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360), 1, 4.5);
-  }
-  const k = 1 + (s.k - 1) * webxr.scopeAmt;
-  s.mesh.visible = webxr.scopeAmt > 0.02;
-  s.mesh.material.opacity = clamp(webxr.scopeAmt, 0, 1);
-  s.mesh.scale.setScalar(1 / k);
-  const h = webxr.hud;
-  if (h && h.mesh) {
-    h.mesh.scale.setScalar(1 / k);
-    h.mesh.position.set(0, VR_HUD_Y / k, VR_HUD_Z);
+  const active = webxr.sightKind === 'scope' && webxr.sight && webxr.rightActive;
+  const want = active && webxr.sightOn && !player.dropping;
+  webxr.scopeAmt = want ? lerp(webxr.scopeAmt, 1, 1 - Math.exp(-24 * dt)) : 0;
+  if (!active) return;
+  const s = vrBuildScope();
+  if (s.mesh.parent !== webxr.sight) webxr.sight.add(s.mesh);
+  s.mesh.visible = true;
+  const u = s.mesh.material.uniforms;
+  u.lightIn.value = webxr.scopeAmt;
+  if (!want) return;
+  const w = gunStats(currentItem());
+  const sniper = w.scope === 'sniper';
+  const zoom = clamp(parseFloat(w.zoom) || (sniper ? 8 : 4), 1, 12);
+  if (s.key !== w.scope + zoom) {
+    s.key = w.scope + zoom;
+    vrPaintScope(sniper ? 'sniper' : 'marksman', zoom + 'X');
+    u.radius.value = (sniper ? VR_SCOPE_R_SNIPER : VR_SCOPE_R_MARKSMAN) / VR_SCOPE_CV;
+    s.lens.fov = 2 * Math.atan(.026 / (.18 * zoom)) * 180 / Math.PI;
+    s.lens.updateProjectionMatrix();
   }
 }
 
-/* The zoom itself: the XR eyes' own projections, the way the flat camera's fov
-   narrows through a scope. Three writes each eye's projection from the XR view
-   at the top of the frame and does not touch it again before drawing it
-   (vendor/three.module.js, WebXRManager), so scaling them here — after the
-   match has stepped, just before the render — holds for this frame's two eyes
-   and is replaced by the runtime's next one. */
 function vrScopeZoom() {
-  const amt = webxr.scopeAmt;
-  if (amt <= 0.01) return;
   const s = webxr.scope;
-  if (!s) return;
-  const k = 1 + (s.k - 1) * amt;
-  if (k <= 1.002) return;
-  const xrCam = renderer.xr.getCamera ? renderer.xr.getCamera() : null;
-  const cams = xrCam && xrCam.cameras;
-  if (!cams) return;
-  for (let i = 0; i < cams.length; i++) {
-    const cam = cams[i];
-    if (!cam || !cam.projectionMatrix) continue;
-    cam.projectionMatrix.elements[0] *= k;
-    cam.projectionMatrix.elements[5] *= k;
-    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  if (!s || !webxr.scopeAmt || !webxr.footFrame || webxr.test) return;
+  s.lens.position.copy(webxr.aim.origin);
+  s.lens.quaternion.copy(webxr.rightQuat);
+  const previous = renderer.getRenderTarget();
+  const xr = renderer.xr.enabled, shadows = renderer.shadowMap.autoUpdate;
+  const visible = webxr.rig.visible;
+  try {
+    webxr.rig.visible = false;
+    renderer.xr.enabled = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(s.target);
+    renderer.render(scene, s.lens);
+  } finally {
+    renderer.setRenderTarget(previous);
+    renderer.shadowMap.autoUpdate = shadows;
+    renderer.xr.enabled = xr;
+    webxr.rig.visible = visible;
   }
 }
 
@@ -40720,6 +40723,9 @@ function vrEnsureRight() {
 
 function vrSessionStart() {
   webxr.session = renderer.xr.getSession ? renderer.xr.getSession() : null;
+  webxr.flatNear = camera.near;
+  camera.near = 0.03;
+  camera.updateProjectionMatrix();
   webxr.present = true;
   webxr.starting = false;
   webxr.error = '';
@@ -40803,6 +40809,8 @@ function vrSessionStart() {
 }
 
 function vrSessionEnd() {
+  camera.near = webxr.flatNear || 0.15;
+  camera.updateProjectionMatrix();
   webxr.present = false;
   webxr.session = null;
   webxr.frame = null;
