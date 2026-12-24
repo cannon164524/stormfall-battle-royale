@@ -1,6 +1,6 @@
 # Stormfall — Chapter 2, Season 2
 
-A third-person battle royale, v12.24.0. It used to be one `index.html` file with
+A third-person battle royale, v12.25.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -26,21 +26,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.24.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.25.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.24.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.25.0.exe` — the portable one, no install, just play.
 
-The `12.24.0` is the version in `package.json`; every build names its exes,
+The `12.25.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.25.0` follows `12.24.0`);
+every change and runs past nine inside one season (`12.26.0` follows `12.25.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.24.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.25.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -589,23 +589,16 @@ drop a scope every other frame.
   quarters of the gun's range — is the hip crosshair. It goes the moment the
   sight is up.
 - **Holo (red dot, chevron).** The reticle is a hologram: it hangs along the
-  barrel's own line from the eye, at 2 m (`vrBuildHolo`, `vrPaintHolo`), for as
+  barrel's own line, clipped per eye to the glass (`vrBuildHolo`), for as
   long as the window is being looked through. Zero parallax: what it covers is
   what the round hits, and the window moves around it as your head does.
   Nothing is magnified.
 - **Iron.** The ring and the post, now on the gun itself: line the eye up and
   the hip crosshair goes; there is no reticle but the posts.
-- **Scope (sniper, marksman).** Only while the eye is actually at the eyepiece
-  does the flat game's scope take over (`vrScopeUpdate`, `vrPaintScope`,
-  `vrScopeZoom`): a head-locked canvas draws the black tube and lens ring, the
-  duplex crosshair, mil ticks, dot and zoom label, the held gun model is put
-  away, and the eyes' view zooms the way the flat camera's fov does — each XR
-  eye's projection is scaled by the gun's `scopedFov` just before the frame
-  draws, with the overlay and the HUD counter-scaled so they stay put on the
-  eye. While the scope is past halfway up, `aimOrigin`/`aimDir` are the eyes
-  rather than the gun, so the round goes straight down the middle of the lens
-  and you aim with your head, the way the scope reads. Take your head away and
-  it is a tube on a gun again.
+- **Scope (sniper, marksman).** Align either eye with the rear glass. The
+  lens alone shows a magnified view along the controller ray. Leaning off
+  axis brings in a crescent of shadow, then cuts the view. Your peripheral
+  vision stays unzoomed and moving your head never steers a shot.
 
 VR is on foot only in every
 mode (the gulag included); the bus, cars, kill cam, space room and menu keep
@@ -1452,12 +1445,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.24.0` today) with
+publishes the release for the version in `package.json` (`v12.25.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.24.0 → 12.25.0): "version" in package.json,
+# bump the release by one (12.25.0 → 12.26.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1475,7 +1468,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.24.0 && git push origin v12.24.0`), through `release.yml`. The version and
+v12.25.0 && git push origin v12.25.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
