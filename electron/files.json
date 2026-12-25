@@ -1,9 +1,9 @@
 {
   "name": "Stormfall build manifest",
-  "version": "12.27.0",
+  "version": "12.28.0",
   "note": "SHA-256 of the shipped files, written by tools/make-manifest.mjs. The anti-cheat hashes them back on every start.",
   "files": {
-    "index.html": "e3def7e0f8b07494bdf0d14b6e9ea6e1e80d922cbd5995bad0221d05b09eda37",
+    "index.html": "b5a359255e114cf4255b7099800157ef560c4e6c3d7557ab05b099fa98a86371",
     "splash.html": "8b80951460d2aab76b2433244ac479d8c1c3bc1a0639c3b4b9c3fae64997a06b",
     "launcher.html": "409bac429cceeeed253e2a58991c00176d59883d86f74c276ecdd07137997943",
     "anticheat.html": "be695c9a533c305f4218f4273af55a69f9eefd307cf52eb6fbfc196bd89ab7dc",
@@ -12,7 +12,7 @@
     "css/launcher.css": "c2cd00e457311d31d8f6c660de7840eee9fd44d83bed80026936e40058b03313",
     "js/boot.js": "25b19bf078402a7fd63202739b8b65c9bac5f9d9a5687fc134a4ee3fdc7849c2",
     "js/desktop.js": "931e4230f3abc7672d8e687dbda4ad22b9d643f8b7c1a87a3aaad1d05e05c11b",
-    "js/game.js": "dee5bc4c90004afbbc27e0bd693dfea2c42ef4c2e37337d9a90531643c10ba8b",
+    "js/game.js": "32b09f2a256395de9591235adf1be92810aca74c3dd3de896d332f66d49ef711",
     "js/launcher.js": "0869e5fd727178aaaa4a2a6443040f77b375ceabc3df8ae3b8a20fbb8a30a04b",
     "fonts/anton-latin-400-normal.woff2": "d0fa07ff63dd60cbc0e2f58e29c802dca2a5ae0276c999f59c6111ab7bbaec3b",
     "fonts/archivo-latin-700-normal.woff2": "abada6cd4c92a9a706f6d7ed3189f322ff43dd78b9402c7d1137465b861d2a04",
@@ -191,7 +191,7 @@
     "assets/textures/water.png": "4bd2c71896c28934414fe06dae17e70700992124c39355d614dfd9398175a78d",
     "assets/textures/wood.png": "39ed34f6f9909a898eb7534580af4627b678da59b6f88643ba73cce38b820471",
     "assets/tray.png": "36673e39cbd86ec855009cb35f89f18165f71f359c823f5aa1bcf66b9cf8c134",
-    "electron/main.cjs": "32704e0f5c0a5023ea74f9fbe548a36550c09c263ce9711d8372882ce652844a",
+    "electron/main.cjs": "39ee7fa8dc49515ac18269aebaadb6608fc0fc27341616f830cdf7f70004027b",
     "electron/preload.cjs": "c53338ba528a64de24ee641a415a7c678d1105225f209678f719c4664bc12849",
     "server/party-server.js": "c9907667098642859254226bdf4d104dbbb735a42cfc2eff2cab3a955e06537b"
   }
