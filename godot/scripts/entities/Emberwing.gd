@@ -6,6 +6,7 @@ extends StaticBody3D
 signal died(boss)
 
 const M = preload("res://scripts/core/MaterialLibrary.gd")
+const ML = preload("res://scripts/core/ModelLibrary.gd")
 
 var hp := 650.0
 var max_hp := 650.0
@@ -32,55 +33,17 @@ func _ready() -> void:
     add_child(shape)
     body = Node3D.new()
     add_child(body)
-    var hide := M.character_material(Color("#3a2638"), Color("#ff8a3d"))
-    hide.emission_enabled = true
-    hide.emission = Color("#ff5a2a")
-    hide.emission_energy_multiplier = 0.45
-    var torso := MeshInstance3D.new()
-    var torso_mesh := BoxMesh.new()
-    torso_mesh.size = Vector3(2.2, 1.4, 4.6)
-    torso.mesh = torso_mesh
-    torso.material_override = hide
-    body.add_child(torso)
-    var head := MeshInstance3D.new()
-    var head_mesh := BoxMesh.new()
-    head_mesh.size = Vector3(1.4, 1.1, 1.7)
-    head.mesh = head_mesh
-    head.position = Vector3(0, 0.25, -3.0)
-    head.material_override = hide
-    body.add_child(head)
-    for sx in [-1.0, 1.0]:
-        var eye := MeshInstance3D.new()
-        var eye_mesh := BoxMesh.new()
-        eye_mesh.size = Vector3(0.22, 0.18, 0.18)
-        eye.mesh = eye_mesh
-        eye.position = Vector3(0.42 * sx, 0.5, -3.85)
-        eye.material_override = M.emissive(Color("#ffe14a"), 5.0)
-        body.add_child(eye)
-        var wing := Node3D.new()
-        wing.position = Vector3(1.0 * sx, 0.4, 0.4)
-        body.add_child(wing)
-        var wing_mesh := MeshInstance3D.new()
-        var wing_box := BoxMesh.new()
-        wing_box.size = Vector3(7.4, 0.16, 2.8)
-        wing_mesh.mesh = wing_box
-        wing_mesh.position = Vector3(3.7 * sx, 0, 0.2)
-        wing_mesh.material_override = M.foliage_material(Color("#5b2c44"))
-        wing_mesh.material_override.emission_enabled = true
-        wing_mesh.material_override.emission = Color("#ff6a2a")
-        wing_mesh.material_override.emission_energy_multiplier = 0.5
-        wing.add_child(wing_mesh)
-        if sx < 0:
-            wing_l = wing
-        else:
-            wing_r = wing
-    var tail := MeshInstance3D.new()
-    var tail_mesh := BoxMesh.new()
-    tail_mesh.size = Vector3(0.7, 0.5, 3.2)
-    tail.mesh = tail_mesh
-    tail.position = Vector3(0, 0.1, 3.2)
-    tail.material_override = hide
-    body.add_child(tail)
+    # The Emberwing is a real dragon model with its own texture; the model
+    # faces +Z, so it is turned to face -Z where the flight path points.
+    var dragon := ML.spawn("res://assets/models/map/low-poly-orange-dragon.glb", 5.4)
+    if dragon != null:
+        dragon.rotation.y = PI
+        body.add_child(dragon)
+    var aura := OmniLight3D.new()
+    aura.light_color = Color("#ff8a4a")
+    aura.light_energy = 1.2
+    aura.omni_range = 26.0
+    body.add_child(aura)
     # Volumetric fog volume attached to the boss (Godot FogVolume).
     fog = FogVolume.new()
     fog.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
@@ -104,10 +67,9 @@ func _process(delta: float) -> void:
     var ang := t * 0.32
     global_position = center + Vector3(cos(ang) * radius, sin(t * 0.8) * 3.2, sin(ang) * radius)
     rotation.y = -ang + PI
-    if wing_l and wing_r:
-        var flap := sin(t * 4.2) * 0.38
-        wing_l.rotation.z = flap
-        wing_r.rotation.z = -flap
+    if body:
+        body.rotation.z = sin(t * 1.3) * 0.14
+        body.position.y = sin(t * 4.2) * 0.25
     drop_cd -= delta
     if drop_cd <= 0.0:
         drop_cd = 2.6

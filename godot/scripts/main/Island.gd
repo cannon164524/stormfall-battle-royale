@@ -2,8 +2,32 @@ class_name CalderaIsland
 extends Node3D
 
 const M = preload("res://scripts/core/MaterialLibrary.gd")
+const ML = preload("res://scripts/core/ModelLibrary.gd")
 const POIS = [Vector2(-81,-62), Vector2(77,-72), Vector2(98,37), Vector2(-75,68), Vector2(9,109)]
 const NAMES = ["THE KILN", "RIFT WATCH", "CINDER BAY", "ASH CAMP", "THE LANDING"]
+# Real building models for each POI, as [model file, height in metres].
+const TOWN_MODELS := [
+    [["medieval-blacksmith-shop", 7.5], ["cooling-tower", 11.0], ["industrial-storage-tank", 7.0], ["factory-smokestack", 12.0]],
+    [["medieval-castle-fortress", 11.0], ["medieval-bell-tower", 13.0], ["fantasy-town-center", 7.0], ["medieval-barracks", 7.5]],
+    [["medieval-harbor-port", 7.0], ["shipwreck", 5.5], ["pirate-rowboat", 2.2], ["medieval-fantasy-inn", 8.0]],
+    [["survival-camping-tent", 3.2], ["medieval-barracks", 7.0], ["medieval-farmstead", 6.5], ["medieval-castle-gate", 8.0]],
+    [["medieval-castle-gate", 9.0], ["medieval-fantasy-inn", 8.5], ["medieval-wooden-gazebo", 4.5], ["medieval-market-stand", 3.0]],
+]
+# Real tree models as [model file, height in metres].
+const TREE_MODELS := [
+    ["low-poly-game-oak-tree", 7.5],
+    ["low-poly-autumn-oak-tree", 7.0],
+    ["low-poly-game-pine-tree", 8.5],
+    ["low-poly-round-pine-tree", 7.0],
+    ["low-poly-tall-pine-tree", 9.0],
+    ["low-poly-conifer-cone-tree", 6.5],
+    ["low-poly-tall-palm-tree", 8.0],
+]
+const ROCK_MODELS := ["rock_single_A", "rock_single_B", "rock_single_C", "rock_single_D", "rock_single_E"]
+const MAP_DIR := "res://assets/models/map/"
+const ROCK_DIR := "res://assets/models/rocks/"
+const TREE_DIR := "res://assets/models/"
+
 var env := Environment.new()
 var sun := DirectionalLight3D.new()
 var probe := ReflectionProbe.new()
@@ -93,16 +117,46 @@ func solid(pos: Vector3, dimensions: Vector3) -> StaticBody3D:
     add_child(body)
     return body
 
-func batch(key: String, mesh: Mesh, mat: Material, poses: Array, distance: float) -> MultiMeshInstance3D:
+## Places a real model with its own texture at `pos`, scaled to `height`
+## metres, standing on the ground and centred on the spot. `collide` adds a
+## matching box collider, `occlude` a matching box occluder.
+func place_model(path: String, pos: Vector3, height: float, yaw: float, collide := true, occlude := false) -> Node3D:
+    var node := ML.spawn(path, height)
+    if node == null:
+        return null
+    node.position = pos
+    node.rotation.y = yaw
+    add_child(node)
+    if collide:
+        var size: Vector3 = node.get_meta("size")
+        var col := Vector3(maxf(size.x * 0.72, 0.6), maxf(size.y, 0.6), maxf(size.z * 0.72, 0.6))
+        var body := solid(pos + Vector3.UP * (col.y * 0.5), col)
+        body.rotation.y = yaw
+        if occlude:
+            var occ := OccluderInstance3D.new()
+            var occ_shape := BoxOccluder3D.new()
+            occ_shape.size = col * 0.94
+            occ.occluder = occ_shape
+            occ.position = pos + Vector3.UP * (col.y * 0.5)
+            occ.rotation.y = yaw
+            occluders.add_child(occ)
+    return node
+
+## Batches one real model mesh over many transforms (trees, rocks).
+func model_batch(key: String, path: String, transforms: Array, distance: float) -> MultiMeshInstance3D:
+    if transforms.is_empty():
+        return null
+    var info := ML.mesh_info(path)
+    if info.is_empty():
+        return null
     var multi := MultiMesh.new()
     multi.transform_format = MultiMesh.TRANSFORM_3D
-    multi.mesh = mesh
-    multi.instance_count = poses.size()
-    for i in poses.size():
-        multi.set_instance_transform(i,poses[i])
+    multi.mesh = info["mesh"]
+    multi.instance_count = transforms.size()
+    for i in transforms.size():
+        multi.set_instance_transform(i, transforms[i])
     var group := MultiMeshInstance3D.new()
     group.multimesh = multi
-    group.material_override = mat
     group.visibility_range_end = distance
     group.visibility_range_end_margin = 6
     group.name = key
@@ -114,74 +168,59 @@ func scenery() -> void:
     rng.seed = 1212
     add_child(occluders)
     add_child(detail)
-    var wall := M.building_material(Color("dfad88"))
-    var roof := M.building_material(Color("325878"))
-    var glow := M.emissive(Color("7debff"),1.3)
-    basalt.albedo_texture = load("res://assets/textures/rock.png")
+    # Buildings: real models for every town, with matching colliders and occluders.
     for i in POIS.size():
-        var walls := []
-        var roofs := []
-        var windows := []
+        var row := TOWN_MODELS[i]
+        var slot := 0
         for side in [-1,1]:
-            for row in [-1,1]:
-                var p := at(POIS[i]+Vector2(side*10,row*9))
-                var h := rng.randf_range(4.5,8.0)
-                var size := Vector3(9,h+3,8)
-                var center := p+Vector3.UP*(h-3)*.5
-                walls.append(Transform3D(Basis.from_scale(size),center))
-                solid(center,size)
-                var occ := OccluderInstance3D.new()
-                var occ_shape := BoxOccluder3D.new()
-                occ_shape.size = size*.94
-                occ.occluder = occ_shape
-                occ.position = center
-                occluders.add_child(occ)
-                roofs.append(Transform3D(Basis.from_scale(Vector3(9.8,.65,8.7)),p+Vector3.UP*h))
-                for face in [-1,1]:
-                    for a in [-2,0,2]:
-                        windows.append(Transform3D(Basis.from_scale(Vector3(1.45,1.2,.1)),p+Vector3(a,h-1.8,face*4)))
-        batch("Walls%d"%i,box_mesh,wall,walls,350)
-        batch("Roofs%d"%i,box_mesh,roof,roofs,350)
-        batch("Windows%d"%i,box_mesh,glow,windows,165)
-    var leaf := M.foliage_material(Color("418364"))
-    var trunk := M.building_material(Color("634554"))
-    var low := CylinderMesh.new()
-    low.radial_segments = 5
-    low.rings = 1
-    low.top_radius = .08
-    low.bottom_radius = .7
-    low.height = 1
+            for back in [-1,1]:
+                var offset := Vector2(side * 10.5, back * 9.5)
+                var p := at(POIS[i] + offset)
+                var spec = row[slot % row.size()]
+                var file: String = spec[0]
+                var height: float = float(spec[1])
+                var yaw := atan2(-offset.x, -offset.y)
+                place_model(MAP_DIR + file + ".glb", p, height, yaw, true, true)
+                slot += 1
+    # Trees: real tree models batched per species around the island.
+    var tree_sets := {}
     for sector in 8:
-        var trunks := []
-        var crowns := []
-        var stones := []
-        var grass := []
         for i in 210:
-            var p := Vector2.RIGHT.rotated((sector+rng.randf())*TAU/8)*rng.randf_range(38,135)
+            var p := Vector2.RIGHT.rotated((sector + rng.randf()) * TAU / 8) * rng.randf_range(38, 135)
             var clear := true
             for town in POIS:
-                if p.distance_to(town)<23: clear = false
+                if p.distance_to(town) < 26: clear = false
             if not clear: continue
-            var s := rng.randf_range(.65,1.3)
+            var s := rng.randf_range(0.7, 1.3)
             if i < 32:
-                trunks.append(Transform3D(Basis.from_scale(Vector3(.55,3,.55)*s),at(p,s)))
-                crowns.append(Transform3D(Basis.from_scale(Vector3(3,5,3)*s),at(p,4*s)))
-                solid(at(p,1.2),Vector3(.55,3.5,.55)*s)
+                var spec = TREE_MODELS[rng.randi() % TREE_MODELS.size()]
+                var file: String = spec[0]
+                if file == "low-poly-tall-palm-tree" and p.length() < 112: continue
+                var tpath := TREE_DIR + file + ".glb"
+                if not tree_sets.has(tpath): tree_sets[tpath] = []
+                var info := ML.mesh_info(tpath)
+                if info.is_empty(): continue
+                tree_sets[tpath].append(ML.place(info, at(p), rng.randf() * TAU, float(spec[1]) * s))
+                solid(at(p, 1.2), Vector3(.56, 3.4, .56) * Vector3(s, 1, s))
             elif i < 55:
-                var dim := Vector3(2.4,2,1.8)*s
-                stones.append(Transform3D(Basis.from_scale(dim),at(p)))
-                solid(at(p),dim)
-            else:
-                grass.append(Transform3D(Basis.from_scale(Vector3(.65,.82,.65)*s),at(p,.25)))
-        batch("Trunks%d"%sector,box_mesh,trunk,trunks,205)
-        batch("Pines%d"%sector,low,leaf,crowns,205)
-        batch("Stones%d"%sector,box_mesh,basalt,stones,165)
-        batch("Grass%d"%sector,low,leaf,grass,75).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    var crater := CylinderMesh.new()
-    crater.top_radius = 11
-    crater.bottom_radius = 11
-    crater.height = 1
-    instance(self,crater,lit,Vector3(0,28,0))
+                var rock_file: String = ROCK_MODELS[rng.randi() % ROCK_MODELS.size()]
+                var rpath := ROCK_DIR + rock_file + ".gltf"
+                if not tree_sets.has(rpath): tree_sets[rpath] = []
+                var rinfo := ML.mesh_info(rpath)
+                if rinfo.is_empty(): continue
+                var rsize := rng.randf_range(1.1, 2.8) * s
+                tree_sets[rpath].append(ML.place(rinfo, at(p), rng.randf() * TAU, rsize))
+                if rsize > 1.9:
+                    solid(at(p, rsize * 0.35), Vector3(rsize * 0.8, rsize * 0.7, rsize * 0.8))
+    for path in tree_sets.keys():
+        var kind := "Rocks" if str(path).contains("/rocks/") else "Trees"
+        model_batch(str(kind) + str(path).get_file(), str(path), tree_sets[path], 165 if str(path).contains("/rocks/") else 205)
+    # A ring of real rocks around the crater rim.
+    for i in 10:
+        var ang := i * TAU / 10.0
+        var p := Vector2(cos(ang), sin(ang)) * rng.randf_range(14.5, 17.5)
+        var rock_file: String = ROCK_MODELS[i % ROCK_MODELS.size()]
+        place_model(ROCK_DIR + rock_file + ".gltf", at(p), rng.randf_range(3.2, 5.2), rng.randf() * TAU, true, false)
     for i in 6:
         var pos := Vector3(6,29,0).rotated(Vector3.UP,i*TAU/6)
         plume(pos,lit,.1,Vector3.UP*2.4)

@@ -92,17 +92,18 @@ func _ready() -> void:
             await get_tree().process_frame
     bus.position = player.position
     add_child(bus)
-    var hull := M.weapon_material(Color("397de4"))
     var stripe := M.emissive(ThemeFactory.CYAN,1.8)
-    island.box(bus,Vector3.ZERO,Vector3(7,2.35,2.6),hull)
-    island.box(bus,Vector3(0,.15,0),Vector3(7.1,.7,2.7),stripe)
-    island.box(bus,Vector3(0,2,0),Vector3(5,.28,6),hull)
-    for x in [-2.5,2.5]:
-        island.box(bus,Vector3(x,-1.5,0),Vector3(1.1,.65,2.8),island.lit)
+    # The drop bus and the glide wing are real models with painted textures.
+    var bus_scene := ModelLibrary.scene("res://assets/models/custom/battle-bus.glb")
+    if bus_scene != null:
+        bus.add_child(bus_scene.instantiate())
     player.add_child(canopy)
-    island.box(canopy,Vector3(0,2.75,0),Vector3(3.4,.15,1.3),hull)
-    for x in [-.8,.8]:
-        island.box(canopy,Vector3(x,2.1,0),Vector3(.04,1.25,.04),stripe)
+    var wing_scene := ModelLibrary.scene("res://assets/models/custom/glider.glb")
+    if wing_scene != null:
+        var wing := wing_scene.instantiate() as Node3D
+        if wing != null:
+            wing.position = Vector3(0, 2.6, 0.2)
+            canopy.add_child(wing)
     player.model.hide()
     canopy.hide()
     player.spring.spring_length = 13

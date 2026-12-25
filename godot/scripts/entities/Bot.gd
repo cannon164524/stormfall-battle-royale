@@ -5,6 +5,10 @@ extends CharacterBody3D
 signal died(bot)
 
 const M = preload("res://scripts/core/MaterialLibrary.gd")
+const ML = preload("res://scripts/core/ModelLibrary.gd")
+const CHARACTER_DIR := "res://assets/models/characters/"
+const CHARACTERS := ["low-poly-soldier", "samurai-warrior-character", "humanoid-robot", "anime-gamer-girl", "glossy-white-android-robot"]
+const TINTS := [Color("#ff8a8a"), Color("#8ab8ff"), Color("#ffd27a"), Color("#9cf0b4"), Color("#d9a6ff"), Color("#ffb38a")]
 
 var hp := 100.0
 var max_hp := 100.0
@@ -20,8 +24,11 @@ var think_t := 0.0
 var move_target := Vector3.ZERO
 var bot_name := "BOT"
 var model: Node3D
+var avatar: Node3D
+var anim: AnimationPlayer
+var anim_state := ""
 var label: Label3D
-var gun_mesh: MeshInstance3D
+var gun_mesh: Node3D
 var rng := RandomNumberGenerator.new()
 var drop_delay := 0.0
 var has_dropped := false
@@ -43,37 +50,19 @@ func _ready() -> void:
 func _build_model() -> void:
     model = Node3D.new()
     add_child(model)
-    var body_mat := M.character_material(Color("#c23b5a"), Color("#ffb347"))
-    var accent := M.character_material(Color("#ffb347"), Color("#c23b5a"))
-    var torso := MeshInstance3D.new()
-    var torso_mesh := BoxMesh.new()
-    torso_mesh.size = Vector3(0.68, 0.78, 0.36)
-    torso.mesh = torso_mesh
-    torso.position = Vector3(0, 1.18, 0)
-    torso.material_override = body_mat
-    model.add_child(torso)
-    var head := MeshInstance3D.new()
-    var head_mesh := BoxMesh.new()
-    head_mesh.size = Vector3(0.38, 0.38, 0.38)
-    head.mesh = head_mesh
-    head.position = Vector3(0, 1.76, 0)
-    head.material_override = accent
-    model.add_child(head)
-    for i in 2:
-        var leg := MeshInstance3D.new()
-        var leg_mesh := BoxMesh.new()
-        leg_mesh.size = Vector3(0.24, 0.72, 0.26)
-        leg.mesh = leg_mesh
-        leg.position = Vector3(-0.18 + i * 0.36, 0.42, 0)
-        leg.material_override = M.character_material(Color("#7c243c"))
-        model.add_child(leg)
-    gun_mesh = MeshInstance3D.new()
-    var gun_box := BoxMesh.new()
-    gun_box.size = Vector3(0.1, 0.12, 0.6)
-    gun_mesh.mesh = gun_box
+    var body := Node3D.new()
+    body.name = "Body"
+    model.add_child(body)
+    gun_mesh = Node3D.new()
     gun_mesh.position = Vector3(0.42, 1.22, -0.35)
-    gun_mesh.material_override = M.weapon_material(Color("#ff6b4a"))
-    model.add_child(gun_mesh)
+    var gun_scene := ModelLibrary.scene("res://assets/models/scoria.glb")
+    if gun_scene != null:
+        var gun_inst = gun_scene.instantiate()
+        if gun_inst is Node3D:
+            gun_inst.rotation_degrees = Vector3(0, 180, 0)
+            gun_inst.scale = Vector3(0.85, 0.85, 0.85)
+            gun_mesh.add_child(gun_inst)
+    body.add_child(gun_mesh)
     label = Label3D.new()
     label.text = bot_name
     label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -88,6 +77,33 @@ func _build_model() -> void:
     label.position = Vector3(0, 2.2, 0)
     model.add_child(label)
 
+func _build_avatar(idx: int) -> void:
+    var body := model.get_node_or_null("Body")
+    if body == null:
+        return
+    var file: String = CHARACTERS[idx % CHARACTERS.size()]
+    avatar = ML.spawn(CHARACTER_DIR + file + ".glb", 1.8)
+    if avatar == null:
+        return
+    avatar.rotation.y = PI
+    body.add_child(avatar)
+    var tint: Color = TINTS[idx % TINTS.size()]
+    ML.tint_model(avatar, Color(1.0, 0.92, 0.92).lerp(tint, 0.32))
+    anim = ML.find_node_of(avatar, "AnimationPlayer") as AnimationPlayer
+    _set_anim("idle")
+
+func _set_anim(state: String) -> void:
+    if anim == null or state == anim_state:
+        return
+    anim_state = state
+    match state:
+        "jog":
+            ML.play_motion(anim, ["jog", "run", "sprint"], true, 0.2)
+        "walk":
+            ML.play_motion(anim, ["walk"], true, 0.2)
+        _:
+            ML.play_motion(anim, ["idle-a", "idle"], true, 0.25)
+
 func setup(match_node, idx: int) -> void:
     match_ref = match_node
     bot_name = "BOT %02d" % (idx + 1)
@@ -96,6 +112,7 @@ func setup(match_node, idx: int) -> void:
     rng.seed = hash(bot_name) + idx * 7919
     drop_delay = rng.randf_range(1.0, 18.0)
     move_target = global_position
+    _build_avatar(idx)
 
 func _physics_process(delta: float) -> void:
     if not alive:
@@ -151,6 +168,11 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     if gliding and is_on_floor():
         gliding = false
+    if gliding or in_bus:
+        _set_anim("idle")
+    else:
+        var planar := Vector2(velocity.x, velocity.z).length()
+        _set_anim("jog" if planar > 5.2 else ("walk" if planar > 0.4 else "idle"))
     if global_position.y < -25.0:
         die(null)
 
@@ -215,6 +237,8 @@ func die(from) -> void:
     collision_layer = 0
     collision_mask = 0
     velocity = Vector3.ZERO
+    if anim:
+        anim.stop()
     if model:
         model.rotation_degrees.z = 85.0
     if label:

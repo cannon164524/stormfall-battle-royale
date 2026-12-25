@@ -8,6 +8,16 @@ signal shot_fired(from: Vector3, to: Vector3, color: Color)
 signal prompt_changed(text: String)
 
 const M = preload("res://scripts/core/MaterialLibrary.gd")
+const ML = preload("res://scripts/core/ModelLibrary.gd")
+const CHARACTER_DIR := "res://assets/models/characters/"
+const SKIN_FILES := {
+    "default": "low-poly-soldier",
+    "rift_warden": "samurai-warrior-character",
+    "cinder_striker": "humanoid-robot",
+    "ash_runner": "anime-gamer-girl",
+    "ember_seer": "glossy-white-android-robot",
+    "void_monarch": "samurai-warrior-character",
+}
 
 var hp := 100.0
 var max_hp := 100.0
@@ -31,6 +41,9 @@ var pitch := -0.16
 var cam: Camera3D
 var spring: SpringArm3D
 var model: Node3D
+var avatar: Node3D
+var anim: AnimationPlayer
+var anim_state := ""
 var gun_mount: Node3D
 var gun_node: Node3D
 var muzzle_light: OmniLight3D
@@ -68,37 +81,8 @@ func _build_model() -> void:
     var body := Node3D.new()
     body.name = "Body"
     model.add_child(body)
-    var torso := MeshInstance3D.new()
-    var torso_mesh := BoxMesh.new()
-    torso_mesh.size = Vector3(0.68, 0.78, 0.36)
-    torso.mesh = torso_mesh
-    torso.position = Vector3(0, 1.18, 0)
-    torso.name = "Torso"
-    body.add_child(torso)
-    var head := MeshInstance3D.new()
-    var head_mesh := BoxMesh.new()
-    head_mesh.size = Vector3(0.38, 0.38, 0.38)
-    head.mesh = head_mesh
-    head.position = Vector3(0, 1.76, 0)
-    head.name = "Head"
-    body.add_child(head)
-    for i in 2:
-        var leg := MeshInstance3D.new()
-        var leg_mesh := BoxMesh.new()
-        leg_mesh.size = Vector3(0.24, 0.72, 0.26)
-        leg.mesh = leg_mesh
-        leg.position = Vector3(-0.18 + i * 0.36, 0.42, 0)
-        leg.name = "Leg%d" % i
-        body.add_child(leg)
-        var arm := MeshInstance3D.new()
-        var arm_mesh := BoxMesh.new()
-        arm_mesh.size = Vector3(0.2, 0.62, 0.22)
-        arm.mesh = arm_mesh
-        arm.position = Vector3(-0.44 if i == 0 else 0.44, 1.2, 0)
-        arm.name = "Arm%d" % i
-        body.add_child(arm)
     gun_mount = Node3D.new()
-    gun_mount.position = Vector3(0.42, 1.24, -0.34)
+    gun_mount.position = Vector3(0.42, 1.22, -0.34)
     body.add_child(gun_mount)
     var tag := Label3D.new()
     tag.visible = false
@@ -122,21 +106,55 @@ func _build_model() -> void:
 func _apply_skin() -> void:
     if model == null:
         return
-    var skin := GameState.skin(str(GameState.profile.get("skin", "default")))
-    var main_mat := M.character_material(skin["color"], skin["accent"])
-    var accent_mat := M.character_material(skin["accent"], skin["color"])
-    var leg_mat := M.character_material(Color(skin["color"]).darkened(0.35), skin["accent"])
     var body := model.get_node_or_null("Body")
     if body == null:
         return
-    for child in body.get_children():
-        if child is MeshInstance3D:
-            if str(child.name).begins_with("Leg") or str(child.name).begins_with("Arm"):
-                child.material_override = leg_mat
-            elif str(child.name) == "Head":
-                child.material_override = accent_mat
-            else:
-                child.material_override = main_mat
+    if avatar:
+        body.remove_child(avatar)
+        avatar.queue_free()
+        avatar = null
+    anim = null
+    anim_state = ""
+    var skin_id := str(GameState.profile.get("skin", "default"))
+    var file: String = str(SKIN_FILES.get(skin_id, SKIN_FILES["default"]))
+    avatar = ML.spawn(CHARACTER_DIR + file + ".glb", 1.8)
+    if avatar == null:
+        return
+    # the character pack looks along +Z; the player faces -Z
+    avatar.rotation.y = PI
+    body.add_child(avatar)
+    var skin := GameState.skin(skin_id)
+    if skin_id == "void_monarch":
+        ML.tint_model(avatar, Color(0.55, 0.45, 0.85))
+    elif skin_id != "default":
+        var tint: Color = skin["color"].lightened(0.35)
+        ML.tint_model(avatar, Color(1.0, 1.0, 1.0).lerp(tint, 0.35))
+    anim = ML.find_node_of(avatar, "AnimationPlayer") as AnimationPlayer
+    _play_anim("idle")
+
+func _play_anim(state: String, blend := 0.18) -> void:
+    if anim == null or state == anim_state:
+        return
+    anim_state = state
+    match state:
+        "jog":
+            ML.play_motion(anim, ["jog", "run", "sprint"], true, blend)
+        "walk":
+            ML.play_motion(anim, ["walk"], true, blend)
+        _:
+            ML.play_motion(anim, ["idle-a", "idle"], true, blend)
+
+func _update_avatar_anim(planar: float) -> void:
+    if anim == null:
+        return
+    if not alive or in_bus or gliding:
+        _play_anim("idle")
+    elif planar > 6.8:
+        _play_anim("jog")
+    elif planar > 0.4:
+        _play_anim("walk")
+    else:
+        _play_anim("idle")
 
 func _build_camera() -> void:
     spring = SpringArm3D.new()
@@ -229,15 +247,9 @@ func _move(dir: Vector3, delta: float, sprint: bool) -> void:
         else:
             velocity.y -= 22.0 * delta
     move_and_slide()
-    if is_on_floor():
-        var planar := Vector2(velocity.x, velocity.z).length()
-        if planar > 0.5:
-            walk_phase += delta * planar * 2.2
-            if model:
-                model.position.y = abs(sin(walk_phase)) * 0.045
-        else:
-            if model:
-                model.position.y = lerpf(model.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+    if model:
+        model.position.y = 0.0
+    _update_avatar_anim(Vector2(velocity.x, velocity.z).length())
     if global_position.y < -30.0:
         take_damage(999.0, null)
 
@@ -546,6 +558,8 @@ func die(from) -> void:
     velocity = Vector3.ZERO
     collision_layer = 0
     collision_mask = 0
+    if anim:
+        anim.stop()
     if model:
         model.rotation_degrees.z = 78.0
     AudioManager.play_sfx("bodyfall", -4.0)
@@ -565,6 +579,8 @@ func revive_for_match() -> void:
     collision_mask = 1 | 2
     if model:
         model.rotation_degrees.z = 0.0
+    anim_state = ""
+    _play_anim("idle")
     inventory.clear()
     slot = 0
     reserve = {"light": 120, "medium": 120, "heavy": 24, "shells": 36}

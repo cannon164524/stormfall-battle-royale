@@ -38,3 +38,25 @@ credit — it is listed all the same. The files are fetched into
 already there is kept. A build that cannot fetch them keeps the drawn sheets in
 `assets/textures/`, so the island is never untextured.
 
+## Godot Windows build — models, textures and sky
+
+The native Windows build (`godot/`) wears real models and real textures instead
+of code-built primitives and noise. Everything is CC0 (or made for the project)
+and lives under `godot/art/` (plus the shared Poly Haven ground photographs in
+`assets/textures/real/`); `tools/godot-art-list.mjs` lists each file with its
+source and licence, and `tools/sync-godot-assets.mjs` copies them into
+`godot/assets` and records them in `godot/assets/manifest.json`.
+
+| what | by | licence |
+|---|---|---|
+| Rigged, animated character models with their own PBR textures | Mint (mint.gg), motions from Mesh2Motion (mesh2motion.org) | CC0 |
+| Town buildings, trees, treasure chests, first-aid kit and the dragon (single-file GLB models by Quaternius and Kenney) | Quaternius (quaternius.com) and Kenney (kenney.nl), packed by Mint (mint.gg) | CC0 |
+| Rocks and their texture atlas (`rock_single_A..E`, `hexagons_medieval.png`) | KayKit Medieval Hexagon Pack — Kay Lousberg (kaylousberg.com) | CC0 |
+| Ground albedo, normal and roughness maps for sand, grass, rock, snow, forest floor, wood and steel | Poly Haven (polyhaven.com) | CC0 |
+| Sky HDRI (`belfast_sunset_puresky`) | Poly Haven (polyhaven.com) | CC0 |
+| Drop bus and glide wing `.glb` models (`tools/make-godot-models.mjs`) | Stormfall | Original |
+
+The character models were prepared with AI assistance from Mint's library; their
+motions come from the open CC0 Mesh2Motion collection. No attribution is
+required for any CC0 asset; it is listed here all the same.
+

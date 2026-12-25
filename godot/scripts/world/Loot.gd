@@ -4,7 +4,8 @@ extends RefCounted
 class Chest extends StaticBody3D:
     var opened := false
     var match_ref = null
-    var lid: MeshInstance3D
+    var model: Node3D
+    var glow: MeshInstance3D
     var label: Label3D
 
     func _ready() -> void:
@@ -17,25 +18,15 @@ class Chest extends StaticBody3D:
         shape.shape = box
         shape.position.y = 0.45
         add_child(shape)
-        var base := MeshInstance3D.new()
-        var base_mesh := BoxMesh.new()
-        base_mesh.size = Vector3(1.0, 0.55, 0.72)
-        base.mesh = base_mesh
-        base.position.y = 0.3
-        base.material_override = MaterialLibrary.building_material(Color("#3b2a5a"))
-        add_child(base)
-        lid = MeshInstance3D.new()
-        var lid_mesh := BoxMesh.new()
-        lid_mesh.size = Vector3(1.02, 0.22, 0.74)
-        lid.mesh = lid_mesh
-        lid.position = Vector3(0, 0.68, 0)
-        lid.material_override = MaterialLibrary.building_material(Color("#6a4c9c"))
-        add_child(lid)
-        var glow := MeshInstance3D.new()
+        # A real treasure chest model with its own texture.
+        model = ModelLibrary.spawn("res://assets/models/map/fantasy-treasure-chest.glb", 0.9)
+        if model != null:
+            add_child(model)
+        glow = MeshInstance3D.new()
         var glow_mesh := BoxMesh.new()
-        glow_mesh.size = Vector3(0.16, 0.08, 0.76)
+        glow_mesh.size = Vector3(0.5, 0.06, 0.06)
         glow.mesh = glow_mesh
-        glow.position = Vector3(0, 0.58, 0)
+        glow.position = Vector3(0, 0.62, 0.36)
         glow.material_override = MaterialLibrary.emissive(Color("#ffe14a"), 2.2)
         add_child(glow)
         label = Label3D.new()
@@ -60,9 +51,8 @@ class Chest extends StaticBody3D:
             return
         opened = true
         remove_from_group("interactable")
-        if lid:
-            lid.rotation_degrees.x = -78.0
-            lid.position.y = 0.78
+        if glow:
+            glow.visible = false
         if label:
             label.visible = false
         AudioManager.play_sfx("chest", -3.0)
@@ -75,9 +65,25 @@ class Pickup extends Area3D:
     var amount := 0
     var match_ref = null
     var label: Label3D
-    var mesh: MeshInstance3D
+    var mesh: Node3D
     var t := 0.0
     var picked := false
+
+    func _gun_model() -> Node3D:
+        var model_name := str(GameState.weapon(item_id).get("model", item_id))
+        if model_name == "":
+            return null
+        var path := "res://assets/models/%s.glb" % model_name
+        if not ResourceLoader.exists(path):
+            return null
+        var ps = load(path)
+        if ps is PackedScene:
+            var inst = ps.instantiate()
+            if inst is Node3D:
+                inst.rotation_degrees = Vector3(0, 180, 0)
+                inst.scale = Vector3(0.8, 0.8, 0.8)
+                return inst
+        return null
 
     func _ready() -> void:
         add_to_group("interactable")
@@ -89,11 +95,19 @@ class Pickup extends Area3D:
         shape.shape = sphere
         shape.position.y = 0.55
         add_child(shape)
-        mesh = MeshInstance3D.new()
-        var box := BoxMesh.new()
-        box.size = Vector3(0.42, 0.3, 0.72) if kind == "weapon" else Vector3(0.3, 0.3, 0.3)
-        mesh.mesh = box
+        mesh = Node3D.new()
         mesh.position.y = 0.55
+        if kind == "weapon":
+            var gun := _gun_model()
+            if gun != null:
+                mesh.add_child(gun)
+        else:
+            # A real first-aid kit model, tinted cyan for shield and amber for ammo.
+            var kit := ModelLibrary.spawn("res://assets/models/map/quaternius-first-aid-kit.glb", 0.42)
+            if kit != null:
+                ModelLibrary.tint_model(kit, Color("#4fe3ff") if kind == "shield" else Color("#ffb347"))
+                mesh.add_child(kit)
+        add_child(mesh)
         var col := Color("#9aa5b5")
         if kind == "weapon":
             col = GameState.weapon_color(item_id)
@@ -101,8 +115,6 @@ class Pickup extends Area3D:
             col = Color("#4fe3ff")
         else:
             col = Color("#ffb347")
-        mesh.material_override = MaterialLibrary.emissive(col, 1.2)
-        add_child(mesh)
         label = Label3D.new()
         if kind == "weapon":
             label.text = str(GameState.weapon(item_id).get("name", item_id)).to_upper()

@@ -1,6 +1,9 @@
 // Run from the repo root before Godot's import pass. Never ship the web runtime.
-import { readFileSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync, mkdirSync, copyFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { dirname } from 'node:path';
+import ART from './godot-art-list.mjs';
+import { generateModels } from './make-godot-models.mjs';
 const { version } = JSON.parse(readFileSync('package.json'));
 const [season, release] = version.split('.');
 const copy = (src, name = src) => {
@@ -12,6 +15,47 @@ for (const model of 'scoria cinder magma emberburst ranger silt jetsam maelstrom
 for (const effect of 'shot-ar shot-pistol shot-smg shot-shotgun shot-sniper hitmarker chest loot reload hit-shield hit-flesh bodyfall victory ui-click ui-open ui-switch'.split(' ')) copy(`assets/audio/${effect}.wav`);
 copy('assets/textures/rock.png');
 copy('assets/cover-br.png');
+
+// The real models, textures and sky the Windows build wears, verified and
+// copied into godot/assets with their source and licence recorded beside them.
+const manifest = {};
+for (const entry of ART) {
+  if (!existsSync(entry.from) || statSync(entry.from).size < entry.min) {
+    throw Error(`Godot art missing or too small: ${entry.from} (run node tools/fetch-godot-art.mjs)`);
+  }
+  const bytes = readFileSync(entry.from);
+  const dest = 'godot/' + entry.to;
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(entry.from, dest);
+  manifest[entry.to] = {
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    bytes: bytes.length,
+    what: entry.what,
+    pack: entry.pack,
+    author: entry.author,
+    licence: entry.licence,
+  };
+}
+// Models made for Stormfall itself (the drop bus, the glide wing), generated
+// as real .glb files with a painted PNG texture inside.
+const custom = generateModels('godot/assets/models/custom');
+for (const model of custom) {
+  const bytes = readFileSync('godot/assets/models/custom/' + model.file);
+  manifest['assets/models/custom/' + model.file] = {
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    bytes: bytes.length,
+    what: model.what,
+    pack: 'Stormfall',
+    author: 'Stormfall',
+    licence: 'Original',
+  };
+}
+writeFileSync('godot/assets/manifest.json', JSON.stringify({
+  version,
+  note: 'Real art copied into the Godot build by tools/sync-godot-assets.mjs. Sources and licences are in CREDITS.md and tools/godot-art-list.mjs.',
+  files: manifest,
+}, null, 2) + '\n');
+
 // Godot uses TTF/OTF rather than web fonts. Expand the existing OFL fonts in CI.
 for (const name of ['anton-latin-400-normal','archivo-latin-700-normal']) copy(`fonts/${name}.woff2`, `assets/${name}.woff2`);
 writeFileSync('godot/scripts/generated/version.gd', `extends Node
@@ -36,4 +80,4 @@ for (const [, id, fields] of source.matchAll(/^  (\w+): \{ name: (.+) \},?$/gm))
 }
 if (!data.scoria || !data.tremor) throw Error('Shared weapon data missing');
 writeFileSync('godot/assets/weapons.json', JSON.stringify(data));
-console.log(`Stormfall ${version}: ${Object.keys(data).length} weapon rows synchronized`);
+console.log(`Stormfall ${version}: ${Object.keys(data).length} weapon rows and ${Object.keys(manifest).length} real art files synchronized`);
