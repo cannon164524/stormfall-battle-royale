@@ -170,7 +170,7 @@ func scenery() -> void:
     add_child(detail)
     # Buildings: real models for every town, with matching colliders and occluders.
     for i in POIS.size():
-        var row := TOWN_MODELS[i]
+        var row = TOWN_MODELS[i]
         var slot := 0
         for side in [-1,1]:
             for back in [-1,1]:
