@@ -1,0 +1,60 @@
+; Engine configuration file.
+; Stormfall — Godot 4 Windows/VR build. The Chromebook HTML/Electron build
+; lives at the repository root and is untouched by this project.
+
+config_version=5
+
+[application]
+
+config/name="Stormfall"
+config/version="12.28.0"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="StormfallNative"
+boot_splash/bg_color=Color(0.05, 0.02, 0.09, 1)
+boot_splash/show_image=false
+
+[autoload]
+
+Version="*res://scripts/generated/version.gd"
+GameState="*res://scripts/core/GameState.gd"
+Settings="*res://scripts/core/Settings.gd"
+AudioManager="*res://scripts/core/AudioManager.gd"
+VRManager="*res://scripts/vr/VRManager.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/default_gravity=22.0
+
+[rendering]
+
+occlusion_culling/use_occlusion_culling=true
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/default_filters/use_nearest_mipmap_filter=false
+anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/use_taa=true
+environment/defaults/default_clear_color=Color(0.03, 0.02, 0.06, 1)
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+textures/vram_compression/import_etc2_astc=false
+textures/vram_compression/import_s3tc_bptc=true
+
+[xr]
+
+openxr/enabled=true
+openxr/form_factor=0
+openxr/view_configuration=1
+openxr/reference_space=1
+openxr/startup_alert=false
+shaders/enabled=true

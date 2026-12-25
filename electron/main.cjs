@@ -592,8 +592,8 @@ async function checkUpdates(manual) {
   // The installer for an installed copy, the portable exe for a portable copy.
   // The setup installer is never the one a portable copy swaps itself with.
   const asset = portable
-    ? assets.find((a) => /\.exe$/i.test(a.name) && !/setup/i.test(a.name))
-    : assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
+    ? assets.find((a) => /^Stormfall-\d+\.\d+\.\d+\.exe$/i.test(a.name))
+    : assets.find((a) => /setup.*\.exe$/i.test(a.name));
   setUpdate({
     phase: 'available',
     version: tag.replace(/^v/i, ''),
@@ -693,8 +693,8 @@ async function repairUpdate() {
   }
   const assets = release.assets || [];
   const asset = portable
-    ? assets.find((a) => /\.exe$/i.test(a.name) && !/setup/i.test(a.name))
-    : assets.find((a) => /setup.*\.exe$/i.test(a.name)) || assets.find((a) => /\.exe$/i.test(a.name));
+    ? assets.find((a) => /^Stormfall-\d+\.\d+\.\d+\.exe$/i.test(a.name))
+    : assets.find((a) => /setup.*\.exe$/i.test(a.name));
   if (!asset) {
     setUpdate({ phase: 'failed', error: 'The release has no exe to repair with.' });
     return false;

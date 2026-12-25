@@ -22,6 +22,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  native:
+    uses: ./.github/workflows/godot-windows.yml
   windows:
     name: Stormfall.exe
     runs-on: windows-latest
@@ -94,6 +96,23 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stormfall-update
+          path: dist/latest.yml
+          if-no-files-found: error
+
+  publish:
+    name: Publish Windows, Chromebook and Electron fallback
+    needs: [native, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: stormfall-*
+          merge-multiple: true
+          path: dist
       # Every build publishes the release for its own version, so a change is a
       # release: bump "version" in package.json, push, and the copies that
       # already exist see it on their next start. A push of a version that is
@@ -118,7 +137,11 @@ jobs:
           cp "dist/Stormfall $VERSION.exe" "$STAGE/Stormfall-$VERSION.exe"
           cp dist/stormfall.html "$STAGE/Stormfall-$VERSION.html"
           if [ -f dist/latest.yml ]; then cp dist/latest.yml "$STAGE/latest.yml"; fi
+          cp "dist/Stormfall-Windows-$VERSION.exe" "$STAGE/"
+          ROOT="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION"
           gh release create "v$VERSION" "$STAGE"/* \
             --target "$GITHUB_SHA" \
             --title "Stormfall $VERSION" \
-            --notes "Chapter 2, build $VERSION. The window checks for this on every start."
+            --notes "**[Download Stormfall for Windows (Godot solo preview)]($ROOT/Stormfall-Windows-$VERSION.exe)** · [Chromebook HTML]($ROOT/Stormfall-$VERSION.html) · [Full game / Electron fallback]($ROOT/Stormfall-$VERSION.exe) · [Electron installer]($ROOT/Stormfall-Setup-$VERSION.exe)
+
+          Native is an early standalone build with separate local saves. For web multiplayer, existing progress and the complete mode lineup, use the fallback."

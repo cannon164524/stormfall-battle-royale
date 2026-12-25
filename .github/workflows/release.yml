@@ -17,7 +17,10 @@ permissions:
   contents: write
 
 jobs:
+  native:
+    uses: ./.github/workflows/godot-windows.yml
   release:
+    needs: native
     name: Stormfall release
     runs-on: windows-latest
     steps:
@@ -64,7 +67,11 @@ jobs:
 
       # The HTML build goes on the same release page as the exes. It is not an
       # update asset: electron-updater reads latest.yml only.
-      - name: Attach the single-file game
+      - uses: actions/download-artifact@v4
+        with:
+          name: stormfall-godot-windows
+          path: native
+      - name: Attach the single-file game and native build
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -74,7 +81,7 @@ jobs:
           mkdir -p "$STAGE"
           cp dist/stormfall.html "$STAGE/Stormfall-$VERSION.html"
           if gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh release upload "v$VERSION" "$STAGE/Stormfall-$VERSION.html" --clobber
+            gh release upload "v$VERSION" "$STAGE/Stormfall-$VERSION.html" "native/Stormfall-Windows-$VERSION.exe" --clobber
           else
             echo "v$VERSION is not published; the html stays in the artifact"
           fi
