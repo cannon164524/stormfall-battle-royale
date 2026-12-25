@@ -144,7 +144,7 @@ static func play_motion(player: AnimationPlayer, candidates: Array, looped := tr
         var anim := player.get_animation(pick)
         if anim != null:
             anim.loop_mode = Animation.LOOP_LINEAR
-    if player.current_animation != pick:
+    if str(player.current_animation) != pick:
         player.play(pick, blend)
     return pick
 

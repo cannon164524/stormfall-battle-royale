@@ -49,9 +49,17 @@ jobs:
         shell: pwsh
         run: |
           & $env:GODOT_BIN --headless --xr-mode off --path godot --import 2>&1 | Tee-Object import.txt
-          if ($LASTEXITCODE -or (Select-String -Path import.txt -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script')) { throw 'Godot import failed' }
+          $importIssues = Select-String -Path import.txt -Pattern 'SCRIPT ERROR|Parse Error|Failed to load script' -Context 2,8
+          if ($LASTEXITCODE -or $importIssues) {
+            $importIssues | ForEach-Object { $_.ToString() }
+            throw 'Godot import failed'
+          }
           & $env:GODOT_BIN --headless --xr-mode off --path godot --quit-after 1800 -- --smoke 2>&1 | Tee-Object smoke.txt
-          if ($LASTEXITCODE -or !(Select-String -Path smoke.txt -Pattern 'STORMFALL_SMOKE_OK') -or (Select-String -Path smoke.txt -Pattern 'SCRIPT ERROR|SHADER ERROR')) { throw 'Match smoke failed' }
+          $smokeIssues = Select-String -Path smoke.txt -Pattern 'SCRIPT ERROR|SHADER ERROR' -Context 2,8
+          if ($LASTEXITCODE -or !(Select-String -Path smoke.txt -Pattern 'STORMFALL_SMOKE_OK') -or $smokeIssues) {
+            $smokeIssues | ForEach-Object { $_.ToString() }
+            throw 'Match smoke failed'
+          }
       - name: Export embedded Windows x64 game and exercise shipped executable
         shell: pwsh
         run: |

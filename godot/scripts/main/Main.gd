@@ -326,10 +326,11 @@ func run_checks() -> void:
     await game.loaded
     await get_tree().physics_frame
     # Real art check: the character, map models and textures must all be loaded.
-    if game.player.avatar == null or game.island.batches.is_empty() \
-            or game.island.grounds.get_shader_parameter("rock_nor") == null \
-            or not ResourceLoader.exists("res://assets/textures/sky/belfast_sunset_puresky_2k.hdr") \
-            or not ResourceLoader.exists("res://assets/models/map/medieval-castle-fortress.glb"):
+    var art_ok := (game.player.avatar != null and not game.island.batches.is_empty()
+        and game.island.grounds.get_shader_parameter("rock_nor") != null
+        and ResourceLoader.exists("res://assets/textures/sky/belfast_sunset_puresky_2k.hdr")
+        and ResourceLoader.exists("res://assets/models/map/medieval-castle-fortress.glb"))
+    if not art_ok:
         push_error("REAL_ART_MISSING")
         get_tree().quit(1)
         return
