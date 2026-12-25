@@ -92,8 +92,8 @@ for (const name of ['rock_single_A', 'rock_single_B', 'rock_single_C', 'rock_sin
     min: 500,
   });
   add({
-    from: `godot/art/models/rocks/${name}.bin`,
-    to: `assets/models/rocks/${name}.bin`,
+    from: `godot/art/models/rocks/${name}.dat`,
+    to: `assets/models/rocks/${name}.dat`,
     url: KAYKIT_ROCKS + `${name}.bin`,
     author: KAYKIT_BY,
     pack: 'Medieval Hexagon Pack',
