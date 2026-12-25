@@ -24,6 +24,10 @@ func _ready() -> void:
     add_child(layer)
     layer.add_child(screen)
     screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    # the root overlay must never swallow mouse motion: the player's
+    # _unhandled_input mouse-look would never receive it (its buttons still
+    # receive clicks because children are picked before the parent)
+    screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
     screen.theme = T.get_theme()
     Settings.hud_changed.connect(scale_ui)
     VRManager.menu_action.connect(vr_menu)
