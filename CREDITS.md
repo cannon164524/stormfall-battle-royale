@@ -60,3 +60,8 @@ The character models were prepared with AI assistance from Mint's library; their
 motions come from the open CC0 Mesh2Motion collection. No attribution is
 required for any CC0 asset; it is listed here all the same.
 
+The browser real-art version (the root web build opened in a browser) loads the
+same files from `godot/art/` and `assets/textures/real/` at runtime, through
+three.js's vendored GLTFLoader and RGBELoader (`vendor/loaders/`), under the
+same licences listed above.
+

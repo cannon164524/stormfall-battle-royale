@@ -125,7 +125,9 @@ function boot() {
     renderer.setAnimationLoop(typeof vrLoop === 'function' ? vrLoop : animate);
   }
 
-  loadAssets().then(finishBoot);
+  loadAssets().then(function () {
+    return (typeof webArtWait === 'function') ? webArtWait() : null;
+  }).then(finishBoot);
   setTimeout(finishBoot, 12000);
 }
 /* ---------------- message of the day ----------------

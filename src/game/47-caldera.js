@@ -134,6 +134,7 @@ function calderaVis() {
     v.wingWings.push({ mesh: wing, side: s });
   }
   v.wingGroup = wg;
+  if (typeof webArtDressDragon === 'function') webArtDressDragon(v);
   caldera.vis = v;
   return v;
 }

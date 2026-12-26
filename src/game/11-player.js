@@ -1220,6 +1220,7 @@ function flashMuzzle(rig) {
 function createPlayerRig() {
   const sk = equippedSkin();
   player.rig = makeRig(sk.shirt, sk.pants, sk.skin, sk.accent, sk.id);
+  if (typeof webArtDressRig === 'function') webArtDressRig(player.rig, sk.id, false);
   player.rig.group.position.copy(player.pos);
   dynGroup.add(player.rig.group);
   setRigWeapon(player.rig, 'emberburst');

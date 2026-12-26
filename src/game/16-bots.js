@@ -153,6 +153,7 @@ function spawnBot(i) {
     : clamp(0.36 + tier * 0.58 + (Math.random() - 0.5) * 0.14, 0.2, 0.98);
 
   const rig = makeRig(pick(SHIRTS), pick(PANTS), pick(SKIN_TONES), undefined, 'bot' + bots.length);
+  if (typeof webArtDressRig === 'function') webArtDressRig(rig, 'bot' + bots.length, true);
   rig.group.position.set(x, y, z);
   dynGroup.add(rig.group);
 

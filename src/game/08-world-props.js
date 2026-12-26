@@ -86,6 +86,7 @@ function makeTree(x, z, rng) {
 
   g.position.set(x, y, z);
   g.rotation.y = rng() * TAU;
+  g.userData.wa = 'tree';
   propsGroup.add(g);
   addBox(x, y + th * 0.5, z, 0.38 * s, th * 0.5, 0.38 * s, g, { hp: 130, kind: 'tree' });
 }
@@ -96,6 +97,7 @@ function makeRock(x, z, rng) {
   const s = 0.9 + rng() * 1.6;
   const geo = new THREE.IcosahedronGeometry(s, 0);
   const m = new THREE.Mesh(geo, mat(pick([0x2c3a44, 0x33424e, 0x24303a]), true));
+  m.userData.wa = 'rock';
   m.position.set(x, y + s * 0.45, z);
   m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
   m.scale.set(1, 0.75 + rng() * 0.3, 1);
@@ -169,6 +171,7 @@ function makeHouse(x, z, rot, rng, dims) {
   const pal = pick(HOUSE_COLORS);
   const g = new THREE.Group();
   g.position.set(x, 0, z);
+  g.userData.wa = 'house';
   propsGroup.add(g);
 
   const wallMat = mat(pal.wall, true);
@@ -266,6 +269,7 @@ function makeClassicTree(x, z, rng) {
 
   g.position.set(x, y, z);
   g.rotation.y = rng() * TAU;
+  g.userData.wa = 'tree-classic';
   propsGroup.add(g);
   addBox(x, y + th * 0.5, z, 0.36 * s, th * 0.5, 0.36 * s, g, { hp: 140, kind: 'tree' });
 }
@@ -275,6 +279,7 @@ function makeClassicRock(x, z, rng) {
   const s = 0.9 + rng() * 1.6;
   const stone = mat(pick([0x7a7a72, 0x6e6e66, 0x828278, 0x8d8b80]), true);
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), stone);
+  m.userData.wa = 'rock';
   m.position.set(x, y + s * 0.45, z);
   m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
   m.scale.set(1, 0.72 + rng() * 0.3, 1);
@@ -355,6 +360,7 @@ function makeClassicHouse(x, z, rot, rng, dims) {
 
   const g = new THREE.Group();
   g.position.set(x, 0, z);
+  g.userData.wa = 'house';
   propsGroup.add(g);
 
   const wallMat = mat(pick([0x9c7b55, 0x8a6b4a, 0xa88760, 0x7d6042]), true);
@@ -452,6 +458,7 @@ function makePalm(x, z, rng) {
     g.add(nut);
   }
 
+  g.userData.wa = 'tree-palm';
   propsGroup.add(g);
   addBox(x, y + th * 0.5, z, 0.44 * s, th * 0.5, 0.44 * s, g, { hp: 130, kind: 'tree' });
 }
@@ -462,6 +469,7 @@ function makeJungleRock(x, z, rng) {
   const stone = mat(pick([0x8d8a7c, 0x7d7a6c, 0x9a9788]), true);
   const moss = mat(pick([0x3f7a3a, 0x4b8a42]), true);
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(s, 0), stone);
+  m.userData.wa = 'rock';
   m.position.set(x, y + s * 0.42, z);
   m.rotation.set(rng() * 3, rng() * 3, rng() * 3);
   m.scale.set(1, 0.68 + rng() * 0.3, 1);
@@ -542,6 +550,7 @@ function makePirateHut(x, z, rot, rng, dims) {
 
   const g = new THREE.Group();
   g.position.set(x, 0, z);
+  g.userData.wa = 'house';
   propsGroup.add(g);
 
   const plankMat = mat(pick([0x9a7048, 0x8a6038, 0xa87c52]), true);
@@ -878,6 +887,7 @@ function makeApartment(x, z, rot, rng, floors) {
   const pal = pick(HOUSE_COLORS);
   const g = new THREE.Group();
   g.position.set(x, 0, z);
+  g.userData.wa = 'house';
   propsGroup.add(g);
 
   const wallMat = mat(pal.wall, true);
@@ -1618,6 +1628,7 @@ function populateWorld() {
   // the Sprite extraction sites are the chapter's own: not on the Mini BR
   if (!mini) buildExtractSites();
 
+  if (typeof webArtDressWorld === 'function') webArtDressWorld();
   rebuildGrid();
   buildRenderNodes();
 }
