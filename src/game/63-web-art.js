@@ -65,6 +65,11 @@ var WA_ROCKS = [
 ];
 var WA_GROUND_SETS = ['sand', 'grass', 'rock', 'snow'];
 var WA_TINTS = [0xffb0b0, 0xa8c8ff, 0xffd98a, 0xb4f0c4, 0xdcb4ff, 0xffc4a8];
+/* The Poly Haven sky is captured for a path tracer: its sun is hundreds of
+   times brighter than the scene it lights, so drawn straight it clips the whole
+   sky to white and blows out the bloom. Scaled once as it is loaded, the sky
+   keeps its sunset colour and the light it gives the world is a real sky's. */
+var WA_HDR_EXPOSURE = 0.22;
 
 function waHash(str) {
   var h = 2166136261;
@@ -170,8 +175,18 @@ function webArtBoot() {
           var finish = function (v) { if (!done) { done = true; res(v); } };
           try {
             if (!WA.RGBELoader) { finish(null); return; }
-            new WA.RGBELoader().load(WA_BASE + 'textures/sky/belfast_sunset_puresky_2k.hdr', function (t) {
+            var rl = new WA.RGBELoader();
+            try { rl.setDataType(THREE.FloatType); } catch (e) {}
+            rl.load(WA_BASE + 'textures/sky/belfast_sunset_puresky_2k.hdr', function (t) {
               try {
+                var px = t && t.image && t.image.data;
+                if (px && px.length && WA_HDR_EXPOSURE !== 1) {
+                  for (var pi = 0; pi + 2 < px.length; pi += 4) {
+                    px[pi] *= WA_HDR_EXPOSURE;
+                    px[pi + 1] *= WA_HDR_EXPOSURE;
+                    px[pi + 2] *= WA_HDR_EXPOSURE;
+                  }
+                }
                 t.mapping = THREE.EquirectangularReflectionMapping;
                 finish(t);
               } catch (e) { finish(null); }
@@ -236,9 +251,9 @@ function webArtApplySky() {
     if (typeof skyMesh !== 'undefined' && skyMesh) skyMesh.visible = false;
     if (typeof sun !== 'undefined' && sun) {
       sun.color.setHex(0xffd8b0);
-      sun.intensity = 2.15;
+      sun.intensity = 1.9;
     }
-    if (typeof hemi !== 'undefined' && hemi) hemi.intensity = 0.45;
+    if (typeof hemi !== 'undefined' && hemi) hemi.intensity = 0.55;
   } catch (e) {}
 }
 
