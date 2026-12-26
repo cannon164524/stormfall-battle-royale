@@ -1630,14 +1630,14 @@
         <div class="wnSub">STORMFALL · WHAT'S NEW</div>
       </div>
       <div class="wnVer">
-        <b id="wnVersion">v12.32.0</b>
+        <b id="wnVersion">v12.33.0</b>
         <span id="wnLevel">RELEASE NOTES</span>
-        <div class="wnHist" id="wnHist">FROM v12.31.0</div>
+        <div class="wnHist" id="wnHist">FROM v12.32.0</div>
       </div>
     </div>
     <div class="wnDivider"></div>
     <ul class="wnList">
-      <li><span class="wnTag">01</span><div><b>THE RUN PAGE IS THE REAL-ART BROWSER BUILD</b> — the build that publishes the Run preview now writes the multi-file browser game into <code>dist/</code> (the shell page, the module, the pack and the real art) instead of copying the flat one-file Chromebook page over it, so the Run page actually shows the real models, textures, HDRI, shadows and PBR / bloom renderer. The lobby's island is dressed as soon as the models land instead of staying boxes, and a world is dressed only once. The Chromebook page and the Windows exe are unchanged.</div></li>
+      <li><span class="wnTag">01</span><div><b>THE RUN PAGE WEARS THE REAL ART</b> — the Run preview now serves the multi-file browser game (shell page, module, pack, vendored loaders and <code>godot/art/</code>) instead of the flat one-file Chromebook page, and the browser real-art layer actually starts: its boot and wait entry points were named differently from the calls, so it never ran. Rigged animated characters, real buildings, trees, rocks, chests and the Emberwing, normal and roughness ground maps, an HDRI sky, shadows and the PBR / bloom renderer are all on now. The Chromebook page and the Windows exe are unchanged.</div></li>
     </ul>
     <button id="wnClose" disabled>CLOSE IN 5</button>
   </div>

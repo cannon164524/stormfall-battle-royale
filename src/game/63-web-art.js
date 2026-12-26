@@ -125,7 +125,7 @@ function waLoadTexture(rel, srgb) {
   });
 }
 
-function waBoot() {
+function webArtBoot() {
   try {
     if (!webArtWanted()) { WA.loading = Promise.resolve(); return; }
     // turn on the PBR / shadow / post renderer the Windows exe uses (36-windows-gfx)
@@ -193,6 +193,13 @@ function waBoot() {
             webArtDressRig(player.rig, typeof equippedSkin === 'function' ? equippedSkin().id : 'default', false);
           }
         } catch (e) {}
+        try {
+          if (typeof bots !== 'undefined' && bots) {
+            for (var bi = 0; bi < bots.length; bi++) {
+              if (bots[bi] && bots[bi].rig) webArtDressRig(bots[bi].rig, 'bot' + bi, true);
+            }
+          }
+        } catch (e) {}
         if (!WA.tick) {
           WA.tick = 1;
           requestAnimationFrame(waTick);
@@ -208,7 +215,7 @@ function waBoot() {
   }
 }
 
-function waWait() {
+function webArtWait() {
   try {
     if (WA && WA.loading) return WA.loading;
   } catch (e) {}
