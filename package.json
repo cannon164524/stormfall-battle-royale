@@ -1,6 +1,6 @@
 {
   "name": "stormfall",
-  "version": "12.31.0",
+  "version": "12.32.0",
   "description": "Stormfall — a battle royale, shipped as a Windows game. Chapter 2, Season 2: The Rift Age, with FORTNITE as its own game on the Mini BR.",
   "main": "electron/main.cjs",
   "private": true,
@@ -10,7 +10,7 @@
     "split": "node tools/split-legacy.mjs",
     "modules": "node tools/split-modules.mjs",
     "assets": "node tools/make-assets.mjs",
-    "build": "node tools/build-game.mjs && node tools/make-assets.mjs && node tools/build-single-file.mjs && node -e \"require('node:fs').copyFileSync('dist/stormfall.html','dist/index.html')\"",
+    "build": "node tools/build-game.mjs && node tools/make-assets.mjs && node tools/build-single-file.mjs && node tools/build-web.mjs",
     "dist:html": "node tools/build-game.mjs && node tools/build-single-file.mjs",
     "manifest": "node tools/make-manifest.mjs",
     "icon": "node tools/make-icon.mjs",

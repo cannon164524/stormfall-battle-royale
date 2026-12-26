@@ -1,12 +1,12 @@
 # Stormfall — Chapter 2, Season 2
 
-**[Download the native Windows solo preview](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.31.0/Stormfall-Windows-12.31.0.exe)** · [Chromebook HTML](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.31.0/Stormfall-12.31.0.html) · [Electron fallback](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.31.0/Stormfall-12.31.0.exe)
+**[Download the native Windows solo preview](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.32.0/Stormfall-Windows-12.32.0.exe)** · [Chromebook HTML](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.32.0/Stormfall-12.32.0.html) · [Electron fallback](https://github.com/cannon164524/stormfall-battle-royale/releases/download/v12.32.0/Stormfall-12.32.0.exe)
 
-Godot 4 runs the new native client, with independent local saves. See [native controls, development and parity](godot/README.md). The root web build opened in a browser (the Run page) is the real-art browser version: it loads the CC0 models and Poly Haven maps in `godot/art/` — animated characters, town buildings, trees, rocks, chests, the Emberwing dragon, ground normal/roughness maps and an HDRI — and turns on the PBR, shadow and bloom renderer from `src/game/36-windows-gfx.js` (`src/game/63-web-art.js`). The one-file Chromebook page (`tools/build-single-file.mjs`, PAGE_BUILD) and the Windows Electron exe (`html.desktop`) keep today's look. The full web game, WebXR, party relay, original modes and launcher remain on the HTML/Electron path described below.
+Godot 4 runs the new native client, with independent local saves. See [native controls, development and parity](godot/README.md). The root web build opened in a browser (the Run page) is the real-art browser version: it loads the CC0 models and Poly Haven maps in `godot/art/` — animated characters, town buildings, trees, rocks, chests, the Emberwing dragon, ground normal/roughness maps and an HDRI — and turns on the PBR, shadow and bloom renderer from `src/game/36-windows-gfx.js` (`src/game/63-web-art.js`). The one-file Chromebook page (`tools/build-single-file.mjs`, PAGE_BUILD) and the Windows Electron exe (`html.desktop`) keep today's look. The browser real-art version is the site `tools/build-web.mjs` writes into `dist/` — the shell page with `js/game.js`, the pack, the vendored loaders and `godot/art/` beside it — which is what `npm run build` leaves for the Run button and the preview link to serve. The full web game, WebXR, party relay, original modes and launcher remain on the HTML/Electron path described below.
 
 ## HTML and Electron
 
-A third-person battle royale, v12.31.0. It used to be one `index.html` file with
+A third-person battle royale, v12.32.0. It used to be one `index.html` file with
 every rule and every line of the game inside it; it is now a desktop game: a
 launcher in the Epic Games Launcher's shape, an anti-cheat screen, the game as a
 shell page with an external stylesheet and module, vendored libraries and fonts,
@@ -32,21 +32,21 @@ The build runs on GitHub's Windows machine and needs nothing installed here.
 1. Open the **Actions** tab and pick the newest **Windows build**.
 2. Download **stormfall-windows** from its Artifacts.
 3. Unzip it and run one of the two:
-   - `Stormfall Setup 12.31.0.exe` — the installer, which puts **Stormfall
+   - `Stormfall Setup 12.32.0.exe` — the installer, which puts **Stormfall
      Launcher** on the desktop;
-   - `Stormfall 12.31.0.exe` — the portable one, no install, just play.
+   - `Stormfall 12.32.0.exe` — the portable one, no install, just play.
 
-The `12.31.0` is the version in `package.json`; every build names its exes,
+The `12.32.0` is the version in `package.json`; every build names its exes,
 its release and its update check with it, and the game shows the same number in
 its lobby chip and in its What's New card. The first number is the season: it
 bumps by one whenever a new season opens, so Chapter 2 Season 1 ran
 `11.0.0`–`11.34.0` and Season 2 opens at `12.0.0`. The second number counts up on
-every change and runs past nine inside one season (`12.32.0` follows `12.31.0`);
+every change and runs past nine inside one season (`12.33.0` follows `12.32.0`);
 the patch stays 0. The exe is still named `Stormfall`,
 so the updater keeps working; it is the *shortcut* that says Stormfall Launcher.
 
 Every build produces **two** things from this one source: the Windows app
-above, and `Stormfall 12.31.0.html` — the whole game as one page, with the
+above, and `Stormfall 12.32.0.html` — the whole game as one page, with the
 stylesheet, the watchdog, three.js and the 22,000-line module inlined. It sits
 on the same release page beside the two exes (and in the `stormfall-html`
 artifact of every Actions run), and it needs no install and no launcher:
@@ -1364,6 +1364,7 @@ the pose sent with every message (`vrPoseRig`, see the VR section).
 | `tools/split-modules.mjs` | cuts `js/game.js` into `src/game/`, checking the pieces join back exactly |
 | `tools/build-game.mjs` | joins `src/game/` into `js/game.js` |
 | `tools/build-single-file.mjs` | builds the one-page game: shell, styles and module inlined, three.js inlined and no textures |
+| `tools/build-web.mjs` | builds the browser real-art site into `dist/`: the shell page, the module, the pack, three.js and `godot/art/` beside it — what the Run button serves |
 | `tools/make-assets.mjs` | draws `assets/`: textures, art and sounds, in Node, with no dependencies |
 | `tools/fetch-textures.mjs` | fetches the real photographs the map wears, into `assets/textures/real/` |
 | `tools/fetch-godot-art.mjs` | fetches the real Godot models, textures and HDRI listed in `tools/godot-art-list.mjs` into `godot/art/` |
@@ -1495,12 +1496,12 @@ runs in a browser, where the same screen plays without the file check.
 
 **Every start checks for updates, and every change is a release.** Each push
 builds the exe, moves the in-game version and the What's New notes, then
-publishes the release for the version in `package.json` (`v12.31.0` today) with
+publishes the release for the version in `package.json` (`v12.32.0` today) with
 the exes and `latest.yml`; a push of a version that is already published leaves
 that release alone. So shipping is two lines:
 
 ```bash
-# bump the release by one (12.31.0 → 12.32.0): "version" in package.json,
+# bump the release by one (12.32.0 → 12.33.0): "version" in package.json,
 # VERSION in src/game/27-match-flow.js and the note in index.html, then
 git add -A && git commit -m "…" && git push
 ```
@@ -1518,7 +1519,7 @@ downloads the new exe itself and swaps it in once the game has quit — a small
 the download cannot run (no `latest.yml`, no network) Downloads says why and
 offers the release page instead. The game itself never asks GitHub and has no
 update bar. A tag still works as a manual rebuild of its version (`git tag
-v12.31.0 && git push origin v12.31.0`), through `release.yml`. The version and
+v12.32.0 && git push origin v12.32.0`), through `release.yml`. The version and
 the tag must match the build, or a copy keeps prompting for a release it already
 has.
 
@@ -1526,8 +1527,11 @@ has.
 ## Running it here
 
 The game is still a page, so it also runs in a browser — a static server over the
-repository root, or the Run button. `launcher.html` is a page too: the launcher
-renders static, its PLAY walks to the anti-cheat screen and the game in the same
+repository root, or the Run button. `npm run build` writes both copies into
+`dist/`: `dist/stormfall.html`, the one-file Chromebook page, and `dist/index.html`
+with `js/`, `assets/`, `vendor/` and `godot/art/` beside it — the real-art browser
+site the Run button and its preview link serve. `launcher.html` is a page too:
+the launcher renders static, its PLAY walks to the anti-cheat screen and the game in the same
 tab. In the app, `npm start` (after `npm install`) opens the same pages in the
 window, and `npm run party` runs the relay on its own.
 

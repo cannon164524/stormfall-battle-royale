@@ -7,7 +7,7 @@ config_version=5
 [application]
 
 config/name="Stormfall"
-config/version="12.31.0"
+config/version="12.32.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 config/use_custom_user_dir=true

@@ -20312,8 +20312,8 @@ function setMode(m) {
    VERSION_PREV is always the version string this build replaced, and the
    notes card is rewritten with every release so it shows only that update.
    ------------------------------------------------- */
-const VERSION = { season: 12, release: 31 };
-const VERSION_PREV = '12.30.0';
+const VERSION = { season: 12, release: 32 };
+const VERSION_PREV = '12.31.0';
 /* The chapter's own number: everything on screen reads CHAPTER 2, while the
    version's first number is the season, not the chapter. */
 const CHAPTER = 2;
@@ -44312,6 +44312,16 @@ function waBoot() {
       }).then(function () {
         WA.ready = true;
         try { webArtApplySky(); } catch (e) {}
+        // the lobby's world was built before the models arrived: dress it now
+        try { webArtDressWorld(); } catch (e) {}
+        try {
+          if (typeof caldera !== 'undefined' && caldera && caldera.vis) webArtDressDragon(caldera.vis);
+        } catch (e) {}
+        try {
+          if (typeof player !== 'undefined' && player && player.rig) {
+            webArtDressRig(player.rig, typeof equippedSkin === 'function' ? equippedSkin().id : 'default', false);
+          }
+        } catch (e) {}
         if (!WA.tick) {
           WA.tick = 1;
           requestAnimationFrame(waTick);
@@ -44433,7 +44443,7 @@ function waCharForSkin(id) {
 
 function webArtDressRig(rig, skinId, isBot) {
   try {
-    if (!webArtWanted() || !WA.ready || !rig || !rig.group || rig.wa) return;
+    if (!webArtWanted() || typeof WA === 'undefined' || !WA || !WA.ready || !rig || !rig.group || rig.wa) return;
     var key = isBot ? WA_CHAR_ORDER[waHash(String(skinId || 'bot')) % WA_CHAR_ORDER.length] : waCharForSkin(skinId);
     var entry = WA.chars[key] || WA.chars.soldier;
     if (!entry || !entry.scene) return;
@@ -44514,7 +44524,7 @@ function waUpdateRigs(dt) {
 /* ---- the Emberwing ------------------------------------------------------- */
 function webArtDressDragon(vis) {
   try {
-    if (!webArtWanted() || !WA.ready || !vis || !vis.wingGroup || vis.wingGroup.userData.waDragon) return;
+    if (!webArtWanted() || typeof WA === 'undefined' || !WA || !WA.ready || !vis || !vis.wingGroup || vis.wingGroup.userData.waDragon) return;
     var entry = WA.models.dragon;
     if (!entry || !entry.scene) return;
     vis.wingGroup.userData.waDragon = true;
@@ -44553,6 +44563,7 @@ function waLocalPoint(group, world) {
 }
 
 function waDressHouse(g, isFlat) {
+  if (g.userData && g.userData.waDone) return;
   var box = waBoxOf(g);
   if (!box || !isFinite(box.min.x) || !isFinite(box.max.x)) return;
   var size = box.getSize(new THREE.Vector3());
@@ -44573,9 +44584,11 @@ function waDressHouse(g, isFlat) {
   root.position.set(lp.x, (isFlat ? box.min.y : h - 0.25) - g.position.y, lp.z);
   root.rotation.y = (seed % 4) * (Math.PI / 2);
   g.add(root);
+  if (g.userData) g.userData.waDone = true;
 }
 
 function waDressTree(g, isPalm) {
+  if (g.userData && g.userData.waDone) return;
   var box = waBoxOf(g);
   if (!box || !isFinite(box.min.x)) return;
   var size = box.getSize(new THREE.Vector3());
@@ -44592,9 +44605,11 @@ function waDressTree(g, isPalm) {
   var lp = waLocalPoint(g, c);
   root.position.set(lp.x, box.min.y - g.position.y - 0.15, lp.z);
   g.add(root);
+  if (g.userData) g.userData.waDone = true;
 }
 
 function waDressRock(o) {
+  if (o.userData && o.userData.waDone) return;
   var box = waBoxOf(o);
   if (!box || !isFinite(box.min.x)) return;
   var size = box.getSize(new THREE.Vector3());
@@ -44619,11 +44634,12 @@ function waDressRock(o) {
   root.position.set(c.x, box.min.y, c.z);
   root.rotation.y = o.rotation ? o.rotation.y : 0;
   propsGroup.add(root);
+  if (o.userData) o.userData.waDone = true;
 }
 
 function webArtDressWorld() {
   try {
-    if (!webArtWanted() || !WA.ready) return;
+    if (!webArtWanted() || typeof WA === 'undefined' || !WA || !WA.ready) return;
     // chests
     if (typeof chests !== 'undefined' && chests) {
       var cEntry = WA.models.chest;
